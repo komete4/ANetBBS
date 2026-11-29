@@ -32,9 +32,11 @@ default). Sysops who don't want their BBS published on a federation
 list just leave it off; they can still pull the public list via
 the anetbbs_directory refresher.
 """
+import ipaddress
 import json
 import logging
 import os
+import re
 import threading
 import time
 from datetime import datetime
@@ -101,6 +103,25 @@ def _our_metadata(app):
     }
 
 
+def _registration_host_error(host):
+    """Check our configured identity before sending it to the public hub."""
+    hint = 'Set BBS_DOMAIN to your public hostname (for example, bbs.example.com).'
+    if not host:
+        return f'BBS_DOMAIN is not configured. {hint}'
+    try:
+        address = ipaddress.ip_address(host.strip('[]'))
+    except ValueError:
+        address = None
+    if (host.rstrip('.') == 'localhost' or host.rstrip('.').endswith('.localhost')
+            or (address is not None and (address.is_loopback or address.is_unspecified))):
+        return f'BBS_DOMAIN points to a local-only address. {hint}'
+    # Match the hub's accepted host syntax: a hostname/IP, without a URL
+    # scheme, port or path. Do not derive this identity from request headers.
+    if not re.fullmatch(r'[a-z0-9](?:[a-z0-9\-.]{0,253}[a-z0-9])?', host):
+        return f'BBS_DOMAIN is invalid; enter a hostname without a scheme, port or path. {hint}'
+    return ''
+
+
 def start_self_register_thread(app):
     """Spawn the daemon thread. Idempotent. No-op if self-register is
     not enabled OR if required metadata (BBS_DOMAIN, SYSOP_EMAIL) is
@@ -109,10 +130,9 @@ def start_self_register_thread(app):
     if not app.config.get('REGISTRY_SELF_REGISTER'):
         return
     meta = _our_metadata(app)
-    if not meta['host']:
-        logger.info('registry-client: SELF_REGISTER on but BBS_DOMAIN '
-                    'is blank — skipping. Set BBS_DOMAIN to your '
-                    'public hostname to enable.')
+    host_error = _registration_host_error(meta['host'])
+    if host_error:
+        logger.info('registry-client: %s Skipping self-registration.', host_error)
         return
     if not meta['contact_email']:
         logger.info('registry-client: SELF_REGISTER on but SYSOP_EMAIL '
@@ -177,6 +197,9 @@ def _tick(app):
         return {'ok': False, 'action': 'skipped',
                 'reason': 'REGISTRY_URL is not configured'}
     meta = _our_metadata(app)
+    host_error = _registration_host_error(meta['host'])
+    if host_error:
+        return {'ok': False, 'action': 'skipped', 'reason': host_error}
     state = _load_state(app)
     sess = requests.Session()
 
@@ -215,7 +238,12 @@ def _tick(app):
 
     # Full register (first time, or after a 404/401 fallback).
     try:
-        r = sess.post(f'{base}/registry/api/v1/register', json=meta,
+        # Send our current key so the hub can accept an update to an
+        # existing entry (the hub requires ownership proof, audit H-4).
+        payload = dict(meta)
+        if state.get('heartbeat_key'):
+            payload['heartbeat_key'] = state['heartbeat_key']
+        r = sess.post(f'{base}/registry/api/v1/register', json=payload,
                       timeout=20)
         body = r.json() if r.headers.get('content-type', '').startswith(
             'application/json') else {}
@@ -234,6 +262,13 @@ def _tick(app):
             return {'ok': True, 'action': 'register',
                     'verify_url': body.get('verify_url') or '',
                     'message': body.get('message') or ''}
+        elif r.status_code == 409 and body.get('status') == 'owner_confirmation_required':
+            logger.warning(
+                'registry-client: %s already has this host registered under a '
+                'different key -- confirm via the email sent to the registered '
+                'contact address, then restart within 24 hours', base)
+            return {'ok': False, 'action': 'register',
+                    'reason': body.get('error') or 'owner confirmation required'}
         else:
             logger.warning('registry-client: register %s returned %d: %s',
                            base, r.status_code, r.text[:200])

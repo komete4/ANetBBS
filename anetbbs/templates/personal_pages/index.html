@@ -13,7 +13,7 @@
 {% elif not enabled %}
 <div class="alert alert-warning">
     <strong>{{ t('web.user.personal_pages_aren_t_enabled_on_this_bbs_sentence', "Personal pages aren't enabled on this BBS.") }}</strong>
-    {{ t('personal_pages.help.disabled', 'The sysop can turn them on by setting {setting} in the .env and restarting {service}. Until then, files you upload here are saved but not served.', setting='PERSONAL_PAGES_ENABLED=true', service='anetbbs-web') }}
+    {{ t('personal_pages.help.disabled_read_only', 'The sysop can turn them on by setting {setting} in the .env and restarting {service}. Uploads and deletions are disabled until then.', setting='PERSONAL_PAGES_ENABLED=true', service='anetbbs-web') }}
 </div>
 {% else %}
 <p class="small text-muted">
@@ -24,6 +24,7 @@
 </p>
 {% endif %}
 
+{% if enabled or static_url %}
 <form method="post" action="{{ url_for('personal_pages.upload') }}"
       enctype="multipart/form-data" class="card p-3 mb-3">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -32,6 +33,7 @@
         <button class="btn btn-primary"><i class="bi bi-upload"></i> {{ t('ui.upload', 'Upload') }}</button>
     </div>
 </form>
+{% endif %}
 
 <table class="table table-sm">
     <thead><tr><th>{{ t('ui.file', 'File') }}</th><th>{{ t('ui.size', 'Size') }}</th><th></th></tr></thead>
@@ -44,10 +46,12 @@
         </td>
         <td><small>{{ '%.1f'|format(f.size / 1024) }} KB</small></td>
         <td>
+            {% if enabled or static_url %}
             <form method="post" action="{{ url_for('personal_pages.delete', filename=f.name) }}" class="d-inline" onsubmit="return confirm(this.dataset.confirm);" data-confirm="{{ t('personal_pages.help.confirm_delete', 'Delete this file?') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
             </form>
+            {% endif %}
         </td>
     </tr>
     {% else %}

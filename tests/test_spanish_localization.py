@@ -51,6 +51,10 @@ def localized_app(tmp_path_factory):
             path.mkdir()
             patch.setattr(cfg.TestingConfig, name, str(path))
         patch.setattr(cfg.TestingConfig, 'LOG_FILE', str(root / 'bbs.log'))
+        patch.setattr(cfg.TestingConfig, 'INSTALL_DIR', str(root))
+        source = Path(__file__).resolve().parents[1]
+        for filename in ('VERSION', 'RELEASE.md', 'RELEASE.es.md'):
+            (root / filename).write_bytes((source / filename).read_bytes())
         app = create_app('testing')
         with app.app_context():
             PasswordRecoverySettings.get().security_questions_enabled = False
@@ -364,7 +368,7 @@ def test_login_account_preference_wins_and_survives_logout(client, make_user, pr
     _language(client, anonymous)
     client.set_cookie('anetbbs_language', anonymous)
     assert _soup(client.get('/')).html['lang'] == preferred
-    logged_out = _soup(client.get('/auth/logout', follow_redirects=True))
+    logged_out = _soup(_logout(client))
     assert logged_out.html['lang'] == preferred
     with client.session_transaction() as session:
         assert '_user_id' not in session
@@ -577,14 +581,14 @@ def test_profile_language_change_updates_account_session_and_cookie(localized_ap
     assert {o['value'] for o in page.select('#language option')} == {'en', 'es', 'de', 'pt'}
     result = _soup(_post(client, '/profile/edit', {
         'email': email, 'language': target, 'theme_id': '0',
-        'display_name': 'Untranslated <b>name</b>', 'bio': 'User bio <script>example</script>',
+        'display_name': f'Untranslated <b>name</b> {target}', 'bio': 'User bio <script>example</script>',
     }, token_path='/profile/edit', follow_redirects=True))
     assert result.html['lang'] == target
     assert '<b>name</b>' not in str(result)
     with localized_app.app_context():
         user = db.session.get(User, user_id)
         assert user.language == target
-        assert user.display_name == 'Untranslated <b>name</b>'
+        assert user.display_name == f'Untranslated <b>name</b> {target}'
         assert user.bio == 'User bio <script>example</script>'
     with client.session_transaction() as session:
         assert session['language'] == target
@@ -608,7 +612,7 @@ def test_profile_preserves_existing_custom_language(localized_app, client, make_
     assert result.status_code == 302
     with localized_app.app_context():
         assert db.session.get(User, user_id).language == 'eo'
-    logged_out = _soup(client.get('/auth/logout', follow_redirects=True))
+    logged_out = _soup(_logout(client))
     assert logged_out.select_one('#site-language option[value=eo]').has_attr('selected')
     unchanged = _post(client, '/language', {'language': 'eo'}, token_path='/auth/login')
     assert unchanged.status_code == 302
@@ -927,9 +931,9 @@ def test_admin_import_and_dialout_validation_use_account_language(
 
 
 @pytest.mark.parametrize('language, downloads, pages, theme_description, upload_error', [
-    ('es', 'Los archivos más recientes aparecen primero.', 'Hasta entonces, los archivos se guardan sin publicarse.',
+    ('es', 'Los archivos más recientes aparecen primero.', 'Hasta entonces no se permiten subidas ni eliminaciones.',
      'Tema oscuro de alto contraste', 'Selecciona un archivo.'),
-    ('en', 'Files are listed newest-first.', 'Until then, files you upload here are saved but not served.',
+    ('en', 'Files are listed newest-first.', 'Uploads and deletions are disabled until then.',
      'High-contrast dark theme', 'No file selected.'),
 ])
 def test_visitor_downloads_and_account_pages_match_language(
@@ -1131,3 +1135,13 @@ def test_spanish_file_area_import_quota_and_tic(client, localized_app, make_user
             db.session.delete(db.session.get(FileQuotaTier, tier_id))
             db.session.delete(db.session.get(FileArea, area_id))
             db.session.commit()
+
+
+def _logout(client):
+    """Logout is a CSRF-protected POST (audit M-6): read the token from the
+    confirm page, then post it."""
+    import re as _re
+    page = client.get('/auth/logout').get_data(as_text=True)
+    m = _re.search(r'name="csrf_token" value="([^"]+)"', page)
+    return client.post('/auth/logout', data={'csrf_token': m.group(1) if m else ''},
+                       follow_redirects=True)

@@ -1,0 +1,7 @@
+# Trusted ANetBBS release-signing keys (OpenSSH allowed_signers format).
+# One line per key:  anetbbs-release <key-type> <base64-public-key> [comment]
+# install.sh / update.sh copy this root-owned to /etc/anetbbs/release-signers.
+# With no key lines, release signatures are not checked and unsigned
+# upgrades are accepted only from the trusted REGISTRY_HOST.
+# The line below is the project's release key.
+anetbbs-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIJk4qVROXutsSpiziiv8FrM5X8fwnGrA0CgyIwfNJue anetbbs-release

@@ -73,6 +73,25 @@ class StaticPersonalPagesTests(unittest.TestCase):
         self.assertEqual(first.post('/_pages/delete/main.css').status_code, 302)
         self.assertFalse((self.static_files / '1' / 'main.css').exists())
 
+    def test_static_publisher_works_with_legacy_pages_disabled(self):
+        self.app.config['PERSONAL_PAGES_ENABLED'] = 'false'
+        owner = self.client_for(1)
+        self.upload(owner, 'index.html', b'<h1>Isolated page</h1>')
+        self.assertTrue((self.static_files / '1' / 'index.html').is_file())
+        self.assertEqual(self.app.test_client().get('/~page-owner-1/index.html').status_code, 404)
+        self.assertEqual(owner.post('/_pages/delete/index.html').status_code, 302)
+
+    def test_publishing_switch_blocks_static_management_and_writes(self):
+        owner = self.client_for(1)
+        self.upload(owner, 'index.html', b'<h1>Keep this file</h1>')
+        self.app.config['PERSONAL_PAGES_PUBLISHING_ENABLED'] = False
+        self.assertEqual(owner.get('/_pages/').status_code, 404)
+        result = owner.post('/_pages/upload', data={'file': (io.BytesIO(b'x'), 'new.html')})
+        self.assertEqual(result.status_code, 404)
+        self.assertEqual(owner.post('/_pages/delete/index.html').status_code, 404)
+        self.assertTrue((self.static_files / '1' / 'index.html').is_file())
+        self.assertFalse((self.static_files / '1' / 'new.html').exists())
+
     def test_static_mode_turns_off_the_legacy_route(self):
         legacy = self.data / 'personal_pages' / 'users' / 'page-owner-1' / 'index.html'
         legacy.parent.mkdir(parents=True)

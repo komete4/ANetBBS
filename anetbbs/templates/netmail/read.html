@@ -19,7 +19,8 @@
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-2">{{ t('ui.from', 'From') }}</dt>
-            <dd class="col-sm-10">{{ m.from_name }} &lt;<code>{{ m.from_address }}</code>&gt;</dd>
+            <dd class="col-sm-10">{{ m.from_name }} &lt;<code>{{ m.from_address }}</code>&gt;
+                {% if m.trust == 'insecure' %}<span class="badge bg-warning text-dark ms-2" title="{{ t('netmail.unverified_sender_help', 'Delivered over a non-secure session: the sender name and address are only what the caller claimed.') }}">{{ t('netmail.unverified_sender', 'Unverified sender (non-secure session)') }}</span>{% endif %}</dd>
             <dt class="col-sm-2">{{ t('ui.to', 'To') }}</dt>
             <dd class="col-sm-10">{{ m.to_name }} &lt;<code>{{ m.to_address }}</code>&gt;</dd>
             <dt class="col-sm-2">{{ t('ui.subject', 'Subject') }}</dt>
@@ -36,6 +37,10 @@
             {% endif %}
             <dt class="col-sm-2">CHRS</dt>
             <dd class="col-sm-10">{{ m.chrs }}</dd>
+            {% if m.direction == 'outbound' and m.error_message %}
+            <dt class="col-sm-2">Delivery</dt>
+            <dd class="col-sm-10 text-warning">{{ m.error_message }}</dd>
+            {% endif %}
         </dl>
     </div>
 </div>

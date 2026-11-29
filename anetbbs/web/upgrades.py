@@ -35,6 +35,7 @@ import threading
 import time
 from datetime import datetime
 from typing import Optional
+from urllib.parse import urlsplit
 
 import requests
 from flask import (Blueprint, current_app, jsonify,
@@ -67,8 +68,11 @@ _RUNTIME = os.environ.get('ANETBBS_RUNTIME', 'systemd')
 # stable/full release, added for the v1.0.0 milestone -- Major.Minor +
 # either ('a'/'b' + Phase + '.' + Point) for a beta/alpha build, or a
 # plain '.' + Patch for a stable release).
+# The leading "v" is optional: VERSION files have been written both ways
+# (v1.1.72 shipped "1.1.72"), and an install that can't parse its own
+# version can never be offered an update.
 _VERSION_RE = re.compile(
-    r'^v(?P<major>\d+)\.(?P<minor>\d+)(?:'
+    r'^v?(?P<major>\d+)\.(?P<minor>\d+)(?:'
     r'(?P<phase>[ab])(?P<phase_num>\d+)\.(?P<point>\d+)'
     r'|'
     r'\.(?P<patch>\d+)'
@@ -99,6 +103,38 @@ def _parse_version(s: str):
         return (major, minor, phase_order,
                 int(m.group('phase_num')), int(m.group('point')))
     return (major, minor, 2, int(m.group('patch')), 0)
+
+
+def _same_version(a: str, b: str) -> bool:
+    """True iff both parse and are the same release ("1.1.73" == "v1.1.73")."""
+    pa, pb = _parse_version(a), _parse_version(b)
+    return bool(pa and pb and pa == pb)
+
+
+_SHA256_RE = re.compile(r'[0-9a-fA-F]{64}')
+
+
+def _valid_sha256(value) -> bool:
+    return isinstance(value, str) and bool(_SHA256_RE.fullmatch(value))
+
+
+def _release_metadata_problem(data) -> Optional[str]:
+    """Why an upstream /api/releases/latest body can't be offered for
+    install, or None if it can. A release is only ever shown or installed
+    with a parseable version, a 64-hex sha256 and an http(s) .tar.gz URL."""
+    if not isinstance(data, dict):
+        return 'not a JSON object'
+    if not _parse_version(str(data.get('version') or '')):
+        return 'missing or invalid version'
+    if not _valid_sha256(data.get('sha256')):
+        return 'missing or invalid sha256'
+    url = data.get('url')
+    if not (isinstance(url, str) and url.startswith(('http://', 'https://'))
+            and url.endswith('.tar.gz')):
+        return 'missing or invalid download url'
+    if not isinstance(data.get('size'), int) or data['size'] <= 0:
+        return 'missing or invalid size'
+    return None
 
 
 def _version_newer(remote: str, local: str) -> bool:
@@ -188,19 +224,33 @@ def _latest_payload(req) -> Optional[dict]:
     """Build the public JSON body for the newest tarball."""
     cfg = current_app.config
     rows = _scan_releases(cfg)
-    if not rows:
+    # Newest tarball with a computable sha256. A release is never
+    # advertised without one: peers refuse to install it anyway, and an
+    # unverifiable newest entry would otherwise hide a valid older one.
+    top = sha = None
+    for row in rows:
+        sha = _sha256_of(row['path'])
+        if _valid_sha256(sha):
+            top = row
+            break
+        logger.warning('upgrades: not advertising %s: no valid sha256', row['name'])
+    if top is None:
         return None
-    top = rows[0]
-    sha = _sha256_of(top['path'])
     # Build absolute URL pointing at our existing /downloads/ route so
     # peers can pull the tarball without needing direct fs access.
     url = (req.host_url.rstrip('/')
            + url_for('downloads.serve', filename=top['name']))
+    # Detached OpenSSH signature published next to the tarball, if any.
+    sig_url = None
+    if os.path.isfile(top['path'] + '.sig'):
+        sig_url = (req.host_url.rstrip('/')
+                   + url_for('downloads.serve', filename=top['name'] + '.sig'))
     return {
         'version': top['version'],
         'name': top['name'],
         'url': url,
         'sha256': sha,
+        'sig_url': sig_url,
         'size': top['size'],
         'published_at': datetime.utcfromtimestamp(top['mtime'])
                                 .strftime('%Y-%m-%dT%H:%M:%SZ'),
@@ -280,6 +330,14 @@ def _fetch_upstream(cfg, force: bool = False):
             data, err = None, f'upstream returned {resp.status_code}'
         else:
             data, err = resp.json(), None
+            problem = _release_metadata_problem(data)
+            if problem:
+                data, err = None, f'upstream release metadata rejected: {problem}'
+            else:
+                reg = cfg.get('REGISTRY_URL') or ''
+                data = dict(data, url=_align_scheme(data.get('url'), reg))
+                if data.get('sig_url'):
+                    data['sig_url'] = _align_scheme(data['sig_url'], reg)
     except requests.RequestException as exc:
         data, err = None, f'upstream unreachable: {exc.__class__.__name__}'
     except ValueError as exc:
@@ -305,8 +363,9 @@ def _local_releases(cfg):
     template doesn't need a custom Jinja filter."""
     rows = _scan_releases(cfg)
     cur = _parse_version(VERSION)
-    if cur:
-        rows = [r for r in rows if r['parsed'] < cur]
+    if not cur:
+        return []
+    rows = [r for r in rows if r['parsed'] < cur]
     from ..core.tz import fmt_eastern
     for r in rows:
         r['mtime_str'] = fmt_eastern(
@@ -322,13 +381,15 @@ def index():
     upstream, err = _fetch_upstream(cfg, force=False)
     newer = bool(upstream
                  and _version_newer(upstream.get('version', ''), VERSION))
+    same = bool(upstream and _same_version(upstream.get('version', ''), VERSION))
     return render_template('admin/upgrades.html',
                            current=VERSION,
+                           same=same,
                            upstream=upstream,
                            upstream_url=_upstream_url(cfg),
                            upstream_error=_display_upstream_error(err),
                            newer=newer,
-                           rollback_candidates=_local_releases(cfg))
+                           rollback_candidates=[])   # web rollback disabled (see rollback())
 
 
 @upgrades_admin_bp.route('/check', methods=['POST'])
@@ -399,7 +460,8 @@ def _reset_upgrade_log() -> None:
         return
 
 
-def build_upgrade_cmd(wrapper: str, target: str, url: str, sha256: str) -> list:
+def build_upgrade_cmd(wrapper: str, target: str, url: str, sha256: str,
+                      sig_url: str = '') -> list:
     """Build the exact (unprivileged-prefix) command the real upgrade
     spawns, WITHOUT the leading ``sudo -n`` -- shared by
     ``_spawn_upgrade()`` below and ``preflight.py``'s sudo-escalation
@@ -425,57 +487,57 @@ def build_upgrade_cmd(wrapper: str, target: str, url: str, sha256: str) -> list:
     thing sudoers ever needs to grant, forever: the wrapper and its
     three plain arguments, nothing else.
     """
-    return [wrapper, target, url, sha256]
+    cmd = [wrapper, target, url, sha256]
+    if sig_url:
+        cmd.append(sig_url)
+    return cmd
 
 
-def _patch_wrapper_if_needed(wrapper: str) -> None:
-    """Patch run_upgrade.sh in-place if it still has an outdated version
-    regex that would reject a version string a NEWER release actually
-    uses. Two historical steps chained here, applied in order (each is
-    a no-op if its `old` pattern isn't present, so this is safe to run
-    against a wrapper already on any of the three generations):
+_LOOPBACK_HOSTS = ('localhost', '127.0.0.1', '[::1]')
 
-    1. alpha-only -> alpha+beta (from when beta version strings were
-       introduced).
-    2. alpha+beta-only -> alpha+beta+stable (from the v1.0.0 milestone,
-       which introduced a plain `vX.Y.Z` stable-release form alongside
-       the existing `vX.Y[ab]Z.NN` beta/alpha form).
 
-    Silently no-ops on any error so a failed patch never blocks the
-    upgrade attempt -- worst case the live wrapper stays one generation
-    behind and the upgrade fails with a clear regex-mismatch message
-    the sysop can act on, same as before this self-heal existed at all.
-    """
-    try:
-        with open(wrapper, 'r', encoding='utf-8') as f:
-            src = f.read()
-        steps = [
-            (r'^v[0-9]+\.[0-9]+a[0-9]+\.[0-9]+$',
-             r'^v[0-9]+\.[0-9]+[ab][0-9]+\.[0-9]+$'),
-            (r'^v[0-9]+\.[0-9]+[ab][0-9]+\.[0-9]+$',
-             r'^v[0-9]+\.[0-9]+([ab][0-9]+\.[0-9]+|\.[0-9]+)$'),
-        ]
-        changed = False
-        for old, new in steps:
-            if old in src:
-                src = src.replace(old, new)
-                changed = True
-        if changed:
-            with open(wrapper, 'w', encoding='utf-8') as f:
-                f.write(src)
-    except Exception:
-        pass
+def _transport_ok(value: str, suffix: str) -> bool:
+    """A download URL the root wrapper will accept: https, or plain http to
+    this machine's own loopback (a hub whose REGISTRY_URL is
+    http://localhost:<port>/). Mirrors deploy/run_upgrade.sh."""
+    if not (isinstance(value, str) and value.endswith(suffix)):
+        return False
+    if re.search(r'[\s;&|`$<>"\'\\@]', value):
+        return False
+    if value.startswith('https://'):
+        return True
+    if not value.startswith('http://'):
+        return False
+    host = value[len('http://'):].split('/', 1)[0]
+    if not re.fullmatch(r'(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?', host):
+        return False
+    return True
+
+
+def _valid_sig_url(value) -> bool:
+    return _transport_ok(value, '.tar.gz.sig')
+
+
+def _align_scheme(url, registry_url: str):
+    """The registry advertises URLs built from its own request, so a hub
+    behind a reverse proxy without TRUST_PROXY_HEADERS says http:// for its
+    public https host. When the advertised host is exactly the configured
+    REGISTRY_URL host, use the scheme the sysop configured for it."""
+    if not isinstance(url, str) or not url.startswith('http://'):
+        return url
+    reg = urlsplit(registry_url or '')
+    if reg.scheme != 'https' or not reg.netloc:
+        return url
+    if urlsplit(url).netloc.lower() == reg.netloc.lower():
+        return 'https://' + url[len('http://'):]
+    return url
 
 
 def _wrapper_path(cfg) -> str:
-    """Resolve deploy/run_upgrade.sh relative to the install root.
-    INSTALL_DIR config wins; otherwise derive from this file's location."""
-    install_dir = cfg.get('INSTALL_DIR') or ''
-    if not install_dir:
-        # anetbbs/web/upgrades.py → install root is two-parents up
-        install_dir = os.path.dirname(os.path.dirname(
-            os.path.dirname(os.path.abspath(__file__))))
-    return os.path.join(install_dir, 'deploy', 'run_upgrade.sh')
+    """The root-owned upgrade wrapper sudoers grants (audit H-1). Never
+    under INSTALL_DIR, and never written by this process."""
+    from .privileged_paths import UPGRADE_WRAPPER
+    return UPGRADE_WRAPPER
 
 
 @upgrades_admin_bp.route('/install', methods=['POST'])
@@ -516,8 +578,15 @@ def install():
     url = upstream.get('url') or ''
     if not re.fullmatch(r'[0-9a-fA-F]{64}', sha256):
         return jsonify({'ok': False, 'error': 'upstream sha256 invalid'}), 502
-    if not url.startswith(('http://', 'https://')):
-        return jsonify({'ok': False, 'error': 'upstream url invalid'}), 502
+    if not _transport_ok(url, '.tar.gz'):
+        return jsonify({'ok': False,
+                        'error': 'upstream url must be https '
+                                 '(plain http only to this machine)'}), 502
+    # Every input is validated before the install state changes, so an
+    # early refusal can never leave "install already running" set.
+    sig_url = upstream.get('sig_url') or ''
+    if sig_url and not _valid_sig_url(sig_url):
+        return jsonify({'ok': False, 'error': 'upstream signature url invalid'}), 502
 
     with _INSTALL_LOCK:
         if _install_state['running']:
@@ -530,9 +599,7 @@ def install():
     # Truncate prior log, then spawn the wrapper detached so the HTTP
     # request doesn't get killed when update.sh restarts gunicorn.
     _reset_upgrade_log()
-
-    _patch_wrapper_if_needed(wrapper)
-    _spawn_upgrade(wrapper, target, url, sha256, label='upgrade')
+    _spawn_upgrade(wrapper, target, url, sha256, label='upgrade', sig_url=sig_url)
     return jsonify({'ok': True,
                     'log_url': url_for('upgrades_admin.log_tail')})
 
@@ -558,6 +625,8 @@ def _install_container(target, upstream):
         }), 501
 
     docker_tag = upstream.get('docker_tag') or target
+    if not _parse_version(docker_tag):   # never pass an unvalidated tag on (audit L-8)
+        return jsonify({'ok': False, 'error': 'upstream docker tag invalid'}), 502
     with _INSTALL_LOCK:
         if _install_state['running']:
             return jsonify({'ok': False,
@@ -602,7 +671,7 @@ def _install_container(target, upstream):
 
 
 def _spawn_upgrade(wrapper: str, target: str, url: str, sha256: str,
-                   *, label: str) -> None:
+                   *, label: str, sig_url: str = '') -> None:
     """Spawn the privileged upgrade wrapper via sudo. The wrapper
     itself (``deploy/run_upgrade.sh``) is responsible for detaching
     into its own systemd unit before doing any real work -- this
@@ -629,7 +698,7 @@ def _spawn_upgrade(wrapper: str, target: str, url: str, sha256: str,
     nothing that can ever drift out of sync with how detachment
     actually works internally again.
     """
-    cmd = ['sudo', '-n'] + build_upgrade_cmd(wrapper, target, url, sha256)
+    cmd = ['sudo', '-n'] + build_upgrade_cmd(wrapper, target, url, sha256, sig_url)
 
     def _runner():
         try:
@@ -666,9 +735,9 @@ def _spawn_upgrade(wrapper: str, target: str, url: str, sha256: str,
                             '\n[!] Web upgrade is not supported on this host.\n'
                             '    sudo cannot access the kernel audit subsystem\n'
                             '    (common on LXC/OpenVZ containers and some VPS).\n'
-                            '    Run the upgrade manually from a terminal:\n\n'
-                            f'      sudo anetbbs-upgrade {target}\n\n'
-                            '    Or extract the tarball and run update.sh as root.\n'
+                            '    Run the upgrade manually from a terminal: download\n'
+                            f'    the {target} tarball, extract it somewhere root-owned,\n'
+                            '    and run its update.sh as root.\n'
                         )
         except Exception as exc:
             try:
@@ -687,67 +756,18 @@ def _spawn_upgrade(wrapper: str, target: str, url: str, sha256: str,
 @upgrades_admin_bp.route('/rollback', methods=['POST'])
 @login_required
 def rollback():
-    """Reinstall an older tarball that lives in our local data/releases/.
+    """Downgrades are not available from the web.
 
-    Unlike /install, this skips the upstream check entirely — the
-    "trust" comes from the file already being on disk (the sysop put
-    it there). Same privileged wrapper runs the actual upgrade, same
-    sha256 verification path (we compute the sha here and pass it).
+    The privileged wrapper only installs releases newer than the one
+    recorded as installed (audit H-1): a downgrade through it would let
+    the service account put back a release with known problems. A sysop
+    rolls back as root instead, by running the older release's update.sh.
     """
     _require_admin()
-    cfg = current_app.config
-    target = (request.form.get('version') or '').strip()
-    if not _parse_version(target):
-        return jsonify({'ok': False, 'error': 'bad version'}), 400
-
-    # Locate a matching tarball among the local releases.
-    rows = _scan_releases(cfg)
-    match = next((r for r in rows if r['version'] == target), None)
-    if not match:
-        return jsonify({'ok': False,
-                        'error': f'no local tarball for {target}'}), 404
-
-    # Rollback is intentionally a downgrade — guard against accidentally
-    # picking a NEWER one, which the caller would use /install for.
-    if _version_newer(target, VERSION):
-        return jsonify({'ok': False,
-                        'error': 'rollback target must be older than current'}), 409
-    if target == VERSION:
-        return jsonify({'ok': False,
-                        'error': 'already on that version'}), 409
-
-    sha = _sha256_of(match['path']) or ''
-    if not re.fullmatch(r'[0-9a-fA-F]{64}', sha):
-        return jsonify({'ok': False, 'error': 'cannot compute sha256'}), 500
-    # Local URL routed through our own /downloads/ — the wrapper uses
-    # curl, which is happy with 127.0.0.1, and we don't have to grant
-    # the wrapper raw file-read access outside its sudoers.
-    url = (request.host_url.rstrip('/')
-           + url_for('downloads.serve', filename=match['name']))
-
-    wrapper = _wrapper_path(cfg)
-    if not os.path.isfile(wrapper):
-        return jsonify({'ok': False,
-                        'error': f'upgrade wrapper missing: {wrapper}'}), 500
-
-    sudo_check = _check_sudo_escalation(cfg)
-    if sudo_check['status'] == 'fail':
-        error = sudo_check['detail']
-        if sudo_check.get('fix'):
-            error += ' — ' + sudo_check['fix']
-        return jsonify({'ok': False, 'error': error}), 409
-
-    with _INSTALL_LOCK:
-        if _install_state['running']:
-            return jsonify({'ok': False,
-                            'error': 'install already running'}), 409
-        _install_state.update({'running': True,
-                               'started_at': time.time(),
-                               'version': target})
-    _reset_upgrade_log()
-    _spawn_upgrade(wrapper, target, url, sha, label='rollback')
-    return jsonify({'ok': True,
-                    'log_url': url_for('upgrades_admin.log_tail')})
+    return jsonify({'ok': False,
+                    'error': ('Rolling back from the web is disabled: web upgrades only move '
+                              'forward. To go back to an older release, extract it as root and '
+                              'run its update.sh (sudo bash update.sh).')}), 409
 
 
 # ANSI-escape stripper. update.sh's `info`/`ok`/`warn`/`fail` helpers
@@ -764,13 +784,21 @@ _ANSI_RE = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
 @login_required
 def log_tail():
     _require_admin()
-    try:
-        with open(_UPGRADE_LOG_PATH, 'rb') as f:
-            data = f.read()
-    except FileNotFoundError:
+    # Two logs: this process's own launch/exit lines (data/), and the
+    # detached root unit's output, which lives in a root-owned directory
+    # so root never writes through a path the service user controls.
+    from .privileged_paths import ROOT_UPGRADE_LOG
+    data = b''
+    for path in (_UPGRADE_LOG_PATH, ROOT_UPGRADE_LOG):
+        try:
+            with open(path, 'rb') as f:
+                data += f.read()[-200000:]
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            data += f'(log read error: {exc})\n'.encode()
+    if not data:
         data = b'(no log yet)\n'
-    except OSError as exc:
-        data = f'(log read error: {exc})\n'.encode()
     text = _ANSI_RE.sub('', data.decode('utf-8', errors='replace'))
     body = {'running': _install_state['running'],
             'version': _install_state['version'],

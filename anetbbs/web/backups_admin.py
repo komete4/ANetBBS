@@ -167,10 +167,25 @@ def _safe_backup_dir(name: str) -> Optional[str]:
 
 
 def _restore_helper() -> Optional[str]:
-    install_root = current_app.config.get('INSTALL_DIR') or os.path.dirname(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    p = os.path.join(install_root, 'deploy', 'run_restore.sh')
-    return p if os.path.isfile(p) else None
+    from .privileged_paths import RESTORE_WRAPPER
+    return RESTORE_WRAPPER if os.path.isfile(RESTORE_WRAPPER) else None
+
+
+def _last_restore() -> Optional[dict]:
+    """The outcome deploy/run_restore.sh records after a database restore,
+    which finishes after this web process has been restarted."""
+    path = os.path.join(_backup_root(), '.last-restore')
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd) as f:
+            line = f.read(2048).strip().splitlines()[0]
+    except (OSError, IndexError, ValueError):
+        return None
+    when, _, rest = line.partition(' ')
+    status, _, message = rest.partition(' ')
+    if status not in ('ok', 'fail'):
+        return None
+    return {'when': when, 'ok': status == 'ok', 'message': message}
 
 
 @backups_bp.route('/', methods=['GET'])
@@ -185,6 +200,7 @@ def index():
     helper = _restore_helper()
     return render_template('admin/backups.html',
                            rows=rows,
+                           last_restore=_last_restore(),
                            restore_available=bool(helper),
                            helper_path=helper)
 
@@ -254,8 +270,12 @@ def restore_db(name):
     if not p:
         flash('Invalid backup name.', 'danger')
         return redirect(url_for('backups_admin.index'))
+    # The helper hands the swap to its own systemd unit and returns at once:
+    # it stops every ANetBBS service, this web process included, restores
+    # the file and starts them again.
     ok, msg = _run_restore('db', p)
-    flash(('DB restored from ' + name + '. ' + msg)
+    flash(('DB restore from ' + name + ' started: the BBS restarts in a few '
+           'seconds; reload this page afterwards. ' + msg)
           if ok else 'Restore failed: ' + msg,
           'success' if ok else 'danger')
     return redirect(url_for('backups_admin.index'))

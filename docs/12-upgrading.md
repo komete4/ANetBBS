@@ -56,10 +56,61 @@ wouldn't fix a broken Python package anyway).
 
 ## Auto-update (Admin UI)
 
-You can also trigger upgrades from **Admin → Upgrades** in the web
-interface. The BBS checks for new releases against the configured
-registry and offers a one-click install that runs `update.sh` in the
-background. Progress is streamed to the browser log viewer.
+You can also upgrade from **Admin → Upgrades** in the web interface.
+The BBS checks the configured registry (`REGISTRY_URL`) for a new
+release and offers a one-click install. The click runs the root-owned
+helper `/usr/local/libexec/anetbbs/run_upgrade.sh` through sudo, in a
+detached systemd unit, so the upgrade survives the web service
+restarting. The helper:
+
+1. Takes its settings from root-owned files only (`/etc/anetbbs.install`,
+   `/etc/anetbbs/`, `/var/lib/anetbbs/release-state`), never from `.env`
+   or anything else in the install directory.
+2. Only moves forward: the release must be a stable `vX.Y.Z` newer than
+   the installed one. Reinstalls and downgrades are done as root.
+3. Requires an https download (plain http only to this machine's loopback,
+   for a hub whose `REGISTRY_URL` is `http://localhost:<port>/`).
+4. Requires a release signed by a key in `/etc/anetbbs/release-signers`,
+   unless an operator turned that off (see
+   [02 — Sysop daily ops](02-sysop-daily-ops.md)). Revoked keys and
+   denylisted archives are refused.
+5. Checks the SHA-256 and the signature, and that the archive contains
+   exactly `ANetBBS-<version>/` with a matching `VERSION` file.
+6. Runs that release's `update.sh`, the same steps as above, including
+   the automatic rollback, and checks that it recorded the new version.
+
+Progress goes to `/var/log/anetbbs/upgrade.log` and is shown in the
+browser log viewer. Each run starts the log fresh and ends with
+`result=ok` or `result=fail` and its run id.
+
+**Using a private release feed?** Nothing in `.env` is trusted for
+upgrades any more. A feed that serves official, signed releases needs no
+setup. A feed with its own unsigned releases has to be allowed by the
+operator as root; see [02 — Sysop daily ops](02-sysop-daily-ops.md).
+
+**Run `update.sh` from a root-owned copy.** `update.sh` refuses to run
+from a directory the BBS service account can modify, such as the install
+directory itself, because that would run code the account controls as
+root. Extract the release somewhere root-owned (for example under
+`/root`) and run it from there. Git-checkout installs can accept that
+risk with `ANETBBS_ALLOW_SERVICE_OWNED_SOURCE=yes`.
+
+**Docker installs** upgrade through the separate `control` service; see
+[22 — Containers](22-containers.md#self-upgrade).
+
+### Installs made with `git clone`
+
+On an install that is a git checkout, `update.sh` runs `git pull` (as
+the service account) instead of copying files. If the upstream history
+was rewritten, for example to remove a file from old commits, a normal
+pull refuses. `update.sh` then checks two things:
+- that you have no local changes to tracked files;
+- that your current commit has exactly the same content as a commit on
+  the new upstream branch.
+
+If both hold, it moves the checkout to the new history and updates.
+Otherwise it leaves the checkout alone and tells you why: local
+changes, or local commits that aren't upstream.
 
 ## Manual rollback
 
@@ -89,8 +140,8 @@ actually running them before.
 - `venv/` — kept; only `pip install -e .` runs to pick up new/changed
   dependencies.
 - `logs/` — excluded from rsync; never touched.
-- `doors/` — vendor door-game trees; excluded from rsync so any local
-  changes/saves survive.
+- `doors/` — local door-game trees (not part of the release archive);
+  excluded from rsync so any local changes/saves survive.
 - The SQLite database(s) — kept; schema is migrated forward only
   (new columns/tables added, nothing dropped).
 

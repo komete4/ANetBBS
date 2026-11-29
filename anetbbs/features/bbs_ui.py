@@ -455,8 +455,11 @@ class BBSMenuUI:
                                  EchoArea.min_access_level <= _user_level)
             echo_tags = {a.id: a.tag for a in _eq.all()}
             if echo_tags:
+                from ..messaging.access import echomail_privacy_clause
                 ematches = (EchomailMessage.query
                            .filter(EchomailMessage.area_id.in_(echo_tags.keys()))
+                           .filter(echomail_privacy_clause(
+                               (self.session.user or {}).get('id'), _is_admin))
                            .filter(db.or_(EchomailMessage.subject.ilike(like),
                                          EchomailMessage.body.ilike(like)))
                            .order_by(EchomailMessage.created_at.desc())
@@ -1757,11 +1760,14 @@ class BBSMenuUI:
                 )
             areas = _eq.order_by(EchoArea.category, EchoArea.order,
                                   EchoArea.name).all()
+            from ..messaging.access import echomail_privacy_clause
+            _privacy = echomail_privacy_clause(
+                (self.session.user or {}).get('id'), bool(is_admin))
             a_list = []
             for area in areas:
                 cat = area.category or 'General'
                 msg_count = EchomailMessage.query.filter_by(
-                    area_id=area.id).count()
+                    area_id=area.id).filter(_privacy).count()
                 a_list.append((area.id, area.tag, area.name, msg_count, cat))
 
         if not a_list:
@@ -2192,8 +2198,12 @@ class BBSMenuUI:
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
         with _app().app_context():
+            from ..messaging.access import echomail_privacy_clause
+            _me = self.session.user or {}
             msgs = (EchomailMessage.query
                     .filter_by(area_id=area_id)
+                    .filter(echomail_privacy_clause(
+                        _me.get('id'), bool(_me.get('is_admin'))))
                     .order_by(EchomailMessage.created_at.desc())
                     .limit(300).all())
             m_list = [(m.id, m.subject, m.from_name, m.to_name,
@@ -3270,7 +3280,20 @@ class BBSMenuUI:
                             f"\r\nSkipped {raw_orig_name!r}: invalid filename.\r\n")
                         continue
                     dest = os.path.join(target_dir, safe_name)
-                    _shutil.move(tmp_path, dest)
+                    # Never replace an existing area file (audit H-3).
+                    try:
+                        fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+                    except FileExistsError:
+                        try:
+                            os.remove(tmp_path)
+                        except OSError:
+                            pass
+                        await self.session.write(
+                            f"\r\nSkipped {safe_name!r}: a file with that name already exists.\r\n")
+                        continue
+                    with os.fdopen(fd, 'wb') as _out, open(tmp_path, 'rb') as _src:
+                        _shutil.copyfileobj(_src, _out)
+                    os.remove(tmp_path)
                     saved.append(orig_name)
                 else:
                     ext = orig_name.rsplit('.', 1)[-1].lower() \
@@ -3757,7 +3780,7 @@ class BBSMenuUI:
         this image URL) are entirely publisher-controlled content any
         subscriber ends up rendering.
         """
-        import shutil, subprocess, tempfile, os, urllib.request as _ur
+        import shutil, subprocess, tempfile, os
         from urllib.parse import urlparse as _urlparse
         from ..core.net_safety import resolve_safe_destination as _resolve_safe_dest
         if not shutil.which('img2sixel'):
@@ -3779,10 +3802,15 @@ class BBSMenuUI:
                 ext = 'jpg'
             fd, tmp = tempfile.mkstemp(suffix=f'.{ext}')
             os.close(fd)
-            req = _ur.Request(image_url, headers={'User-Agent': 'ANetBBS/1.0'})
-            with _ur.urlopen(req, timeout=6) as resp:  # nosec B310 -- scheme restricted to http(s) above
-                with open(tmp, 'wb') as f:
-                    f.write(resp.read(1024 * 512))
+            # Audit M-3: pinned, redirect-checked fetch (urlopen followed
+            # redirects and re-resolved DNS on its own).
+            from ..core.net_safety import safe_http_fetch
+            img_bytes, _fetch_err = safe_http_fetch(
+                image_url, timeout=6, max_bytes=1024 * 512)
+            if _fetch_err or not img_bytes:
+                return False
+            with open(tmp, 'wb') as f:
+                f.write(img_bytes)
             result = subprocess.run(
                 ['img2sixel', '-w', str(width_px), tmp],
                 capture_output=True, timeout=10)
@@ -5352,6 +5380,7 @@ async def _compose_echomail(self):
             area_id=area_id,
             network_id=network_id,
             from_name=post_name[:100],
+            from_user_id=(self.session.user or {}).get('id'),
             from_address=our_addr,
             to_name=to_name[:100],
             subject=maybe_tag_ansi_subject(subject, body)[:200],
@@ -5449,10 +5478,17 @@ async def _edit_profile_field(self, kind, attr, label):
         new = (await self.session.read_line(
             f"\r\n{label} [{current[:40]}]: ") or '').strip()
         if new:
+            from anetbbs.messaging.recipients import identity_name_error
             with _app().app_context():
                 u = User.query.get(self.session.user['id'])
-                setattr(u, attr, new[:_maxlen.get(attr, 255)])
-                db.session.commit()
+                value = new[:_maxlen.get(attr, 255)]
+                error = identity_name_error(u, attr, value)
+                if error is None:
+                    setattr(u, attr, value)
+                    db.session.commit()
+            if error:
+                await self.session.write(f"\r\n{FG['red']}{error}{RESET}\r\n")
+                await self.session.read_line("Press Enter...")
 
     elif kind == 'bool':
         picked, value = await self._pick_choice(label, [('Yes', True), ('No', False)])
@@ -5691,15 +5727,26 @@ async def _list_threads_v2(self, board_id, board_name):
     selection at Jerry's request, 2026-09-29 -- matches the file-area
     browser conversion, same _rss_lightbar widget the BBS directory and
     file pickers already use)."""
-    from anetbbs.models import Post, User
+    from anetbbs.models import Post, User, BoardLastRead, db
     from .ansi_ui import banner, FG, RESET, BOLD, ui_width
     sel = 0
     while True:
         with _app().app_context():
+            user_id = (self.session.user or {}).get('id')
+            if user_id:
+                last_read = BoardLastRead.query.filter_by(
+                    user_id=user_id, board_id=board_id).first()
+                if last_read is None:
+                    last_read = BoardLastRead(
+                        user_id=user_id, board_id=board_id)
+                    db.session.add(last_read)
+                last_read.last_read_at = datetime.utcnow()
             threads = (Post.query
                        .filter_by(board_id=board_id, parent_id=None)
                        .order_by(Post.created_at.desc())
                        .limit(50).all())
+            if user_id:
+                db.session.commit()
             t_list = []
             for t in threads:
                 author = User.query.get(t.author_id)
@@ -6190,6 +6237,11 @@ async def _sysop_edit_user(self, uid):
                     confirm = await self.session.read_line(
                         f"\r\n{FG['red']}Type DELETE to confirm: {RESET}")
                     if confirm == 'DELETE':
+                        # Unlink private messages first (kept for sysop
+                        # review) so a reused id can't inherit them.
+                        from anetbbs.messaging.recipients import \
+                            detach_user_from_messages
+                        detach_user_from_messages(db.session.connection(), u.id)
                         db.session.delete(u)
                         db.session.commit()
                         await self.session.write(f"\r\n{FG['red']}User deleted.{RESET}\r\n")
@@ -6677,8 +6729,10 @@ async def _sysop_wall(self):
 
     def render_row(idx, row, selected):
         pid, uname, line1, origin = row
+        from ..core.text_safety import strip_untrusted_escapes as _su
+        uname, origin = _su(uname) or '?', _su(origin)   # audit M-5
         tag = f" {FG['cyan']}[{origin}]{RESET}" if origin else ''
-        clean = re.sub(r'\|\d{2}', '', line1 or '')
+        clean = re.sub(r'\|\d{2}', '', _su(line1))
         return f"  {FG['wht']}{pid:>4}{RESET}  {FG['grn']}{uname[:15]:<15}{RESET}{tag} {clean[:40]}"
 
     def render_hint_extra(sel, total):
@@ -7565,6 +7619,8 @@ async def _sysop_callers(self):
 
     def render_row(idx, row, selected):
         cid, uname, service, started, origin = row
+        from ..core.text_safety import strip_untrusted_escapes as _su
+        uname, service, origin = _su(uname) or '?', _su(service) or '?', _su(origin)  # audit M-5
         ts = fmt_eastern(started, '%m-%d %H:%M', '?')
         tag = f" {FG['cyan']}[{origin}]{RESET}" if origin else ''
         return f"  {FG['dim']}{ts}{RESET}  {FG['grn']}{uname[:18]:<18}{RESET} {FG['gry']}{service}{RESET}{tag}"

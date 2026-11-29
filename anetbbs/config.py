@@ -4,6 +4,7 @@ Configuration management for ANetBBS
 Supports different environments (development, production)
 """
 import os
+from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -44,6 +45,15 @@ def _default_echomail_origin():
     ways.append(f"HTTP:{os.environ.get('WEB_PORT', '5000')}")
     return f"{host}, {' '.join(ways)}"
 
+
+
+def _env_int(name, default):
+    """Integer setting from the environment; a missing or malformed value
+    falls back to the default instead of failing at import."""
+    try:
+        return int(os.environ.get(name, '').strip() or default)
+    except ValueError:
+        return default
 
 class Config:
     """Base configuration"""
@@ -270,9 +280,15 @@ class Config:
     SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'false').lower() == 'true'
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
+    # Flask-Login's remember cookie gets the same protections (audit PP-1):
+    # without an explicit SameSite, browsers that don't default to Lax
+    # attach it to cross-site requests -- including requests made by a
+    # sandboxed personal page.
     REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
-    REMEMBER_COOKIE_HTTPONLY = SESSION_COOKIE_HTTPONLY
-    REMEMBER_COOKIE_SAMESITE = SESSION_COOKIE_SAMESITE
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = 'Lax'
+    # 30 days instead of Flask-Login's 365 (audit M-6).
+    REMEMBER_COOKIE_DURATION = timedelta(days=int(os.environ.get('REMEMBER_COOKIE_DAYS', '30')))
     
     # Application
     BBS_NAME = os.environ.get('BBS_NAME', 'ANetBBS')
@@ -296,6 +312,9 @@ class Config:
     PERSONAL_PAGES_PUBLISHING_ENABLED = os.environ.get(
         'PERSONAL_PAGES_PUBLISHING_ENABLED', 'true').lower() == 'true'
     PERSONAL_PAGES_STATIC_ORIGIN = os.environ.get('PERSONAL_PAGES_STATIC_ORIGIN', '').strip()
+    # Per-user limits (docs/10-personal-pages.md).
+    PERSONAL_PAGES_MAX_FILES = _env_int('PERSONAL_PAGES_MAX_FILES', 100)
+    PERSONAL_PAGES_MAX_BYTES = _env_int('PERSONAL_PAGES_MAX_BYTES', 10 * 1024 * 1024)
     # Public "Watch It Live" page (anetbbs/web/watch.py) — a no-login
     # activity ticker meant to be shared/embedded off-site. Off by
     # default: it's a real, deliberate broadening of who's-online
@@ -741,6 +760,26 @@ class ProductionConfig(Config):
         #return key
 
 
+def _testing_runtime_dir():
+    """Per-process scratch root for TestingConfig's runtime paths.
+
+    The base Config points DATA_DIR/LOG_FILE (and everything derived from
+    them) at the source tree, which is right for a real install but means
+    a test run would write into a developer's checkout -- e.g. the
+    first-admin bootstrap overwriting data/admin_password.txt. Tests get
+    a throwaway directory instead (ANETBBS_TEST_RUNTIME_DIR overrides)."""
+    import atexit
+    import shutil
+    import tempfile
+    explicit = os.environ.get('ANETBBS_TEST_RUNTIME_DIR')
+    if explicit:
+        os.makedirs(explicit, exist_ok=True)
+        return explicit
+    path = tempfile.mkdtemp(prefix='anetbbs-test-runtime-')
+    atexit.register(shutil.rmtree, path, True)
+    return path
+
+
 class TestingConfig(Config):
     """Testing configuration"""
     DEBUG = True
@@ -748,6 +787,25 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
     WTF_CSRF_ENABLED = False
     PUBLIC_BASE_URL = 'http://localhost'
+
+    # Runtime paths never point into the source tree under test (L-18).
+    _RUNTIME_DIR = _testing_runtime_dir()
+    # Code that derives "install root" (logs/, etc.) honours INSTALL_DIR
+    # when set; tests point it at the scratch root too.
+    INSTALL_DIR = _RUNTIME_DIR
+    DATA_DIR = os.path.join(_RUNTIME_DIR, 'data')
+    LOG_FILE = os.path.join(_RUNTIME_DIR, 'bbs.log')
+    DOWNLOADS_DIR = os.path.join(DATA_DIR, 'releases')
+    FILE_BULLETINS_DIR = os.path.join(DATA_DIR, 'text', 'bulletins')
+    ANSI_EDITOR_BROWSE_DIRS = (
+        f"text:{os.path.join(DATA_DIR, 'text')};"
+        f"mods/txt:{os.path.join(DATA_DIR, 'mods', 'txt')}")
+    TDF_FONTS_DIR = os.path.join(DATA_DIR, 'tdf-fonts')
+    UPLOADS_DIR = os.path.join(DATA_DIR, 'uploads')
+    AVATARS_DIR = os.path.join(DATA_DIR, 'avatars')
+    NETWORK_JOIN_DIR = os.path.join(DATA_DIR, 'network_join')
+    GAMES_DATA_DIR = os.path.join(DATA_DIR, 'games')
+    ECHOMAIL_DATA_DIR = os.path.join(DATA_DIR, 'echomail')
 
 
 # Configuration dictionary

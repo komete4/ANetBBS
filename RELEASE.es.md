@@ -1,5 +1,7 @@
-# ANetBBS v1.1.71 — Etiqueta de administración del Correo de Internet en español
+# ANetBBS v1.1.78 — Integración GKS pendiente de validación Docker
 
-Esta revisión añade la etiqueta y la descripción en español de la tarjeta Correo de Internet en los ajustes de administración, incorporada en la versión 1.1.69. También corrige la prueba de localización que impedía completar el flujo de Docker en CI.
+Integra las correcciones de seguridad y fiabilidad de v1.1.72–v1.1.76, las mejoras de entrega directa de netmail de v1.1.77 y los cambios de v1.1.78 para persistir el dominio público y alternar las descripciones de archivos entre vista compacta y completa.
 
-Incluye las correcciones de análisis de código de la versión 1.1.70 y las funciones de Correo de Internet de la versión 1.1.69, con recepción SMTP propia, envío mediante el relé configurado y acceso al buzón desde la web y el terminal.
+Conserva la localización española de GKS, las preferencias de idioma, la wiki pública y el publicador opcional de páginas personales en un origen independiente. Las páginas servidas por la BBS incorporan el aislamiento, los límites y la desactivación de escrituras del original.
+
+v1.1.78 procede de una revisión concreta de main del original y todavía figura allí como candidata de pruebas. Esta integración no acredita un despliegue ni activa el Correo de Internet. Las actualizaciones de K4 se realizan mediante Coolify con la imagen k4-web sin privilegios.

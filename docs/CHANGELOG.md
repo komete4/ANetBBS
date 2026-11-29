@@ -1,11 +1,130 @@
 # ANetBBS Changelog
 
-Current private test candidate: **`v1.1.71`** (November 2026). This file covers `v1.0.0`
+Current private test candidate: **`v1.1.78`** (November 2026). This file covers `v1.0.0`
 onward, which follows standard semantic versioning — patch releases are
 `v1.0.1`, `v1.0.2`, and so on. The full internal beta build-number
 history (`v1.0a1.1` through `v1.0b2.239`) that got the project to this
 release is preserved in
 [`CHANGELOG-beta.md`](CHANGELOG-beta.md).
+
+## v1.1.78 — federation setup and file-description views
+
+- Fix installer persistence of the public hostname as BBS_DOMAIN (#43),
+  including test/behind installations using an existing reverse proxy.
+- Leave localhost-only installer defaults without a public hostname.
+- Report missing, local-only or malformed federation hostnames before
+  contacting the hub, and show useful registration recovery guidance.
+- Add persistent Compact / Full file-description views, contributed by
+  Jürgen (neo67) in PR #42. Preserve individual toggles, ANSI rendering,
+  original line breaks and independent file-sharing dialogs.
+- Add English, Spanish and German labels for the description controls.
+- Document recovery for existing installations whose hostname was not saved.
+
+Validation: 19 targeted tests and 35 subtests passed on the combined changes;
+shell syntax and diff whitespace checks passed.
+
+## v1.1.77 — direct netmail delivery fixes
+
+- Resolve direct-netmail recipients through configured BinkP connections
+  or the selected network's nodelist, including custom ports.
+- Keep failed direct messages queued for direct retry.
+- Preserve recipient-specific credentials and require the expected peer AKA.
+- Prevent duplicate concurrent sends and retain acknowledged delivery status.
+- Fix Spitfire-X handshake compatibility while retaining CRAM-MD5 authentication.
+- Show direct-delivery errors and routing details.
+- Add regression coverage and the automatic delivery-lease schema migration.
+
+Validation: 72 targeted tests passed; live direct packet transfer to
+Spitfire-X was acknowledged successfully.
+
+## v1.1.76 — Security and reliability maintenance release (November 2026)
+
+Security maintenance release from a full audit after v1.1.73: hardening
+across installation and upgrades, the web interface, accounts and
+sessions, file transfers, echomail and netmail, Internet Mail, MRC chat,
+the Docker deployment, and outbound connections. All sysops are encouraged
+to update promptly. (v1.1.74 and v1.1.75 were internal builds that were
+never published; v1.1.76 replaces them.)
+
+Fixes and improvements:
+
+- **Hardened updates.** Further hardening of the install, update and
+  web-upgrade paths, from a security audit.
+- **Signed, forward-only web upgrades.** Releases are signed with the
+  project's release key, which updating installs as a trusted key, and
+  the web upgrade button now requires that signature and only installs
+  newer releases. Reinstalls and downgrades are done as root with
+  `sudo bash update.sh`. Web upgrades keep working when a feed
+  advertises `http://` links for its `https://` address, and for a hub
+  whose `REGISTRY_URL` points at itself on `localhost`. See
+  docs/02-sysop-daily-ops.md.
+- **Git-clone installs** now follow an upstream history rewrite safely,
+  instead of silently stopping updates. Local changes are never
+  overwritten.
+- **MUD:** `say`, `yell`, `tell` and `emote` now reach other players.
+  Before, they were recorded but never delivered.
+- **Log out everywhere** is in the user menu.
+- **Internet Mail:** mail for an account deleted mid-delivery now fails
+  permanently, so the sender doesn't retry for days.
+- **Deleted private messages** stay hidden from the side that deleted
+  them, including in conversation view and quoting.
+- **Feeds** skip inactive boards and expired bulletins.
+- **Admin → Backups → Restore DB** now completes and brings the BBS back:
+  every service stops for the swap, the backup and the result are
+  integrity-checked, the previous database is kept beside it (and put back
+  if anything fails), and the Backups page shows the outcome.
+- **Add-on downloads** accept an optional SHA-256 pin.
+
+Upgrade notes:
+
+- **Run `update.sh` from a root-owned copy of the release** (for example
+  extracted under `/root`). It now refuses to run from a directory the BBS
+  service account can modify, such as the install directory.
+- **Private release feeds with unsigned releases** stop installing from
+  the web until the operator allows them once:
+  `sudo ANETBBS_REQUIRE_SIGNED_UPGRADES=no ANETBBS_REGISTRY_HOST=<host> bash update.sh`.
+  Feeds that redistribute official releases with their `.sig` need nothing.
+- **The web page no longer offers Roll back.** Downgrade as root by running
+  the older release's `update.sh`.
+- **Re-running `install.sh` over an existing installation** is refused;
+  use `update.sh`.
+- **Release archives no longer include door-game trees (`doors/`) or the
+  DOOM / Duke Nukem 3D ZIPs.** Existing installs keep theirs; updating
+  never removes them. New installs can build the ZIPs with
+  `tools/prepare_dos_games.py` (see docs/14-door-games.md).
+- **Docker (compose):** use the `docker-compose.yml` from this release,
+  which adds a small `control` service, then run `docker compose up -d`.
+  See docs/22-containers.md.
+- **Every process must share one `SECRET_KEY`** (web, terminal server and
+  MRC bridge). That is already the case when they read the same `.env`.
+- Changing your email address or security questions now asks for your
+  current password.
+- Existing web sessions end once when an account's password changes or
+  the account is locked.
+
+## v1.1.73 — Security maintenance release (November 2026)
+
+Security maintenance release: strengthened message access controls, account
+authorization, and privacy protections. All sysops are encouraged to update
+promptly.
+
+## v1.1.72 — Terminal message scan and user-delete guidance (private test candidate, November 2026)
+
+Fixed the terminal **Scan for new messages?** path for telnet, SSH, and
+rlogin. Terminal sessions run outside a Flask request, so their database scan
+now creates the required Flask application context. The scan also counts unread
+message-board posts and accessible subscribed echomail, in addition to private
+messages, instant messages, notifications, and Internet Mail, and provides
+shortcuts to the corresponding readers. Previously the missing application
+context was hidden by broad error handling and appeared as an empty scan.
+
+The Admin → Users confirmation now previews related row counts and offers a
+separate permanent-purge action only after the operator types the exact
+username. The purge runs in one transaction and rolls back on any database
+reference it cannot safely remove. Bulk, Pending Users, and Inactive Users
+deletion paths show the schema-aware dry-run command when account history
+blocks an ordinary delete. No account history is removed by the ordinary
+delete action.
 
 ## v1.1.71 — Spanish admin-hub label for Internet Mail (private test candidate, November 2026)
 

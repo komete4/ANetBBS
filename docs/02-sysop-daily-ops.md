@@ -31,21 +31,124 @@ For service start/stop/restart from the web to actually work, the
 account the `anetbbs-web` *service* runs as (its systemd unit's
 `User=`, `anetbbs` by default) needs sudoers permission for the units.
 
-`update.sh` sets this up for you automatically on every run — it
-substitutes the real service-account name into the template and
-installs it, so a sysop who's run at least one update already has this
-working. On a brand-new install that hasn't been updated yet, install
-it yourself:
+`update.sh` and `install.sh` set this up for you on every run. They
+substitute the real service-account name into the template, install
+it, and write the files described below. A sysop who has run at least
+one update already has it working. To set it up by hand on an install
+that hasn't been updated yet:
 
 ```
+# Root-owned copies of the two privileged helpers. sudoers grants only
+# these paths, never anything inside the install directory.
+sudo install -d -o root -g root -m 0755 /usr/local/libexec/anetbbs
+sudo install -o root -g root -m 0755 /opt/anetbbs/deploy/run_upgrade.sh \
+    /opt/anetbbs/deploy/run_restore.sh /usr/local/libexec/anetbbs/
+# The helpers' settings. Root-owned, not writable by anyone else.
+printf '%s\n' INSTALL_DIR=/opt/anetbbs SERVICE_USER=anetbbs \
+    REGISTRY_HOST=bbs.a-net.fyi REQUIRE_SIGNED_UPGRADES=yes \
+    | sudo tee /etc/anetbbs.install > /dev/null
+sudo chmod 0644 /etc/anetbbs.install
 sudo sed "s/^__SERVICE_USER__ /anetbbs /" /opt/anetbbs/deploy/sudoers.anetbbs \
     | sudo tee /etc/sudoers.d/anetbbs > /dev/null
 sudo chmod 0440 /etc/sudoers.d/anetbbs
 sudo visudo -cf /etc/sudoers.d/anetbbs    # syntax check
 ```
 
-Replace `anetbbs` in the `sed` command with your actual service
-account if you didn't use the installer's default. Don't just `cp` the
+The helpers read their settings only from `/etc/anetbbs.install`, never
+from `.env`, because the BBS service account can edit `.env`. The file
+holds these settings:
+
+| Setting | Meaning |
+|---|---|
+| `INSTALL_DIR`, `SERVICE_USER` | where the BBS lives and which account runs it |
+| `REQUIRE_SIGNED_UPGRADES` | `yes` (the default everywhere): web upgrades install only releases signed by a key in `/etc/anetbbs/release-signers`. |
+| `REGISTRY_HOST` | used only when an operator turned signatures off: the one host unsigned releases may come from (default `bbs.a-net.fyi`) |
+| `REQUIRE_SIGNED_SET_BY` | `operator` when a sysop chose the signing setting; `default` otherwise |
+
+The installed release is recorded root-owned in
+`/var/lib/anetbbs/release-state`. Web upgrades only move forward from
+it: a release that is older than or the same as the installed one, or
+older than the first release with the current upgrade checks, is
+refused. Reinstalling or downgrading is done as root: extract the
+release you want to a root-owned directory and run its `update.sh`.
+**Roll back** is not offered on the web page for the same reason.
+
+**Private release feeds.** Nothing in `.env` is trusted for upgrades,
+`REGISTRY_URL` included. A private feed that redistributes official,
+signed releases needs no setup. A feed that serves its own unsigned
+releases needs the operator to allow it, once, as root:
+
+```
+sudo ANETBBS_REQUIRE_SIGNED_UPGRADES=no ANETBBS_REGISTRY_HOST=<feed host> bash update.sh
+```
+
+That choice is kept on later updates (`REQUIRE_SIGNED_SET_BY=operator`).
+Run `update.sh` with `ANETBBS_REQUIRE_SIGNED_UPGRADES=yes` to turn
+signatures back on. A feed that signs its own releases can instead add
+its key to `deploy/release-signers` in the tree it builds from.
+
+**Download URLs.**
+- Web upgrades download over https. Plain http is accepted only to
+  this machine's own loopback (`localhost`, `127.0.0.1`, `[::1]`), for
+  a hub whose `REGISTRY_URL` is `http://localhost:<port>/`.
+- If the feed advertises an `http://` link for the same host as your
+  `https://` `REGISTRY_URL` (a hub behind a reverse proxy without
+  `TRUST_PROXY_HEADERS=true`), the download uses https.
+
+**Registry hubs.** A hub's releases directory is writable by the BBS
+service account, and a hub's own feed is `http://localhost:<port>/`.
+Signatures are what make that safe: keep the `.sig` file next to each
+tarball in the releases directory, and peers and the hub's own
+**Admin → Upgrades** button install it. A release without a valid
+signature has to be installed with `sudo bash update.sh` from the
+extracted release instead.
+
+**Signed releases.**
+- `/etc/anetbbs/release-signers` (root-owned) lists the keys whose
+  release signatures web upgrades accept. A release signed by one of
+  them installs from any https host, or this machine's loopback.
+- `/etc/anetbbs/release-revoked-keys` lists withdrawn keys; a release
+  signed by one of them is refused even if the key is still in
+  `release-signers`. `/etc/anetbbs/release-denylist` lists the SHA-256
+  of individual archives that must never install. `update.sh` installs
+  all three from the release's `deploy/` directory; a release that
+  ships one of them empty removes the installed copy.
+- A missing, unknown or revoked signature is a refusal. There is no
+  fallback to unsigned.
+- The repository's `deploy/release-signers` ships the project's
+  release key. To trust another key, add a line there in OpenSSH
+  allowed-signers format with the principal `anetbbs-release`;
+  `update.sh` installs the file to `/etc/anetbbs/`.
+- `build-release.sh` builds from the current commit, only from a clean
+  checkout, and the same commit always gives the same archive. It signs
+  the release when the key `~/.config/anetbbs/release_signing_key`
+  exists (or the path in `ANETBBS_SIGNING_KEY`), checks the signature
+  against the checkout's own `deploy/release-signers` and revocation
+  list, and writes `ANetBBS-vX.Y.Z.tar.gz.sig` next to the tarball. It
+  refuses to sign a version it already signed with different contents
+  (ledger: `~/.config/anetbbs/signed-releases`): bump the version
+  instead. Publish the `.sig` alongside the tarball and its `.sha256`.
+- **Key policy.** One release key, kept offline with a passphrase
+  (`ssh-keygen -p -f <key>`). If it leaks, or a signed archive must be
+  withdrawn: generate a new key, put the old public key in
+  `deploy/release-revoked-keys` and the archive's SHA-256 in
+  `deploy/release-denylist`, replace the line in
+  `deploy/release-signers`, and ship that as a new version. Installs
+  that update to it stop trusting the old key. Installs that never
+  update keep trusting it, so a leaked key also needs an announcement
+  asking sysops to run `sudo bash update.sh`.
+
+Web upgrade progress goes to `/var/log/anetbbs/upgrade.log`, which is
+root-owned. **Admin → Upgrades** shows it.
+
+`update.sh` runs everything that executes the BBS's own code (pip, the
+venv's Python, migrations, `git pull`) as the service account, never as
+root. Prefer running `update.sh` from a release tarball extracted to a
+root-owned directory.
+
+Replace `anetbbs` (in `SERVICE_USER=` and the `sed` command) and
+`/opt/anetbbs` with your actual service account and install directory
+if you didn't use the installer's defaults. Don't just `cp` the
 template directly — it ships with a literal `__SERVICE_USER__`
 placeholder, not a real username, so a plain copy installs a rule that
 matches nobody.
@@ -177,9 +280,45 @@ admin-UI buttons, run from the install directory:
   hardcoded table list, so it stays correct as new tables get added).
   For when you genuinely want an account and all its data gone (a
   test/duplicate account, say) rather than just banned or deactivated
-  — the admin panel's own delete-user button intentionally refuses
-  this for an account with real activity and points you here instead.
-  Defaults to a dry run; add `--apply` to actually delete.
+  — the Admin → Users confirmation now previews the directly linked row
+  counts and offers a separately confirmed purge after you type the exact
+  username. The purge is transactional and rolls back if an unhandled
+  database reference prevents deletion. Bulk, Pending Users, and Inactive
+  Users delete actions show this dry-run command when dependent history
+  blocks an ordinary deletion.
+  Defaults to a dry run; review the listed tables and counts, then add
+  `--apply` only when you intend to permanently erase those records too.
+
+  Private messages (netmail and QWK netmail) are **kept** when an account
+  is deleted, by any of these methods: they're unlinked from the account,
+  become visible to admins only, and are listed under Admin → Echomail →
+  Private Message Ownership. If you're deleting an account because its
+  owner asked for their data to be erased, also remove those retained
+  messages yourself:
+  - **QWK netmail:** open the message from that page and use its admin
+    **Delete** button, which removes it permanently.
+  - **FTN netmail:** the netmail **Delete** button only hides a message
+    from your own view. To erase one permanently, note its number on the
+    Private Message Ownership page and take a backup. Then run this from
+    the install directory, with `DB` set to the database file named by
+    `DATABASE_URL` in your `.env` (`data/anetbbs.db` by default) and `N`
+    set to the message number. It uses the install's own Python, so the
+    `sqlite3` command-line tool isn't needed, and it also removes the
+    message's bookmarks, votes, permalinks and review entry:
+
+    ```
+    venv/bin/python - <<'EOF'
+    import sqlite3
+    DB, N = 'data/anetbbs.db', 0
+    c = sqlite3.connect(DB)
+    c.execute("DELETE FROM netmail_messages WHERE id = ?", (N,))
+    c.execute("DELETE FROM saved_messages WHERE kind = 'netmail' AND target_id = ?", (N,))
+    c.execute("DELETE FROM message_votes WHERE message_type = 'netmail' AND message_id = ?", (N,))
+    c.execute("DELETE FROM message_slugs WHERE kind = 'netmail' AND target_id = ?", (N,))
+    c.execute("DELETE FROM private_ownership_reviews WHERE message_kind = 'netmail' AND message_id = ?", (N,))
+    c.commit()
+    EOF
+    ```
 - **`bash tools/download_jsdos.sh`** — downloads the js-dos/DOSBox-in-
   WebAssembly runtime files into `anetbbs/static/js-dos/`. Not stored
   in git (one file alone is several MB); run this once per install

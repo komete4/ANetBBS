@@ -14,6 +14,7 @@ Routes:
     /netmail/<id>/delete                soft-delete (per-side)
 """
 import datetime
+import re
 from flask import (Blueprint, render_template, request, redirect, url_for,
                    flash, abort, jsonify)
 from flask_login import login_required, current_user
@@ -23,10 +24,16 @@ from ..features.rate_limit import rate_limit, _user_or_ip
 
 from ..models import (db, NetmailMessage, EchomailNetwork, UserAka,
                       maybe_tag_ansi_subject)
+from ..messaging.access import (netmail_inbound_owner_clause,
+                                netmail_outbound_owner_clause,
+                                netmail_visible, user_netmail_addresses)
 from ..echomail.kludges import make_msgid
 from ..echomail.routing import (parse_address, find_network_for_address,
                                 find_aka_for_network)
 
+
+# C0 controls + DEL: never valid in FTN header/kludge fields (audit H-2).
+_CTRL_RE = re.compile(r'[\x00-\x1f\x7f]')
 
 netmail_bp = Blueprint('netmail', __name__, url_prefix='/netmail')
 
@@ -72,41 +79,24 @@ def _user_addresses(user):
     admin-only "Unclaimed Netmail" review queue
     (/admin/echomail/unclaimed_netmail) instead of leaking to everyone.
     """
-    addrs = [a.address for a in (UserAka.query
-                                  .filter_by(user_id=user.id).all())]
-    if getattr(user, 'is_admin', False):
-        for net in EchomailNetwork.query.filter_by(is_active=True).all():
-            if net.our_address and net.our_address not in addrs:
-                addrs.append(net.our_address)
-    return addrs
+    return user_netmail_addresses(user)
 
 
 @netmail_bp.route('/')
 @login_required
 def inbox():
-    """Show netmail addressed to this user (by name or any of their AKAs).
+    """Show netmail addressed to this user.
 
-    We match on either:
-      - to_user_id == current_user.id  (an internal pointer set when the
-        netmail came in to a known local user), or
-      - to_name matches the username (case-insensitive — common for
-        first-time arrivals before we link them to an account)
+    Ownership rules live in anetbbs/messaging/access.py (shared with
+    read/reply/delete, telegrams and bookmarks): the linked recipient
+    account, or one of the user's own addresses.
     """
-    addrs = _user_addresses(current_user)
     q = NetmailMessage.query.filter(
         NetmailMessage.direction == 'inbound',
         NetmailMessage.deleted_by_recipient.is_(False),
         _not_robot_netmail(NetmailMessage.to_name),
+        netmail_inbound_owner_clause(current_user),
     )
-    name_clauses = [
-        NetmailMessage.to_user_id == current_user.id,
-        NetmailMessage.to_name.ilike(current_user.username),
-    ]
-    if current_user.display_name:
-        name_clauses.append(NetmailMessage.to_name.ilike(current_user.display_name))
-    if addrs:
-        name_clauses.append(NetmailMessage.to_address.in_(addrs))
-    q = q.filter(db.or_(*name_clauses))
     msgs = q.order_by(NetmailMessage.created_at.desc()).limit(200).all()
     return render_template('netmail/list.html',
                            messages=msgs, folder='inbox')
@@ -115,16 +105,12 @@ def inbox():
 @netmail_bp.route('/drafts')
 @login_required
 def drafts():
-    addrs = _user_addresses(current_user)
     q = NetmailMessage.query.filter(
         NetmailMessage.direction == 'outbound',
         NetmailMessage.status == 'draft',
         NetmailMessage.deleted_by_sender.is_(False),
+        netmail_outbound_owner_clause(current_user),
     )
-    name_clauses = [NetmailMessage.from_user_id == current_user.id]
-    if addrs:
-        name_clauses.append(NetmailMessage.from_address.in_(addrs))
-    q = q.filter(db.or_(*name_clauses))
     # inbox()/sent() both cap at .limit(200) -- this one didn't, found in
     # a full echomail-subsystem audit. Scoped to the current user only so
     # low practical risk, but inconsistent with its siblings.
@@ -135,19 +121,12 @@ def drafts():
 @netmail_bp.route('/sent')
 @login_required
 def sent():
-    addrs = _user_addresses(current_user)
     q = NetmailMessage.query.filter(
         NetmailMessage.direction == 'outbound',
         NetmailMessage.deleted_by_sender.is_(False),
         _not_robot_netmail(NetmailMessage.from_name),
+        netmail_outbound_owner_clause(current_user),
     )
-    name_clauses = [
-        NetmailMessage.from_user_id == current_user.id,
-        NetmailMessage.from_name.ilike(current_user.username),
-    ]
-    if addrs:
-        name_clauses.append(NetmailMessage.from_address.in_(addrs))
-    q = q.filter(db.or_(*name_clauses))
     msgs = q.order_by(NetmailMessage.created_at.desc()).limit(200).all()
     return render_template('netmail/list.html',
                            messages=msgs, folder='sent')
@@ -177,7 +156,7 @@ def read_markdown(msg_id):
     if not _user_owns(m):
         abort(403)
     from .markdown_render import render_markdown
-    return jsonify({'html': str(render_markdown(m.body))})
+    return jsonify({'html': str(render_markdown(m.body, remote_images=False))})
 
 
 @netmail_bp.route('/compose', methods=['GET', 'POST'])
@@ -233,6 +212,36 @@ def compose(reply_to=None):
         if is_direct_crash_reply:
             to_address = parent.from_address or ''
             to_name = parent.from_name or ''
+
+        # Audit H-2: header fields end up in FTN kludges and packet
+        # headers; no control characters may reach them.
+        if any(_CTRL_RE.search(v) for v in (to_address, to_name, subject, from_aka)):
+            flash('Control characters are not allowed in the address, '
+                  'name or subject fields.', 'danger')
+            from ..models import get_active_taglines
+            return render_template('netmail/compose.html',
+                                   networks=networks, user_akas=user_akas,
+                                   parent=parent,
+                                   form=request.form,
+                                   is_direct_crash_reply=is_direct_crash_reply,
+                                   taglines=get_active_taglines())
+        # Audit H-2: the origin address must be one the sender holds --
+        # one of their own AKAs, or (admins only) an active network's
+        # node address. Anything else would let a user send netmail that
+        # claims to come from another node through our hub link.
+        if from_aka:
+            _allowed_from = {a.address for a in user_akas if a.address}
+            if getattr(current_user, 'is_admin', False):
+                _allowed_from |= {n.our_address for n in networks if n.our_address}
+            if from_aka not in _allowed_from or not parse_address(from_aka):
+                flash('You can only send from one of your own FTN addresses.', 'danger')
+                from ..models import get_active_taglines
+                return render_template('netmail/compose.html',
+                                       networks=networks, user_akas=user_akas,
+                                       parent=parent,
+                                       form=request.form,
+                                       is_direct_crash_reply=is_direct_crash_reply,
+                                       taglines=get_active_taglines()), 400
 
         if not parse_address(to_address):
             flash(translate('netmail.notice.invalid_ftn', 'Invalid FTN address: {to_address!r}', to_address=to_address), 'danger')
@@ -466,16 +475,18 @@ def compose(reply_to=None):
             _app = current_app._get_current_object()
             _network_id = m.network_id
             _to_address = m.to_address
+            _netmail_id = m.id
 
             def _run():
                 try:
                     trigger_immediate_delivery(_app, network_id=_network_id,
-                                               to_address=_to_address)
+                                               to_address=_to_address,
+                                               netmail_id=_netmail_id)
                 except Exception as exc:
                     _app.logger.error('Crash immediate-delivery thread error: %s', exc)
 
             threading.Thread(target=_run, daemon=True).start()
-            flash(translate('netmail.notice.crash_immediate', 'Crash-flagged -- attempting immediate delivery now.'), 'info')
+            flash(translate('netmail.notice.direct_delivery_retry', 'Attempting direct delivery to the recipient now. If unsuccessful, the message stays queued for a direct retry.'), 'info')
             return redirect(url_for('netmail.read', msg_id=m.id))
         flash(translate('netmail.notice.queued', 'Netmail queued for next outbound poll.'), 'success')
         return redirect(url_for('netmail.read', msg_id=m.id))
@@ -541,19 +552,10 @@ def delete(msg_id):
 
 
 def _user_owns(m):
-    """Authorization helper — is `m` visible to the current user?
+    """Authorization helper -- is `m` visible to the current user?
 
-    Either they're the linked sender/recipient (DB-side foreign key), or the
-    name field matches their username, or the address matches one of their
-    AKAs / a network's our_address."""
-    if m.from_user_id == current_user.id or m.to_user_id == current_user.id:
-        return True
-    addrs = set(_user_addresses(current_user))
-    if m.to_address in addrs or m.from_address in addrs:
-        return True
-    uname = (current_user.username or '').lower()
-    if (m.to_name or '').lower() == uname:
-        return True
-    if (m.from_name or '').lower() == uname:
-        return True
-    return False
+    Direction-aware and exact; see anetbbs/messaging/access.py. Inbound
+    mail belongs to its recipient, outbound mail to its sender. The
+    other party's name or address never grants access.
+    """
+    return netmail_visible(current_user, m)

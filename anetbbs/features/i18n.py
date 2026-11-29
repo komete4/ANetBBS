@@ -149,6 +149,22 @@ def get_translation(lang, key, default):
 # SysOps can edit/add translations; seeding never replaces an existing row.
 DEFAULT_TRANSLATIONS = {
     'es': {
+        'terminal.daily.scan_instant': ' Mensajes instantáneos',
+        'admin.backups.before_every_update': 'antes de cada actualización mediante update.sh.',
+        'admin.backups.restore_all_services_confirm': '¿Reemplazar la base de datos de producción por la copia del {date}? Se reiniciarán todos los servicios de ANetBBS y se desconectarán los usuarios. Se perderán TODOS los cambios posteriores. La base actual se conservará junto a ella como anetbbs.db.pre-restore-*.',
+        'admin.users.delete_preserve_related': 'Eliminar cuenta (conservar datos relacionados)',
+        'admin.users.yes_delete': 'Sí, eliminar',
+        'netmail.unverified_sender_help': 'Recibido en una sesión no segura. El nombre y la dirección del remitente son los que declaró quien llamó.',
+        'netmail.unverified_sender': 'Remitente sin verificar (sesión no segura)',
+        'admin.notice.federation_tick_recovery': 'Se han guardado los datos del sysop, pero el registro inmediato ha fallado: {exc}. Resuelve el problema indicado y reintenta desde Administración → Red → Registrar en el concentrador.',
+        'netmail.notice.direct_delivery_retry': 'Intentando entregar directamente al destinatario. Si falla, el mensaje seguirá en cola para un nuevo intento directo.',
+        'personal_pages.notice.type_not_allowed': 'Ese tipo de archivo no está permitido en las páginas personales.',
+        'personal_pages.notice.storage_limit': 'Se ha alcanzado el límite de almacenamiento de páginas personales.',
+        'personal_pages.help.disabled_read_only': 'El sysop puede activarlas con {setting} en .env y reiniciando {service}. Hasta entonces no se permiten subidas ni eliminaciones.',
+
+        'file_areas.description_view': 'Vista de descripciones:',
+        'file_areas.description_compact': 'Compacta',
+        'file_areas.description_full': 'Completa',
         'admin.hub.section.content': 'Contenido y presentación',
         'admin.hub.section.files': 'Gestión de archivos',
         'admin.hub.section.messages': 'Sistema de mensajes',
@@ -4054,6 +4070,7 @@ DEFAULT_TRANSLATIONS = {
         'nav.local_boards': 'Tablones locales',
         'nav.login': 'Iniciar sesión',
         'nav.logout': 'Cerrar sesión',
+        'nav.logout_everywhere': 'Cerrar sesión en todas partes',
         'nav.mess_with_the_best_die_like_the_rest': '«Métete con el mejor y morirás como los demás».',
         'nav.messages': 'Mensajes',
         'nav.messaging': 'Mensajería',
@@ -4271,6 +4288,9 @@ DEFAULT_TRANSLATIONS = {
         'validation.username_taken': 'Ese nombre de usuario ya está en uso. Elige otro.',
     },
     'de': {
+        'file_areas.description_view': 'Beschreibungsansicht:',
+        'file_areas.description_compact': 'Kompakt',
+        'file_areas.description_full': 'Vollständig',
         'nav.home': 'Startseite',
         'nav.messaging': 'Nachrichten',
         'nav.chat': 'Chat',

@@ -157,7 +157,7 @@ row:
 | Internet Mail Enabled | Off until the sysop enables it |
 | Domain | Empty until configured |
 | Minimum access level for opt-in | 100 (sysop tier) |
-| Maximum message size | 25 MiB |
+| Maximum message size | 25 MiB; the setting can't go above 50 MiB |
 | Unique inbound recipients per SMTP transaction | 5 by default; hard maximum 100 |
 | Outbound messages per user | 10 per hour and 50 per day; 0 blocks outbound mail |
 | Stored mailbox data per user | 100 MiB finite quota |
@@ -172,6 +172,18 @@ transaction, plus decoded message content. Keep the recipient limit at its
 default unless the system has been sized for the larger storage impact.
 Repeated transactions and concurrent sessions are separate from that
 single-transaction bound.
+
+Other receiver limits:
+- **Message data held in memory at once** across all SMTP sessions is
+  capped at 200 MiB (`SMTP_MAX_INFLIGHT_BYTES`). A message that would
+  go over it gets a temporary `452`, and the sender retries later.
+- **Unknown recipients:** after 5 in one session, each further one is
+  answered slowly; after 20 the connection is closed.
+- **Account deleted mid-delivery:** if every recipient accepted at
+  `RCPT` time is deleted before the message is stored, the sender gets
+  a permanent `550` rather than a retry.
+- **Off the event loop:** parsing and storing a message run in a worker
+  thread, so a large message doesn't stall other SMTP or BBS sessions.
 
 ## User workflow
 
@@ -197,11 +209,16 @@ single-transaction bound.
 Treat inbound sender names, addresses, subjects, message bodies, and
 attachments as untrusted external content. The WebUI escapes message text;
 terminal clients render inbound text through the sanitized plain-text path.
-At terminal login, the **Scan for new messages?** prompt includes the unread
-Internet Mail count. Answer yes and choose **M** to open the Internet Mail
-inbox. The scan is separate from the notification bell preference, so opting
-out of the bell notification does not hide unread mail from an explicitly
-requested login scan.
+At terminal login over telnet, SSH, or rlogin, the **Scan for new messages?**
+prompt checks unread private messages and instant messages, new posts in boards
+since the user's last visit, unread messages in accessible subscribed
+echomail areas, and unread Internet Mail. Answer yes to see the counts and
+choose **P**, **I**, **B**, **E**, or **M** to open the matching reader. The scan is
+separate from the notification-bell preference, so opting out of the Internet
+Mail bell notification does not hide unread mail from an explicitly requested
+login scan. If the scan reports no new messages while mail is expected, check
+that the global Internet Mail setting and the user's mailbox opt-in are both
+enabled, and confirm the message is still unread in that user's inbox.
 
 The WebUI and ANSI terminal reader show the same received message text.
 Quoted reply lines (the conventional `>` prefix and its “wrote:” introduction)

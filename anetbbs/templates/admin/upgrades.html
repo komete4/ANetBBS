@@ -93,12 +93,12 @@
             <div class="upg-version {% if newer %}upg-newer{% else %}upg-current{% endif %}">
               {{ upstream.version }}
               {% if newer %}<span class="badge bg-success ms-2">{{ t('admin.upgrades.newer', 'newer') }}</span>
-              {% elif upstream.version == current %}<span class="badge bg-secondary ms-2">{{ t('admin.upgrades.same', 'same') }}</span>
+              {% elif same %}<span class="badge bg-secondary ms-2">{{ t('admin.upgrades.same', 'same') }}</span>
               {% else %}<span class="badge bg-secondary ms-2">{{ t('admin.upgrades.older', 'older') }}</span>{% endif %}
             </div>
             <div class="upg-meta mt-2">
               {{ (upstream.size / 1024 / 1024) | round(1) }} {{ t('admin.upgrades.mb_published', 'MB · published') }} {{ upstream.published_at|eastern('%Y-%m-%d %H:%M %Z') }}<br>
-              sha256 <code>{{ upstream.sha256[:16] }}…</code>
+              {% if upstream.sha256 %}sha256 <code>{{ upstream.sha256[:16] }}…</code>{% endif %}
             </div>
           {% else %}
             <div class="text-muted">{{ t('admin.upgrades.no_data_click_re_check', 'No data — click "Re-check".') }}</div>

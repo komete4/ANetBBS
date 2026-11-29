@@ -86,3 +86,154 @@ def _restore_testing_db_uri_after_module(_pristine_testing_db_uri):
     yield
     import anetbbs.config as cfg_mod
     cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = _pristine_testing_db_uri
+
+
+# ---------------------------------------------------------------------------
+# Repo runtime-path write guard (audit L-18).
+#
+# The test suite must never write into the source tree's runtime locations
+# (data/, logs/, instance/, bbs.log*, .env*). A developer's checkout keeps real
+# files there -- e.g. data/admin_password.txt, the dev database, the dev
+# log -- and a test that falls back to the repo default silently overwrites
+# them. Snapshot (path, mtime, size) for those locations when the session
+# starts, compare when it ends, and fail the run if anything changed.
+# ---------------------------------------------------------------------------
+import os as _os
+from pathlib import Path as _Path
+
+_REPO_ROOT = _Path(__file__).resolve().parent.parent
+_GUARDED_DIRS = ('data', 'logs', 'instance')
+
+
+def _runtime_snapshot():
+    snap = {}
+    for name in _GUARDED_DIRS:
+        root = _REPO_ROOT / name
+        if not root.exists():
+            continue
+        # Directories carry their mtime, so a file created and deleted
+        # again within the run (no trace left at the end) still shows.
+        def _dmt(p):
+            try:
+                return ('dir', _os.lstat(p).st_mtime_ns)
+            except OSError:
+                return ('dir',)
+        snap[str(root)] = _dmt(root)
+        for dirpath, dirnames, filenames in _os.walk(root):
+            dirnames[:] = [d for d in dirnames if d != '__pycache__']
+            for d in dirnames:
+                snap[_os.path.join(dirpath, d)] = _dmt(_os.path.join(dirpath, d))
+            for fn in filenames:
+                p = _os.path.join(dirpath, fn)
+                try:
+                    st = _os.lstat(p)
+                except OSError:
+                    continue
+                snap[p] = (st.st_mtime_ns, st.st_size)
+    # .env too: settings-page tests used to write the checkout's own .env.
+    env_files = [p for p in _REPO_ROOT.glob('.env*') if not p.name.endswith('.example')]
+    for p in list(_REPO_ROOT.glob('bbs.log*')) + env_files:
+        try:
+            st = _os.lstat(p)
+        except OSError:
+            continue
+        snap[str(p)] = (st.st_mtime_ns, st.st_size)
+    return snap
+
+
+# Runtime path attributes defined on the base Config. TestingConfig already
+# points them at a temp dir; tests that build a "development"/"production"
+# app would otherwise inherit the source-tree defaults.
+_RUNTIME_PATH_KEYS = ('DATA_DIR', 'LOG_FILE', 'DOWNLOADS_DIR', 'FILE_BULLETINS_DIR',
+                      'ANSI_EDITOR_BROWSE_DIRS', 'TDF_FONTS_DIR', 'UPLOADS_DIR',
+                      'AVATARS_DIR', 'NETWORK_JOIN_DIR', 'GAMES_DATA_DIR',
+                      'ECHOMAIL_DATA_DIR',
+                      # Tests that switch FLASK_ENV (e.g. to 'development' for a
+                      # subprocess) still resolve install-root paths to scratch.
+                      'INSTALL_DIR')
+
+
+def _redirect_base_config_runtime_paths():
+    import anetbbs.config as cfg_mod
+    saved = {}
+    for key in _RUNTIME_PATH_KEYS:
+        saved[key] = cfg_mod.Config.__dict__.get(key)
+        setattr(cfg_mod.Config, key, getattr(cfg_mod.TestingConfig, key))
+    return saved
+
+
+def _base_config_points_into_repo():
+    import anetbbs.config as cfg_mod
+    try:
+        p = _Path(cfg_mod.Config.DATA_DIR).resolve()
+    except (TypeError, OSError):
+        return False
+    return p == _REPO_ROOT or _REPO_ROOT in p.parents
+
+
+# Game modules that keep save files at a module-level SAVE_DIR computed
+# from the source tree (data/doors/<game>). Point them at scratch dirs for
+# the session; tests that need their own dir still patch it themselves.
+_MODULE_SAVE_DIRS = (
+    ('anetbbs.features.darkforces_term', 'darkforces'),
+    ('anetbbs.features.anetcraft', 'anetcraft'),
+    ('anetbbs.features.mud.mp', 'mud'),
+)
+
+
+def _redirect_module_save_dirs():
+    import importlib
+    import anetbbs.config as cfg_mod
+    root = _Path(cfg_mod.TestingConfig.DATA_DIR) / 'doors'
+    for modname, sub in _MODULE_SAVE_DIRS:
+        try:
+            mod = importlib.import_module(modname)
+        except Exception:
+            continue
+        setattr(mod, 'SAVE_DIR', root / sub)
+
+
+def pytest_sessionstart(session):
+    session.config._anetbbs_runtime_snapshot = _runtime_snapshot()
+    _redirect_base_config_runtime_paths()
+    _redirect_module_save_dirs()
+    # BinkP falls back to a cwd-relative data/ when a test's app config
+    # has no DATA_DIR; point its env override at the scratch tree.
+    import anetbbs.config as cfg_mod
+    _os.environ.setdefault('BINKP_INBOUND_DIR',
+                           _os.path.join(cfg_mod.TestingConfig.DATA_DIR, 'binkp', 'inbound'))
+
+
+@pytest.fixture(autouse=True)
+def _keep_base_config_runtime_paths_out_of_repo():
+    """Several tests importlib.reload(anetbbs.config), which rebuilds the
+    base Config with source-tree defaults. Re-apply the redirect before
+    and after every test so a reload can't leak into later tests."""
+    if _base_config_points_into_repo():
+        _redirect_base_config_runtime_paths()
+    yield
+    if _base_config_points_into_repo():
+        _redirect_base_config_runtime_paths()
+
+
+def pytest_sessionfinish(session, exitstatus):
+    before = getattr(session.config, '_anetbbs_runtime_snapshot', None)
+    if before is None:
+        return
+    after = _runtime_snapshot()
+    changed = sorted(p for p in set(before) | set(after)
+                     if before.get(p) != after.get(p))
+    if not changed:
+        return
+    rel = [_os.path.relpath(p, _REPO_ROOT) for p in changed]
+    msg = ('Test run wrote into the source tree runtime paths '
+           '(must use temporary directories instead):\n  '
+           + '\n  '.join(rel[:50])
+           + ('\n  ... and %d more' % (len(rel) - 50) if len(rel) > 50 else ''))
+    reporter = session.config.pluginmanager.get_plugin('terminalreporter')
+    if reporter is not None:
+        reporter.write_sep('!', 'REPO RUNTIME WRITE GUARD')
+        reporter.write_line(msg)
+    else:
+        print(msg)
+    session.exitstatus = 1

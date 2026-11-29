@@ -42,6 +42,10 @@ DEF_ENABLE_SSL="n"
 
 # ─── Source directory (where install.sh lives) ─────────────────────────────────
 SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Root-side helpers shared with the other installer script (audit H-1).
+# shellcheck source=deploy/privileged_helpers.sh
+. "$SOURCE_DIR/deploy/privileged_helpers.sh"
+as_service() { anetbbs_as_service "$SERVICE_USER" "$@"; }
 # Real gap found in a pre-release audit: this used to be a separately
 # hardcoded BBS_VERSION="1.3.7" here (and in update.sh) that never
 # tracked the actual ANetBBS release at all -- drifted from day one,
@@ -161,6 +165,19 @@ if [[ "${1:-}" == "--uninstall" ]]; then
     rm -f /etc/nginx/sites-enabled/anetbbs
     rm -f /etc/nginx/sites-available/anetbbs
     systemctl reload nginx 2>/dev/null || true
+
+    # Privileged helpers, their root-owned config and the sudoers grant,
+    # but only when they belong to the install being removed.
+    info "Removing sudo grant and privileged helpers..."
+    if [ -f /etc/anetbbs.install ] && grep -qxF "INSTALL_DIR=$REAL_UNI_DIR" /etc/anetbbs.install; then
+        rm -f /etc/sudoers.d/anetbbs /etc/anetbbs.install
+        rm -rf /usr/local/libexec/anetbbs /etc/anetbbs /var/log/anetbbs /var/lib/anetbbs
+    elif [ ! -f /etc/anetbbs.install ] && [ -f /etc/sudoers.d/anetbbs ] \
+            && grep -qF "$REAL_UNI_DIR/deploy/" /etc/sudoers.d/anetbbs; then
+        rm -f /etc/sudoers.d/anetbbs      # grant from a release before v1.1.76
+    else
+        warn "/etc/anetbbs.install and the sudoers grant belong to another install (or are absent); left in place"
+    fi
 
     info "Removing install directory..."
     rm -rf -- "$REAL_UNI_DIR"
@@ -1252,6 +1269,37 @@ fi
 # ═══════════════════════════════════════════════════════════════════════════════
 # STEP 4: CREATE SYSTEM USER & DIRECTORIES
 # ═══════════════════════════════════════════════════════════════════════════════
+# ─── Trust boundary (audit H-1) ────────────────────────────────────────────────
+# install.sh writes into INSTALL_DIR as root throughout. That is only safe
+# while the service account has never controlled the tree. Re-running it
+# over an existing installation would let anything that account planted
+# there (symlinks, swapped directories) redirect root's writes, so that
+# needs the operator's explicit say-so. Upgrades use update.sh.
+_existing_untrusted=""
+if [[ -e "$INSTALL_DIR" && "$SOURCE_DIR" != "$INSTALL_DIR" ]]; then
+    if [[ -L "$INSTALL_DIR" || "$(stat -c %u "$INSTALL_DIR")" != 0 ]]; then
+        _existing_untrusted="$INSTALL_DIR is not owned by root"
+    elif [[ -n "$(find -P "$INSTALL_DIR" -mindepth 1 ! -uid 0 -print -quit 2>/dev/null)" ]]; then
+        _existing_untrusted="$INSTALL_DIR already contains files not owned by root"
+    fi
+fi
+if id "$SERVICE_USER" &>/dev/null && pgrep -u "$SERVICE_USER" >/dev/null 2>&1; then
+    _existing_untrusted="${_existing_untrusted:+$_existing_untrusted; }processes are running as $SERVICE_USER"
+fi
+if ! anetbbs_tree_not_service_writable "$SOURCE_DIR" "$SERVICE_USER"; then
+    _existing_untrusted="${_existing_untrusted:+$_existing_untrusted; }this installer ($SOURCE_DIR) can be modified by $SERVICE_USER"
+fi
+if [[ -n "$_existing_untrusted" && "${ANETBBS_REINSTALL_TRUSTS_SERVICE_ACCOUNT:-}" != yes ]]; then
+    fail "Refusing to install as root: $_existing_untrusted."
+    echo "  To upgrade an existing installation, run the new release's update.sh as root."
+    echo "  To reinstall over it anyway, accepting that the service account could take"
+    echo "  over root through files it controls, re-run with:"
+    echo "    sudo ANETBBS_REINSTALL_TRUSTS_SERVICE_ACCOUNT=yes bash install.sh"
+    exit 1
+elif [[ -n "$_existing_untrusted" ]]; then
+    warn "Reinstalling over a tree the service account controls ($_existing_untrusted) -- operator override set."
+fi
+
 step "Step 4/9: Creating system user and directories"
 
 if id "$SERVICE_USER" &>/dev/null; then
@@ -1328,8 +1376,8 @@ VENV_DIR="$INSTALL_DIR/venv"
 
 if [[ ! -d "$VENV_DIR" ]]; then
     info "Creating virtual environment..."
-    sudo -u "$SERVICE_USER" "$PYTHON_CMD" -m venv "$VENV_DIR" 2>/dev/null || \
-    "$PYTHON_CMD" -m venv "$VENV_DIR" 2>/dev/null || \
+    # Created and populated as the service user, never as root (audit H-1).
+    as_service "$PYTHON_CMD" -m venv "$VENV_DIR" 2>/dev/null || \
     { fail "Could not create Python virtual environment."; exit 1; }
     ok "Virtual environment created"
 else
@@ -1337,21 +1385,18 @@ else
 fi
 
 info "Upgrading pip..."
-sudo -u "$SERVICE_USER" "$VENV_DIR/bin/pip" install --upgrade pip --quiet 2>/dev/null || \
-"$VENV_DIR/bin/pip" install --upgrade pip --quiet 2>/dev/null || true
+as_service "$VENV_DIR/bin/pip" install --upgrade pip --quiet 2>/dev/null || true
 
 info "Installing ANetBBS Python dependencies (this may take a minute)..."
 cd "$INSTALL_DIR"
 PIP_LOG=$(mktemp)
 # --prefer-binary: use pre-built wheels when available (avoids source-compile
 # failures on ARM64 / Pi where Rust/C toolchains may be incomplete).
-if sudo -u "$SERVICE_USER" "$VENV_DIR/bin/pip" install --prefer-binary -e "$INSTALL_DIR" 2>"$PIP_LOG" || \
-   "$VENV_DIR/bin/pip" install --prefer-binary -e "$INSTALL_DIR" 2>"$PIP_LOG"; then
+if as_service "$VENV_DIR/bin/pip" install --prefer-binary -e "$INSTALL_DIR" 2>"$PIP_LOG"; then
     ok "Python dependencies installed"
     STATUS[python]="ok"
 else
-    if sudo -u "$SERVICE_USER" "$VENV_DIR/bin/pip" install --prefer-binary "$INSTALL_DIR" 2>"$PIP_LOG" || \
-       "$VENV_DIR/bin/pip" install --prefer-binary "$INSTALL_DIR" 2>"$PIP_LOG"; then
+    if as_service "$VENV_DIR/bin/pip" install --prefer-binary "$INSTALL_DIR" 2>"$PIP_LOG"; then
         ok "Python dependencies installed (non-editable)"
         STATUS[python]="ok"
     else
@@ -1366,7 +1411,7 @@ rm -f "$PIP_LOG"
 # Verify that the package actually imports cleanly. setup.py declares aiohttp
 # as a dependency now, so a successful pip install above already pulled it in.
 info "Verifying package imports..."
-if "$VENV_DIR/bin/python" -c "from anetbbs.main import main; from anetbbs.web_app import create_app; print('OK')" 2>/dev/null; then
+if as_service "$VENV_DIR/bin/python" -c "from anetbbs.main import main; from anetbbs.web_app import create_app; print('OK')" 2>/dev/null; then
     ok "anetbbs package verified (telnet, web entry points OK)"
 else
     fail "anetbbs package failed to import — check logs above for ModuleNotFoundError"
@@ -1388,10 +1433,8 @@ chown -R "$SERVICE_USER":"$SERVICE_USER" "$INSTALL_DIR"
 # install.sh run never called it at all, so a sysop's very first
 # "anetbbs-monitor" on a brand new install was "command not found"
 # with no clue the tool was sitting right there in the venv.
-if [[ -x "$VENV_DIR/bin/anetbbs-symlinks" ]]; then
-    info "Linking sysop console tools onto PATH..."
-    "$VENV_DIR/bin/anetbbs-symlinks" "$INSTALL_DIR" 2>&1 | while read -r line; do info "  $line"; done
-fi
+info "Linking sysop console tools onto PATH..."
+anetbbs_link_console_scripts "$INSTALL_DIR" || warn "Could not link console tools into /usr/local/bin"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # STEP 7: GENERATE CONFIGURATION
@@ -1418,6 +1461,12 @@ else
 # instead of narrowed after the fact.
 (
 umask 177
+# Keep the public identity separate from the bind address/install mode:
+# test/behind installs can still be public through an existing proxy.
+BBS_DOMAIN="${DOMAIN%.}"
+case "${BBS_DOMAIN,,}" in
+    localhost|*.localhost|127.0.0.1|0.0.0.0|::1|'[::1]'|::|'[::]') BBS_DOMAIN="" ;;
+esac
 cat > "$ENV_FILE" << ENVEOF
 # ANetBBS Configuration
 # Generated by install.sh on $(date)
@@ -1487,6 +1536,7 @@ TRUST_PROXY_HEADERS=$([[ "$ENABLE_NGINX" == "y" ]] && echo true || echo false)
 # Application
 BBS_NAME=$BBS_NAME
 BBS_DESCRIPTION=$BBS_DESC
+BBS_DOMAIN=$BBS_DOMAIN
 SYSOP_NAME=$SYSOP_NAME
 
 # Inter-BBS Instant Messaging (MSP / RFC 1312, ports 18 TCP + 11 UDP).
@@ -1546,8 +1596,7 @@ SSH_KEY_FILE="$INSTALL_DIR/data/ssh_host_key"
 SSH_KEY_FILE_ED25519="${SSH_KEY_FILE}_ed25519"
 if [[ ! -f "$SSH_KEY_FILE" ]] && [[ "$ENABLE_SSH" == "y" ]]; then
     info "Generating SSH host key..."
-    sudo -u "$SERVICE_USER" ssh-keygen -t rsa -b 2048 -f "$SSH_KEY_FILE" -N "" -q 2>/dev/null || \
-    ssh-keygen -t rsa -b 2048 -f "$SSH_KEY_FILE" -N "" -q 2>/dev/null || true
+    as_service ssh-keygen -t rsa -b 2048 -f "$SSH_KEY_FILE" -N "" -q 2>/dev/null || true
     ok "SSH host key generated"
 fi
 # Second host key, offered alongside the RSA one above (not a
@@ -1555,8 +1604,7 @@ fi
 # working) so modern SSH clients that prefer Ed25519 get it too.
 if [[ ! -f "$SSH_KEY_FILE_ED25519" ]] && [[ "$ENABLE_SSH" == "y" ]]; then
     info "Generating SSH Ed25519 host key..."
-    sudo -u "$SERVICE_USER" ssh-keygen -t ed25519 -f "$SSH_KEY_FILE_ED25519" -N "" -q 2>/dev/null || \
-    ssh-keygen -t ed25519 -f "$SSH_KEY_FILE_ED25519" -N "" -q 2>/dev/null || true
+    as_service ssh-keygen -t ed25519 -f "$SSH_KEY_FILE_ED25519" -N "" -q 2>/dev/null || true
     ok "SSH Ed25519 host key generated"
 fi
 # Always reassert ownership/mode — covers re-runs where the key was
@@ -1582,9 +1630,9 @@ chmod 664 "$APP_LOG_FILE" 2>/dev/null || true
 # the sysop who built the tarball can't leak their own BBS info to a
 # fresh installer. On re-runs the existing file is preserved.
 MRC_CONFIG_FILE="$INSTALL_DIR/mrc/bridge/config.json"
-if [[ ! -f "$MRC_CONFIG_FILE" ]]; then
+if ! as_service test -e "$MRC_CONFIG_FILE" && ! as_service test -L "$MRC_CONFIG_FILE"; then
     info "Generating MRC bridge config from wizard inputs..."
-    mkdir -p "$INSTALL_DIR/mrc/bridge"
+    as_service mkdir -p -- "$INSTALL_DIR/mrc/bridge"
     # Build info_web: prefer https when SSL is on, http otherwise, and skip
     # the field entirely when the install is local-only (test mode).
     if [[ "$DOMAIN" == "localhost" ]]; then
@@ -1621,7 +1669,7 @@ if [[ ! -f "$MRC_CONFIG_FILE" ]]; then
     # it contains -- the same env-var-passing pattern (never string-
     # interpolated into source) already used for install.sh's own
     # admin-account-setup heredocs, for the identical reason.
-    MRC_BACKEND="$MRC_BACKEND" \
+    as_service env MRC_BACKEND="$MRC_BACKEND" \
         BBS_NAME="$BBS_NAME" \
         PLATFORM_INFO="ANETBBS/Linux.$(uname -m)/$MRC_CLIENT_COMPAT_VERSION" \
         INFO_WEB="$INFO_WEB" \
@@ -1632,7 +1680,7 @@ if [[ ! -f "$MRC_CONFIG_FILE" ]]; then
         MRC_BRIDGE_PORT="$MRC_BRIDGE_PORT_DEFAULT" \
         MRC_DATA_DIR="$INSTALL_DIR/data/mrc" \
         MRC_CONFIG_FILE="$MRC_CONFIG_FILE" \
-        python3 << 'MRCPYEOF'
+        python3 -I << 'MRCPYEOF'
 import json
 import os
 
@@ -1687,12 +1735,13 @@ config = {
     "log_level": "INFO",
     "data_dir": os.environ['MRC_DATA_DIR'],
 }
-with open(os.environ['MRC_CONFIG_FILE'], 'w') as f:
+# O_EXCL: never write through anything that appeared at this path.
+fd = os.open(os.environ['MRC_CONFIG_FILE'], os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+with os.fdopen(fd, 'w') as f:
     json.dump(config, f, indent=2)
     f.write('\n')
 MRCPYEOF
-    chown "$SERVICE_USER":"$SERVICE_USER" "$MRC_CONFIG_FILE"
-    chmod 640 "$MRC_CONFIG_FILE"
+    as_service chmod 640 -- "$MRC_CONFIG_FILE"
     ok "MRC bridge config.json generated (sysop: $ADMIN_USER, BBS: $BBS_NAME)"
 else
     info "MRC bridge config.json already exists — preserving"
@@ -1748,7 +1797,7 @@ cd "$INSTALL_DIR"
 # literal. The heredoc delimiter is now quoted ('ADMINEOF') so bash
 # does zero variable expansion inside it at all, closing the class of
 # bug for good rather than just the specific variables found this time.
-ADMIN_RESULT=$(sudo -u "$SERVICE_USER" \
+ADMIN_RESULT=$(as_service env \
     INSTALL_DIR="$INSTALL_DIR" \
     ADMIN_USER="$ADMIN_USER" \
     ADMIN_PASS="$ADMIN_PASS" \
@@ -1838,12 +1887,10 @@ if [[ $ADMIN_RC -eq 0 ]]; then
         ok "Removed an unused, auto-generated 'admin' fallback account (superseded by $ADMIN_USER)"
 else
     # ★ FIX 5b: If running as service user fails, try as root then fix ownership
-    warn "Retrying admin setup as root..."
-    # Same env-var-passing fix as the primary attempt above -- see its
-    # comment for why. Plain `VAR=value command` (no sudo here, this
-    # branch is already running as root) sets these for just this one
-    # command the same way.
-    ADMIN_RESULT2=$(INSTALL_DIR="$INSTALL_DIR" \
+    warn "Retrying admin setup..."
+    # Still as the service user, never as root (audit H-1): the venv and
+    # the code it imports belong to that user.
+    ADMIN_RESULT2=$(as_service env INSTALL_DIR="$INSTALL_DIR" \
         ADMIN_USER="$ADMIN_USER" \
         ADMIN_PASS="$ADMIN_PASS" \
         DOMAIN="$DOMAIN" \
@@ -2534,15 +2581,20 @@ fi
 # the web auto-update both failed with a bare "no sudo rights"-style
 # error. Mirrors update.sh's own block verbatim (same substitution +
 # visudo -cf validation before install).
+# Root-owned copies of the sudo-granted helpers (audit H-1). sudoers
+# below grants ONLY these paths, never anything under INSTALL_DIR.
+if anetbbs_install_root_wrappers "$SOURCE_DIR" "$SERVICE_USER"; then
+    ok "Privileged helpers installed in $ANETBBS_WRAPPER_DIR_DEFAULT (root-owned)"
+else
+    warn "Privileged helpers not installed -- web upgrade/restore will be unavailable until this is fixed"
+fi
 SUDOERS_SRC="$SOURCE_DIR/deploy/sudoers.anetbbs"
 SUDOERS_DST="/etc/sudoers.d/anetbbs"
 if [[ -f "$SUDOERS_SRC" ]]; then
     info "Installing $SUDOERS_DST from deploy/sudoers.anetbbs (user: $SERVICE_USER)..."
-    UPGRADE_WRAPPER="$INSTALL_DIR/deploy/run_upgrade.sh"
-    RESTORE_WRAPPER="$INSTALL_DIR/deploy/run_restore.sh"
+    # The wrapper paths in the template are fixed root-owned locations
+    # (/usr/local/libexec/anetbbs), never INSTALL_DIR (audit H-1).
     sed -e "s/^__SERVICE_USER__ /$SERVICE_USER /" \
-        -e "s|/opt/anetbbs/deploy/run_upgrade.sh|$UPGRADE_WRAPPER|g" \
-        -e "s|/opt/anetbbs/deploy/run_restore.sh|$RESTORE_WRAPPER|g" \
         "$SUDOERS_SRC" > "$SUDOERS_DST.tmp"
     # Real gap found in a security/performance audit: the plain `sed ...
     # > file` redirection above creates $SUDOERS_DST.tmp at the ambient
@@ -2579,6 +2631,11 @@ if [[ -f "$SUDOERS_SRC" ]]; then
             ok "sudoers installed (SCC restart + Check-for-Updates auto-install will work)"
         else
             rm -f "$SUDOERS_DST.tmp" "$SUDOERS_DST.tmp2"
+            # Fail closed (audit H-1): never leave an older grant for a
+            # helper inside INSTALL_DIR in place.
+            if [[ -f "$SUDOERS_DST" ]] && grep -q "$INSTALL_DIR/deploy/run_" "$SUDOERS_DST" 2>/dev/null; then
+                rm -f "$SUDOERS_DST"
+            fi
             warn "sudoers syntax check failed — Service Control Center buttons and web auto-update will not work until this is fixed manually."
         fi
     fi
@@ -2588,21 +2645,11 @@ fi
 
 # Sentinel so the privileged upgrade wrapper (and any other future root
 # helper) can discover the install root without hardcoding a path.
-cat > /etc/anetbbs.install <<EOF
-# Written by install.sh — used by deploy/run_upgrade.sh to locate the
-# install root when invoked under sudo. Do not edit by hand; rerun
-# install.sh or update.sh to refresh.
-INSTALL_DIR=$INSTALL_DIR
-SERVICE_USER=$SERVICE_USER
-EOF
-chmod 0644 /etc/anetbbs.install
-
-# Tarballs built from FAT source trees lose the +x bit on these.
-for w in run_upgrade.sh run_restore.sh; do
-    if [[ -f "$INSTALL_DIR/deploy/$w" ]]; then
-        chmod 0755 "$INSTALL_DIR/deploy/$w"
-    fi
-done
+# Root-owned config the privileged helpers trust (audit H-1).
+anetbbs_write_install_conf "$INSTALL_DIR" "$SERVICE_USER" \
+    || warn "Could not write /etc/anetbbs.install -- web upgrade/restore will refuse to run"
+anetbbs_install_release_trust "$SOURCE_DIR" \
+    || warn "Could not install the release trust files in /etc/anetbbs -- web upgrades will refuse to run"
 
 # ─── terminal image gallery viewer ─────────────────────────────────────────────
 # Placed at the install ROOT (not under version control there — update.sh's
@@ -2615,10 +2662,12 @@ done
 GALLERY_SCRIPT_SRC="$SOURCE_DIR/deploy/anet-gallery.sh"
 GALLERY_SCRIPT_DST="$INSTALL_DIR/anet-gallery.sh"
 if [[ -f "$GALLERY_SCRIPT_SRC" ]]; then
-    sed "s|__INSTALL_DIR__|$INSTALL_DIR|g" "$GALLERY_SCRIPT_SRC" > "$GALLERY_SCRIPT_DST"
-    chmod 0755 "$GALLERY_SCRIPT_DST"
-    chown "$SERVICE_USER":"$SERVICE_USER" "$GALLERY_SCRIPT_DST" 2>/dev/null || true
-    ok "Terminal gallery viewer installed: $GALLERY_SCRIPT_DST"
+    # As the service user (the tree is theirs by now): replace any old copy,
+    # never following a link at that path.
+    as_service rm -f -- "$GALLERY_SCRIPT_DST"
+    sed "s|__INSTALL_DIR__|$INSTALL_DIR|g" "$GALLERY_SCRIPT_SRC" \
+        | as_service bash -c 'set -o noclobber; cat > "$1" && chmod 0755 -- "$1"' _ "$GALLERY_SCRIPT_DST" \
+        && ok "Terminal gallery viewer installed: $GALLERY_SCRIPT_DST"
 else
     warn "deploy/anet-gallery.sh not found — skipping terminal gallery viewer."
 fi
@@ -2970,6 +3019,14 @@ if [[ "$ENABLE_NGINX" == "y" ]] && command -v nginx &>/dev/null; then
             STATUS[nginx_cve]="ok"
         fi
     fi
+fi
+
+# Record the installed release (root-owned) for the web upgrade wrapper's
+# anti-rollback check.
+_INST_VERSION=$(tr -d '[:space:]' < "$SOURCE_DIR/VERSION" 2>/dev/null || true)
+if anetbbs_stable_version "$_INST_VERSION"; then
+    anetbbs_release_state_write "$_INST_VERSION" "" \
+        || warn "Could not record the installed release -- web upgrades will refuse until update.sh runs as root"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════

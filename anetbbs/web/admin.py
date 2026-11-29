@@ -4,6 +4,8 @@ Admin panel blueprint
 import sys
 import os
 import json
+import re
+import shlex
 from datetime import datetime, timedelta
 from time import monotonic
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort, current_app
@@ -12,6 +14,7 @@ from wtforms import StringField, TextAreaField, SubmitField, BooleanField, Passw
 from wtforms.validators import (DataRequired, Length, Optional, ValidationError,
                                 NumberRange, Regexp)
 from flask_wtf import FlaskForm
+import sqlalchemy as sa
 
 from sqlalchemy.exc import IntegrityError
 
@@ -28,6 +31,100 @@ admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 # access_control.py) -- this used to flash + redirect to the dashboard
 # instead, the one outlier among 21 near-identical local implementations.
 from .access_control import require_admin as admin_required
+
+
+def _user_delete_blocked_message(username):
+    """Explain the safe hard-delete path when history prevents ORM deletion."""
+    username_arg = shlex.quote(username)
+    return (f'Could not delete {username}: related account history must be '
+            'removed explicitly. From the ANetBBS install directory, first '
+            f'preview it with `python -m tools.delete_user_and_related_data {username_arg}`. '
+            'Review the rows carefully; add `--apply` only if you intend to '
+            'permanently remove that account and its related records. '
+            'Ban/Deactivate keeps the history and disables the account.')
+
+
+def _detach_messages(user_id):
+    """Unlink the account from private messages first (kept for review;
+    see messaging/recipients.detach_user_from_messages)."""
+    from ..messaging.recipients import detach_user_from_messages
+    return detach_user_from_messages(db.session.connection(), user_id)
+
+
+def _try_delete_user(user):
+    """Delete only accounts with no dependent history; never leak an SQL 500."""
+    try:
+        _detach_messages(user.id)
+        db.session.delete(user)
+        db.session.commit()
+        return True
+    except IntegrityError:
+        db.session.rollback()
+        return False
+
+
+def _user_fk_columns(conn):
+    """Find every schema column with an FK to users.id, except the
+    message-party columns that deletion unlinks instead of deleting
+    (fresh installs declare those FKs, upgraded ones don't)."""
+    from ..messaging.recipients import PRESERVED_USER_REFS
+    inspector = sa.inspect(conn)
+    refs = []
+    for table_name in inspector.get_table_names():
+        if table_name == 'users':
+            continue
+        for fk in inspector.get_foreign_keys(table_name):
+            if fk.get('referred_table') != 'users':
+                continue
+            for local_col, remote_col in zip(
+                    fk.get('constrained_columns') or [],
+                    fk.get('referred_columns') or []):
+                if remote_col == 'id' and \
+                        (table_name, local_col) not in PRESERVED_USER_REFS:
+                    refs.append((table_name, local_col))
+    return sorted(set(refs))
+
+
+def _user_related_row_counts(user_id):
+    """Return a schema-derived preview of rows directly owned by a user."""
+    conn = db.session.connection()
+    refs = _user_fk_columns(conn)
+    metadata = sa.MetaData()
+    rows = []
+    for table_name, column_name in refs:
+        table = sa.Table(table_name, metadata, autoload_with=conn)
+        count = conn.execute(
+            sa.select(sa.func.count()).select_from(table).where(
+                table.c[column_name] == user_id)).scalar_one()
+        if count:
+            rows.append((table_name, column_name, int(count)))
+    return rows
+
+
+def _purge_user_and_related_rows(user_id):
+    """Delete a user's FK-linked rows and account in one DB transaction.
+
+    The caller requires an exact-username confirmation first. If another
+    table depends on these records without a direct user FK, the database
+    rejects the operation and the transaction rolls back atomically.
+    """
+    conn = db.session.connection()
+    refs = _user_fk_columns(conn)
+    metadata = sa.MetaData()
+    deleted = 0
+    try:
+        _detach_messages(user_id)
+        for table_name, column_name in refs:
+            table = sa.Table(table_name, metadata, autoload_with=conn)
+            result = conn.execute(sa.delete(table).where(
+                table.c[column_name] == user_id))
+            deleted += max(0, result.rowcount or 0)
+        conn.execute(sa.delete(User.__table__).where(User.id == user_id))
+        db.session.commit()
+        return deleted
+    except Exception:
+        db.session.rollback()
+        raise
 
 
 # ---- Forms ----
@@ -504,6 +601,7 @@ def add_user():
             is_admin=form.is_admin.data
         )
         user.set_password(form.password.data)
+        user.ensure_auth_version()  # revocable sessions (audit M-6)
         db.session.add(user)
         db.session.commit()
         flash(translate('admin.notice.user_created_successfully', 'User {user_username} created successfully!', user_username=user.username), 'success')
@@ -579,6 +677,25 @@ def delete_user(user_id):
 
     if request.method == 'POST':
         username = user.username
+        if request.form.get('delete_mode') == 'purge':
+            if request.form.get('confirm_username', '').strip() != username:
+                flash('The confirmation username did not match; nothing was deleted.',
+                      'danger')
+                return redirect(url_for('admin.delete_user', user_id=user.id))
+            try:
+                row_count = _purge_user_and_related_rows(user.id)
+                flash(f'Permanently deleted {username} and {row_count} related '
+                      'record(s).', 'success')
+            except Exception:
+                current_app.logger.exception(
+                    'Account purge failed for user id %s; transaction rolled back',
+                    user.id)
+                db.session.rollback()
+                flash(f'Could not purge {username}; the database rejected the '
+                      'operation and rolled it back. No partial deletion was '
+                      'committed. Use the documented command-line dry run to '
+                      'inspect remaining references.', 'danger')
+            return redirect(url_for('admin.users'))
         # Real live bug reported by Jerry (2026-09-01): "Internal Server
         # Error... I just tried to delete a user and got this." Root
         # cause: User has 50+ NOT NULL foreign keys pointing at it
@@ -598,19 +715,26 @@ def delete_user(user_id):
         # the crash itself: catch the failure, roll back cleanly, and
         # point the sysop at the existing, already-working alternative
         # (ban/deactivate) instead of a raw error page.
-        try:
-            db.session.delete(user)
-            db.session.commit()
+        if _try_delete_user(user):
             flash(translate('admin.notice.user_deleted', 'User {username} deleted.', username=username), 'success')
-        except IntegrityError:
-            db.session.rollback()
-            flash(translate('admin.notice.delete_dependencies', 'Could not delete {username} — they have related records (games played, messages, posts, etc.) that block deletion. Use Ban/Deactivate instead, which disables the account without needing to remove its history.', username=username), 'danger')
+        else:
+            flash(_user_delete_blocked_message(username), 'danger')
         return redirect(url_for('admin.users'))
 
+    related_rows = None
+    inspect_error = None
+    try:
+        related_rows = _user_related_row_counts(user.id)
+    except Exception:
+        db.session.rollback()
+        inspect_error = ('Related records could not be counted. The ordinary '
+                         'delete will preserve the account if history blocks it.')
     return render_template('admin/confirm_delete.html',
                            item=user,
                            item_type='user',
-                           item_name=user.username)
+                           item_name=user.username,
+                           related_rows=related_rows,
+                           inspect_error=inspect_error)
 
 
 @admin_bp.route('/users/<int:user_id>/toggle-ban', methods=['POST'])
@@ -662,6 +786,7 @@ def bulk_users():
         blocked = []
         for user in users:
             try:
+                _detach_messages(user.id)
                 db.session.delete(user)
                 db.session.commit()
                 deleted += 1
@@ -670,11 +795,8 @@ def bulk_users():
                 blocked.append(user.username)
         if deleted:
             flash(translate('admin.notice.deleted_user_s', 'Deleted {deleted} user(s).', deleted=deleted), 'success')
-        if blocked:
-            flash(translate(
-                'admin.daily.bulk_delete_blocked',
-                'Could not delete {count} user(s) with related records (games played, messages, etc.): {users}. Use Ban/Deactivate instead.',
-                count=len(blocked), users=', '.join(blocked)), 'danger')
+        for username in blocked:
+            flash(_user_delete_blocked_message(username), 'danger')
     elif action == 'ban':
         for user in users:
             user.is_active = False
@@ -788,7 +910,7 @@ def board_moderators(board_id):
         action = request.form.get('action')
         if action == 'add':
             uname = (request.form.get('username') or '').strip()
-            u = User.query.filter(User.username.ilike(uname)).first()
+            u = User.query.filter(db.func.lower(User.username) == uname.lower()).first()  # exact (audit M-2)
             if not u:
                 flash(translate('admin.notice.user_not_found', 'User not found.'), 'danger')
             elif BoardModerator.query.filter_by(board_id=board.id,
@@ -1326,10 +1448,31 @@ def _read_env_file(env_path):
     return out
 
 
+def _coerce_like(current, raw):
+    """Live-config value for a settings-page string (audit N-5): the form
+    posts text, and a raw 'false' left in config is truthy everywhere the
+    setting is read as a bool. Match the type the running config uses."""
+    if isinstance(current, bool):
+        return str(raw).strip().lower() in ('1', 'true', 'yes', 'on')
+    if isinstance(current, int):
+        try:
+            return int(str(raw).strip())
+        except (TypeError, ValueError):
+            return current
+    return raw
+
+
 def _write_env_keys(env_path, updates):
     """Update specific KEY=VALUE pairs in an .env file, preserving existing
     lines (comments + blanks + unrelated keys) and order. Adds missing keys
     at the bottom."""
+    # Audit H-1/L-1: a value containing CR/LF/NUL would add extra KEY=
+    # lines (e.g. a forged REGISTRY_URL); keys must be plain identifiers.
+    for k, v in updates.items():
+        if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', str(k)):
+            raise ValueError(f'invalid .env key: {k!r}')
+        if any(c in str(v) for c in ('\r', '\n', '\x00')):
+            raise ValueError(f'invalid characters in value for {k}')
     existing_lines = []
     if os.path.exists(env_path):
         with open(env_path, 'r') as f:
@@ -1352,15 +1495,21 @@ def _write_env_keys(env_path, updates):
             new_lines.append(f'{k}={v}\n')
 
     # Write atomically
+    # Created 0600 (never umask-readable) and atomically swapped in.
     tmp = env_path + '.new'
-    with open(tmp, 'w') as f:
+    try:
+        os.unlink(tmp)
+    except FileNotFoundError:
+        pass
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'w') as f:
         f.writelines(new_lines)
     os.replace(tmp, env_path)
 
 
 def _env_path():
-    """Locate the install dir's .env (one level up from the package)."""
-    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '..', '.env')
+    from .env_file import env_path
+    return env_path()
 
 
 def _tail_lines(path, count, window_bytes=262144):
@@ -1438,7 +1587,7 @@ def settings():
                 # Update live config too (for non-restart-required keys)
                 for k, v in updates.items():
                     if k in current_app.config:
-                        current_app.config[k] = v
+                        current_app.config[k] = _coerce_like(current_app.config[k], v)
                 if casino_fairness_broken:
                     # GAMES_INTERBBS_ENABLED is a real boolean everywhere
                     # else it's read (games_interbbs_admin.py sets it
@@ -2761,8 +2910,13 @@ def pending_user_action(user_id, action):
         db.session.commit()
         flash(translate('admin.notice.user_rejected', 'Rejected {username}.', username=user.username), 'warning')
     elif action == 'delete':
-        db.session.delete(user); db.session.commit()
-        flash(translate('admin.notice.pending_user_deleted', 'Deleted {username}.', username=user.username), 'info')
+        username = user.username
+        if user.id == current_user.id:
+            flash(translate('admin.notice.cannot_delete_self', 'You cannot delete your own account.'), 'danger')
+        elif _try_delete_user(user):
+            flash(translate('admin.notice.pending_user_deleted', 'Deleted {username}.', username=username), 'info')
+        else:
+            flash(_user_delete_blocked_message(username), 'danger')
     return redirect(url_for('admin.pending_users'))
 
 
@@ -2812,12 +2966,19 @@ def inactive_users():
             db.session.commit()
             flash(translate('admin.notice.users_deactivated', 'Deactivated {n} user(s).', n=n), 'warning')
         elif action == 'delete':
+            blocked = []
             for uid in ids:
                 u = User.query.get(uid)
                 if u and not u.is_admin:
-                    db.session.delete(u); n += 1
-            db.session.commit()
-            flash(translate('admin.notice.users_deleted', 'Deleted {n} user(s).', n=n), 'info')
+                    username = u.username
+                    if _try_delete_user(u):
+                        n += 1
+                    else:
+                        blocked.append(username)
+            if n:
+                flash(translate('admin.notice.users_deleted', 'Deleted {n} user(s).', n=n), 'info')
+            for username in blocked:
+                flash(_user_delete_blocked_message(username), 'danger')
         return redirect(url_for('admin.inactive_users', days=days))
 
     return render_template('admin/inactive_users.html', rows=rows, days=days)
@@ -3539,7 +3700,8 @@ def _setup_wizard_impl():
         # Federation self-registration. The plumbing already exists for
         # daily heartbeats; this just persists the sysop's metadata to
         # .env and triggers an immediate registration tick. Failures
-        # are non-fatal — the daily thread retries.
+        # are non-fatal; a missing identity can also prevent the daily
+        # thread from starting, so do not promise an automatic retry.
         if federation_register and sysop_email and sysop_name:
             env_updates = {
                 'SYSOP_NAME': sysop_name,
@@ -3567,10 +3729,11 @@ def _setup_wizard_impl():
                     # anywhere at all. Show the real reason instead.
                     flash(f'Saved sysop details, but federation registration '
                           f'did not go through: {result.get("reason", "unknown error")}. '
-                          f'The daily heartbeat will retry once REGISTRY_URL is set.',
+                          f'Resolve the reported problem, then retry from '
+                          f'Admin → Network → Register with Hub.',
                           'warning')
             except Exception as exc:
-                flash(translate('admin.notice.federation_tick_failed', 'Saved sysop details, but the immediate registration tick failed: {exc}. The daily heartbeat will retry.', exc=exc),
+                flash(translate('admin.notice.federation_tick_recovery', 'Saved sysop details, but the immediate registration tick failed: {exc}. Resolve the reported problem, then retry from Admin → Network → Register with Hub.', exc=exc),
                       'info')
 
         # Each section is independent — one failure shouldn't abort the others.
@@ -4361,7 +4524,7 @@ def mail_settings():
             cfg.min_access_level = 100
         try:
             mb = float(request.form.get('max_message_size_mb', 25))
-            cfg.max_message_size = max(1, int(mb * 1024 * 1024))
+            cfg.max_message_size = max(1, min(int(mb * 1024 * 1024), 50 * 1024 * 1024))  # 50 MB ceiling (audit M-9)
         except ValueError:
             cfg.max_message_size = 25 * 1024 * 1024
         # Abuse limits (F-05): recipients >= 1; outbound limits >= 0

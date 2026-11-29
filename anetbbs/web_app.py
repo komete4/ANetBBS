@@ -57,6 +57,12 @@ def _handle_default_namespace_connect():
         join_room(str(current_user.id))
 
 
+def _source_tree_root():
+    """Real path of the source checkout this package runs from (L-18)."""
+    return os.path.realpath(
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
+
+
 def create_app(config_name=None):
     """Application factory pattern"""
     app = Flask(__name__)
@@ -1156,7 +1162,12 @@ def create_app(config_name=None):
         response.headers['Permissions-Policy'] = (
             'geolocation=(), camera=(), microphone=(), payment=(), usb=()')
         endpoint = _req.endpoint or ''
-        if endpoint == 'games.dos_frame':
+        _csp_override = getattr(response, 'anetbbs_csp_override', None)
+        if _csp_override:
+            # Per-response policy, e.g. sandboxed user content (audit H-5).
+            response.headers['Content-Security-Policy'] = _csp_override
+            response.headers['X-Frame-Options'] = 'DENY'
+        elif endpoint == 'games.dos_frame':
             response.headers['Content-Security-Policy'] = _CSP_DOS_FRAME
             response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         elif endpoint.startswith('watch.'):
@@ -1298,6 +1309,7 @@ def _lightweight_migrate(app):
     # NULL so their numeric login cookies remain valid until password change.
     _ensure_column('users', 'auth_version', 'VARCHAR(64)')
     _ensure_column('password_reset_tokens', 'auth_version', 'VARCHAR(64)')
+    _ensure_column('netmail_messages', 'delivery_started_at', 'TIMESTAMP')
 
     # Posts: pinning + locking
     _ensure_column('posts', 'is_pinned',
@@ -1619,6 +1631,26 @@ def _lightweight_migrate(app):
     # backfilled) and AFTER the auto-sweep above (adds binkp_nodes.network_id).
     _backfill_binkp_node_network_id(app, engine, _sa)
 
+    # Private (NETMAIL-area) EchomailMessage rows: local party ids. The
+    # auto-sweep above adds the columns; indexes and the one-time
+    # assignment for rows stored before this upgrade happen here. Rows
+    # that can't be assigned stay visible to admins only.
+    _ensure_index('echomail_messages', 'ix_echomail_messages_from_user_id',
+                  'from_user_id')
+    _ensure_index('echomail_messages', 'ix_echomail_messages_to_user_id',
+                  'to_user_id')
+    try:
+        from .messaging.recipients import backfill_private_parties
+        _st = backfill_private_parties()
+        if _st['rows']:
+            app.logger.info(
+                'Private message ownership: %d older rows checked, %d linked, '
+                '%d queued for sysop review (Admin -> Echomail -> Private '
+                'message ownership)', _st['rows'], _st['assigned'], _st['review'])
+    except Exception as exc:
+        db.session.rollback()
+        app.logger.warning('Could not assign private message parties: %s', exc)
+
 
 def _seed_default_hub_identity(app, engine, _sa):
     """Idempotent one-time seed for multi-hub-identity support.
@@ -1810,6 +1842,13 @@ def _create_default_data():
         data_dir = _ca.config.get('DATA_DIR') or '.'
         pw_file = os.path.join(data_dir, 'admin_password.txt')
         try:
+            # A test app must never write into the source tree (audit
+            # L-18): that file may be a developer's real bootstrap
+            # password. Refuse, and create no admin, like any other
+            # unwritable-path case below.
+            _src_root = _source_tree_root()
+            if _ca.testing and os.path.realpath(pw_file).startswith(_src_root + os.sep):
+                raise PermissionError('test app may not write into the source tree')
             os.makedirs(data_dir, exist_ok=True)
             fd = os.open(pw_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, 'w') as f:
@@ -1831,6 +1870,7 @@ def _create_default_data():
                 is_admin=True
             )
             admin.set_password(gen_pw)
+            admin.ensure_auth_version()  # revocable sessions (audit M-6)
             db.session.add(admin)
             _ca.logger.warning(
                 '=' * 60 + '\n'
@@ -2844,7 +2884,7 @@ def _create_default_data():
             # Synkroban — 6th door on the Synchronet JSON-RPC interbbs
             # client, a real Sokoban warehouse-puzzle clone (real ART
             # @ FATCATS BBS door, source unmodified from Jerry's own
-            # curated /home/jerry/Desktop/xtrn/ upload; source header
+            # curated xtrn/ upload; source header
             # carries a copyright notice permitting unmodified use plus
             # configuration-only edits — this project's usual "never
             # edit the door's own file, patch at load time instead"
@@ -2951,7 +2991,7 @@ def _create_default_data():
             # on their own — not random luck) and a live cross-BBS
             # leaderboard. Real "Art @ Fatcats BBS" door (same author
             # as Synkroban), source unmodified from Jerry's own curated
-            # /home/jerry/Desktop/xtrn/ upload; source header carries a
+            # curated xtrn/ upload; source header carries a
             # copyright notice restricting modification, so — same as
             # Synkroban — no direct file edits, only load-time
             # door-patches if any bugs are ever found.

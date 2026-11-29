@@ -228,6 +228,8 @@ class DialoutMenu:
             await self.session.write(f"\r\n{FG['red']}{error}{RESET}\r\n")
             await self.session.read_line(terminal_label(self.session, 'terminal.screen.press_enter_ellipsis', 'Press Enter...'))
             return
+        from ..core.text_safety import strip_untrusted_escapes as _su
+        name, host = _su(name), _su(host)
         connecting = terminal_label(
             self.session, 'terminal.dialout.connecting',
             'Connecting to {name} ({host}:{port}) - Press Ctrl+] then Q to disconnect.',

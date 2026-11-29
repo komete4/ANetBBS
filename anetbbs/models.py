@@ -78,6 +78,11 @@ class User(UserMixin, db.Model):
     # NULL preserves pre-upgrade cookies until the first password change.
     # A random generation also revokes remember cookies and terminal logins.
     auth_version = db.Column(db.String(64), nullable=True)
+    # Server-side security-question lockout (audit M-1). The per-session
+    # counter alone could be reset by replaying the cookie or starting a
+    # new /forgot, so wrong answers are also counted on the account.
+    sq_failed_count = db.Column(db.Integer, nullable=True)
+    sq_locked_until = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     last_login = db.Column(db.DateTime)
     login_count = db.Column(db.Integer, default=0)
@@ -186,10 +191,23 @@ class User(UserMixin, db.Model):
     theme = db.relationship('Theme', backref='theme_users', lazy=True, foreign_keys=[theme_id])
     
     def set_password(self, password):
-        """Hash and set user password"""
+        """Hash and set user password (changing it rotates auth_version)."""
         if self.password_hash:
             self.auth_version = secrets.token_urlsafe(32)
         self.password_hash = generate_password_hash(password)
+
+    def ensure_auth_version(self):
+        """Give a new account its revocable session generation (audit M-6).
+        Account-creation paths call this. Existing accounts keep NULL until
+        their first password change, lock or deactivation, so upgrading
+        doesn't log everyone out."""
+        if not self.auth_version:
+            self.auth_version = secrets.token_urlsafe(32)
+
+    def revoke_sessions(self):
+        """Invalidate every web session and remember cookie for this
+        account (and FTP/Socket.IO sessions, which recheck it)."""
+        self.auth_version = secrets.token_urlsafe(32)
 
     def get_id(self):
         """Bind Flask-Login cookies to the current authentication generation."""
@@ -211,6 +229,22 @@ class User(UserMixin, db.Model):
     def __repr__(self):
         return f'<User {self.username}>'
 
+
+
+
+# Audit M-6: deactivating or locking an account revokes its sessions. The
+# old value is often "not loaded" (attributes expire after a commit), so
+# revoke unless it is known to be unchanged.
+@event.listens_for(User.is_active, 'set')
+def _revoke_sessions_on_deactivate(target, value, oldvalue, _initiator):
+    if value is False and oldvalue is not False:
+        target.auth_version = secrets.token_urlsafe(32)
+
+
+@event.listens_for(User.is_locked, 'set')
+def _revoke_sessions_on_lock(target, value, oldvalue, _initiator):
+    if value is True and oldvalue is not True:
+        target.auth_version = secrets.token_urlsafe(32)
 
 class Board(db.Model):
     """Message board/forum model"""
@@ -905,9 +939,82 @@ class EchomailMessage(db.Model):
     # For outbound messages: timestamp of successful send to the network.
     # NULL means "queued, not yet sent". Inbound messages leave this NULL.
     sent_at = db.Column(db.DateTime, index=True)
+    # Local account parties for private (NETMAIL-area) rows. from_user_id
+    # is the local author of a message composed here; to_user_id is the
+    # local recipient of an imported one, assigned once by
+    # anetbbs/messaging/recipients.py. NULL means "no local party".
+    # owner_resolved marks rows whose parties have been assigned, so the
+    # assignment runs exactly once per row. See anetbbs/messaging/access.py.
+    from_user_id = db.Column(db.Integer, db.ForeignKey('users.id'),
+                             nullable=True, index=True)
+    to_user_id = db.Column(db.Integer, db.ForeignKey('users.id'),
+                           nullable=True, index=True)
+    owner_resolved = db.Column(db.Boolean, nullable=True)
 
     def __repr__(self):
         return f'<EchomailMessage {self.subject}>'
+
+
+class PrivateOwnershipReview(db.Model):
+    """A private message whose local owner needs a sysop decision.
+
+    Written by the one-time upgrade pass (a link it would not make on its
+    own) and by account deletion (a link it removed). The message stays
+    visible to admins only until a sysop assigns it from Admin ->
+    Echomail -> Private message ownership. Holds names and ids only,
+    never message text. user columns are plain integers (no FK) so the
+    generic account purge never deletes these rows; account deletion
+    clears suggested_user_id itself.
+    """
+    __tablename__ = 'private_ownership_reviews'
+
+    id = db.Column(db.Integer, primary_key=True)
+    message_kind = db.Column(db.String(10), nullable=False)    # 'qwk' | 'netmail'
+    message_id = db.Column(db.Integer, nullable=False, index=True)
+    party = db.Column(db.String(4), nullable=False)             # 'to' | 'from'
+    reason = db.Column(db.String(30), nullable=False)
+    suggested_user_id = db.Column(db.Integer, nullable=True, index=True)
+    previous_user_id = db.Column(db.Integer, nullable=True)
+    status = db.Column(db.String(10), nullable=False, default='pending', index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    resolved_at = db.Column(db.DateTime)
+    resolved_by = db.Column(db.String(80))
+
+
+def _assign_private_echomail_parties(session, flush_context, instances):
+    """Give every new NETMAIL-area row its local parties before it is
+    written, whichever import or compose path created it."""
+    pending = [o for o in session.new
+               if isinstance(o, (EchomailMessage, NetmailMessage))
+               and o.owner_resolved is None]
+    if not pending:
+        return
+    from .messaging.recipients import assign_private_parties
+    with session.no_autoflush:
+        for msg in pending:
+            try:
+                assign_private_parties(session, msg)
+            except Exception:
+                # Never block an import or compose. The row stays
+                # unassigned (visible to admins only) and the startup
+                # pass in web_app._lightweight_migrate() assigns it.
+                import logging
+                logging.getLogger(__name__).exception(
+                    'Could not assign private message parties')
+
+
+from sqlalchemy.orm import Session as _OrmSession  # noqa: E402
+event.listen(_OrmSession, 'before_flush', _assign_private_echomail_parties)
+
+
+@event.listens_for(User, 'before_delete')
+def _detach_private_messages_on_user_delete(mapper, connection, target):
+    """Safety net for ORM deletes of an account: unlink its private
+    messages first (they stay, admin-only, queued for review) so a later
+    account that reuses the id can never inherit them. Every explicit
+    deletion path also calls detach_user_from_messages() itself."""
+    from .messaging.recipients import detach_user_from_messages
+    detach_user_from_messages(connection, target.id)
 
 
 class EchomailReadStatus(db.Model):
@@ -1218,6 +1325,17 @@ class RegistryEntry(db.Model):
     # is a different, weaker guarantee than proving email ownership
     # (that's what registration_token/is_verified is for).
     heartbeat_key = db.Column(db.String(64))
+    # Ownership-confirmed re-key flow (audit H-4). A /register for an
+    # existing host WITHOUT its current heartbeat_key never touches the
+    # live row: the requested metadata is held here and the EXISTING
+    # contact_email gets a confirmation link. Once confirmed, the next
+    # keyless /register from the same source IP (within 24h) applies it
+    # and receives a fresh key.
+    rekey_token = db.Column(db.String(64), index=True)
+    rekey_payload = db.Column(db.Text)
+    rekey_ip = db.Column(db.String(45))
+    rekey_requested_at = db.Column(db.DateTime)
+    rekey_confirmed_at = db.Column(db.DateTime)
     is_verified = db.Column(db.Boolean, default=False, index=True)
     is_approved = db.Column(db.Boolean, default=False, index=True)
     is_listed = db.Column(db.Boolean, default=False, index=True)
@@ -1250,6 +1368,9 @@ class NetmailMessage(db.Model):
                            index=True)
     from_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), index=True)
     to_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), index=True)
+    # Set once the local parties have been assigned (at insert, or by the
+    # one-time upgrade pass for older rows); see messaging/recipients.py.
+    owner_resolved = db.Column(db.Boolean, nullable=True)
 
     from_address = db.Column(db.String(60), index=True)   # FTN addr of sender
     to_address = db.Column(db.String(60), index=True)     # FTN addr of recipient
@@ -1290,6 +1411,11 @@ class NetmailMessage(db.Model):
     # no local nodelist INA/port lookup, so a reply always dials the
     # standard BinkP port (24554), never a custom one.
     origin_ip = db.Column(db.String(64))
+    # 'insecure' for netmail that arrived over a non-secure BinkP session
+    # (anonymous caller, or a link with no session password): the sender
+    # fields are only what the caller claimed (audit M-4). NULL/'secure'
+    # otherwise.
+    trust = db.Column(db.String(16), nullable=True)
 
     # Lifecycle
     direction = db.Column(db.String(10), default='outbound')   # 'inbound'/'outbound'
@@ -1297,6 +1423,7 @@ class NetmailMessage(db.Model):
     # status values:
     #   'draft' - user is composing; not queued
     #   'queued' - ready to send on next poll
+    #   'sending' - claimed by a direct-delivery worker (lease below)
     #   'sent' - successfully transmitted to uplink/peer
     #   'received' - inbound, sitting in user's inbox
     #   'read' - inbound, user has read it
@@ -1305,6 +1432,9 @@ class NetmailMessage(db.Model):
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
     sent_at = db.Column(db.DateTime, index=True)
+    # Lease for recipient-specific delivery. Other queue readers only
+    # select 'queued'; interrupted 'sending' claims expire after 30 min.
+    delivery_started_at = db.Column(db.DateTime)
     # Indexed as of v1.0b2.145 -- poller.py's content-based netmail dedup
     # fallback (v1.0b2.143) filters on this column to bound its lookback
     # window, but without an index that filter does nothing at the SQL

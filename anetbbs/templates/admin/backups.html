@@ -28,11 +28,17 @@
     </div>
   {% endif %}
 
+  {% if last_restore %}
+    <div id="last-restore" class="alert alert-{{ 'success' if last_restore.ok else 'danger' }}">
+      Last database restore ({{ last_restore.when }}):
+      <strong>{{ 'ok' if last_restore.ok else 'FAILED' }}</strong> &mdash; {{ last_restore.message }}
+    </div>
+  {% endif %}
+
   {% if not rows %}
     <div class="alert alert-info">
       {{ t('admin.backups.no_backups_on_disk_yet_backups_land_at', 'No backups on disk yet. Backups land at') }}
-      <code>/tmp/anetbbs-backup-*</code> {{ t('admin.backups.temp_storage_help', 'the moment you start the next upgrade. They survive reboots only if your distro persists') }}
-      <code>/tmp</code> {{ t('admin.backups.across_boots_most_don_t', "across boots (most don't).") }}
+      <code>data/backups/</code> {{ t('admin.backups.before_every_update', 'before every update by update.sh.') }}
     </div>
   {% else %}
   <div class="card bk-card">
@@ -72,7 +78,7 @@
               {% endif %}
               {% if 'anetbbs.db.bak' in r.files %}
               <form method="POST" action="{{ url_for('backups_admin.restore_db', name=r.name) }}" style="display:inline"
-                    data-confirm="{{ t('admin.backups.restore_db_confirm', 'Replace the live production DB with the snapshot from {date}? anetbbs-web will restart. ALL changes since then will be LOST.', date=r.created_str) }}" onsubmit="return confirm(this.dataset.confirm);">
+                    data-confirm="{{ t('admin.backups.restore_all_services_confirm', 'Replace the live production DB with the snapshot from {date}? Every ANetBBS service restarts (connected callers are dropped). ALL changes since then will be LOST; the current DB is kept beside it as anetbbs.db.pre-restore-*.', date=r.created_str) }}" onsubmit="return confirm(this.dataset.confirm);">
                 {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
                 <button class="btn btn-sm btn-outline-danger" title="{{ t('admin.backups.restore_db', 'Restore DB') }}">
                   <i class="bi bi-arrow-counterclockwise"></i> {{ t('admin.backups.db', 'DB') }}
