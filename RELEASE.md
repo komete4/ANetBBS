@@ -1,3 +1,39 @@
+# ANetBBS v1.1.80 — documentation organization and navigation fixes
+
+- Organize all 52 shipped documentation guides into subject categories shared
+  by the documentation index and page sidebar.
+- Move Synchronet Door Games into Doors & Games and JAM message-base export
+  into Messaging & Networks; add Files & Transfers and Terminals & Clients.
+- Place installation guides, customization tools, web features and development
+  references alongside their related guides while preserving existing URLs.
+- Keep site-navigation dropdowns above sticky documentation panels on both
+  the documentation index and individual guide pages.
+- Add category-coverage checks so new shipped guides receive a named category;
+  preserve the Other fallback for local or custom documentation.
+
+Validation: 9 targeted documentation-category and public-access tests passed.
+Full-suite and browser validation remain separate checks.
+
+---
+
+# ANetBBS v1.1.79 — terminal presentation and localized account emails
+
+- Replace the login notification box with a borderless ANSI layout using
+  a compact red/blue block accent, a white heading and aligned cyan counts.
+- Add thousands separators to unread counts. ASCII and PETSCII sessions
+  receive a plain heading without the block accent.
+- Preserve message scanning, unread counts, notification safety filtering,
+  Enter-to-continue behavior and the existing reader shortcuts.
+- Localize verification and password-reset emails using the recipient's
+  saved language, including background sends (PR #44, contributed by komete4).
+- Add Spanish account-email translations, preserve English fallback and
+  SysOp overrides, and escape translated text and links in HTML emails.
+
+Validation: 38 targeted account-email, notification and message-scan tests
+passed on the combined changes. Full-suite validation remains a separate CI run.
+
+---
+
 # ANetBBS v1.1.78 — federation setup and file-description views
 
 - Fix installer persistence of the public hostname as BBS_DOMAIN (#43),

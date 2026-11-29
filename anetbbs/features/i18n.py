@@ -40,6 +40,10 @@ def translate(key, default='', *, _language=None, **values):
     Keep missing defaults out of the cache: two callers may use the same
     missing key with different source text. Named interpolation happens before
     Jinja's ordinary HTML escaping; translations are never marked as safe.
+
+    Pass _language for a specific recipient instead of the current visitor.
+    This also supports an application context without an HTTP request, such
+    as account notifications sent by a background task.
     """
     from flask import g, has_app_context, has_request_context
     source = default or key

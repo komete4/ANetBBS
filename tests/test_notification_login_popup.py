@@ -99,6 +99,29 @@ class NotificationLoginPopupTests(unittest.TestCase):
         self.assertEqual(session.read_line_calls, 1,
                          'must block on read_line (Enter) once, not proceed silently')
 
+    def test_spanish_heading_survives_ansi_ascii_and_petscii_redesign(self):
+        from anetbbs.features.notify import notify
+        with self.app.app_context():
+            notify(self.user_id, 'echomail_reply', title='Nueva respuesta',
+                   body='en General', target_url='/echomail/1/1')
+            for mode in ('ansi', 'ascii', 'petscii'):
+                with self.subTest(mode=mode):
+                    session = _FakeSession(self.user_id)
+                    session.user['language'] = 'es'
+                    session.term_mode = mode
+                    self._run(session)
+                    rendered = ''.join(session.written)
+                    self.assertIn('TIENES NOTIFICACIONES NUEVAS', rendered)
+                    self.assertIn('Nueva respuesta', rendered)
+                    self.assertNotIn('+===', rendered)
+                    if mode == 'ansi':
+                        self.assertIn('▓', rendered)
+                    else:
+                        self.assertNotIn('▓', rendered)
+                        self.assertNotIn('▒', rendered)
+                        self.assertNotIn('░', rendered)
+                    self.assertEqual(session.read_line_calls, 1)
+
     def test_ansi_escape_injection_in_notification_title_and_body_is_stripped(self):
         # Real vulnerability found in a security audit: Notification
         # title/body can originate from a REMOTE FTN/QWK peer (e.g.
