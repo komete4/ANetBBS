@@ -14,6 +14,12 @@ from flask_login import current_user
 
 docs_bp = Blueprint('docs', __name__, url_prefix='/docs')
 
+# Private review notes are shipped with the GKS candidate for its operators.
+# They must not become public documentation through either index or direct URL.
+_PRIVATE_DOC_SLUGS = frozenset({
+    'gks-files-candidate', 'gks-files-technical-acceptance',
+})
+
 
 @docs_bp.before_request
 def _gate_docs():
@@ -96,6 +102,8 @@ def _list_docs():
         return out
     for p in sorted(base.glob('*.md')):
         slug = p.stem
+        if slug.casefold() in _PRIVATE_DOC_SLUGS:
+            continue
         title = slug.replace('-', ' ').replace('_', ' ').title()
         order = 100
         try:
@@ -195,6 +203,8 @@ def index():
 
 @docs_bp.route('/<slug>')
 def view(slug):
+    if slug.casefold() in _PRIVATE_DOC_SLUGS:
+        abort(404)
     base = _docs_dir()
     target = base / f'{slug}.md'
     if not target.is_file():

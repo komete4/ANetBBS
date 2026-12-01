@@ -187,6 +187,13 @@ class UpstreamHubInboundHatchOutTests(unittest.TestCase):
                 return send_hatch_result, []
             return [item.id for item in hatch_items], []
 
+        async def _inline_fixture_work(function, *args, **kwargs):
+            # The protocol fixture uses a fake DB/session and checks hatch
+            # routing, not the executor. Run the complete import/log body
+            # inline so a parent Eventlet runner cannot deadlock asyncio's
+            # worker-thread transport. No session logic is skipped.
+            return function(*args, **kwargs)
+
         frames = [
             (True, _cmd_payload(mod.CMD_ADR, remote_addr)),
             (True, _cmd_payload(mod.CMD_PWD, remote_pwd)),
@@ -194,6 +201,9 @@ class UpstreamHubInboundHatchOutTests(unittest.TestCase):
         ]
 
         recording_session = _RecordingSession()
+        missing = object()
+        models = (EchomailNetwork, BinkPNode, EchomailMessage, HatchQueue, FreqRequest)
+        original_queries = {model: model.__dict__.get('query', missing) for model in models}
         EchomailNetwork.query = _FakeQuery([network])
         BinkPNode.query = _FakeQuery([])
         EchomailMessage.query = _FakeQuery([])
@@ -214,16 +224,20 @@ class UpstreamHubInboundHatchOutTests(unittest.TestCase):
                  patch.object(db, 'session', recording_session), \
                  patch.object(tosser_mod, 'get_pending_netmail_for_network',
                              lambda net_id, include_hold=False: []), \
+                 patch.object(mod.asyncio, 'to_thread', _inline_fixture_work), \
                  patch.object(mod, '_send_hatch_items', _fake_send_hatch_items):
                 writer = _FakeWriter()
                 reader = _ScriptedReader(frames)
                 asyncio.run(mod._handle_connection(reader, writer, '1200:2/2', 'ANetBBS'))
         finally:
-            del EchomailNetwork.query
-            del BinkPNode.query
-            del EchomailMessage.query
-            del HatchQueue.query
-            del FreqRequest.query
+            # Restore class-owned descriptors as well as inherited ones;
+            # this isolated protocol fixture must not alter later DB tests.
+            for model in models:
+                original = original_queries[model]
+                if original is missing:
+                    del model.query
+                else:
+                    model.query = original
 
         return writer, captured
 

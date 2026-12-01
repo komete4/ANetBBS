@@ -12,16 +12,22 @@ import io
 import os
 import sys
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import anetbbs.config as cfg_mod
+from tests.file_upload_fixtures import (clean_scanner_fixture,
+                                      dispose_fixture_database,
+                                      use_disposable_sqlite_connections)
 
 
 class SmartUploadModerationQueueTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        use_disposable_sqlite_connections(cls, cfg_mod)
+        clean_scanner_fixture(cls)
         cls._orig_db_uri = cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI
         cls._tmp_db = str(Path(__file__).resolve().parent / '.smart_upload_modq_test.db')
         if os.path.exists(cls._tmp_db):
@@ -42,6 +48,7 @@ class SmartUploadModerationQueueTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        dispose_fixture_database(cls.app)
         cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = cls._orig_db_uri
         for suffix in ('', '-wal', '-shm'):
             path = cls._tmp_db + suffix
@@ -49,6 +56,15 @@ class SmartUploadModerationQueueTests(unittest.TestCase):
                 os.remove(path)
         import shutil
         shutil.rmtree(cls._storage_dir, ignore_errors=True)
+
+    @staticmethod
+    def _clean_zip():
+        # These cases test routing/moderation, not accepting a corrupt ZIP.
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, 'w') as archive:
+            archive.writestr('README.txt', 'Synthetic test content')
+        stream.seek(0)
+        return stream
 
     def _admin_client(self, username):
         from anetbbs.models import db, User
@@ -102,7 +118,7 @@ class SmartUploadModerationQueueTests(unittest.TestCase):
         self.app.config['FILE_MOD_QUEUE_ENABLED'] = True
         client = self._user_client('smartmoduser1')
         resp = client.post('/file-areas/smart-upload', data={
-            'file': (io.BytesIO(b'file content here'), 'test.zip'),
+            'file': (self._clean_zip(), 'test.zip'),
             'area_id': str(area_id),
         }, content_type='multipart/form-data', follow_redirects=True)
         self.assertEqual(resp.status_code, 200)
@@ -130,7 +146,7 @@ class SmartUploadModerationQueueTests(unittest.TestCase):
         self.app.config['FILE_MOD_QUEUE_ENABLED'] = False
         client = self._user_client('smartmoduser2')
         resp = client.post('/file-areas/smart-upload', data={
-            'file': (io.BytesIO(b'file content here'), 'test2.zip'),
+            'file': (self._clean_zip(), 'test2.zip'),
             'area_id': str(area_id),
         }, content_type='multipart/form-data', follow_redirects=True)
         self.assertEqual(resp.status_code, 200)
@@ -154,7 +170,7 @@ class SmartUploadModerationQueueTests(unittest.TestCase):
         self.app.config['FILE_MOD_QUEUE_ENABLED'] = True
         client = self._admin_client('smartmodadmin')
         resp = client.post('/file-areas/smart-upload', data={
-            'file': (io.BytesIO(b'file content here'), 'test3.zip'),
+            'file': (self._clean_zip(), 'test3.zip'),
             'area_id': str(area_id),
         }, content_type='multipart/form-data', follow_redirects=True)
         self.assertEqual(resp.status_code, 200)

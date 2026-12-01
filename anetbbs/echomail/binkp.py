@@ -1105,33 +1105,35 @@ class BinkPClient:
         no ORM detached-instance risk) is responsible for applying both --
         flipping sent ids' status to 'sent' and recording failures via
         tic.py's record_hatch_attempt_failure() -- in the DB."""
-        from .tic import build_tic_text
+        from .hatch_snapshot import snapshot_hatch
         sent_ids = []
         failures = []
         for item in hatch_items:
-            # 1. Binary file
+            # Admit a coherent pending binary/TIC snapshot before any
+            # network wait; publication/withdrawal uses the same lock.
             try:
-                with open(item.binary_path, 'rb') as f:
-                    binary = f.read()
+                snapshot = snapshot_hatch(item, self.our_address)
             except OSError as exc:
                 logger.error("Hatch: cannot read binary %s: %s",
                              item.binary_path, exc)
                 failures.append((item, f'cannot read binary: {exc}'))
                 continue
+            if snapshot is None:
+                continue
+            binary = snapshot.binary
             mtime = int(datetime.utcnow().timestamp())
             self._send_cmd(CMD_FILE,
-                           f'{item.filename} {len(binary)} {mtime} 0')
+                           f'{snapshot.filename} {len(binary)} {mtime} 0')
             self._send_data(binary)
             self._any_file_this_session = True
             if not self._wait_got():
-                logger.warning("Hatch: peer didn't ack %s", item.filename)
-                failures.append((item, f"peer didn't ack binary {item.filename}"))
+                logger.warning("Hatch: peer didn't ack %s", snapshot.filename)
+                failures.append((item, f"peer didn't ack binary {snapshot.filename}"))
                 continue
 
             # 2. TIC manifest — same basename with .tic suffix
-            tic_text = build_tic_text(item, self.our_address)
-            tic_bytes = tic_text.encode('cp437', errors='replace')
-            tic_name = item.filename.rsplit('.', 1)[0] + '.tic'
+            tic_bytes = snapshot.tic_bytes
+            tic_name = snapshot.tic_name
             self._send_cmd(CMD_FILE,
                            f'{tic_name} {len(tic_bytes)} {mtime} 0')
             self._send_data(tic_bytes)
@@ -1141,9 +1143,9 @@ class BinkPClient:
                 failures.append((item, f"peer didn't ack manifest {tic_name}"))
                 continue
 
-            sent_ids.append(item.id)
+            sent_ids.append(snapshot.id)
             logger.info("Hatch: shipped %s + %s to %s",
-                        item.filename, tic_name, item.peer_address)
+                        snapshot.filename, tic_name, snapshot.peer_address)
         return sent_ids, failures
 
     def _send_freq_requests(self):

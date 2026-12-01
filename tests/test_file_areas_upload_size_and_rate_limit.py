@@ -16,11 +16,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import anetbbs.config as cfg_mod
+from tests.file_upload_fixtures import (clean_scanner_fixture,
+                                      dispose_fixture_database,
+                                      use_disposable_sqlite_connections)
 
 
 class FileAreasUploadSizeAndRateLimitTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        use_disposable_sqlite_connections(cls, cfg_mod)
+        clean_scanner_fixture(cls)
         cls._orig_db_uri = cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI
         cls._tmp_db = str(Path(__file__).resolve().parent / '.file_areas_upload_size_test.db')
         if os.path.exists(cls._tmp_db):
@@ -38,6 +43,7 @@ class FileAreasUploadSizeAndRateLimitTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        dispose_fixture_database(cls.app)
         cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = cls._orig_db_uri
         for suffix in ('', '-wal', '-shm'):
             path = cls._tmp_db + suffix

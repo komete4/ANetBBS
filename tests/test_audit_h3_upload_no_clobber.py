@@ -12,11 +12,16 @@ import unittest
 from unittest import mock
 
 import anetbbs.config as cfg_mod
+from tests.file_upload_fixtures import (clean_scanner_fixture,
+                                      dispose_fixture_database,
+                                      use_disposable_sqlite_connections)
 
 
 class _Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        use_disposable_sqlite_connections(cls, cfg_mod)
+        clean_scanner_fixture(cls)
         cls._orig_uri = cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI
         cls._tmp = tempfile.mkdtemp(prefix='h3-')
         cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = f'sqlite:///{cls._tmp}/t.db'
@@ -45,6 +50,7 @@ class _Base(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        dispose_fixture_database(cls.app)
         cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = cls._orig_uri
 
     def setUp(self):
@@ -119,6 +125,17 @@ class WebUploadNoClobber(_Base):
 
 
 class FtpNoClobber(_Base):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # These protocol unit cases exercise the explicit legacy FTP
+        # profile's collision permissions. GKS keeps FTP outside its
+        # reviewed-upload pilot; strict refusal is tested separately in
+        # test_gks_file_ftp_fence.py, without relaxing service defaults.
+        cls.app.config.update(FILE_UPLOADS_ENABLED=True,
+                              FILE_SCAN_REQUIRE_CLEAN=False,
+                              FILE_MOD_QUEUE_ENABLED=False)
+
     def _handler(self, user_id):
         from anetbbs.ftp.server import AnetbbsFTPHandler
         h = AnetbbsFTPHandler.__new__(AnetbbsFTPHandler)

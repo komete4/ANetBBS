@@ -40,7 +40,17 @@ def backup_env(tmp_path, monkeypatch):
     app = create_app('testing')
     with app.app_context():
         engine = db.engine
-        admin_id = User.query.filter_by(is_admin=True).first().id
+        admin = User.query.filter_by(is_admin=True).first()
+        if admin is None:
+            # The secure first-admin password-file bootstrap is POSIX-only.
+            # The backup acceptance fixture supplies its own synthetic SysOp
+            # instead of weakening that bootstrap or the route's checks.
+            admin = User(username='synthetic-backup-sysop', email='sysop@example.invalid',
+                         password_hash='unused', is_active=True, is_verified=True,
+                         is_admin=True)
+            db.session.add(admin)
+            db.session.commit()
+        admin_id = admin.id
         ordinary = User(username='backup-reader', email='reader@example.test',
                         password_hash='unused', is_active=True,
                         is_verified=True, is_admin=False)
@@ -77,9 +87,8 @@ def backup_env(tmp_path, monkeypatch):
                               ordinary=client_as(ordinary_id))
     finally:
         writer.close()
-        with app.app_context():
-            db.session.remove()
-            engine.dispose()
+        from tests.file_upload_fixtures import dispose_fixture_database
+        dispose_fixture_database(app)
         event.remove(engine, 'checkout', no_busy_wait)
 
 

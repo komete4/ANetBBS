@@ -190,8 +190,12 @@ def process_inbound_req(content, requester_address, our_address=''):
     if not req_lines:
         return []
 
+    from ..features.file_ingest import _publication_lock, _target_directory, private_upload_path
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    import os as _os
     areas = FileArea.query.filter_by(freq_enabled=True, is_active=True).all()
-    queued_rows = []
+    queued_ids = []
     seen_upload_ids = set()
     # Real gap found in a security/performance audit: this used to
     # re-run the FileUpload query for the SAME area on every single
@@ -203,57 +207,76 @@ def process_inbound_req(content, requester_address, our_address=''):
     # area's candidate uploads the FIRST time it's actually needed
     # (i.e. after the password check passes for at least one line)
     # turns the worst case into a fixed, at-most-once-per-area query
-    # count, regardless of how many lines the .REQ contains.
-    uploads_by_area = {}
-    for req_line in req_lines:
-        if len(queued_rows) >= MAX_FILES_PER_REQUEST:
+    # count, regardless of how many lines the .REQ contains. Process each
+    # area under the same lock as publication/withdrawal, retaining it until
+    # commit: withdrawal must see and cancel every queued distribution.
+    for area in areas:
+        if len(queued_ids) >= MAX_FILES_PER_REQUEST:
             break
-        for area in areas:
-            # Real gap found in a security/performance audit: this
-            # compared the attacker-supplied FREQ password with plain
-            # != -- a timing side-channel letting an attacker who can
-            # time repeated FREQ attempts statistically recover a
-            # password-protected area's password byte-by-byte. Same
-            # bug class already fixed for BinkP's own M_PWD/CRAM-MD5
-            # check and this exact netmail-based robot-auth module's
-            # own Areafix password (see areafix.py's _passwords_match,
-            # reused here rather than duplicated).
-            if area.freq_password and not _passwords_match(
-                    area.freq_password, req_line['password'] or ''):
+        directory = _target_directory(area) if area.storage_path else _target_directory(None)
+        with _publication_lock(directory):
+            db.session.refresh(area)
+            if (not area.freq_enabled or not area.is_active
+                    or (_target_directory(area) if area.storage_path else
+                        _target_directory(None)) != directory):
                 continue
-            if area.id not in uploads_by_area:
-                uploads_by_area[area.id] = (
-                    FileUpload.query
-                    .filter_by(file_area_id=area.id)
-                    .order_by(FileUpload.created_at.desc())
-                    .limit(500).all())
-            for upload in uploads_by_area[area.id]:
-                if len(queued_rows) >= MAX_FILES_PER_REQUEST:
+            matching_lines = [line for line in req_lines if not area.freq_password
+                              or _passwords_match(area.freq_password, line['password'] or '')]
+            if not matching_lines:
+                continue
+            columns = ('id', 'filename', 'original_filename', 'file_path',
+                       'description', 'file_size', 'created_at', 'is_public')
+            # Snapshot columns rather than retain ORM instances that every
+            # per-file commit expires. The area lock protects these paths;
+            # this keeps garbage request lines from causing N+1 reloads.
+            uploads = [SimpleNamespace(**dict(zip(columns, row))) for row in (
+                FileUpload.query.with_entities(*(getattr(FileUpload, c) for c in columns))
+                .filter_by(file_area_id=area.id)
+                .filter(FileUpload.is_public.isnot(False))
+                .order_by(FileUpload.created_at.desc()).limit(500).all())]
+            for req_line in matching_lines:
+                if len(queued_ids) >= MAX_FILES_PER_REQUEST:
                     break
-                if upload.id in seen_upload_ids:
-                    continue
-                if not _line_matches_upload(req_line, upload):
-                    continue
-                import os as _os
-                if not upload.file_path or not _os.path.isfile(upload.file_path):
-                    continue
-                from .tic import _crc32_file
-                row = HatchQueue(
-                    file_area_id=area.id,
-                    peer_address=requester_address,
-                    binary_path=upload.file_path,
-                    filename=upload.original_filename or upload.filename,
-                    description=upload.description or '',
-                    crc32=_crc32_file(upload.file_path),
-                    size_bytes=upload.file_size or _os.path.getsize(upload.file_path),
-                    seenby='[]',
-                    path='[]',
-                    status='pending',
-                )
-                db.session.add(row)
-                seen_upload_ids.add(upload.id)
-                queued_rows.append(row)
-    if not queued_rows:
-        return []
-    db.session.commit()
-    return [row.id for row in queued_rows]
+                for upload in uploads:
+                    if len(queued_ids) >= MAX_FILES_PER_REQUEST:
+                        break
+                    if upload.id in seen_upload_ids or not _line_matches_upload(req_line, upload):
+                        continue
+                    path = upload.file_path
+                    source_dir = _os.path.dirname(_os.path.realpath(path or ''))
+                    if source_dir not in {directory, _target_directory(None)}:
+                        continue
+                    # Older gallery rows can live in UPLOADS_DIR despite
+                    # having an area. Serialize their actual binary too.
+                    lock = (_publication_lock(source_dir) if source_dir != directory
+                            else nullcontext())
+                    with lock:
+                        if source_dir != directory:
+                            fresh = db.session.get(FileUpload, upload.id, populate_existing=True)
+                            if fresh is None:
+                                continue
+                            upload = SimpleNamespace(**{c: getattr(fresh, c) for c in columns})
+                        path = upload.file_path
+                        if (upload.is_public is False or not path
+                                or private_upload_path(path, public_root=source_dir)
+                                or _os.path.dirname(_os.path.realpath(path)) != source_dir
+                                or _os.path.islink(path) or not _os.path.isfile(path)):
+                            continue
+                        from .tic import _crc32_file
+                        row = HatchQueue(
+                            file_area_id=area.id, peer_address=requester_address,
+                            binary_path=path, filename=upload.original_filename or upload.filename,
+                            description=upload.description or '', crc32=_crc32_file(path),
+                            size_bytes=upload.file_size or _os.path.getsize(path),
+                            seenby='[]', path='[]', status='pending')
+                        db.session.add(row)
+                        # Commit before releasing the actual source lock so
+                        # withdrawal cannot miss a newly queued legacy row.
+                        try:
+                            db.session.commit()
+                        except BaseException:
+                            db.session.rollback()
+                            raise
+                        seen_upload_ids.add(upload.id)
+                        queued_ids.append(row.id)
+    return queued_ids

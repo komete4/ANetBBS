@@ -13,24 +13,27 @@ Routes:
     /file-areas/<id>/<filename>     stream-download a file
     /file-areas/<id>/upload         POST file (where permission allows)
 """
-import fcntl
-import hmac
 import io
 import json
 import os
 import secrets
 import datetime
+from functools import wraps
 from flask import (Blueprint, render_template, abort, send_from_directory,
                    redirect, url_for, flash, request, current_app, send_file,
                    session as flask_session)
 from flask_login import login_required, current_user
 
-from ..models import db, FileArea, TicFile, SharedFileLink, UserActivity
+from ..models import db, FileArea, TicFile, SharedFileLink, UserActivity, FileUpload, User
 from ..features.archive_meta import extract_archive_description
 from ..features.access_control import evaluate_access
 from ..features.i18n import translate
 from ..features.rate_limit import rate_limit, _user_or_ip
+from ..features.file_lock import lock_exclusive, unlock
 from .list_pagination import ListPagination
+from ..features.file_ingest import (authorize_upload, submit_upload, UploadError,
+                                    private_upload_path, withdraw_upload,
+                                    _publication_lock, _target_directory)
 
 
 _IMAGE_EXTS = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp'}
@@ -102,6 +105,8 @@ def _visible_to(user, area):
     terminal client (bbs_ui.py). Left unfixed, the new file-search feature
     would inherit the same gap into new code.
     """
+    if getattr(user, 'is_authenticated', False) and getattr(user, 'access_flags', None) and user.access_flags.no_files:
+        return False
     if not area.is_active:
         return False
     return evaluate_access(user, area.min_access_level,
@@ -202,7 +207,7 @@ def _update_json_sidecar(path, mutate):
     except OSError:
         return {}
     try:
-        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        lock_exclusive(lock_fd)
         try:
             data = {}
             if os.path.isfile(path):
@@ -219,7 +224,7 @@ def _update_json_sidecar(path, mutate):
                 json.dump(new_data, fh)
             return new_data
         finally:
-            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+            unlock(lock_fd)
     except OSError:
         return {}
     finally:
@@ -287,7 +292,79 @@ def _check_and_record_dupe(area, dest, filename):
         return None
 
 
-def _scan_area(area):
+def _refresh_file_reader():
+    if current_user.is_authenticated:
+        reader = db.session.get(User, current_user.id, populate_existing=True)
+        if reader is None or not reader.is_active or reader.is_locked:
+            abort(403)
+        db.session.expire(reader, ['access_flags'])
+        if reader.access_flags and reader.access_flags.no_files:
+            abort(403)
+
+
+def _area_reader_allowed(area, user):
+    uid = user.get('id') if isinstance(user, dict) else getattr(user, 'id', None)
+    actor = db.session.get(User, uid, populate_existing=True) if uid is not None else None
+    if actor is None or not actor.is_active or actor.is_locked:
+        return False
+    db.session.expire(actor, ['access_flags'])
+    return (not (actor.access_flags and actor.access_flags.no_files)
+            and (actor.is_admin or area.is_active)
+            and evaluate_access(actor, area.min_access_level,
+                                is_sysop_only=area.is_sysop_only, bypass_admin=True))
+
+
+def _area_read_locked(view):
+    """Do not expose a filesystem publication before its DB decision commits."""
+    @wraps(view)
+    def locked(area_id, *args, **kwargs):
+        area = FileArea.query.get_or_404(area_id)
+        if not area.storage_path:
+            return view(area_id, *args, **kwargs)
+        directory = _target_directory(area)
+        with _publication_lock(directory):
+            db.session.refresh(area)
+            _refresh_file_reader()
+            if _target_directory(area) != directory:
+                abort(404)
+            return view(area_id, *args, **kwargs)
+    return locked
+
+
+def _share_read_locked(view):
+    @wraps(view)
+    def locked(token):
+        link = SharedFileLink.query.filter_by(token=token).first()
+        if link is None or link.file_area is None:
+            abort(404)
+        area = link.file_area
+        if not area.storage_path:
+            abort(404)
+        directory = _target_directory(area)
+        with _publication_lock(directory):
+            db.session.refresh(link)
+            db.session.refresh(area)
+            _refresh_file_reader()
+            if link.file_area_id != area.id or _target_directory(area) != directory:
+                abort(404)
+            return view(token)
+    return locked
+
+
+def _scan_area(area, user=None):
+    if not area.storage_path:
+        return []
+    directory = _target_directory(area)
+    with _publication_lock(directory):
+        db.session.refresh(area)
+        if _target_directory(area) != directory:
+            return []
+        if user is not None and not _area_reader_allowed(area, user):
+            return []
+        return _scan_area_locked(area)
+
+
+def _scan_area_locked(area):
     """List files on disk under area.storage_path. Returns list of dicts.
 
     Skips dotfiles and the directory itself. Descriptions resolve in this
@@ -319,7 +396,7 @@ def _scan_area(area):
             if name.startswith('.'):
                 continue
             full = os.path.join(area.storage_path, name)
-            if not os.path.isfile(full):
+            if private_upload_path(full, public_root=area.storage_path) or not os.path.isfile(full):
                 continue
             try:
                 st = os.stat(full)
@@ -362,7 +439,20 @@ def _scan_area(area):
     return out
 
 
-def _area_file_stats(area):
+def _area_file_stats(area, user=None):
+    if not area.storage_path:
+        return 0, 0
+    directory = _target_directory(area)
+    with _publication_lock(directory):
+        db.session.refresh(area)
+        if _target_directory(area) != directory:
+            return 0, 0
+        if user is not None and not _area_reader_allowed(area, user):
+            return 0, 0
+        return _area_file_stats_locked(area)
+
+
+def _area_file_stats_locked(area):
     """Cheap (count, total_size) summary scan for the area-index page.
 
     Real perf bug found live: index() used to call the full
@@ -385,7 +475,8 @@ def _area_file_stats(area):
                 if entry.name.startswith('.'):
                     continue
                 try:
-                    if not entry.is_file():
+                    if (private_upload_path(entry.path, public_root=area.storage_path)
+                            or not entry.is_file()):
                         continue
                     total_size += entry.stat().st_size
                     count += 1
@@ -406,7 +497,9 @@ def index():
     # Annotate with file count for the listing page.
     rows = []
     for a in visible:
-        count, total_size = _area_file_stats(a)
+        count, total_size = _area_file_stats(a, user=current_user)
+        if not _visible_to(current_user, a):
+            continue
         rows.append({'area': a, 'count': count, 'total_size': total_size})
     # Grouped-by-category display, same flat walk-and-bucket shape
     # games.py's own lobby() route + templates/games/lobby.html already
@@ -440,7 +533,7 @@ def view_area(area_id):
     area = FileArea.query.get_or_404(area_id)
     if not _visible_to(current_user, area):
         abort(403)
-    files = _scan_area(area)
+    files = _scan_area(area, user=current_user)
     sort = request.args.get('sort', '-date')
     if sort not in ('name', '-name', 'date', '-date', 'size', '-size'):
         sort = '-date'
@@ -471,13 +564,14 @@ def rescan_descriptions(area_id):
         abort(403)
     area = FileArea.query.get_or_404(area_id)
     _clear_desc_cache(area)
-    files = _scan_area(area)
+    files = _scan_area(area, user=current_user)
     flash(translate('transfer.notice.rescanned', 'Re-scanned descriptions for {count} file(s) in {area}.', count=len(files), area=area.name or area.tag), 'success')
     return redirect(url_for('file_areas.view_area', area_id=area.id))
 
 
 @file_areas_bp.route('/<int:area_id>/<path:filename>')
 @login_required
+@_area_read_locked
 def download(area_id, filename):
     area = FileArea.query.get_or_404(area_id)
     if not _visible_to(current_user, area):
@@ -493,7 +587,7 @@ def download(area_id, filename):
     # download/thumbnail/share 404s -- not a security hole, but worth
     # the same realpath() on both sides for consistency).
     full = os.path.realpath(os.path.join(area.storage_path, filename))
-    if not full.startswith(os.path.realpath(area.storage_path) + os.sep):
+    if private_upload_path(full, public_root=area.storage_path) or not full.startswith(os.path.realpath(area.storage_path) + os.sep):
         abort(404)
     if not os.path.isfile(full):
         abort(404)
@@ -590,6 +684,7 @@ def download(area_id, filename):
 
 @file_areas_bp.route('/<int:area_id>/thumb/<path:filename>')
 @login_required
+@_area_read_locked
 def thumbnail(area_id, filename):
     """Serve a 256-px thumbnail for an image file in this area.
 
@@ -606,7 +701,7 @@ def thumbnail(area_id, filename):
 
     src = os.path.realpath(os.path.join(area.storage_path, filename))
     # Defense against path traversal — confirm src is inside storage_path.
-    if not src.startswith(os.path.realpath(area.storage_path) + os.sep):
+    if private_upload_path(src, public_root=area.storage_path) or not src.startswith(os.path.realpath(area.storage_path) + os.sep):
         abort(404)
     if not os.path.isfile(src):
         abort(404)
@@ -676,206 +771,38 @@ def thumbnail(area_id, filename):
 @login_required
 @rate_limit('file_area_upload', limit=20, window=300, key_fn=_user_or_ip)
 def upload(area_id):
-    if not current_app.config.get('FILE_UPLOADS_ENABLED', True):
-        abort(404)
     area = FileArea.query.get_or_404(area_id)
-    if not _visible_to(current_user, area):
-        abort(403)
+    return _receive_web_upload(area, 'file_areas.view_area')
 
-    perm = (area.upload_permission or 'users').lower()
-    if perm == 'none':
-        abort(403)
-    if perm == 'sysop' and not getattr(current_user, 'is_admin', False):
-        abort(403)
 
+def _receive_web_upload(area, endpoint):
+    try:
+        authorize_upload(current_user, area, password=request.form.get('password'))
+    except UploadError as error:
+        abort(error.status)
     upload = request.files.get('file')
     if not upload or not upload.filename:
         flash(translate('files.no_file', 'No file selected.'), 'danger')
-        return redirect(url_for('file_areas.view_area', area_id=area.id))
-
-    too_big, max_size = _oversized_upload(upload)
-    if too_big:
-        flash(translate('files.too_large', 'File too large. Maximum size is {size}MB.',
-                            size=max_size // 1024 // 1024), 'danger')
-        return redirect(url_for('file_areas.view_area', area_id=area.id))
-
-    # Optional area password. Real gap found in a security/performance
-    # audit: plain != is a timing side-channel on an attacker-supplied
-    # value -- same bug class already fixed for BinkP/AreaFix/FileFix/
-    # TIC elsewhere this audit.
-    if area.password:
-        if not hmac.compare_digest(
-                (request.form.get('password') or '').encode('utf-8', errors='replace'),
-                area.password.encode('utf-8', errors='replace')):
-            flash(translate('files.area.incorrect_password', 'Incorrect area password.'), 'danger')
-            return redirect(url_for('file_areas.view_area', area_id=area.id))
-
+        return redirect(url_for(endpoint, area_id=area.id))
     try:
-        os.makedirs(area.storage_path, exist_ok=True)
-        # Sanitize the basename
-        safe_name = os.path.basename(upload.filename)
-        if not safe_name or safe_name.startswith('.'):
-            flash(translate('files.area.invalid_filename', 'Invalid filename.'), 'danger')
-            return redirect(url_for('file_areas.view_area', area_id=area.id))
-
-        # Sysop moderation queue — non-admin uploads go to quarantine first
-        # when FILE_MOD_QUEUE_ENABLED is set.
-        # Compared as a string, not bool(): this is a no-restart-required
-        # setting (admin.py's EDITABLE_SETTINGS), so the admin Settings
-        # page writes the raw string 'true'/'false' straight into
-        # current_app.config on save -- bool('false') is True in Python,
-        # the same gotcha admin.py's settings() route already special-
-        # cases for GAMES_INTERBBS_ENABLED. str(...).lower() == 'true'
-        # handles both that string form and the real bool Config sets
-        # at boot (str(False).lower() == 'false', correctly falsy).
-        queue_on = str(current_app.config.get('FILE_MOD_QUEUE_ENABLED', False)).lower() == 'true'
-        if queue_on and not getattr(current_user, 'is_admin', False):
-            from ..models import FileQueueEntry
-            qdir = os.path.join(current_app.config.get('DATA_DIR', 'data'),
-                                'file-queue')
-            os.makedirs(qdir, exist_ok=True)
-            # Real gap found in a full file-areas audit: a bare
-            # int(time.time()) prefix only has 1-second resolution --
-            # two uploads of the same-named file within the same second
-            # collided in the quarantine dir, silently overwriting one
-            # (no FileQueueEntry.id exists yet at this point to
-            # disambiguate the way approve()'s own dest-collision
-            # handling does). secrets.token_hex is unique regardless of
-            # timing.
-            import secrets as _secrets
-            qpath = os.path.join(qdir, f'{_secrets.token_hex(8)}-{safe_name}')
-            upload.save(qpath)
-            entry = FileQueueEntry(
-                file_area_id=area.id,
-                user_id=current_user.id,
-                filename=safe_name,
-                quarantine_path=qpath,
-                description=(request.form.get('description') or '').strip() or None,
-                size_bytes=os.path.getsize(qpath),
-                status='pending',
-            )
-            db.session.add(entry); db.session.commit()
-            flash(translate('transfer.notice.pending', '{filename} uploaded — pending sysop approval.', filename=safe_name), 'info')
-            return redirect(url_for('file_areas.view_area', area_id=area.id))
-
-        staged = _stage_upload(upload, area.storage_path, safe_name)
-
-        # Virus scan (optional — silently skipped if clamscan isn't installed).
-        try:
-            from ..features.virus_scan import scan_path
-            result = scan_path(staged)
-            if result.infected:
-                _discard_staged(staged)
-                flash(translate('files.virus_detected', 'Upload rejected: virus detected ({signature}).', signature=result.signature),
-                      'danger')
-                return redirect(url_for('file_areas.view_area', area_id=area.id))
-        except Exception:
-            current_app.logger.exception('virus scan crashed; allowing upload')
-
-        # Archive integrity test (optional — silently skipped for formats
-        # with no test API, or a missing optional library).
-        try:
-            from ..features.archive_meta import test_archive_integrity
-            result = test_archive_integrity(staged)
-            if not result.ok:
-                _discard_staged(staged)
-                flash(translate('files.corrupt_archive', 'Upload rejected: corrupt archive ({reason}).', reason=result.message),
-                      'danger')
-                return redirect(url_for('file_areas.view_area', area_id=area.id))
-        except Exception:
-            current_app.logger.exception('archive integrity test crashed; allowing upload')
-
-        dest = _publish_staged(staged, area.storage_path, safe_name,
-                               allow_replace=getattr(current_user, 'is_admin', False))
-        if dest is None:
-            flash(f'A file named {safe_name} already exists in this area. '
-                  'Rename your file and upload again.', 'danger')
-            return redirect(url_for('file_areas.view_area', area_id=area.id))
-
-        # Duplicate-content notice (not a block -- see _check_and_record_dupe).
-        dupe_of = _check_and_record_dupe(area, dest, safe_name)
-
-        # Bump upload ratio counter.
-        try:
-            from ..models import FileRatio
-            _bump_file_ratio(current_user.id,
-                            bytes_col=FileRatio.bytes_uploaded,
-                            files_col=FileRatio.files_uploaded,
-                            bytes_delta=os.path.getsize(dest))
-        except Exception:
-            # Real gap found in a security/performance audit: same
-            # class as the download-side counter bump above -- fails
-            # open (a broken ratio counter shouldn't block a legitimate
-            # upload) but must still be logged.
-            db.session.rollback()
-            current_app.logger.exception(
-                'upload ratio-counter bump crashed for user %s', current_user.id)
-        _hatch_if_network_area(area, dest, safe_name,
-                               request.form.get('description'),
+        result = submit_upload(upload, current_user, area,
+                               description=(request.form.get('description') or '').strip(),
+                               password=request.form.get('password'),
                                is_crash=bool(request.form.get('hatch_crash')),
                                is_hold=bool(request.form.get('hatch_hold')))
-        if dupe_of:
-            flash(translate('transfer.notice.duplicate', 'Uploaded {filename} (note: identical to existing "{existing}").', filename=safe_name, existing=dupe_of),
-                  'warning')
+        if result.pending:
+            flash(translate('transfer.notice.pending', '{filename} uploaded — pending sysop approval.',
+                            filename=result.entry.filename), 'info')
         else:
-            flash(translate('transfer.notice.uploaded', 'Uploaded {filename}.', filename=safe_name), 'success')
-    except OSError as exc:
-        flash(translate('transfer.notice.save_failed', 'Save failed: {error}', error=exc), 'danger')
-    return redirect(url_for('file_areas.view_area', area_id=area.id))
-
-
-
-# ---------------------------------------------------------------------------
-# Upload staging (audit H-3). An upload is written to a private, hidden
-# temp file in the area directory, scanned there, and only then published
-# under its real name -- without ever replacing an existing file unless an
-# admin is uploading. Rejected uploads only ever delete the temp file.
-# ---------------------------------------------------------------------------
-
-def _stage_upload(upload, storage_path, safe_name):
-    import secrets as _secrets
-    # Keeps the real name as the suffix: the archive/virus checks pick
-    # their method from the extension.
-    tmp = os.path.join(storage_path, f'.upload-{_secrets.token_hex(8)}-{safe_name}')
-    upload.save(tmp)
-    return tmp
-
-
-def _discard_staged(tmp):
-    try:
-        os.remove(tmp)
+            flash(translate('transfer.notice.uploaded', 'Uploaded {filename}.',
+                            filename=result.upload.original_filename), 'success')
+    except UploadError as error:
+        flash(translate(error.key, error.message), 'danger')
     except OSError:
-        pass
+        current_app.logger.exception('Private file intake failed')
+        flash(translate('files.intake.failed', 'The upload could not be saved.'), 'danger')
+    return redirect(url_for(endpoint, area_id=area.id))
 
-
-def _publish_staged(tmp, storage_path, safe_name, allow_replace):
-    """Move a staged upload into place. Returns the final path, or None
-    when a file with that name already exists (and replacing isn't
-    allowed). Never follows or overwrites an existing name otherwise."""
-    import shutil
-    dest = os.path.join(storage_path, safe_name)
-    if allow_replace:
-        if os.path.islink(dest):
-            _discard_staged(tmp)
-            return None
-        os.replace(tmp, dest)
-        return dest
-    try:
-        os.link(tmp, dest)
-    except FileExistsError:
-        _discard_staged(tmp)
-        return None
-    except OSError:
-        # Filesystem without hard links: exclusive create + copy.
-        try:
-            fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
-        except FileExistsError:
-            _discard_staged(tmp)
-            return None
-        with os.fdopen(fd, 'wb') as out, open(tmp, 'rb') as src:
-            shutil.copyfileobj(src, out)
-    _discard_staged(tmp)
-    return dest
 
 # ---------------------------------------------------------------------------
 # Shared file links (peer-to-peer / anonymous-access shares)
@@ -895,6 +822,7 @@ def _client_ip():
 
 @file_areas_bp.route('/<int:area_id>/share/<path:filename>', methods=['POST'])
 @login_required
+@_area_read_locked
 def create_share(area_id, filename):
     """Mint a SharedFileLink token for one file in this area.
 
@@ -922,7 +850,7 @@ def create_share(area_id, filename):
     # download/thumbnail/share 404s -- not a security hole, but worth
     # the same realpath() on both sides for consistency).
     full = os.path.realpath(os.path.join(area.storage_path, filename))
-    if not full.startswith(os.path.realpath(area.storage_path) + os.sep):
+    if private_upload_path(full, public_root=area.storage_path) or not full.startswith(os.path.realpath(area.storage_path) + os.sep):
         flash(translate('files.area.missing', 'File not found.'), 'danger')
         return redirect(url_for('file_areas.view_area', area_id=area.id))
     if not os.path.isfile(full):
@@ -953,19 +881,20 @@ def create_share(area_id, filename):
 
 
 @file_areas_bp.route('/shared/<token>')
+@_share_read_locked
 def fetch_shared(token):
     """Anonymous download endpoint — no login_required."""
     link = SharedFileLink.query.filter_by(token=token).first()
     if link is None or not link.is_valid:
         abort(404)
     area = link.file_area
-    if not area or not area.storage_path or not os.path.isdir(area.storage_path):
+    if not area or not area.is_active or not area.storage_path or not os.path.isdir(area.storage_path):
         abort(404)
     # Defense-in-depth: create_share() now blocks a traversal filename
     # from ever being stored, but re-check here too in case a
     # SharedFileLink row predates that fix.
     fpath = os.path.realpath(os.path.join(area.storage_path, link.filename))
-    if not fpath.startswith(os.path.realpath(area.storage_path) + os.sep):
+    if private_upload_path(fpath, public_root=area.storage_path) or not fpath.startswith(os.path.realpath(area.storage_path) + os.sep):
         abort(404)
     if not os.path.isfile(fpath):
         abort(404)
@@ -977,12 +906,16 @@ def fetch_shared(token):
     # audit.
     from ..features.file_quota import check_quota, consume_quota
     from ..models import User as _User
-    creator = _User.query.get(link.created_by_id)
-    if creator is not None:
-        file_size = os.path.getsize(fpath)
-        ok, _quota_msg = check_quota(creator, file_size)
-        if not ok:
-            abort(429)
+    creator = db.session.get(_User, link.created_by_id, populate_existing=True)
+    if creator is None or not creator.is_active or creator.is_locked:
+        abort(404)
+    db.session.expire(creator, ['access_flags'])
+    if not _visible_to(creator, area):
+        abort(404)
+    file_size = os.path.getsize(fpath)
+    ok, _quota_msg = check_quota(creator, file_size)
+    if not ok:
+        abort(429)
     # Update audit fields BEFORE serving so the count is right even if the
     # user aborts the download mid-stream.
     link.download_count = (link.download_count or 0) + 1
@@ -1041,7 +974,7 @@ def manage_files(area_id):
     if not getattr(current_user, 'is_admin', False):
         abort(403)
     area = FileArea.query.get_or_404(area_id)
-    files = _scan_area(area)
+    files = _scan_area(area, user=current_user)
     return render_template('file_areas/manage.html', area=area, files=files)
 
 
@@ -1066,20 +999,26 @@ def manage_delete(area_id):
     # download/thumbnail/share 404s -- not a security hole, but worth
     # the same realpath() on both sides for consistency).
     full = os.path.realpath(os.path.join(area.storage_path, filename))
-    if not full.startswith(os.path.realpath(area.storage_path) + os.sep):
+    if private_upload_path(full, public_root=area.storage_path) or not full.startswith(os.path.realpath(area.storage_path) + os.sep):
         flash(translate('transfer.notice.invalid_path', 'Invalid path.'), 'danger')
         return redirect(url_for('file_areas.manage_files', area_id=area.id))
     if not os.path.isfile(full):
         flash(translate('transfer.notice.file_missing', '{filename} not found.', filename=filename), 'danger')
         return redirect(url_for('file_areas.manage_files', area_id=area.id))
     try:
-        os.remove(full)
+        record = FileUpload.query.filter_by(file_path=full, is_public=True).first()
+        if record is not None:
+            withdraw_upload(record, current_user)
+        else:
+            os.remove(full)
 
         def _mutate(cache):
             cache.pop(filename, None)
             return cache
         _update_json_sidecar(_desc_cache_path(area), _mutate)
         flash(translate('transfer.notice.deleted', 'Deleted {filename}.', filename=filename), 'success')
+    except UploadError as error:
+        flash(translate(error.key, error.message), 'danger')
     except OSError as exc:
         flash(translate('transfer.notice.delete_failed', 'Delete failed: {error}', error=exc), 'danger')
     return redirect(url_for('file_areas.manage_files', area_id=area.id))
@@ -1115,7 +1054,7 @@ def manage_desc(area_id):
     # download/thumbnail/share 404s -- not a security hole, but worth
     # the same realpath() on both sides for consistency).
     full = os.path.realpath(os.path.join(area.storage_path, filename))
-    if not full.startswith(os.path.realpath(area.storage_path) + os.sep):
+    if private_upload_path(full, public_root=area.storage_path) or not full.startswith(os.path.realpath(area.storage_path) + os.sep):
         flash(translate('transfer.notice.invalid_path', 'Invalid path.'), 'danger')
         return redirect(url_for('file_areas.manage_files', area_id=area.id))
     if not os.path.isfile(full):
@@ -1133,6 +1072,9 @@ def manage_desc(area_id):
             cache[filename] = entry
             return cache
         _update_json_sidecar(_desc_cache_path(area), _mutate)
+        FileUpload.query.filter_by(file_path=full, is_public=True).update(
+            {'description': description})
+        db.session.commit()
         flash(translate('transfer.notice.desc_saved', 'Description updated for {filename}.', filename=filename), 'success')
     except OSError as exc:
         flash(translate('transfer.notice.failed', 'Failed: {error}', error=exc), 'danger')
@@ -1143,85 +1085,10 @@ def manage_desc(area_id):
 @login_required
 @rate_limit('file_area_upload', limit=20, window=300, key_fn=_user_or_ip)
 def manage_upload(area_id):
-    if not current_app.config.get('FILE_UPLOADS_ENABLED', True):
-        abort(404)
     if not getattr(current_user, 'is_admin', False):
         abort(403)
     area = FileArea.query.get_or_404(area_id)
-    if not area.storage_path:
-        flash(translate('transfer.notice.area_path_missing', 'No storage path configured for this area.'), 'danger')
-        return redirect(url_for('file_areas.manage_files', area_id=area.id))
-    f = request.files.get('file')
-    if not f or not f.filename:
-        flash(translate('files.no_file', 'No file selected.'), 'danger')
-        return redirect(url_for('file_areas.manage_files', area_id=area.id))
-    too_big, max_size = _oversized_upload(f)
-    if too_big:
-        flash(translate('files.too_large', 'File too large. Maximum size is {size}MB.', size=max_size // 1024 // 1024), 'danger')
-        return redirect(url_for('file_areas.manage_files', area_id=area.id))
-    safe_name = os.path.basename(f.filename)
-    if not safe_name or safe_name.startswith('.'):
-        flash(translate('files.area.invalid_filename', 'Invalid filename.'), 'danger')
-        return redirect(url_for('file_areas.manage_files', area_id=area.id))
-    description = (request.form.get('description') or '').strip()
-    try:
-        os.makedirs(area.storage_path, exist_ok=True)
-        dest = os.path.join(area.storage_path, safe_name)
-        f.save(dest)
-
-        # This route had neither a virus scan nor an archive-integrity
-        # test before -- adding both together while touching it, same
-        # reject pattern used by upload()/smart_upload() above.
-        try:
-            from ..features.virus_scan import scan_path
-            vr = scan_path(dest)
-            if vr.infected:
-                try:
-                    os.remove(dest)
-                except OSError:
-                    pass
-                flash(translate('files.virus_detected', 'Upload rejected: virus detected ({signature}).', signature=vr.signature), 'danger')
-                return redirect(url_for('file_areas.manage_files', area_id=area.id))
-        except Exception:
-            current_app.logger.exception('virus scan crashed; allowing upload')
-        try:
-            from ..features.archive_meta import test_archive_integrity
-            ar = test_archive_integrity(dest)
-            if not ar.ok:
-                try:
-                    os.remove(dest)
-                except OSError:
-                    pass
-                flash(translate('files.corrupt_archive', 'Upload rejected: corrupt archive ({reason}).', reason=ar.message), 'danger')
-                return redirect(url_for('file_areas.manage_files', area_id=area.id))
-        except Exception:
-            current_app.logger.exception('archive integrity test crashed; allowing upload')
-
-        dupe_of = _check_and_record_dupe(area, dest, safe_name)
-
-        if description:
-            st = os.stat(dest)
-            entry = {
-                'mtime': int(st.st_mtime),
-                'size': st.st_size,
-                'description': description,
-            }
-
-            def _mutate(cache, entry=entry):
-                cache[safe_name] = entry
-                return cache
-            _update_json_sidecar(_desc_cache_path(area), _mutate)
-        _hatch_if_network_area(area, dest, safe_name, description,
-                               is_crash=bool(request.form.get('hatch_crash')),
-                               is_hold=bool(request.form.get('hatch_hold')))
-        if dupe_of:
-            flash(translate('transfer.notice.duplicate', 'Uploaded {filename} (note: identical to existing "{existing}").', filename=safe_name, existing=dupe_of),
-                  'warning')
-        else:
-            flash(translate('transfer.notice.uploaded', 'Uploaded {filename}.', filename=safe_name), 'success')
-    except OSError as exc:
-        flash(translate('transfer.notice.upload_failed', 'Upload failed: {error}', error=exc), 'danger')
-    return redirect(url_for('file_areas.manage_files', area_id=area.id))
+    return _receive_web_upload(area, 'file_areas.manage_files')
 
 
 # ---------------------------------------------------------------------------
@@ -1232,149 +1099,30 @@ def manage_upload(area_id):
 @login_required
 @rate_limit('file_area_upload', limit=20, window=300, key_fn=_user_or_ip)
 def smart_upload():
-    """Upload a file and route to a chosen area, or auto-detect by tag prefix.
-
-    Auto-detect heuristic: if the filename starts with `<TAG>_` or contains
-    `[TAG]`, we try to find a FileArea with that tag. Otherwise the user
-    picks from a dropdown."""
-    if not current_app.config.get('FILE_UPLOADS_ENABLED', True):
-        abort(404)
-    visible_areas = [a for a in
-                     FileArea.query.filter(FileArea.is_active.is_(True)).all()
-                     if _visible_to(current_user, a)]
-
+    try:
+        authorize_upload(current_user)
+    except UploadError as error:
+        abort(error.status)
+    areas = []
+    for area in FileArea.query.filter_by(is_active=True).all():
+        try:
+            authorize_upload(current_user, area, check_password=False)
+            areas.append(area)
+        except UploadError:
+            pass
     if request.method == 'POST':
         upload = request.files.get('file')
         if not upload or not upload.filename:
             flash(translate('files.no_file', 'No file selected.'), 'danger')
             return redirect(url_for('file_areas.smart_upload'))
-        too_big, max_size = _oversized_upload(upload)
-        if too_big:
-            flash(translate('files.too_large', 'File too large. Maximum size is {size}MB.',
-                            size=max_size // 1024 // 1024), 'danger')
-            return redirect(url_for('file_areas.smart_upload'))
-        manual_area_id = request.form.get('area_id', type=int)
-
-        target = None
-        if manual_area_id:
-            target = next((a for a in visible_areas if a.id == manual_area_id),
-                          None)
-        else:
-            # Heuristic auto-detection
-            fname = upload.filename.upper()
-            for a in visible_areas:
-                tag = (a.tag or '').upper()
-                if tag and (fname.startswith(tag + '_')
-                            or f'[{tag}]' in fname
-                            or f'.{tag}.' in fname):
-                    target = a
-                    break
-
+        manual_id = request.form.get('area_id', type=int)
+        target = db.session.get(FileArea, manual_id) if manual_id else None
+        if not manual_id and upload:
+            name = (upload.filename or '').upper()
+            target = next((a for a in areas if a.tag and (name.startswith(a.tag.upper() + '_')
+                           or '[' + a.tag.upper() + ']' in name or '.' + a.tag.upper() + '.' in name)), None)
         if target is None:
             flash(translate('files.area.no_match', 'No matching file area — pick one manually.'), 'danger')
             return redirect(url_for('file_areas.smart_upload'))
-
-        perm = (target.upload_permission or 'users').lower()
-        if perm == 'none':
-            flash(translate('files.area.uploads_disabled', 'Uploads are disabled for that area.'), 'danger')
-            return redirect(url_for('file_areas.smart_upload'))
-        if perm == 'sysop' and not getattr(current_user, 'is_admin', False):
-            flash(translate('files.area.sysop_only', 'Only sysops can upload to that area.'), 'danger')
-            return redirect(url_for('file_areas.smart_upload'))
-
-        try:
-            safe = os.path.basename(upload.filename)
-            if not safe or safe.startswith('.'):
-                flash(translate('files.area.invalid_filename', 'Invalid filename.'), 'danger')
-                return redirect(url_for('file_areas.smart_upload'))
-
-            # Real gap found in a full file-areas audit: the per-area
-            # upload() route (above) checks FILE_MOD_QUEUE_ENABLED and
-            # routes non-admin uploads into FileQueueEntry quarantine
-            # before anything reaches area.storage_path or gets TIC-
-            # hatched to the network -- this alternate upload entry
-            # point (auto-detects/lets a user pick the target area by
-            # tag) never checked it at all, saving straight to disk and
-            # hatching immediately. Any user with upload_permission
-            # ('users' on the target area, already correctly checked
-            # above) could use this route instead of the per-area form
-            # to get a file live and out to network peers with ZERO
-            # sysop review, even with moderation explicitly turned on.
-            # Compared as a string, not bool() -- see upload()'s own
-            # matching comment above for why.
-            queue_on = str(current_app.config.get(
-                'FILE_MOD_QUEUE_ENABLED', False)).lower() == 'true'
-            if queue_on and not getattr(current_user, 'is_admin', False):
-                from ..models import FileQueueEntry
-                import secrets as _secrets
-                qdir = os.path.join(current_app.config.get('DATA_DIR', 'data'),
-                                    'file-queue')
-                os.makedirs(qdir, exist_ok=True)
-                # See upload()'s own matching comment -- unique token
-                # instead of a 1-second-resolution timestamp avoids a
-                # same-second same-filename collision in quarantine.
-                qpath = os.path.join(qdir, f'{_secrets.token_hex(8)}-{safe}')
-                upload.save(qpath)
-                entry = FileQueueEntry(
-                    file_area_id=target.id,
-                    user_id=current_user.id,
-                    filename=safe,
-                    quarantine_path=qpath,
-                    description=(request.form.get('description') or '').strip() or None,
-                    size_bytes=os.path.getsize(qpath),
-                    status='pending',
-                )
-                db.session.add(entry)
-                db.session.commit()
-                flash(translate('transfer.notice.area_pending', '{filename} uploaded to {area} — pending sysop approval.', filename=safe, area=target.tag),
-                      'info')
-                return redirect(url_for('file_areas.view_area', area_id=target.id))
-
-            os.makedirs(target.storage_path, exist_ok=True)
-            staged = _stage_upload(upload, target.storage_path, safe)
-            # Optional virus scan
-            try:
-                from ..features.virus_scan import scan_path
-                r = scan_path(staged)
-                if r.infected:
-                    _discard_staged(staged)
-                    flash(translate('files.virus_detected', 'Rejected: virus ({signature}).', signature=r.signature), 'danger')
-                    return redirect(url_for('file_areas.smart_upload'))
-            except Exception:
-                # Real gap found in a security/performance audit: this
-                # is smart_upload()'s own copy of upload()'s virus-scan
-                # block, which already logs this exact failure -- this
-                # copy was silently swallowing it instead. Same fail-
-                # open policy, now with the same trace on failure.
-                current_app.logger.exception('virus scan crashed; allowing upload')
-            # Optional archive integrity test
-            try:
-                from ..features.archive_meta import test_archive_integrity
-                ar = test_archive_integrity(staged)
-                if not ar.ok:
-                    _discard_staged(staged)
-                    flash(translate('files.corrupt_archive', 'Rejected: corrupt archive ({reason}).', reason=ar.message), 'danger')
-                    return redirect(url_for('file_areas.smart_upload'))
-            except Exception:
-                # Same gap and fix as the virus-scan block just above.
-                current_app.logger.exception('archive integrity test crashed; allowing upload')
-            dest = _publish_staged(staged, target.storage_path, safe,
-                                   allow_replace=getattr(current_user, 'is_admin', False))
-            if dest is None:
-                flash(f'A file named {safe} already exists in {target.tag}. '
-                      'Rename your file and upload again.', 'danger')
-                return redirect(url_for('file_areas.smart_upload'))
-            dupe_of = _check_and_record_dupe(target, dest, safe)
-            _hatch_if_network_area(target, dest, safe,
-                                   request.form.get('description'),
-                                   is_crash=bool(request.form.get('hatch_crash')),
-                                   is_hold=bool(request.form.get('hatch_hold')))
-            if dupe_of:
-                flash(translate('transfer.notice.area_duplicate', 'Uploaded {filename} to {area} (note: identical to existing "{existing}").', filename=safe, area=target.tag, existing=dupe_of), 'warning')
-            else:
-                flash(translate('transfer.notice.area_uploaded', 'Uploaded {filename} to {area}.', filename=safe, area=target.tag), 'success')
-            return redirect(url_for('file_areas.view_area', area_id=target.id))
-        except OSError as exc:
-            flash(translate('transfer.notice.save_failed', 'Save failed: {error}', error=exc), 'danger')
-
-    return render_template('file_areas/smart_upload.html', areas=visible_areas)
+        return _receive_web_upload(target, 'file_areas.view_area')
+    return render_template('file_areas/smart_upload.html', areas=areas)

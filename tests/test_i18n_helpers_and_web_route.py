@@ -42,6 +42,8 @@ class I18nHelpersTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        from tests.file_upload_fixtures import dispose_fixture_database
+        dispose_fixture_database(cls.app)
         if os.path.exists(cls._tmp_db):
             os.remove(cls._tmp_db)
 
@@ -112,6 +114,8 @@ class AdminTranslationsRouteTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        from tests.file_upload_fixtures import dispose_fixture_database
+        dispose_fixture_database(cls.app)
         if os.path.exists(cls._tmp_db):
             os.remove(cls._tmp_db)
 

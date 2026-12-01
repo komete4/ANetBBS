@@ -1937,30 +1937,31 @@ async def _send_hatch_items(reader, writer, hatch_items, our_address, peer,
     instance risk (see binkp_server.py's own notes elsewhere on that
     hazard for objects that DO cross an app_context boundary).
     """
-    from .tic import build_tic_text
+    from .hatch_snapshot import snapshot_hatch
     sent_ids = []
     failures = []
     for item in hatch_items:
         try:
-            with open(item.binary_path, 'rb') as f:
-                binary = f.read()
+            snapshot = snapshot_hatch(item, our_address)
         except OSError as exc:
             logger.error('Hatch (inbound listener): cannot read binary %s: %s',
                         item.binary_path, exc)
             failures.append((item, f'cannot read binary: {exc}'))
             continue
+        if snapshot is None:
+            continue
+        binary = snapshot.binary
 
-        accepted = await _send_pkt_file(reader, writer, item.filename, binary,
+        accepted = await _send_pkt_file(reader, writer, snapshot.filename, binary,
                                         peer, state, files, transcript=transcript)
         if not accepted:
             logger.warning('Hatch (inbound listener): peer did not ack %s',
-                           item.filename)
-            failures.append((item, f"peer didn't ack binary {item.filename}"))
+                           snapshot.filename)
+            failures.append((item, f"peer didn't ack binary {snapshot.filename}"))
             continue
 
-        tic_text = build_tic_text(item, our_address)
-        tic_bytes = tic_text.encode('cp437', errors='replace')
-        tic_name = item.filename.rsplit('.', 1)[0] + '.tic'
+        tic_bytes = snapshot.tic_bytes
+        tic_name = snapshot.tic_name
         accepted = await _send_pkt_file(reader, writer, tic_name, tic_bytes,
                                         peer, state, files, transcript=transcript)
         if not accepted:
@@ -1969,9 +1970,9 @@ async def _send_hatch_items(reader, writer, hatch_items, our_address, peer,
             failures.append((item, f"peer didn't ack manifest {tic_name}"))
             continue
 
-        sent_ids.append(item.id)
+        sent_ids.append(snapshot.id)
         logger.info('Hatch (inbound listener): shipped %s + %s to %s',
-                    item.filename, tic_name, peer)
+                    snapshot.filename, tic_name, peer)
     return sent_ids, failures
 
 

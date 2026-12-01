@@ -14,6 +14,7 @@ def recovery_app(tmp_path_factory):
     old_uri = cfg.TestingConfig.SQLALCHEMY_DATABASE_URI
     cfg.TestingConfig.SQLALCHEMY_DATABASE_URI = (
         'sqlite:///' + str(tmp_path_factory.mktemp('recovery-origin') / 'bbs.db'))
+    app = None
     try:
         app = create_app('testing')
         with app.app_context():
@@ -24,6 +25,9 @@ def recovery_app(tmp_path_factory):
             db.session.commit()
         yield app
     finally:
+        if app is not None:
+            from tests.file_upload_fixtures import dispose_fixture_database
+            dispose_fixture_database(app)
         cfg.TestingConfig.SQLALCHEMY_DATABASE_URI = old_uri
 
 

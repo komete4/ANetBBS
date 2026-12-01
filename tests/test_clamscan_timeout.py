@@ -36,6 +36,23 @@ def _fresh_app(db_path):
     return app
 
 
+def _close_app(app):
+    """Release SQLite handles before TemporaryDirectory cleanup on Windows."""
+    from anetbbs.models import db
+    apps = [app]
+    # Seeding also uses the terminal's lightweight app cache. Close it
+    # only when it belongs to this same synthetic test database.
+    bbs_ui = sys.modules.get('anetbbs.features.bbs_ui')
+    cached = getattr(bbs_ui, '_cached_app', None)
+    if cached is not None and cached is not app and \
+            cached.config.get('SQLALCHEMY_DATABASE_URI') == app.config.get('SQLALCHEMY_DATABASE_URI'):
+        apps.append(cached)
+    for owned_app in apps:
+        with owned_app.app_context():
+            db.session.remove()
+            db.engine.dispose()
+
+
 class ClamscanTimeoutNoAppContextTests(unittest.TestCase):
     """These don't need Flask at all -- scan_path()'s fallback path when
     called outside any app context (e.g. a standalone script)."""
@@ -100,11 +117,13 @@ class ClamscanTimeoutConfigTests(unittest.TestCase):
 
     def test_default_is_60_when_env_var_unset(self):
         app = _fresh_app(str(Path(self._tmp.name) / 'default.db'))
+        self.addCleanup(_close_app, app)
         with app.app_context():
             self.assertEqual(app.config.get('CLAMSCAN_TIMEOUT'), 60)
 
     def test_scan_path_reads_current_app_config(self):
         app = _fresh_app(str(Path(self._tmp.name) / 'wired.db'))
+        self.addCleanup(_close_app, app)
         from anetbbs.features.virus_scan import scan_path
         with app.app_context():
             app.config['CLAMSCAN_TIMEOUT'] = 90
@@ -117,6 +136,7 @@ class ClamscanTimeoutConfigTests(unittest.TestCase):
 
     def test_explicit_timeout_still_overrides_app_config(self):
         app = _fresh_app(str(Path(self._tmp.name) / 'override.db'))
+        self.addCleanup(_close_app, app)
         from anetbbs.features.virus_scan import scan_path
         with app.app_context():
             app.config['CLAMSCAN_TIMEOUT'] = 90

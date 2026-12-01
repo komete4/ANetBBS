@@ -137,6 +137,11 @@ def create_app(config_name=None):
             'SECRET_KEY is a known-insecure default — fine for local dev; '
             'export SECRET_KEY=... before exposing this to the internet.')
 
+    # Check with a read-only SQLite connection before engine hooks (WAL)
+    # or generic schema migration can change an old database.
+    from .features.file_queue_schema import check_file_queue_startup
+    check_file_queue_startup(app.config['SQLALCHEMY_DATABASE_URI'], app.instance_path)
+
     # Ensure data directory exists
     os.makedirs(app.config['DATA_DIR'], exist_ok=True)
     os.makedirs(app.config.get('UPLOADS_DIR', os.path.join(app.config['DATA_DIR'], 'uploads')), exist_ok=True)
@@ -160,6 +165,8 @@ def create_app(config_name=None):
     socketio.init_app(app, async_mode='eventlet',
                       ping_timeout=60, ping_interval=25,
                       logger=False, engineio_logger=False)
+    from .features.web_drain import install_web_drain
+    install_web_drain(app, socketio)
     csrf.init_app(app)
 
     from flask_wtf.csrf import CSRFError
@@ -1189,6 +1196,8 @@ def create_app(config_name=None):
                 'max-age=31536000; includeSubDomains')
         return response
 
+    from .features.web_drain import register_web_workers
+    register_web_workers(app)
     return app
 
 

@@ -627,11 +627,42 @@ class AnetbbsFTPHandler(FTPHandler):
         user = self._session_user()
         return bool(user is not None and user.is_admin)
 
+    def _direct_upload_allowed(self):
+        """Keep human FTP writes outside the reviewed web-upload pilot.
+
+        This check runs before pyftpdlib can open, truncate or create a
+        destination. QWK nodes retain their separate packet-directory
+        protocol. Read the live app configuration on every command so a
+        settings change does not leave an established FTP session exempt.
+        """
+        if self._qwk_node_id is not None:
+            return True
+        config = self.app.config if self.app is not None else os.environ
+
+        def enabled(key, default):
+            return str(config.get(key, default)).strip().lower() in ('true', '1', 'yes')
+
+        if (not enabled('FILE_UPLOADS_ENABLED', True)
+                or enabled('FILE_MOD_QUEUE_ENABLED', False)
+                or enabled('FILE_SCAN_REQUIRE_CLEAN', True)):
+            self.respond('550 File contributions must use the reviewed web upload form.')
+            return False
+        return True
+
     def ftp_STOR(self, file, mode='w'):
+        if not self._direct_upload_allowed():
+            return
         if os.path.lexists(file) and not self._may_modify_existing():
             self.respond('550 A file with that name already exists.')
             return
         return super().ftp_STOR(file, mode=mode)
+
+    def ftp_STOU(self, line):
+        # Unlike APPE (which delegates to self.ftp_STOR), stock STOU
+        # creates a temporary destination directly and needs its own gate.
+        if not self._direct_upload_allowed():
+            return
+        return super().ftp_STOU(line)
 
     def ftp_DELE(self, path):
         if not self._may_modify_existing():

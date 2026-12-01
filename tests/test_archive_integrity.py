@@ -10,6 +10,7 @@ import at module level) and run directly in this sandbox. The upload-path
 test needs the full Flask app.
 """
 import os
+import io
 import sys
 import tarfile
 import tempfile
@@ -20,6 +21,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import anetbbs.config as cfg_mod
+from tests.file_upload_fixtures import (clean_scanner_fixture,
+                                      dispose_fixture_database,
+                                      use_disposable_sqlite_connections)
 
 
 class ArchiveIntegrityPureTests(unittest.TestCase):
@@ -67,10 +71,9 @@ class ArchiveIntegrityPureTests(unittest.TestCase):
         try:
             with tarfile.open(path, 'w') as tf:
                 data = b'hello world' * 100
-                with tempfile.NamedTemporaryFile() as src:
-                    src.write(data)
-                    src.flush()
-                    tf.add(src.name, arcname='hello.txt')
+                info = tarfile.TarInfo('hello.txt')
+                info.size = len(data)
+                tf.addfile(info, io.BytesIO(data))
             result = test_archive_integrity(path)
             self.assertTrue(result.ok)
         finally:
@@ -111,10 +114,9 @@ class ArchiveIntegrityPureTests(unittest.TestCase):
         try:
             with tarfile.open(path, 'w:gz') as tf:
                 data = b'ANetBBS v1.0.0 -- Full Release!\n'
-                with tempfile.NamedTemporaryFile() as src:
-                    src.write(data)
-                    src.flush()
-                    tf.add(src.name, arcname='ANetBBS-v1.0.0/FILE_ID.DIZ')
+                info = tarfile.TarInfo('ANetBBS-v1.0.0/FILE_ID.DIZ')
+                info.size = len(data)
+                tf.addfile(info, io.BytesIO(data))
             desc = extract_archive_description(path)
             self.assertIn('ANetBBS v1.0.0 -- Full Release!', desc)
         finally:
@@ -150,6 +152,8 @@ class ArchiveIntegrityUploadPathTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        use_disposable_sqlite_connections(cls, cfg_mod)
+        clean_scanner_fixture(cls)
         cls._orig_db_uri = cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI
         cls._tmp_db = str(Path(__file__).resolve().parent / '.archive_integrity_test.db')
         if os.path.exists(cls._tmp_db):
@@ -167,6 +171,7 @@ class ArchiveIntegrityUploadPathTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        dispose_fixture_database(cls.app)
         cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = cls._orig_db_uri
         for suffix in ('', '-wal', '-shm'):
             path = cls._tmp_db + suffix

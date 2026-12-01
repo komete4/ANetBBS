@@ -108,6 +108,9 @@ port = int(os.environ.get('WEB_PORT', 5000))
 
 logger.info("Starting ANetBBS web server on %s:%s", host, port)
 
+from anetbbs.features.web_drain import install_process_signals
+install_process_signals(app, socketio)
+
 try:
     socketio.run(app, host=host, port=port, use_reloader=False, log_output=True)
 except Exception:

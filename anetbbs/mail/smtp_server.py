@@ -31,8 +31,13 @@ import asyncio
 from functools import lru_cache
 import ipaddress
 import logging
+import math
 import os
 import re
+import signal
+import time
+import uuid
+from pathlib import Path
 from email import message_from_bytes, policy as _email_policy
 from email.parser import BytesHeaderParser
 from email.policy import compat32 as _compat32
@@ -523,7 +528,7 @@ def _persist(mail_from, rcpt_tos, raw_bytes, recipient_ids=None):
                 len(raw_bytes), len(delivered), (message_id or '-')[:255])
 
 
-async def _handle(reader, writer):
+async def _handle(reader, writer, *, drain_session=None):
     """One SMTP session. Every read/write is bounded by a timeout and
     the whole body runs inside one try/finally that always tears down
     the connection, same discipline this codebase already applies to
@@ -538,12 +543,18 @@ async def _handle(reader, writer):
         await asyncio.wait_for(writer.drain(), timeout=10)
 
     async def _read_line():
-        data = await asyncio.wait_for(reader.readline(), timeout=120)
+        if drain_session is None:
+            data = await asyncio.wait_for(reader.readline(), timeout=120)
+        else:
+            data = await drain_session.coordinator.read_command(reader)
         if not data:
             raise ConnectionError('client closed the connection')
         return data.decode('utf-8', errors='replace').rstrip('\r\n')
 
     try:
+        if drain_session is not None and drain_session.coordinator.draining:
+            await _send('421 4.3.2 SMTP service draining, try again later')
+            return
         # _flask_app() itself is inside this try (not evaluated before
         # it) so that any failure constructing the app context still
         # goes through the finally below and closes the connection --
@@ -564,6 +575,9 @@ async def _handle(reader, writer):
                 await _send(f'550 {hostname} refusing connection')
                 return
 
+            if drain_session is not None and drain_session.coordinator.draining:
+                await _send('421 4.3.2 SMTP service draining, try again later')
+                return
             await _send(f'220 {hostname} ESMTP ANetBBS ready')
 
             mail_from = None
@@ -571,12 +585,21 @@ async def _handle(reader, writer):
             commands = 0
 
             while True:
+                if drain_session is not None and drain_session.coordinator.draining:
+                    await _send('421 4.3.2 SMTP service draining, try again later')
+                    return
                 try:
                     line = await _read_line()
+                except SmtpDraining:
+                    await _send('421 4.3.2 SMTP service draining, try again later')
+                    return
                 except (asyncio.TimeoutError, ConnectionError,
                         asyncio.LimitOverrunError, ValueError):
                     return
 
+                if drain_session is not None and drain_session.coordinator.draining:
+                    await _send('421 4.3.2 SMTP service draining, try again later')
+                    return
                 commands += 1
                 if commands > MAX_COMMANDS_PER_SESSION:
                     await _send(f'421 4.7.0 {hostname} too many commands, '
@@ -608,7 +631,11 @@ async def _handle(reader, writer):
                         await _send('501 Syntax error in RCPT TO command')
                         continue
                     local, _, domain = addr.partition('@')
-                    recipient = await asyncio.to_thread(_lookup_user, local, domain)
+                    if drain_session is None:
+                        recipient = await asyncio.to_thread(_lookup_user, local, domain)
+                    else:
+                        recipient = await drain_session.coordinator.run_worker(
+                            drain_session, 'smtp.lookup', app, _lookup_user, local, domain)
                     if recipient is None:
                         rcpt_failures += 1
                         if rcpt_failures >= RCPT_FAILURES_BEFORE_CLOSE:
@@ -625,7 +652,12 @@ async def _handle(reader, writer):
                         # Advisory early refusal (RFC 3463 4.2.2) when not
                         # even one more byte fits; the binding, locked
                         # check runs again at end of DATA.
-                        if await asyncio.to_thread(limits.mailbox_is_full, recipient.id, cfg):
+                        if drain_session is None:
+                            mailbox_full = await asyncio.to_thread(limits.mailbox_is_full, recipient.id, cfg)
+                        else:
+                            mailbox_full = await drain_session.coordinator.run_worker(
+                                drain_session, 'smtp.lookup', app, limits.mailbox_is_full, recipient.id, cfg)
+                        if mailbox_full:
                             await _send(limits.MAILBOX_FULL_RCPT_REPLY.format(addr=addr))
                             continue
                         rcpt_tos[recipient.id] = addr
@@ -634,8 +666,14 @@ async def _handle(reader, writer):
                     if not rcpt_tos:
                         await _send('554 No valid recipients')
                         continue
+                    if drain_session is not None:
+                        # Once 354 may reach the client, accepted DATA is not
+                        # interrupted by a drain request. Its normal limits remain.
+                        drain_session.phase = 'data'
                     await _send('354 Start mail input; end with <CRLF>.<CRLF>')
                     raw, outcome = await _read_data(reader, cfg.max_message_size)
+                    if drain_session is not None:
+                        drain_session.phase = 'persist'
                     mail_from_for_log = mail_from
                     accepted = tuple(rcpt_tos.items())
                     mail_from, rcpt_tos = None, {}
@@ -657,20 +695,33 @@ async def _handle(reader, writer):
                     try:
                         # Off the event loop (audit M-9): MIME parsing and the
                         # DB write must not stall every other session.
-                        await asyncio.to_thread(
-                            _persist, mail_from_for_log, [a for _, a in accepted], raw,
-                            recipient_ids=accepted)
+                        if drain_session is None:
+                            await asyncio.to_thread(
+                                _persist, mail_from_for_log, [a for _, a in accepted], raw,
+                                recipient_ids=accepted)
+                        else:
+                            await drain_session.coordinator.run_worker(
+                                drain_session, 'smtp.persist', app, _persist,
+                                mail_from_for_log, [a for _, a in accepted], raw,
+                                recipient_ids=accepted)
                     except limits.DeliveryRefused as refused:
                         logger.info('SMTP: refused %d byte(s) for %d recipient(s): %s',
                                     len(raw), len(accepted), refused.reason)
                         await _send(refused.reply)
-                    except Exception:
-                        logger.exception(
-                            'SMTP: failed to persist message from %s',
-                            mail_from_for_log)
+                    except Exception as error:
+                        if drain_session is None:
+                            logger.exception(
+                                'SMTP: failed to persist message from %s',
+                                mail_from_for_log)
+                        else:
+                            logger.error('SMTP persistence failed (%s)', type(error).__name__)
                         await _send('451 Temporary local error, try again later')
                     else:
                         await _send('250 OK: message accepted')
+                    if drain_session is not None:
+                        drain_session.phase = 'command'
+                        if drain_session.coordinator.draining:
+                            return  # Success/refusal has reached the peer; no new MAIL.
                 elif upper == 'RSET':
                     mail_from, rcpt_tos = None, {}
                     await _send('250 OK')
@@ -691,7 +742,7 @@ async def _handle(reader, writer):
             pass
 
 
-async def serve():
+async def _serve_legacy():
     host = os.environ.get('SMTP_LISTEN_HOST', '0.0.0.0')
     port = int(os.environ.get('SMTP_LISTEN_PORT', '25'))
 
@@ -730,6 +781,337 @@ async def serve():
     async with server:
         await server.serve_forever()
 
+
+
+class SmtpDraining(Exception):
+    """A command has not been admitted because the current drain is closed."""
+
+
+class _DrainSession:
+    def __init__(self, coordinator, lease):
+        self.coordinator = coordinator
+        self.lease = lease
+        self.phase = 'command'
+
+
+class SmtpDrainCoordinator:
+    """Own the listener, admitted sessions and actual native worker lifetimes.
+
+    The core's generation and counters are the certificate, not TCP counts.
+    A cancelled session never cancels its persistence task, and native work
+    owns a separate Flask context until after its final DB/notification work.
+    """
+    def __init__(self, controller, *, timeout=60.0):
+        self.controller = controller
+        self.timeout = float(timeout)
+        if not math.isfinite(self.timeout) or self.timeout < 0:
+            raise ValueError('SMTP drain timeout must be a finite nonnegative value')
+        self.server = None
+        self.host = None
+        self.port = None
+        self._sessions = {}
+        self._workers = {}
+        self._rejected = set()
+        self._per_ip = {}
+        self._drain_event = asyncio.Event()
+        self._wake = asyncio.Event()
+        self._stop = asyncio.Event()
+        self._exit_requested = False
+        self.generation = None
+        self._deadline = None
+        self._timeout_reported = False
+        self._listener_tasks = set()
+        self.controller.register_gate('smtp.listener',
+                                      on_drain=self._on_drain,
+                                      on_resume=self._on_resume)
+
+    @property
+    def draining(self):
+        return self.controller.is_draining
+
+    @property
+    def address(self):
+        return self.server.sockets[0].getsockname() if self.server and self.server.sockets else None
+
+    async def start(self, host, port):
+        self.host, self.port = host, int(port)
+        await self._bind()
+
+    async def _bind(self, generation=None, lease=None):
+        generation = generation or self.controller.generation
+        try:
+            if self.server is not None:
+                return
+            server = await asyncio.start_server(self._connected, host=self.host, port=self.port)
+            # Resume can race another drain while start_server is yielding.
+            # Its accepted-work lease prevents a false zero until the new
+            # listener is either owned by this ACTIVE generation or closed.
+            if self.draining or self.controller.generation != generation:
+                server.close()
+                await server.wait_closed()
+                return
+            self.server = server
+            if self.port == 0:
+                self.port = server.sockets[0].getsockname()[1]
+            self.controller.clear_blocker('smtp.listener.resume_failed')
+            self.controller.open_gate('smtp.listener', generation=generation)
+        finally:
+            if lease is not None:
+                lease.release()
+
+
+    def _schedule_listener(self, coro):
+        task = asyncio.create_task(coro)
+        self._listener_tasks.add(task)
+        def done(completed):
+            self._listener_tasks.discard(completed)
+            try:
+                completed.result()
+            except asyncio.CancelledError:
+                self.controller.add_blocker('smtp.listener.cancelled')
+            except Exception:
+                # No endpoint/config/exception text in receipts or new logs.
+                self.controller.add_blocker('smtp.listener.resume_failed')
+                logger.error('SMTP drain listener transition failed')
+        task.add_done_callback(done)
+
+    def _on_drain(self):
+        generation = self.controller.generation
+        self._drain_event.set()
+        # Close the listening FD before returning from the admission barrier.
+        # Waiting may yield, but address must never advertise a closing server.
+        server, self.server = self.server, None
+        if server is not None:
+            server.close()
+        self._schedule_listener(self._close_listener(server, generation))
+        self._wake.set()
+
+    async def _close_listener(self, server, generation):
+        from ..features.drain import StaleGeneration
+        if server is not None:
+            await server.wait_closed()
+        try:
+            self.controller.close_gate('smtp.listener', generation=generation)
+        except StaleGeneration:
+            pass  # A late old close cannot certify the newly resumed cycle.
+        self._wake.set()
+
+    def _on_resume(self):
+        generation = self.controller.generation
+        self._drain_event.clear()
+        lease = self.controller.acquire('smtp.listener_transition')
+        self._schedule_listener(self._bind(generation, lease))
+        self._wake.set()
+
+
+    def request_drain(self, *, exit_when_drained=False):
+        self._exit_requested = self._exit_requested or exit_when_drained
+        generation = self.controller.begin()
+        if generation != self.generation:
+            self.generation = generation
+            self._deadline = time.monotonic() + self.timeout
+            self._timeout_reported = False
+        self._wake.set()
+        return generation
+
+    def request_resume(self, *, expected_generation=None):
+        generation = self.generation if expected_generation is None else expected_generation
+        self.controller.resume(expected_generation=generation)
+        self.generation = None
+        self._deadline = None
+        self._timeout_reported = False
+        self._exit_requested = False
+        self._wake.set()
+
+    def _connected(self, reader, writer):
+        from ..features.drain import DrainRejected
+        peer = writer.get_extra_info('peername')
+        ip = peer[0] if peer else None
+        if len(self._sessions) >= MAX_CONCURRENT_SESSIONS or self._per_ip.get(ip, 0) >= MAX_SESSIONS_PER_IP:
+            self._reject(writer)
+            return
+        try:
+            lease = self.controller.acquire('smtp.sessions')
+        except DrainRejected:
+            self._reject(writer)
+            return
+        # Registration is synchronous in connection_made, before scheduling.
+        sid = uuid.uuid4().hex
+        session = _DrainSession(self, lease)
+        self._sessions[sid] = session
+        self._per_ip[ip] = self._per_ip.get(ip, 0) + 1
+        task = asyncio.create_task(self._run_session(sid, ip, session, reader, writer))
+        session.task = task
+
+    def _reject(self, writer):
+        async def close():
+            try:
+                writer.write(b'421 4.3.2 SMTP service unavailable, try again later\r\n')
+                await asyncio.wait_for(writer.drain(), timeout=1)
+            except (OSError, asyncio.TimeoutError):
+                pass
+            finally:
+                writer.close()
+                try:
+                    await writer.wait_closed()
+                except (OSError, asyncio.TimeoutError):
+                    pass
+        task = asyncio.create_task(close())
+        self._rejected.add(task)
+        task.add_done_callback(self._rejected.discard)
+
+    async def _run_session(self, sid, ip, session, reader, writer):
+        try:
+            await asyncio.wait_for(_handle(reader, writer, drain_session=session), MAX_SESSION_SECONDS)
+        except asyncio.TimeoutError:
+            logger.info('SMTP admitted session lifetime exceeded')
+        except (OSError, ConnectionError):
+            pass
+        except Exception as error:
+            logger.error('SMTP admitted session failed (%s)', type(error).__name__)
+        finally:
+            self._sessions.pop(sid, None)
+            self._per_ip[ip] -= 1
+            if not self._per_ip[ip]:
+                del self._per_ip[ip]
+            session.lease.release()
+            self._wake.set()
+
+    async def read_command(self, reader):
+        if self.draining:
+            raise SmtpDraining()
+        line = asyncio.create_task(reader.readline())
+        close = asyncio.create_task(self._drain_event.wait())
+        try:
+            done, _ = await asyncio.wait((line, close), timeout=120,
+                                         return_when=asyncio.FIRST_COMPLETED)
+            if self.draining:
+                raise SmtpDraining()
+            if line not in done:
+                raise asyncio.TimeoutError()
+            return line.result()
+        finally:
+            for task in (line, close):
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(line, close, return_exceptions=True)
+
+    async def run_worker(self, session, kind, app, function, *args, **kwargs):
+        loop = asyncio.get_running_loop()
+        worker_id = uuid.uuid4().hex
+        lease = session.lease.fork(kind)
+        record = {'lease': lease, 'started': False, 'finished': False}
+        self._workers[worker_id] = record
+        def call():
+            record['started'] = True
+            try:
+                with app.app_context():
+                    return function(*args, **kwargs)
+            finally:
+                record['finished'] = True
+                # The coordinator keeps the event loop alive until this callback.
+                try:
+                    loop.call_soon_threadsafe(self._worker_finished, worker_id)
+                except RuntimeError:
+                    # An unexpectedly closed loop cannot produce DRAINED.
+                    pass
+        task = asyncio.create_task(asyncio.to_thread(call))
+        record['task'] = task
+        def done(completed):
+            try:
+                error = completed.exception()
+            except asyncio.CancelledError:
+                # No cancellation is evidence that an executor thread stopped.
+                return
+            if error is not None and not record['started']:
+                self._worker_finished(worker_id)
+        task.add_done_callback(done)
+        return await asyncio.shield(task)
+
+    def _worker_finished(self, worker_id):
+        record = self._workers.pop(worker_id, None)
+        if record is not None:
+            record['lease'].release()
+            self._wake.set()
+
+    async def monitor(self):
+        while not self._stop.is_set():
+            self._wake.clear()
+            if self.generation is not None and self.draining:
+                receipt = self.controller.poll(self.generation)
+                if receipt['status'] == 'DRAINED' and self._exit_requested:
+                    self._stop.set()
+                    break
+                if (receipt['status'] != 'DRAINED' and not self._timeout_reported and
+                        self._deadline is not None and time.monotonic() >= self._deadline):
+                    self.controller.timeout_receipt(self.generation)
+                    self._timeout_reported = True
+            try:
+                await asyncio.wait_for(self._wake.wait(), timeout=.05)
+            except asyncio.TimeoutError:
+                pass
+
+    async def finish(self):
+        """Close and wait, never cancel admitted native work on cancellation."""
+        self.request_drain(exit_when_drained=True)
+        while self._sessions or self._workers or self._listener_tasks:
+            await asyncio.sleep(.01)
+        if self._rejected:
+            await asyncio.gather(*tuple(self._rejected), return_exceptions=True)
+        self.controller.poll(self.generation)
+
+
+def _drain_enabled():
+    return os.environ.get('GKS_DRAIN_ENABLED', '').lower() in ('1', 'true', 'yes')
+
+
+async def serve(*, controller=None, install_signal_handlers=True, ready_callback=None):
+    """Legacy behavior by default; opt-in provides private signal-controlled drain.
+
+    USR1 begins a non-exiting drain, USR2 resumes the same unchanged DB, TERM/INT
+    exit only after the actual work finishes. An external supervisor's SIGKILL
+    or grace timeout is not a drain certificate and must not be used as one.
+    """
+    if controller is None and not _drain_enabled():
+        return await _serve_legacy()
+    if controller is None:
+        from ..features.drain import DrainController
+        directory = Path(os.environ.get('GKS_DRAIN_RECEIPT_DIR') or
+                         (Path(__file__).resolve().parents[2] / 'data' / 'drain'))
+        controller = DrainController('smtp', receipt_path=directory / 'smtp.json')
+    coordinator = SmtpDrainCoordinator(controller,
+        timeout=float(os.environ.get('GKS_DRAIN_TIMEOUT', '60')))
+    await coordinator.start(os.environ.get('SMTP_LISTEN_HOST', '0.0.0.0'),
+                            int(os.environ.get('SMTP_LISTEN_PORT', '25')))
+    loop = asyncio.get_running_loop()
+    installed = {}
+    if install_signal_handlers:
+        for name, callback in (
+                ('SIGUSR1', lambda: coordinator.request_drain()),
+                ('SIGUSR2', lambda: coordinator.request_resume()),
+                ('SIGTERM', lambda: coordinator.request_drain(exit_when_drained=True)),
+                ('SIGINT', lambda: coordinator.request_drain(exit_when_drained=True))):
+            signum = getattr(signal, name, None)
+            if signum is None:
+                continue
+            try:
+                previous = signal.getsignal(signum)
+                loop.add_signal_handler(signum, callback)
+                installed[signum] = previous
+            except (NotImplementedError, RuntimeError, ValueError):
+                # Windows unit harnesses pass install_signal_handlers=False;
+                # a runtime that cannot install required controls fails closed.
+                controller.add_blocker('smtp.signal_control_unavailable')
+    if ready_callback is not None:
+        ready_callback(coordinator)
+    try:
+        await coordinator.monitor()
+    finally:
+        # No SIGKILL/timeout/cancel is re-labelled as successful drain.
+        await coordinator.finish()
+        for signum, previous in installed.items():
+            loop.remove_signal_handler(signum)
+            signal.signal(signum, previous)
 
 def main():
     logging.basicConfig(

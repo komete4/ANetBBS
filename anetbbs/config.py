@@ -355,6 +355,11 @@ class Config:
     # so setting it in .env silently did nothing.
     FILE_MOD_QUEUE_ENABLED = os.environ.get(
         'FILE_MOD_QUEUE_ENABLED', 'false').lower() == 'true'
+    # Strict publication is the GKS candidate default; optional AV requires
+    # an explicit compatibility choice, never an implicit clean verdict.
+    FILE_SCAN_REQUIRE_CLEAN = os.environ.get(
+        'FILE_SCAN_REQUIRE_CLEAN', 'true').lower() == 'true'
+    FILE_UPLOAD_MIN_ACCESS_LEVEL = int(os.environ.get('FILE_UPLOAD_MIN_ACCESS_LEVEL', '10'))
     # Public-facing /docs/ browser (anetbbs/web/docs.py) -- on by default
     # (unchanged existing behavior). Real gap reported live: the docs/
     # tree (sysop/developer-facing manuals, SECURITY.md, CHANGELOG.md)

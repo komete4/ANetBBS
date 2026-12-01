@@ -32,6 +32,8 @@ class _DbTestBase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        from tests.file_upload_fixtures import use_disposable_sqlite_connections
+        use_disposable_sqlite_connections(cls, cfg_mod)
         cls._orig_db_uri = cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI
         cls._tmp_db = str(Path(__file__).resolve().parent /
                           f'.hatch_failure_{cls.DB_SUFFIX}_test.db')
@@ -50,6 +52,8 @@ class _DbTestBase(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        from tests.file_upload_fixtures import dispose_fixture_database
+        dispose_fixture_database(cls.app)
         cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = cls._orig_db_uri
         for suffix in ('', '-wal', '-shm'):
             path = cls._tmp_db + suffix
@@ -176,9 +180,11 @@ class PollerAppliesHatchFailuresTests(_DbTestBase):
                 self.assertEqual(refreshed.status, 'pending')
 
 
-class BinkpSendHatchReturnsFailuresTests(unittest.TestCase):
+class BinkpSendHatchReturnsFailuresTests(_DbTestBase):
     """binkp.py's BinkPClient._send_hatch must report failures, not just
     silently skip them."""
+
+    DB_SUFFIX = 'send_hatch_noack'
 
     def test_unacked_binary_is_reported_as_a_failure_not_silently_dropped(self):
         from anetbbs.echomail.binkp import BinkPClient
@@ -187,21 +193,18 @@ class BinkpSendHatchReturnsFailuresTests(unittest.TestCase):
                              hub_address='1:1/2', password='')
         client._sock = None
 
-        class _Item:
-            id = 1
-            filename = 'test.zip'
-            peer_address = '1:1/2'
-
-        with tempfile.TemporaryDirectory() as tmpdir:
-            binary_path = os.path.join(tmpdir, 'test.zip')
-            with open(binary_path, 'wb') as f:
-                f.write(b'x')
-            _Item.binary_path = binary_path
-
-            with patch.object(client, '_send_cmd'), \
-                 patch.object(client, '_send_data'), \
-                 patch.object(client, '_wait_got', return_value=False):
-                sent_ids, failures = client._send_hatch([_Item()])
+        from anetbbs.models import db
+        with self.app.app_context():
+            with tempfile.TemporaryDirectory() as tmpdir:
+                # Sender admission now verifies the durable pending row.
+                # Preserve the real no-ACK scenario with a proper fixture.
+                item = self._make_item('test', tmpdir)
+                item.peer_address = client.hub_address
+                db.session.commit()
+                with patch.object(client, '_send_cmd'), \
+                     patch.object(client, '_send_data'), \
+                     patch.object(client, '_wait_got', return_value=False):
+                    sent_ids, failures = client._send_hatch([item])
 
         self.assertEqual(sent_ids, [])
         self.assertEqual(len(failures), 1)

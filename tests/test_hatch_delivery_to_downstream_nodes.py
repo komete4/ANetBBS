@@ -35,6 +35,8 @@ class _DbTestBase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        from tests.file_upload_fixtures import use_disposable_sqlite_connections
+        use_disposable_sqlite_connections(cls, cfg_mod)
         cls._orig_db_uri = cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI
         cls._tmp_db = str(Path(__file__).resolve().parent /
                           f'.hatch_delivery_{cls.DB_SUFFIX}_test.db')
@@ -53,6 +55,8 @@ class _DbTestBase(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        from tests.file_upload_fixtures import dispose_fixture_database
+        dispose_fixture_database(cls.app)
         cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = cls._orig_db_uri
         for suffix in ('', '-wal', '-shm'):
             path = cls._tmp_db + suffix
