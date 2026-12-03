@@ -1,5 +1,5 @@
 {
-  "revision": "4f44b188ce58b6b7eb7b656071a9ccd33f2c90c0",
+  "revision": "def79d2660baa10080723e5216898945ec4d713a",
   "files": {
     ".bandit": "2c8ee94ee405d8da27c34ef43c7013e1ba90b751a3bdb0409d6010b5d4a0e7c3",
     ".dockerignore": "855964c9c9f0d2e941a625e6badce79e62c5dc18226bd2d7e5b531864ac1c0d3",
@@ -2076,7 +2076,7 @@
     "tests/test_hub_admin_hatch_log_route.py": "c7816fcac5f27fba134cf828a8b0e5d78e8f9600d2510cf41626d8804c5369f1",
     "tests/test_hub_admin_pending_queue_caps.py": "b64e9f17368a46487ca12409f02e79a967f6b725a7505767fcfa64c4003ab78a",
     "tests/test_hub_admin_poll_node_route.py": "c401480521ecdb893412bb4a97e883bd6f55d038f42b4b2036448914d928be98",
-    "tests/test_hub_generation_features.py": "261c1d6eb665746804d24acfca76c4a235ffda9d0486e5db86a28f16ce0326dd",
+    "tests/test_hub_generation_features.py": "bf7ccc9b1fb5b47b7a143281ba173e0edcacfa4292cbebfa6465c602a7c69ce4",
     "tests/test_hub_identity_crud.py": "625c290d8d986e94741abebc2bd1805031c843818e2d45ec0ab5ed527f5f7d84",
     "tests/test_hub_identity_migration.py": "78b2532b0a8a1ba6d6917ee056c0969d05cb6d01484427128bbe28bdda1ba6ec",
     "tests/test_hub_node_edit_password.py": "58a32726f315897d8cfdb43c1bc01047654d9fc03ebefd9eb38a7baa549ccd05",
@@ -2457,7 +2457,7 @@
     "tests/test_terminal_profile_redesign.py": "23db03cb1c7115ee73ab8ae75d41f692afc68cbce9556c476605054655aaf092",
     "tests/test_terminal_sysop_menu.py": "2bc90a06abab5ab3cc5dc967c05df173039a195b1e384aeb1b91fe4daea3c251",
     "tests/test_terminal_tagline_prompt.py": "120d0e8df0a90bab0f682071fb41a8cb1ad06bf03cedfb26dec358ec69bd7522",
-    "tests/test_terminal_upload_area_storage_path.py": "d6f4e0df63b058b24cadf2733d19338de6e082bfc2290697a23784be275fdfca",
+    "tests/test_terminal_upload_area_storage_path.py": "bfcb312f3d4b9c86fb649bd2c7df8772a5eaf332a9fc87fda72f52696006b125",
     "tests/test_text_safety.py": "ad969f8ba95cc82210ae4d448d5f3f2552584778ae5a875fe6373b4096039ca6",
     "tests/test_theme_default_and_static_who.py": "a6c0a41b8d0a3cea231097af5f202f14d3f81edab47916a17321c5e366af4a44",
     "tests/test_thirsty_door_seed.py": "d5c380c0d3c74c903a9ca4660fa1c4d60fc95ca52ab0fce0dfc2d81115b1803c",
@@ -2502,7 +2502,7 @@
     "tests/test_wall_ansi_injection.py": "c4a3ba7aad9002c48969dd6d14942700b39b4211253c446d7e207643f7cea5b2",
     "tests/test_web_boards_activity_logging.py": "3724ee930903c5171cd2e681188a16b8a03b514b6978efb4ea37cada59c99ac1",
     "tests/test_web_echomail_activity_logging.py": "d3aeb1f1ba8d80ca03cb7fe0d648cd3034264acc7b30351df39aa911365c3b6b",
-    "tests/test_web_file_download_activity_correlation.py": "11f67d826f11a9a5a8d0cf56ca57d02de22d413e12e8f448b4ec922e5566ba0b",
+    "tests/test_web_file_download_activity_correlation.py": "d494456241654d1d0f21183d0bde3e6d8509bf7b07f8f0fb8658d6d952100971",
     "tests/test_web_game_input_idor.py": "f872631fb209e54b0f1ac0c02f7397785555f8cd1d1e110aa7f0b179d2eb7f5d",
     "tests/test_web_game_score_csrf.py": "ddf42c3f0be0d8b15d77ed45043489763c4481efffa9eeff344cebf19c115e2e",
     "tests/test_web_game_terminal_backspace.py": "bfef7d48ce72fbe3c7f0a4d89943e61c99c7f3a43d3b3ba714d0ed075a899e4b",
