@@ -1,0 +1,3 @@
+* text=auto eol=lf
+lab/*-manifest.json -text whitespace=cr-at-eol
+reference/pr55-814-manifest.json -text whitespace=cr-at-eol

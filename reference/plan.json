@@ -1,0 +1,40 @@
+{
+  "base": "938c5b94d96d5541a7272b46de3edd31d417fa8d",
+  "candidate": "66fad71ccc73e0695d5fbdff056de9087f9d735f",
+  "base_blobs": 2584,
+  "candidate_blobs": 2593,
+  "allowed_changes_since_814": [
+    "tests/test_bbs_ui_file_quota.py",
+    "tests/test_file_upload_moderation.py",
+    "tests/test_petscii_file_download.py",
+    "tests/test_bbs_ui_terminal_upload_filename_sanitization.py"
+  ],
+  "candidate_focal_files": [
+    "tests/test_bbs_ui_file_quota.py",
+    "tests/test_petscii_file_download.py",
+    "tests/test_file_quota.py",
+    "tests/test_file_area_browse_lightbar.py",
+    "tests/test_file_areas_lightbar.py",
+    "tests/test_bbs_ui_terminal_upload_filename_sanitization.py"
+  ],
+  "main_overlay_compatible_nodes": [
+    "tests/test_bbs_ui_file_quota.py::BbsUiFileQuotaTests::test_terminal_download_blocked_over_quota",
+    "tests/test_bbs_ui_file_quota.py::BbsUiFileQuotaTests::test_terminal_failed_download_does_not_consume_quota",
+    "tests/test_bbs_ui_file_quota.py::BbsUiFileQuotaTests::test_batch_counts_only_completed_files_and_stops_over_quota"
+  ],
+  "candidate_moderation_files": [
+    "tests/test_file_upload_moderation.py",
+    "tests/test_file_queue_migration.py",
+    "tests/test_file_scan_publication.py",
+    "tests/test_file_ftp_publication_gate.py",
+    "tests/test_smart_upload_moderation_queue.py",
+    "tests/test_file_mod_queue_enabled_config_wiring.py",
+    "tests/test_file_areas_upload_size_and_rate_limit.py"
+  ],
+  "required_crossfs_case": "test_cross_filesystem_approval_and_rollback_preserve_public_bytes",
+  "required_moderation_nodes": [
+    "test_terminal_cannot_send_a_pending_private_payload[single]",
+    "test_terminal_cannot_send_a_pending_private_payload[batch]",
+    "test_cross_filesystem_approval_and_rollback_preserve_public_bytes"
+  ]
+}
