@@ -101,7 +101,7 @@ def main():
             assert host['NetworkMode'] == 'none' and host['Memory'] == host['MemorySwap'] == 3 * 1024**3
             assert host['NanoCpus'] == 10**9 and host['PidsLimit'] == 512
             assert not host['OomKillDisable']
-            assert not host['Tmpfs'] and not host['ReadonlyRootfs'] and not host['PortBindings']
+            assert not host.get('Tmpfs') and not host['ReadonlyRootfs'] and not host['PortBindings']
             assert {mount['Destination']: mount['RW'] for mount in initial['Mounts']} == {
                 '/lab': False, '/evidence': True, '/app/deploy/sudoers.anetbbs': False}
             save(output / 'container-initial-inspect.json', initial)
