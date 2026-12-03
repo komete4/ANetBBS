@@ -1,5 +1,5 @@
 {
-  "revision": "66fad71ccc73e0695d5fbdff056de9087f9d735f",
+  "revision": "4f44b188ce58b6b7eb7b656071a9ccd33f2c90c0",
   "files": {
     ".bandit": "2c8ee94ee405d8da27c34ef43c7013e1ba90b751a3bdb0409d6010b5d4a0e7c3",
     ".dockerignore": "855964c9c9f0d2e941a625e6badce79e62c5dc18226bd2d7e5b531864ac1c0d3",
@@ -1999,7 +1999,7 @@
     "tests/test_external_door_write_side_drain_timeout.py": "65b4b766f859e167732ba0b0f8447969efdb18fa4f70fab73f7b09bdcaeca0ab",
     "tests/test_fatfish_door_seed.py": "29adf65eea81124fdb1694313cc2554af208f8fa6b92ff9c9f316df03dc4baa1",
     "tests/test_feeds_echomail_netmail_leak.py": "abf7b38be6faa5107186b9df8f90d141b37be56fd7a723d2318a402a42bc7bf7",
-    "tests/test_file_area_browse_lightbar.py": "40699f116e7d39e924c7fea67c3326abf236d7881889a9dd347c93ad2e0ce146",
+    "tests/test_file_area_browse_lightbar.py": "7f28fee45ab5abab835238c066f6bf4d76350cef0f254af8bc2bfc5690c206f6",
     "tests/test_file_area_categories.py": "3dc70f9f90c6a982a5632602349c07dc39a1ba6691e7a3bdd60180ecc7878199",
     "tests/test_file_area_description_field.py": "35ad35f71a47667d1f4ea32512b48fa2d2fff8d45c9da6264c0ab623311ac99d",
     "tests/test_file_area_storage_dir_validation.py": "901dbb066cbdc1bfa919f5782f09ebbf3f2a54ee9c4faa4e1921163168cec1c3",

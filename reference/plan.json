@@ -1,13 +1,14 @@
 {
   "base": "938c5b94d96d5541a7272b46de3edd31d417fa8d",
-  "candidate": "66fad71ccc73e0695d5fbdff056de9087f9d735f",
+  "candidate": "4f44b188ce58b6b7eb7b656071a9ccd33f2c90c0",
   "base_blobs": 2584,
   "candidate_blobs": 2593,
   "allowed_changes_since_814": [
     "tests/test_bbs_ui_file_quota.py",
     "tests/test_file_upload_moderation.py",
     "tests/test_petscii_file_download.py",
-    "tests/test_bbs_ui_terminal_upload_filename_sanitization.py"
+    "tests/test_bbs_ui_terminal_upload_filename_sanitization.py",
+    "tests/test_file_area_browse_lightbar.py"
   ],
   "candidate_focal_files": [
     "tests/test_bbs_ui_file_quota.py",

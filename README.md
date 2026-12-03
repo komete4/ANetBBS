@@ -7,10 +7,10 @@ This separate orphan lab branch contains no application code or inherited upstre
 | Source | Commit | Canonical blobs |
 | --- | --- | --- |
 | Original main application control | `938c5b94d96d5541a7272b46de3edd31d417fa8d` | 2584 |
-| Final PR55 candidate | `66fad71ccc73e0695d5fbdff056de9087f9d735f` | 2593 |
+| Final PR55 candidate | `4f44b188ce58b6b7eb7b656071a9ccd33f2c90c0` | 2593 |
 | Prior tested application identity | `81440b7842d1ba53ca8ec78bf1632109e5fb360f` | 2593 |
 
-Every exported source file is verified against its Git blob SHA1 and canonical SHA256 manifest. The final candidate must differ from `81440b7` in exactly four test files: `tests/test_bbs_ui_file_quota.py`, `tests/test_petscii_file_download.py`, `tests/test_file_upload_moderation.py`, and `tests/test_bbs_ui_terminal_upload_filename_sanitization.py`. Every other tracked blob, including all application code, configuration, migration/scanner modules, package recipe, and official CI workflow, must remain identical. Static checks and runtime guards both enforce this. A missing or placeholder final SHA fails before any build.
+Every exported source file is verified against its Git blob SHA1 and canonical SHA256 manifest. The final candidate must differ from `81440b7` in exactly five test files: `tests/test_bbs_ui_file_quota.py`, `tests/test_petscii_file_download.py`, `tests/test_file_upload_moderation.py`, `tests/test_bbs_ui_terminal_upload_filename_sanitization.py`, and `tests/test_file_area_browse_lightbar.py`. Every other tracked blob, including all application code, configuration, migration/scanner modules, package recipe, and official CI workflow, must remain identical. Static checks and runtime guards both enforce this. A missing or placeholder final SHA fails before any build.
 
 This workflow runs focused unit and route regressions. It performs no new stock-antivirus integration or complete legacy-database migration trial; those are separate exact-`81440b7` evidence for the unchanged application. The selected migration/scanner unit tests still execute their own synthetic fixtures. A focused PASS here does not claim the official full build-and-test job has passed or authorize marking the PR ready.
 
@@ -31,7 +31,7 @@ The runner measures at least 6 GiB total and more than 4 GiB available memory be
 
 The locked selection is in `reference/plan.json`.
 
-The final candidate runs each of these focal files independently: terminal quota, PETSCII download, quota helper, file-area browse lightbar, file-areas lightbar, and terminal upload filename sanitization. This covers the corrected positive fixtures, false-return and exception transfers, successful batch accounting, blocked transfers, and surrounding ANSI selection behavior, and the genuine CLEAN/valid-ZIP filename-sanitization fixture.
+The final candidate runs each of these focal files independently: terminal quota, PETSCII download, quota helper, file-area browse lightbar, file-areas lightbar, and terminal upload filename sanitization. This covers the corrected positive fixtures, false-return and exception transfers, successful batch accounting, blocked transfers, and surrounding ANSI selection behavior, and the genuine CLEAN/valid-ZIP filename-sanitization fixture. The lightbar session fixture supplies its existing seeded user's ID so the real actor lookup runs; no authorization helper or application guard is replaced.
 
 The original main application receives **only** the final `tests/test_bbs_ui_file_quota.py` as a read-only file overlay. Its three selected methods are `test_terminal_download_blocked_over_quota`, `test_terminal_failed_download_does_not_consume_quota`, and `test_batch_counts_only_completed_files_and_stops_over_quota`. They check zero consumption after failure/exception, existing attempt logging semantics, and consumption of only completed batch bytes. The positive test that requires a private snapshot is excluded. Both original and overlaid test hashes, exact selected nodes, unchanged main application hashes, mount inspect, and outcome scope are recorded. This result is called a **main application with final quota-test overlay control**, never an untouched-main-fixture result.
 
