@@ -1,0 +1,68 @@
+name: PR55 frozen migration and stock ClamAV lab
+
+on:
+  push:
+    branches:
+      - codex/lab-pr55-migration-clamav-20261203
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr55-frozen-migration-clamav
+  cancel-in-progress: false
+
+jobs:
+  isolated-lab:
+    if: github.repository == 'komete4/ANetBBS' && github.ref == 'refs/heads/codex/lab-pr55-migration-clamav-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      DOCKER_HOST: unix:///var/run/docker.sock
+    steps:
+      - name: Check out the orphan lab branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Allocate a new owned scratch path
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAB_ROOT="/var/tmp/gks-pr55-av-$(python3 -c 'import secrets; print(secrets.token_hex(4))')"
+          echo "LAB_ROOT=$LAB_ROOT" >> "$GITHUB_ENV"
+          mkdir -p artifacts
+          python3 scripts/check_static.py
+
+      - name: Export exact sources, build a new image, and obtain official databases
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n --preserve-env=GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT,GITHUB_SHA,GITHUB_REPOSITORY,GITHUB_REF,RUNNER_OS,RUNNER_ARCH python3 scripts/prepare.py --root "$LAB_ROOT" --harness "$GITHUB_WORKSPACE"
+
+      - name: Seed, capture, clone, migrate, and accept sequentially
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n python3 "$LAB_ROOT/lab/controller.py" "$LAB_ROOT" "$LAB_ROOT/lab/execution-plan.json"
+
+      - name: Collect only JSON and text evidence and clean up owned containers
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${LAB_ROOT:-}" ]]; then
+            sudo -n python3 scripts/collect.py --root "$LAB_ROOT" --destination "$GITHUB_WORKSPACE/artifacts"
+          fi
+
+      - name: Upload safe evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pr55-migration-clamav-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
+          include-hidden-files: false
