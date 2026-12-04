@@ -193,11 +193,12 @@ def main():
             initial = json.loads(subprocess.check_output(DOCKER + ['inspect', name], text=True, timeout=30))[0]
             owned(initial)
             host = initial['HostConfig']
-            assert initial['Image'] == image and host['NetworkMode'] == 'none' and not host['PortBindings']
-            assert initial['Config']['User'] == '' and initial['Config']['Entrypoint'] == ['/usr/bin/tini', '--']
+            assert initial['Image'] == image and host['NetworkMode'] == 'none' and not host.get('PortBindings')
+            assert not host.get('PublishAllPorts', False)
+            assert initial['Config'].get('User', '') == '' and initial['Config']['Entrypoint'] == ['/usr/bin/tini', '--']
             assert host['Memory'] == 3 * 1024**3 and host['MemorySwap'] == 3 * 1024**3
             assert host['NanoCpus'] == 2_000_000_000 and host['PidsLimit'] == 512
-            assert not host['Privileged'] and not host.get('OomKillDisable', False)
+            assert not host.get('Privileged', False) and not host.get('OomKillDisable', False)
             mounts = {m['Destination']: m['RW'] for m in initial['Mounts']}
             assert mounts == {'/lab': False, '/evidence': True, '/state': True, '/app/deploy/sudoers.anetbbs': False}
             assert host['Tmpfs'] == {'/tmp': 'rw,nosuid,size=256m'}
@@ -312,7 +313,7 @@ def main():
             assert built.returncode == 0
             final = json.loads(subprocess.check_output(DOCKER + ['image', 'inspect', lab_tag], text=True, timeout=30))[0]
             assert final['Config']['Entrypoint'] == info['Config']['Entrypoint']
-            assert final['Config']['User'] == info['Config']['User'] == ''
+            assert final['Config'].get('User', '') == info['Config'].get('User', '') == ''
             images[kind] = final['Id']
             save(evidence / ('lab-image-' + kind + '-inspect.json'), final)
             verify_sources('after-build-' + kind)
