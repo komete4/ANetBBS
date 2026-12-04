@@ -1,0 +1,3 @@
+* text=auto eol=lf
+lab/*-manifest.json -text whitespace=cr-at-eol
+lab/assets/* -text
