@@ -1,6 +1,8 @@
 # Browser tooling is isolated from the application's Python dependencies.
 ARG APP_IMAGE
 FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS browser-tools
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
 RUN python -m venv /opt/playwright \
     && /opt/playwright/bin/pip install --no-cache-dir playwright==1.65.0
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
@@ -10,6 +12,7 @@ FROM ${APP_IMAGE}
 COPY --from=browser-tools /opt/playwright /opt/playwright
 COPY --from=browser-tools /ms-playwright /ms-playwright
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-RUN /opt/playwright/bin/python -m playwright install-deps chromium \
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
+    && /opt/playwright/bin/python -m playwright install-deps chromium \
     && rm -rf /var/lib/apt/lists/*
 # Keep the official image's /usr/local Python, /app, root user and tini entrypoint.
