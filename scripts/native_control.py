@@ -50,6 +50,12 @@ def thread_snapshot(pid):
     return {'pid': pid, 'observed_monotonic': now(), 'threads': rows}
 
 
+def watchdog_stack(trace):
+    # Recent py-spy exposes CPython's qualified nested-function name.
+    return any(frame['name'] in {'watch', '_start_deadline_watchdog.<locals>.watch'}
+               and frame['filename'] == '/app/anetbbs/web_shutdown.py' for frame in trace['frames'])
+
+
 def attribute_watchdog(pid, output):
     """External stack-only dump: no injected code, locals, or target mutation."""
     command = ['/opt/playwright/bin/py-spy', 'dump', '--json', '--pid', str(pid)]
@@ -65,7 +71,7 @@ def attribute_watchdog(pid, output):
         row = {key: trace[key] for key in ('pid', 'thread_id', 'os_thread_id', 'thread_name', 'active', 'owns_gil')}
         row['frames'] = [{key: frame[key] for key in ('name', 'filename', 'line')} for frame in trace['frames']]
         sanitized.append(row)
-        if any(frame['name'] == 'watch' and frame['filename'] == '/app/anetbbs/web_shutdown.py' for frame in row['frames']):
+        if watchdog_stack(row):
             matches.append(row)
     report = {'command': command, 'traces': sanitized, 'application_instrumented': False,
               'locals_collected': False, 'observer_version': subprocess.check_output(
