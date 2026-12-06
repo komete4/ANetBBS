@@ -65,10 +65,8 @@
   "continuation_from_run": 47677072913,
   "continuation_files": [
     "tests/test_restore_db_live_database_url.py",
-    "tests/test_restore_db_detached.py",
-    "tests/test_password_session_revocation.py",
-    "tests/test_password_session_socketio_revocation.py",
-    "tests/test_web_shutdown.py",
-    "tests/test_smtp_shutdown.py"
-  ]
+    "tests/test_restore_db_detached.py"
+  ],
+  "continuation_tmp_exec": true,
+  "additional_complete_PASS_run": 47678344110
 }

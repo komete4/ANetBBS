@@ -15,6 +15,10 @@ def main():
     parser.add_argument('--kind', choices=['candidate', 'control'], default='candidate')
     args = parser.parse_args()
     guard()
+    if load('/lab/plan.json').get('continuation_tmp_exec'):
+        isolation = load('/evidence/runtime-isolation.json')
+        assert any(row['target'] == '/tmp' and row['filesystem'] == 'tmpfs' and
+                   'noexec' not in row['options'].split(',') for row in isolation['mounts'])
     from importlib.metadata import distributions
     save('runtime-packages.json', {item.metadata['Name']: item.version for item in distributions()})
     assert args.selection in load('/lab/plan.json')['regression_files']

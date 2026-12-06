@@ -96,10 +96,11 @@ def main():
         assert time.monotonic() - start < 25 * 60
         output = evidence / label; output.mkdir(); os.chown(output, 1000, 1000)
         source = root / 'source' / kind
+        tmp_options = 'rw,nosuid,exec,size=256m' if args.continuation and plan.get('continuation_tmp_exec') else 'rw,nosuid,size=256m'
         command = DOCKER + ['run', '-d', '--name', root.name + '-' + label, '--label', LABEL + '=' + root.name,
             '--network', 'none', '--user', '1000:1000', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
             '--read-only', '--memory', '3g', '--memory-swap', '3g', '--cpus', '2', '--pids-limit', '512',
-            '--tmpfs', '/tmp:rw,nosuid,size=256m', '-e', 'PYTHONUNBUFFERED=1', '-e', 'PYTHONDONTWRITEBYTECODE=1',
+            '--tmpfs', '/tmp:' + tmp_options, '-e', 'PYTHONUNBUFFERED=1', '-e', 'PYTHONDONTWRITEBYTECODE=1',
             '--mount', f'type=bind,src={lab},dst=/lab,readonly',
             '--mount', f'type=bind,src={source},dst=/source,readonly',
             '--mount', f'type=bind,src={state},dst=/state',
@@ -118,7 +119,7 @@ def main():
             assert not host.get('OomKillDisable', False) and not host.get('CapAdd')
             assert host['CapDrop'] == ['ALL'] and 'no-new-privileges' in host['SecurityOpt']
             assert initial['Config']['User'] == '1000:1000' and initial['Config']['Entrypoint'] == ['/usr/bin/tini', '--']
-            assert host['Tmpfs'] == {'/tmp': 'rw,nosuid,size=256m'}
+            assert host['Tmpfs'] == {'/tmp': tmp_options}
             assert {m['Destination']: m['RW'] for m in initial['Mounts']} == {
                 '/lab': False, '/source': False, '/state': True, '/evidence': True, '/source/deploy/sudoers.anetbbs': False}
             save(output / 'container-initial-inspect.json', initial)
