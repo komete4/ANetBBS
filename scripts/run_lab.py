@@ -210,7 +210,7 @@ def main():
             assert host['Memory'] == 3 * 1024**3 and host['MemorySwap'] == 3 * 1024**3
             assert host['NanoCpus'] == 2_000_000_000 and host['PidsLimit'] == 512
             assert not host.get('Privileged', False) and not host.get('OomKillDisable', False)
-            assert set(host.get('CapAdd') or []) == ({'SYS_PTRACE'} if browser else set())
+            assert {value.removeprefix('CAP_') for value in (host.get('CapAdd') or [])} == ({'SYS_PTRACE'} if browser else set())
             assert not host.get('SecurityOpt') and not host.get('CapDrop')
             mounts = {m['Destination']: m['RW'] for m in initial['Mounts']}
             assert mounts == {'/lab': False, '/evidence': True, '/state': True, '/app/deploy/sudoers.anetbbs': False}
