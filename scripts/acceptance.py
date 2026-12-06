@@ -82,6 +82,7 @@ class Web:
         result = client.request(method, self.base + path, timeout=15, allow_redirects=False, **kwargs)
         self.observations.append({'method': method, 'path': path, 'status': result.status_code,
             'bytes': len(result.content), 'body_sha256': hashlib.sha256(result.content).hexdigest()})
+        save('HTTP-observations.json', self.observations)
         return result
 
     def token(self, client, path):
@@ -318,8 +319,13 @@ def main():
             scanner = scan_path(str(STATE / 'data/area/legacy-public.txt'))
             assert scanner.infected is False and scanner.scanner_available is False
             report['real_optional_scanner_result'] = dict(scanner._asdict())
-            public = web.request(web.anonymous, 'GET', '/files/download/' + str(identities['public']))
+            public = web.request(web.normal, 'GET', '/file-areas/' + str(identities['area']) + '/legacy-public.txt')
             assert public.status_code == 200 and public.content == PAYLOAD
+            gallery_public = web.request(web.anonymous, 'GET', '/files/download/' + str(identities['gallery']))
+            assert gallery_public.status_code == 200 and gallery_public.content == PAYLOAD + b'gallery\n'
+            report['legacy_public_HTTP_routes'] = {'area_raw_status': public.status_code,
+                'area_bytes': len(public.content), 'gallery_file_id_status': gallery_public.status_code,
+                'gallery_bytes': len(gallery_public.content), 'both_exact_expected_bytes': True}
             gallery = web.request(web.normal, 'GET', '/files/')
             area_listing = web.request(web.normal, 'GET', '/file-areas/' + str(identities['area']))
             assert gallery.status_code == area_listing.status_code == 200
