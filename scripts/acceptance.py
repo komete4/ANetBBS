@@ -332,9 +332,16 @@ def main():
             assert b'legacy-pending.txt' not in gallery.content and b'legacy-pending.txt' not in area_listing.content
             raw_private = web.request(web.normal, 'GET', '/file-areas/' + str(identities['area']) + '/legacy-pending.txt')
             preview = web.request(web.normal, 'GET', '/admin/file-queue/' + str(identities['pending']) + '/download')
-            assert raw_private.status_code == 404 and preview.status_code == 403
+            queue_index = web.request(web.normal, 'GET', '/admin/file-queue/')
+            assert raw_private.status_code == 404 and queue_index.status_code == 403
+            preview_exists = 'file_queue.download' in app.view_functions
+            if args.mode == 'control':
+                assert not preview_exists and preview.status_code == 404
+            else:
+                assert preview_exists and preview.status_code == 403
             report['legacy_pending_HTTP_privacy'] = {'gallery_not_listed': True, 'area_not_listed': True,
-                'raw_area_download_status': raw_private.status_code, 'nonadmin_preview_status': preview.status_code}
+                'raw_area_download_status': raw_private.status_code, 'nonadmin_preview_status': preview.status_code,
+                'preview_route_exists': preview_exists, 'nonadmin_queue_index_status': queue_index.status_code}
             if args.mode == 'failure':
                 warning = load('/lab/plan.json')['migration_warning'].encode()
                 for _ in range(2):
