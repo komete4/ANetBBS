@@ -7,8 +7,9 @@ import re
 import struct
 import subprocess
 import zlib
+import xml.etree.ElementTree as ET
 
-from run_lab import sanitized_logs
+from run_lab import redact_text, sanitized_logs
 
 
 DOCKER = ['docker', '--host=unix:///var/run/docker.sock']
@@ -86,9 +87,20 @@ def main():
         nonlocal total
         relative = Path(relative)
         try:
+            if relative.suffix == '.log':
+                data = redact_text(data.decode('utf-8')).encode('utf-8')
+            elif relative.suffix == '.xml':
+                tree = ET.fromstring(data)
+                for node in tree.iter():
+                    if node.text:
+                        node.text = redact_text(node.text)
+                    if node.tail:
+                        node.tail = redact_text(node.tail)
+                    node.attrib.update({key: redact_text(value) for key, value in node.attrib.items()})
+                data = ET.tostring(tree, encoding='utf-8', xml_declaration=True)
             validate(relative, data)
             assert total + len(data) <= 192 * 1024**2, 'Total evidence limit exceeded'
-        except (AssertionError, UnicodeDecodeError, ValueError, struct.error) as error:
+        except (AssertionError, UnicodeDecodeError, ValueError, struct.error, ET.ParseError) as error:
             rejected.append({'path': relative.as_posix(), 'reason': str(error)[:160]})
             return
         target = destination / relative

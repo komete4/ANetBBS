@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo -n python3 scripts/run_lab.py --root "$LAB_ROOT" --harness "$GITHUB_WORKSPACE"
+          sudo -n python3 scripts/run_lab.py --root "$LAB_ROOT" --harness "$GITHUB_WORKSPACE" --continuation
       - name: Clean only owned containers and collect safe evidence
         if: always()
         shell: bash

@@ -37,6 +37,10 @@ def guard():
                 if line.startswith('NoNewPrivs:')) == '1'
     assert STATE.is_dir() and EVIDENCE.is_dir()
     os.umask(0o077)
+    mounts = [line.split() for line in Path('/proc/mounts').read_text().splitlines()]
+    save('runtime-isolation.json', {'uid': os.geteuid(), 'CapEff': 0, 'CapBnd': 0, 'NoNewPrivs': 1,
+         'mounts': [dict(target=row[1], filesystem=row[2], options=row[3]) for row in mounts
+                    if row[1] in ('/', '/tmp', '/state', '/source', '/lab', '/evidence')]})
 
 
 def source_guard(kind):

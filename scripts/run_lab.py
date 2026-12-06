@@ -30,6 +30,16 @@ def inventory(root):
             for p in root.rglob('*') if p.is_file()}
 
 
+def redact_text(text):
+    text = re.sub(r'(?m)^.*\[parameters:.*$', '[SQL parameters redacted]', text)
+    text = re.sub(r'(?:scrypt:[0-9:]+|pbkdf2:[^$\s]+)\$[^\s\x27\x22,)]+', '[PASSWORD HASH REDACTED]', text)
+    text = re.sub(r'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}', '[PASSWORD HASH REDACTED]', text)
+    text = re.sub(r'''(?i)\b(SECRET_KEY|CSRF_TOKEN|SESSION_COOKIE)\s*=\s*(?:'[^'\r\n]*'|"[^"\r\n]*"|[^\s\\<>&'";,)]+)?''',
+                  lambda match: match.group(1) + ' [REDACTED]', text)
+    text = re.sub(r'([A-Za-z][A-Za-z0-9+.-]*://[^/\s:@]+:)([^@\s]+)(@)', r'\1[REDACTED]\3', text)
+    return text
+
+
 def sanitized_logs(data, state):
     text = data.decode('utf-8', errors='replace')
     auth_file = state / '.credentials.json'
@@ -39,16 +49,14 @@ def sanitized_logs(data, state):
     initial = state / 'data/admin_password.txt'
     if initial.is_file():
         text = text.replace(initial.read_text().strip(), '[REDACTED]')
-    text = re.sub(r'(?m)^.*\[parameters:.*$', '[SQL parameters redacted]', text)
-    text = re.sub(r'(?:scrypt:[0-9:]+|pbkdf2:[^$\s]+)\$[^\s\x27\x22,)]+', '[PASSWORD HASH REDACTED]', text)
-    text = re.sub(r'\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}', '[PASSWORD HASH REDACTED]', text)
-    return text.encode('utf-8')
+    return redact_text(text).encode('utf-8')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', required=True, type=Path)
     parser.add_argument('--harness', required=True, type=Path)
+    parser.add_argument('--continuation', action='store_true', help='Only main contrast and uncompleted selected tests; prior acceptance is not repeated')
     args = parser.parse_args(); root = args.root.resolve(); harness = args.harness.resolve()
     assert os.geteuid() == 0 and root.parent == Path('/var/tmp')
     assert re.fullmatch(r'pr55-review-[0-9a-f]{8}', root.name) and not root.exists()
@@ -98,7 +106,7 @@ def main():
             '--mount', f'type=bind,src={output},dst=/evidence',
             '--mount', f'type=bind,src={source}/deploy/sudoers.anetbbs,dst=/source/deploy/sudoers.anetbbs,readonly',
             image, '/usr/local/bin/python', '/lab/acceptance.py' if mode else '/lab/regressions.py']
-        command += ['--mode', mode] if mode else [selection]
+        command += ['--mode', mode] if mode else ['--kind', kind, selection]
         name = root.name + '-' + label
         try:
             subprocess.run(command, check=True, capture_output=True, timeout=30)
@@ -219,6 +227,30 @@ def main():
         # Host root owns only this unique synthetic scratch; child source mounts are read-only.
         for path in [root, lab, *lab.rglob('*'), root / 'source', *root.joinpath('source').rglob('*')]:
             path.chmod(stat.S_IMODE(path.stat().st_mode) | (0o055 if path.is_dir() else 0o044))
+        if args.continuation:
+            failures = []
+            selections = [('control-restore', 'control', 'tests/test_restore_db_live_database_url.py')]
+            selections += [('remaining-' + str(index), 'candidate', selection)
+                           for index, selection in enumerate(plan['continuation_files'])]
+            for label, kind, selection in selections:
+                state = runtime / label; state.mkdir(); os.chown(state, 1000, 1000)
+                try:
+                    phase(label, kind, state, selection=selection)
+                except AssertionError:
+                    assert phases and phases[-1]['label'] == label
+                    assert not phases[-1]['timeout'] and not phases[-1]['oom']
+                    probe = json.loads((evidence / label / 'probe-receipt.json').read_text())
+                    assert probe['source_unchanged'] and probe['all_tracked_worktree_blobs_unchanged']
+                    verify_sources('after-failed-' + label)
+                    failures.append(label)
+            result = 'CONTINUATION_HAS_FAILURES' if failures else 'CONTINUATION_ALL_SELECTED_TESTS_PASS'
+            save(evidence / 'continuation-receipt.json', {'result': result, 'failed_phases': failures,
+                 'prior_acceptance_run': plan['continuation_from_run'], 'same_locked_application': plan['candidate'],
+                 'acceptance_or_previously_passed_files_repeated': False,
+                 'scope': 'Exact current-main contrast and remaining candidate files; failures retained, never converted to success.'})
+            if failures:
+                raise SystemExit(1)
+            return
         original = runtime / 'original'; original.mkdir(); os.chown(original, 1000, 1000)
         phase('seed', 'schema', original, mode='seed')
         original_before = inventory(original)
@@ -263,6 +295,7 @@ def main():
         save(evidence / 'lab-receipt.json', {'result': result, 'error': error, 'plan': plan, 'phases': phases,
              'elapsed_seconds': time.monotonic() - start, 'production_contacted': False, 'private_state_exported': False,
              'common_runtime_image_for_three_canonical_source_mounts': True,
+             'continuation_only': args.continuation,
              'scope': 'Actual old schema, current-main behavior, final candidate; real factory/HTTP/FTP. No real AV installation or deferred mandatory-scanning policy.'})
 
 

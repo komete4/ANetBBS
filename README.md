@@ -36,3 +36,7 @@ sudo python3 scripts/collect.py --root "$LAB_ROOT" --destination "$PWD/artifacts
 ```
 
 The collector validates text/JSON/XML before publishing it. Database snapshots expose schema, counts and row hashes rather than passwords or raw rows. Runtime databases, migration backups, upload/quarantine payloads, generated credentials and raw private server logs remain in private synthetic state and are never walked by the collector. Downloaded artifacts must also be verified against GitHub's API SHA256 and extracted with path, symlink, size and UTF-8 checks. Earlier sealed ClamAV/migration trials retain their original source IDs and scope; they are not relabeled as this candidate's execution.
+
+## Focused continuation
+
+Run `47677072913` completed all seven acceptance phases and the first 31 selected regression files at the same locked application SHA. It stopped at the unchanged restore-DB suite; two failing diagnostic outputs were safely excluded because they printed a fixture secret assignment. The next workflow uses `--continuation`: an exact current-main restore-suite control followed by the six uncompleted candidate files in the same isolation boundary. Previously passed work is not repeated or relabeled. Failures remain failures; sanitized JUnit and logs retain verdicts and stack traces. A continuation result must be read together with the original acceptance receipt and independent official CI. To repeat the entire original matrix, omit `--continuation` from the local command.
