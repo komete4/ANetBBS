@@ -60,5 +60,6 @@
     "tests/test_gallery_zip_archives.py",
     "tests/test_gallery_zip_bomb.py",
     "tests/test_zip_bomb_protection.py"
-  ]
+  ],
+  "candidate_ref": "refs/heads/codex/moderated-uploads-review"
 }

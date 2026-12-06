@@ -79,10 +79,29 @@ def main():
         repository = root / 'git-objects'
         repository.mkdir()
         subprocess.run(['git', 'init', '--bare', str(repository)], check=True, capture_output=True)
-        for revision, remote, _ in revisions.values():
-            subprocess.run(['git', '-C', str(repository), '-c', 'credential.helper=', 'fetch',
-                            '--depth=1', '--no-tags', 'https://github.com/' + remote + '.git', revision],
-                           check=True, timeout=180, capture_output=True)
+        for kind, (revision, remote, _) in revisions.items():
+            requested = plan['candidate_ref'] if kind == 'candidate' else revision
+            command = ['git', '-C', str(repository), '-c', 'credential.helper=', 'fetch',
+                       '--depth=1', '--no-tags', 'https://github.com/' + remote + '.git', requested]
+            report = {'kind': kind, 'locked_revision': revision, 'requested_ref': requested, 'command': command}
+            try:
+                process = subprocess.run(command, timeout=180, capture_output=True)
+                report.update(exit_code=process.returncode, stdout=process.stdout.decode('utf-8', errors='replace'),
+                              stderr=process.stderr.decode('utf-8', errors='replace'))
+                if process.returncode == 0:
+                    actual = subprocess.check_output(['git', '-C', str(repository), 'rev-parse', 'FETCH_HEAD^{commit}'],
+                                                     text=True, timeout=30).strip()
+                    report['FETCH_HEAD'] = actual
+                    report['locked_revision_equal'] = actual == revision
+            except subprocess.TimeoutExpired as error:
+                report.update(exit_code=None, timeout=True,
+                              stdout=(error.stdout or b'').decode('utf-8', errors='replace'),
+                              stderr=(error.stderr or b'').decode('utf-8', errors='replace'))
+                raise
+            finally:
+                (evidence / ('fetch-' + kind + '.json')).write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+            assert report['exit_code'] == 0, 'Source fetch failed; exact Git stdout/stderr retained in setup evidence'
+            assert report['locked_revision_equal'], 'Advertised branch moved; refusing any source other than the locked SHA'
     for kind, (revision, _, count) in revisions.items():
         manifest_path = args.harness / 'lab' / (kind + '-manifest.json')
         expected = json.loads(manifest_path.read_text(encoding='utf-8'))
