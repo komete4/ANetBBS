@@ -1,0 +1,60 @@
+{
+  "assets": {
+    "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css": {
+      "file": "bootstrap.min.css",
+      "sha256": "7f1d37f0d90b6385354c2ac10e2bb91563c46bd7a266ed351222ebcac8496c2a",
+      "bytes": 232914,
+      "mime": "text/css"
+    },
+    "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css": {
+      "file": "bootstrap-icons.css",
+      "sha256": "0695565c51d65e053ff5181928e607604feac73004726c67d27e8cca6bb120ec",
+      "bytes": 95609,
+      "mime": "text/css"
+    },
+    "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js": {
+      "file": "bootstrap.bundle.min.js",
+      "sha256": "aa53d582f97eb594c2a5cc5824574707f9ba9837bce3046bfa5f3556860f4e04",
+      "bytes": 80421,
+      "mime": "application/javascript"
+    },
+    "https://cdn.socket.io/4.7.5/socket.io.min.js": {
+      "file": "socket.io.min.js",
+      "sha256": "73eba16bc895fdfa454e27ecb80def31ede8d861f99e175ff93b110eabec044f",
+      "bytes": 49993,
+      "mime": "application/javascript"
+    },
+    "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js": {
+      "file": "highlight.min.js",
+      "sha256": "837a6fa5b0c736b52bbde2b2b6190f305da3fc9ed41681db5321507057b5c846",
+      "bytes": 121727,
+      "mime": "application/javascript"
+    },
+    "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/atom-one-dark.min.css": {
+      "file": "atom-one-dark.min.css",
+      "sha256": "4237ffca7ce6aadb438c457e0a675b125c534bbdda5b87f41f3a1495603bcc9b",
+      "bytes": 856,
+      "mime": "text/css"
+    },
+    "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/fonts/bootstrap-icons.woff2": {
+      "file": "bootstrap-icons.woff2",
+      "sha256": "eba8243051339456fed8f7767ae87a2b37199b83c21a6ea76c18254fa4959f66",
+      "bytes": 121084,
+      "mime": "font/woff2"
+    },
+    "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/fonts/bootstrap-icons.woff": {
+      "file": "bootstrap-icons.woff",
+      "sha256": "d46de794b5eed876ff845af91350c33127f7519e10c3011e73ff65dce92ca979",
+      "bytes": 164168,
+      "mime": "font/woff"
+    }
+  },
+  "socket_io_client": {
+    "version": "4.7.5",
+    "official_CDN": "https://cdn.socket.io/4.7.5/socket.io.min.js",
+    "npm_registry": "https://registry.npmjs.org/socket.io-client/4.7.5",
+    "tarball_url": "https://registry.npmjs.org/socket.io-client/-/socket.io-client-4.7.5.tgz",
+    "tarball_integrity": "sha512-sJ/tqHOCe7Z50JCBCXrsY3I2k03iOiUe+tj1OmKeD2lXPiGH/RUCdTZFoqVyN7l1MnpIzPrGtLcijffmeouNlQ==",
+    "CDN_bytes_equal_official_npm_distribution": true
+  }
+}
