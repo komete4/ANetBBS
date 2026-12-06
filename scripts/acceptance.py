@@ -216,13 +216,15 @@ def ftp_trial(app, auth, identities, *, failure=False):
 
 
 def verify_upgrade(before, after, control):
+    from anetbbs.models import User, FileUpload, UserActivity
     assert before['user_version'] == after['user_version']
     assert [r for r in control['schema'] if r[2] != 'file_queue'] == [r for r in after['schema'] if r[2] != 'file_queue']
     assert set(control['tables']) == set(after['tables'])
     for name in control['tables']:
         if name != 'file_queue':
             assert control['tables'][name] == after['tables'][name], 'Unexpected nonqueue state change versus current-main startup: ' + name
-    for name in ('users', 'file_uploads', 'user_activity'):
+    for model in (User, FileUpload, UserActivity):
+        name = model.__tablename__
         assert before['tables'][name] == after['tables'][name], 'Original synthetic account/public/marker state changed: ' + name
     old, new = before['tables']['file_queue'], after['tables']['file_queue']
     assert old['legacy_rows_sha256'] == new['legacy_rows_sha256']
@@ -252,7 +254,7 @@ def main():
               'real_ClamAV_absent': True, 'normal_production_factory': not minimal_ftp, 'TESTING': app.testing,
               'actual_factory': 'anetbbs.ftp.server.build_minimal_app' if minimal_ftp else 'anetbbs.web_app.create_app',
               'migration_only_environment_flag': False, 'payloads_or_database_exported': False}
-    from anetbbs.models import db, FileQueueEntry
+    from anetbbs.models import db, FileQueueEntry, User, FileUpload, UserActivity
     from anetbbs.features.virus_scan import scan_path
     from importlib.metadata import distributions
     save('runtime-packages.json', {d.metadata['Name']: d.version for d in distributions()})
@@ -289,7 +291,8 @@ def main():
                 control = load(STATE / '.control-startup.json') if args.mode == 'failure' else before
                 assert after == control, 'Failed upgrade changed state beyond normal current-main startup'
                 assert before['tables']['file_queue'] == after['tables']['file_queue']
-                for name in ('users', 'file_uploads', 'user_activity'):
+                for model in (User, FileUpload, UserActivity):
+                    name = model.__tablename__
                     assert before['tables'][name] == after['tables'][name]
                 assert files_before == file_snapshot()
                 report['actual_SQLite_authorizer_denials'] = denied
