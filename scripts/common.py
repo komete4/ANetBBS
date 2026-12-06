@@ -31,6 +31,10 @@ def guard():
     assert not Path('/var/run/docker.sock').exists()
     assert int(next(line.split()[1] for line in Path('/proc/self/status').read_text().splitlines()
                     if line.startswith('CapEff:')), 16) == 0
+    assert int(next(line.split()[1] for line in Path('/proc/self/status').read_text().splitlines()
+                    if line.startswith('CapBnd:')), 16) == 0
+    assert next(line.split()[1] for line in Path('/proc/self/status').read_text().splitlines()
+                if line.startswith('NoNewPrivs:')) == '1'
     assert STATE.is_dir() and EVIDENCE.is_dir()
     os.umask(0o077)
 

@@ -1,0 +1,16 @@
+# Lab isolation metadata only: preserve the official image and Python bytes.
+ARG APP_IMAGE
+FROM ${APP_IMAGE}
+RUN set -eu; \
+    target="$(readlink -f /usr/local/bin/python)"; \
+    before_cap="$(getcap "$target")"; \
+    test "$before_cap" = "$target cap_net_bind_service=ep"; \
+    before_sha="$(sha256sum "$target" | cut -d ' ' -f 1)"; \
+    before_stat="$(stat -c '%a:%u:%g' "$target")"; \
+    setcap -r "$target"; \
+    test -z "$(getcap "$target")"; \
+    after_sha="$(sha256sum "$target" | cut -d ' ' -f 1)"; \
+    test "$before_sha" = "$after_sha"; \
+    test "$before_stat" = "$(stat -c '%a:%u:%g' "$target")"; \
+    printf '{"resolved_interpreter":"%s","before_getcap":"%s","after_getcap":"","before_binary_sha256":"%s","after_binary_sha256":"%s","mode_uid_gid":"%s","operation":"setcap -r on this interpreter only","application_or_dependency_changed":false}\n' \
+      "$target" "$before_cap" "$before_sha" "$after_sha" "$before_stat" > /opt/pr55-lab-filecap.json

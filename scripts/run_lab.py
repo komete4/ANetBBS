@@ -178,6 +178,44 @@ def main():
         assert built.returncode == 0
         info = json.loads(subprocess.check_output(DOCKER + ['image', 'inspect', tag], text=True, timeout=30))[0]
         image = info['Id']; save(evidence / 'image-inspect.json', info)
+        # Inspect the official interpreter without trying to exec its privileged filecap.
+        shell = 'target="$(readlink -f /usr/local/bin/python)"; getcap "$target"; sha256sum "$target"; grep -E "^(Uid|CapEff|CapBnd|NoNewPrivs):" /proc/self/status'
+        def preflight(image_tag, label, script):
+            name = root.name + '-' + label
+            command = DOCKER + ['run', '--rm', '--name', name, '--label', LABEL + '=' + root.name,
+                '--user', '1000:1000', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
+                '--read-only', '--network', 'none', '--memory', '3g', '--memory-swap', '3g',
+                '--cpus', '2', '--pids-limit', '512', image_tag, '/bin/sh', '-ec', script]
+            completed = subprocess.run(command, capture_output=True, timeout=30)
+            (evidence / (label + '.log')).write_bytes(completed.stdout + completed.stderr)
+            save(evidence / (label + '-command.json'), {'command': command, 'exit_code': completed.returncode,
+                'application_executed': False})
+            assert completed.returncode == 0
+            return completed.stdout.decode('utf-8')
+        before_cap = preflight(tag, 'preflight-official-shell', shell)
+        assert 'cap_net_bind_service=ep' in before_cap
+        derived_tag = root.name + ':capless-lab'
+        command = DOCKER + ['buildx', 'build', '--builder', 'default', '--progress=plain', '--load',
+            '--build-arg', 'APP_IMAGE=' + tag, '-f', str(harness / 'reference/Dockerfile.capless'),
+            '-t', derived_tag, str(harness / 'reference')]
+        save(evidence / 'capless-image-build-command.json', {'command': command, 'application_source_changed': False})
+        with (evidence / 'capless-image-build.log').open('wb') as stream:
+            built = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
+        assert built.returncode == 0
+        derived = json.loads(subprocess.check_output(DOCKER + ['image', 'inspect', derived_tag], text=True, timeout=30))[0]
+        assert derived['RootFS']['Layers'][:-1] == info['RootFS']['Layers']
+        for key in ('User', 'Entrypoint', 'Cmd', 'Env', 'WorkingDir'):
+            assert derived['Config'].get(key) == info['Config'].get(key)
+        save(evidence / 'capless-image-inspect.json', derived)
+        after_cap = preflight(derived_tag, 'preflight-capless-shell', 'cat /opt/pr55-lab-filecap.json; ' + shell)
+        cap_receipt = json.loads(after_cap.splitlines()[0])
+        assert cap_receipt['before_binary_sha256'] == cap_receipt['after_binary_sha256']
+        assert cap_receipt['after_getcap'] == '' and cap_receipt['before_getcap'].endswith(' cap_net_bind_service=ep')
+        assert cap_receipt['before_binary_sha256'] in before_cap
+        cap_receipt.update(official_image_id=info['Id'], derived_image_id=derived['Id'],
+            isolation_reason='The official interpreter filecap prevents execution under the lab cap-drop ALL boundary; only that capability metadata was removed.')
+        save(evidence / 'filecap-metadata-receipt.json', cap_receipt)
+        image = derived['Id']
         # Host root owns only this unique synthetic scratch; child source mounts are read-only.
         for path in [root, lab, *lab.rglob('*'), root / 'source', *root.joinpath('source').rglob('*')]:
             path.chmod(stat.S_IMODE(path.stat().st_mode) | (0o055 if path.is_dir() else 0o044))
