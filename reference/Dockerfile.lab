@@ -5,6 +5,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 RUN python -m venv /opt/playwright \
     && /opt/playwright/bin/pip install --no-cache-dir playwright==1.65.0
+COPY observer-requirements.txt /tmp/observer-requirements.txt
+RUN /opt/playwright/bin/pip install --no-cache-dir --no-deps --require-hashes -r /tmp/observer-requirements.txt
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN /opt/playwright/bin/python -m playwright install chromium
 

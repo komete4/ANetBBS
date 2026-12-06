@@ -50,8 +50,40 @@ def thread_snapshot(pid):
     return {'pid': pid, 'observed_monotonic': now(), 'threads': rows}
 
 
+def attribute_watchdog(pid, output):
+    """External stack-only dump: no injected code, locals, or target mutation."""
+    command = ['/opt/playwright/bin/py-spy', 'dump', '--json', '--pid', str(pid)]
+    captured = subprocess.run(command, capture_output=True, text=True, timeout=15)
+    assert captured.returncode == 0, 'External py-spy stack capture failed: ' + captured.stderr[:500]
+    traces = json.loads(captured.stdout)
+    assert isinstance(traces, list) and traces
+    sanitized = []
+    matches = []
+    for trace in traces:
+        assert trace['pid'] == pid
+        assert all(not frame.get('locals') for frame in trace['frames'])
+        row = {key: trace[key] for key in ('pid', 'thread_id', 'os_thread_id', 'thread_name', 'active', 'owns_gil')}
+        row['frames'] = [{key: frame[key] for key in ('name', 'filename', 'line')} for frame in trace['frames']]
+        sanitized.append(row)
+        if any(frame['name'] == 'watch' and frame['filename'] == '/app/anetbbs/web_shutdown.py' for frame in row['frames']):
+            matches.append(row)
+    report = {'command': command, 'traces': sanitized, 'application_instrumented': False,
+              'locals_collected': False, 'observer_version': subprocess.check_output(
+                  ['/opt/playwright/bin/py-spy', '--version'], text=True).strip()}
+    save(output, report)
+    assert len(matches) == 1, 'Cannot attribute watchdog: require exactly one web_shutdown.py watch stack'
+    tid = matches[0]['os_thread_id']
+    assert isinstance(tid, int) and tid != pid and str(tid) in thread_snapshot(pid)['threads']
+    report.update(watchdog_tid=tid, attribution='unique external watch stack with OS TID verified in /proc')
+    save(output, report)
+    return report
+
+
 def observe_idle(pid, mode, seconds, output, page):
-    """Attribute only a unique non-main native TID, otherwise fail with evidence."""
+    """Observe an externally stack-attributed OS TID without sampling it again."""
+    attributed = attribute_watchdog(pid, Path(output).with_name(Path(output).stem + '-stack.json'))
+    # Keep ptrace/dump activity outside the measured idle interval.
+    page.wait_for_timeout(100)
     snapshots = []
     until = now() + seconds
     while True:
@@ -60,16 +92,14 @@ def observe_idle(pid, mode, seconds, output, page):
             break
         page.wait_for_timeout(100)
     report = {'mode': mode, 'source': '/proc/PID/task/TID/{status,stat,wchan,comm}',
-              'snapshots': snapshots, 'application_instrumented': False}
+              'snapshots': snapshots, 'application_instrumented': False, 'stack_attribution': attributed}
     save(output, report)
-    extras = [{int(tid) for tid in sample['threads'] if int(tid) != pid} for sample in snapshots]
-    assert extras and len(extras[0]) == 1 and all(row == extras[0] for row in extras), (
-        'Cannot attribute watchdog: require one stable non-main native TID; do not select an arbitrary futex thread')
-    tid = next(iter(extras[0]))
+    tid = attributed['watchdog_tid']
+    assert all(str(tid) in sample['threads'] for sample in snapshots)
     first, last = snapshots[0]['threads'][str(tid)], snapshots[-1]['threads'][str(tid)]
     rows = [sample['threads'][str(tid)] for sample in snapshots]
     delta = last['voluntary'] - first['voluntary']
-    report.update(watchdog_tid=tid, attribution='unique stable non-main native TID',
+    report.update(watchdog_tid=tid, attribution=attributed['attribution'],
                   elapsed_seconds=snapshots[-1]['observed_monotonic'] - snapshots[0]['observed_monotonic'],
                   voluntary_context_switch_delta=delta,
                   involuntary_context_switch_delta=last['involuntary'] - first['involuntary'],

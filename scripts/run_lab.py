@@ -194,6 +194,9 @@ def main():
              '--mount', f'type=bind,src={root}/source/{kind}/deploy/sudoers.anetbbs,dst=/app/deploy/sudoers.anetbbs,readonly']
         if selection:
             command += ['-e', 'FLASK_ENV=testing', '-e', 'ANETBBS_TEST_RUNTIME_DIR=/state/test-runtime']
+        if browser:
+            # Only external read-only stack attribution needs this capability.
+            command += ['--cap-add', 'SYS_PTRACE']
         command += [image, '/usr/local/bin/python', '/lab/run_lab.py', '--probe', '--kind', kind, '--label', label]
         command += ['--browser-mode', browser] if browser else ['--selection', selection]
         try:
@@ -207,6 +210,8 @@ def main():
             assert host['Memory'] == 3 * 1024**3 and host['MemorySwap'] == 3 * 1024**3
             assert host['NanoCpus'] == 2_000_000_000 and host['PidsLimit'] == 512
             assert not host.get('Privileged', False) and not host.get('OomKillDisable', False)
+            assert set(host.get('CapAdd') or []) == ({'SYS_PTRACE'} if browser else set())
+            assert not host.get('SecurityOpt') and not host.get('CapDrop')
             mounts = {m['Destination']: m['RW'] for m in initial['Mounts']}
             assert mounts == {'/lab': False, '/evidence': True, '/state': True, '/app/deploy/sudoers.anetbbs': False}
             assert host['Tmpfs'] == {'/tmp': 'rw,nosuid,exec,size=256m'}
