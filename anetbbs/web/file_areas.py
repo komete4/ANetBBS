@@ -921,7 +921,7 @@ def create_share(area_id, filename):
     if not _visible_to(current_user, area):
         abort(403)
     if not area.storage_path or not os.path.isdir(area.storage_path):
-        flash('File not found.', 'danger')
+        (flash(translate('files.area.missing', 'File not found.'), 'danger'))
         return redirect(url_for('file_areas.view_area', area_id=area.id))
 
     # Real gap found in a full application-wide access-control audit:
@@ -940,10 +940,10 @@ def create_share(area_id, filename):
     # the same realpath() on both sides for consistency).
     full = os.path.realpath(os.path.join(area.storage_path, filename))
     if private_upload_path(full, area.storage_path) or not full.startswith(os.path.realpath(area.storage_path) + os.sep):
-        flash('File not found.', 'danger')
+        (flash(translate('files.area.missing', 'File not found.'), 'danger'))
         return redirect(url_for('file_areas.view_area', area_id=area.id))
     if not os.path.isfile(full):
-        flash('File not found.', 'danger')
+        (flash(translate('files.area.missing', 'File not found.'), 'danger'))
         return redirect(url_for('file_areas.view_area', area_id=area.id))
 
     note = (request.form.get('note') or '').strip()[:200]
@@ -965,7 +965,7 @@ def create_share(area_id, filename):
     db.session.add(link)
     db.session.commit()
     share_url = url_for('file_areas.fetch_shared', token=token, _external=True)
-    flash(f'Share link created: {share_url}', 'success')
+    (flash(translate('transfer.notice.share_created', 'Share link created: {url}', url=share_url), 'success'))
     return redirect(url_for('file_areas.view_area', area_id=area.id))
 
 
@@ -1045,7 +1045,7 @@ def revoke_share(link_id):
         abort(403)
     link.is_revoked = True
     db.session.commit()
-    flash('Share link revoked.', 'success')
+    (flash(translate('files.area.share_revoked', 'Share link revoked.'), 'success'))
     return redirect(url_for('file_areas.my_shares'))
 
 
@@ -1072,10 +1072,10 @@ def manage_delete(area_id):
     area = FileArea.query.get_or_404(area_id)
     filename = request.form.get('filename', '')
     if not filename or filename.startswith('.') or os.sep in filename:
-        flash('Invalid filename.', 'danger')
+        (flash(translate('files.area.invalid_filename', 'Invalid filename.'), 'danger'))
         return redirect(url_for('file_areas.manage_files', area_id=area.id))
     if not area.storage_path:
-        flash('No storage path set for this area.', 'danger')
+        (flash(translate('transfer.notice.area_path_missing', 'No storage path set for this area.'), 'danger'))
         return redirect(url_for('file_areas.manage_files', area_id=area.id))
     # Real Low finding from a security/performance audit (2026-09-02):
     # this compared a lexically-normalized path (normpath, does not
@@ -1086,10 +1086,10 @@ def manage_delete(area_id):
     # the same realpath() on both sides for consistency).
     full = os.path.realpath(os.path.join(area.storage_path, filename))
     if private_upload_path(full, area.storage_path) or not full.startswith(os.path.realpath(area.storage_path) + os.sep):
-        flash('Invalid path.', 'danger')
+        (flash(translate('transfer.notice.invalid_path', 'Invalid path.'), 'danger'))
         return redirect(url_for('file_areas.manage_files', area_id=area.id))
     if not os.path.isfile(full):
-        flash(f'{filename} not found.', 'danger')
+        (flash(translate('transfer.notice.file_missing', '{filename} not found.', filename=filename), 'danger'))
         return redirect(url_for('file_areas.manage_files', area_id=area.id))
     try:
         # Recheck under the same barrier as publication, so a concurrent
@@ -1112,9 +1112,9 @@ def manage_delete(area_id):
             return cache
         _update_json_sidecar(_desc_cache_path(area), _mutate)
         _invalidate_listing(area)
-        flash(f'Deleted {filename}.', 'success')
+        (flash(translate('transfer.notice.deleted', 'Deleted {filename}.', filename=filename), 'success'))
     except OSError as exc:
-        flash(f'Delete failed: {exc}', 'danger')
+        (flash(translate('transfer.notice.delete_failed', 'Delete failed: {error}', error=exc), 'danger'))
     return redirect(url_for('file_areas.manage_files', area_id=area.id))
 
 
@@ -1127,10 +1127,10 @@ def manage_desc(area_id):
     filename = request.form.get('filename', '')
     description = (request.form.get('description') or '').strip()
     if not filename or filename.startswith('.') or os.sep in filename:
-        flash('Invalid filename.', 'danger')
+        (flash(translate('files.area.invalid_filename', 'Invalid filename.'), 'danger'))
         return redirect(url_for('file_areas.manage_files', area_id=area.id))
     if not area.storage_path:
-        flash('No storage path set.', 'danger')
+        (flash(translate('transfer.notice.path_missing', 'No storage path set.'), 'danger'))
         return redirect(url_for('file_areas.manage_files', area_id=area.id))
     # Real gap found in a full file-areas audit: every sibling route that
     # touches a file by name in this module (manage_delete, download,
@@ -1149,10 +1149,10 @@ def manage_desc(area_id):
     # the same realpath() on both sides for consistency).
     full = os.path.realpath(os.path.join(area.storage_path, filename))
     if private_upload_path(full, area.storage_path) or not full.startswith(os.path.realpath(area.storage_path) + os.sep):
-        flash('Invalid path.', 'danger')
+        (flash(translate('transfer.notice.invalid_path', 'Invalid path.'), 'danger'))
         return redirect(url_for('file_areas.manage_files', area_id=area.id))
     if not os.path.isfile(full):
-        flash(f'{filename} not found.', 'danger')
+        (flash(translate('transfer.notice.file_missing', '{filename} not found.', filename=filename), 'danger'))
         return redirect(url_for('file_areas.manage_files', area_id=area.id))
     try:
         st = os.stat(full)
@@ -1167,9 +1167,9 @@ def manage_desc(area_id):
             return cache
         _update_json_sidecar(_desc_cache_path(area), _mutate)
         _invalidate_listing(area)
-        flash(f'Description updated for {filename}.', 'success')
+        (flash(translate('transfer.notice.desc_saved', 'Description updated for {filename}.', filename=filename), 'success'))
     except OSError as exc:
-        flash(f'Failed: {exc}', 'danger')
+        (flash(translate('transfer.notice.failed', 'Failed: {error}', error=exc), 'danger'))
     return redirect(url_for('file_areas.manage_files', area_id=area.id))
 
 

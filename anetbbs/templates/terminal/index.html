@@ -15,7 +15,7 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-terminal-fill"></i> Web Terminal</h1>
+    <h1><i class="bi bi-terminal-fill"></i> {{ t('ui.heading.web_terminal', 'Web Terminal') }}</h1>
     <p>Call any telnet BBS from your browser. Speaks telnet, draws CP437 ANSI
        in the IBM VGA font, and shows sixel, SyncTERM PPM and JPEG XL graphics.
        Shift+PgUp browses scrollback.</p>
@@ -23,17 +23,17 @@
 
 <div class="term-config">
     <div>
-        <label class="form-label" for="cfg_host">Host</label>
+        <label class="form-label" for="cfg_host">{{ t('ui.host', 'Host') }}</label>
         <input id="cfg_host" type="text" class="form-control form-control-sm"
                value="{{ default_host }}" style="width:200px;">
     </div>
     <div>
-        <label class="form-label" for="cfg_port">Port</label>
+        <label class="form-label" for="cfg_port">{{ t('ui.port', 'Port') }}</label>
         <input id="cfg_port" type="number" class="form-control form-control-sm"
                value="{{ default_port }}" style="width:90px;">
     </div>
     <div>
-        <label class="form-label" for="cfg_proto">Protocol</label>
+        <label class="form-label" for="cfg_proto">{{ t('ui.protocol', 'Protocol') }}</label>
         <select id="cfg_proto" class="form-select form-select-sm" style="width:auto;">
             <option value="telnet" selected>Telnet</option>
             <option value="raw">Raw TCP</option>
@@ -44,10 +44,10 @@
         <label for="cfg_ssl" class="form-check-label" style="font-size:0.85rem;">SSL</label>
     </div>
     <button id="btnConnect" class="btn btn-success btn-sm">
-        <i class="bi bi-plug"></i> Connect
+        <i class="bi bi-plug"></i> {{ t('ui.connect', 'Connect') }}
     </button>
     <button id="btnDisconnect" class="btn btn-danger btn-sm" disabled>
-        <i class="bi bi-x-circle"></i> Disconnect
+        <i class="bi bi-x-circle"></i> {{ t('ui.disconnect', 'Disconnect') }}
     </button>
     <span class="ms-auto small text-muted">
         Quick:

@@ -16,17 +16,17 @@
 {# Breadcrumb + top toolbar #}
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <a href="{{ url_for('echomail_admin.areas') }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-arrow-left"></i> Back to Networks
+        <i class="bi bi-arrow-left"></i> {{ t('admin.ui.back_to_networks', 'Back to Networks') }}
     </a>
     <div class="d-flex gap-2 flex-wrap">
         <a href="{{ url_for('echomail_admin.bad_areas') }}" class="btn btn-warning btn-sm">
-            <i class="bi bi-exclamation-triangle"></i> Bad Areas
+            <i class="bi bi-exclamation-triangle"></i> {{ t('ui.bad_areas', 'Bad Areas') }}
         </a>
         <a href="{{ url_for('echomail_admin.bulk_import') }}" class="btn btn-primary btn-sm">
-            <i class="bi bi-upload"></i> Bulk Import
+            <i class="bi bi-upload"></i> {{ t('admin.ui.bulk_import', 'Bulk Import') }}
         </a>
         <a href="{{ url_for('echomail_admin.new_area') }}" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-circle"></i> Add Area
+            <i class="bi bi-plus-circle"></i> {{ t('ui.add_area', 'Add Area') }}
         </a>
     </div>
 </div>
@@ -44,7 +44,7 @@
 {% if network.network_type == 'binkp' %}
 <details class="mb-3">
   <summary class="btn btn-outline-secondary btn-sm">
-    <i class="bi bi-wrench"></i> AreaFix / Network Tools
+    <i class="bi bi-wrench"></i> {{ t('admin.ui.areafix_network_tools', 'AreaFix / Network Tools') }}
   </summary>
   <div class="card mt-2">
     <div class="card-body row g-3">
@@ -53,7 +53,7 @@
       <div class="col-md-6">
         <form method="POST" action="{{ url_for('echomail_admin.custom_areafix', network_id=network.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <label class="form-label fw-bold">Custom AreaFix Request</label>
+          <label class="form-label fw-bold">{{ t('admin.ui.custom_areafix_request', 'Custom AreaFix Request') }}</label>
           <textarea name="body" rows="4" class="form-control form-control-sm font-monospace"
             placeholder="+TAG1&#10;-TAG2&#10;%RESCAN SOME.TAG&#10;%QUERY"></textarea>
           <div class="mt-2 d-flex gap-2">
@@ -105,11 +105,11 @@
     <div class="card-body">
       <form method="POST" action="{{ url_for('echomail_admin.qwk_quick_add', network_id=network.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label class="form-label">Paste lines as <code>confnum Name</code> (one per line)</label>
+        <label class="form-label">Paste lines as <code>confnum Name</code> {{ t('admin.advanced.one_per_line_lowercase', '(one per line)') }}</label>
         <textarea name="entries" rows="5" class="form-control form-control-sm font-monospace"
           placeholder="2001 General Discussion&#10;2002 Technology&#10;2003 BBS Scene"></textarea>
         <button class="btn btn-sm btn-primary mt-2">
-          <i class="bi bi-plus-circle"></i> Add / Update Conferences
+          <i class="bi bi-plus-circle"></i> {{ t('admin.ui.add_update_conferences', 'Add / Update Conferences') }}
         </button>
       </form>
     </div>
@@ -129,10 +129,10 @@
       <span id="selCount" class="badge bg-secondary">0 selected</span>
 
       {# Quick-select buttons #}
-      <button type="button" class="btn btn-outline-secondary btn-sm" id="selAll">All</button>
-      <button type="button" class="btn btn-outline-secondary btn-sm" id="selNone">None</button>
-      <button type="button" class="btn btn-outline-secondary btn-sm" id="selActive">Active</button>
-      <button type="button" class="btn btn-outline-secondary btn-sm" id="selSub">Subscribed</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="selAll">{{ t('ui.all', 'All') }}</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="selNone">{{ t('ui.none', 'None') }}</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="selActive">{{ t('ui.active', 'Active') }}</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="selSub">{{ t('ui.subscribed', 'Subscribed') }}</button>
 
       <div class="vr"></div>
 
@@ -150,13 +150,13 @@
         </optgroup>
         <optgroup label="Sysop-Only">
           <option value="set_sysop_only">Set Sysop-Only</option>
-          <option value="clear_sysop_only">Clear Sysop-Only</option>
+          <option value="clear_sysop_only">{{ t('admin.ui.clear_sysop_only', 'Clear Sysop-Only') }}</option>
         </optgroup>
         <optgroup label="Access Level">
           <option value="set_access_level">Set Access Level →</option>
         </optgroup>
         <optgroup label="Danger">
-          <option value="delete">Delete Selected</option>
+          <option value="delete">{{ t('ui.delete_selected', 'Delete Selected') }}</option>
         </optgroup>
       </select>
 
@@ -166,7 +166,7 @@
         min="0" max="255" placeholder="level">
 
       <button type="button" class="btn btn-primary btn-sm" id="applyBulk">
-        <i class="bi bi-check2"></i> Apply
+        <i class="bi bi-check2"></i> {{ t('ui.apply', 'Apply') }}
       </button>
     </div>
   </div>
@@ -177,13 +177,13 @@
       <thead class="table-dark">
         <tr>
           <th style="width:1%"><input type="checkbox" id="checkAll" title="Select all"></th>
-          <th>Tag</th>
-          <th>Name</th>
-          <th class="text-center">Active</th>
+          <th>{{ t('ui.tag', 'Tag') }}</th>
+          <th>{{ t('ui.name', 'Name') }}</th>
+          <th class="text-center">{{ t('ui.active', 'Active') }}</th>
           <th class="text-center">Sub'd</th>
           <th class="text-center">SysOp</th>
           <th class="text-center">Lvl</th>
-          <th class="text-end">Actions</th>
+          <th class="text-end">{{ t('ui.actions', 'Actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -205,21 +205,21 @@
           <td class="small">{{ area.name }}</td>
           <td class="text-center">
             {% if area.is_active %}
-              <i class="bi bi-check-circle-fill text-success" title="Active"></i>
+              <i class="bi bi-check-circle-fill text-success" title="{{ t('ui.active', 'Active') }}"></i>
             {% else %}
               <i class="bi bi-dash-circle text-secondary" title="Inactive"></i>
             {% endif %}
           </td>
           <td class="text-center">
             {% if area.is_subscribed %}
-              <i class="bi bi-rss-fill text-info" title="Subscribed"></i>
+              <i class="bi bi-rss-fill text-info" title="{{ t('ui.subscribed', 'Subscribed') }}"></i>
             {% else %}
               <i class="bi bi-rss text-secondary" title="Not subscribed"></i>
             {% endif %}
           </td>
           <td class="text-center">
             {% if area.is_sysop_only %}
-              <i class="bi bi-lock-fill text-warning" title="Sysop-only"></i>
+              <i class="bi bi-lock-fill text-warning" title="{{ t('transfer.ui.sysop_only', 'Sysop-only') }}"></i>
             {% endif %}
           </td>
           <td class="text-center">
@@ -241,7 +241,7 @@
             </form>
             {# Edit #}
             <a href="{{ url_for('echomail_admin.edit_area', area_id=area.id) }}"
-               class="btn btn-xs btn-outline-primary" title="Edit">
+               class="btn btn-xs btn-outline-primary" title="{{ t('ui.edit', 'Edit') }}">
               <i class="bi bi-pencil"></i>
             </a>
             {# Rescan (BinkP only) #}
@@ -259,7 +259,7 @@
                   class="d-inline"
                   onsubmit="return confirm('Delete area {{ area.tag }}?')">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-xs btn-outline-danger" title="Delete">
+              <button type="submit" class="btn btn-xs btn-outline-danger" title="{{ t('ui.delete', 'Delete') }}">
                 <i class="bi bi-trash"></i>
               </button>
             </form>
@@ -278,7 +278,7 @@
 {% else %}
 <div class="alert alert-info">
   No areas configured for this network yet.
-  <a href="{{ url_for('echomail_admin.new_area') }}">Add an area</a> or
+  <a href="{{ url_for('echomail_admin.new_area') }}">{{ t('admin.ui.add_an_area', 'Add an area') }}</a> {{ t('errors.or', 'or') }}
   <a href="{{ url_for('echomail_admin.bulk_import') }}">bulk import</a> from a backbone file.
 </div>
 {% endif %}

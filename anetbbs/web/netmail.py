@@ -29,6 +29,7 @@ from ..messaging.access import (netmail_inbound_owner_clause,
 from ..echomail.kludges import make_msgid
 from ..echomail.routing import (parse_address, find_network_for_address,
                                 find_aka_for_network)
+from ..features.i18n import translate
 
 
 # C0 controls + DEL: never valid in FTN header/kludge fields (audit H-2).
@@ -243,7 +244,7 @@ def compose(reply_to=None):
                                        taglines=get_active_taglines()), 400
 
         if not parse_address(to_address):
-            flash(f'Invalid FTN address: {to_address!r}', 'danger')
+            (flash(translate('netmail.notice.invalid_ftn', 'Invalid FTN address: {to_address!r}', to_address=to_address), 'danger'))
             from ..models import get_active_taglines
             return render_template('netmail/compose.html',
                                    networks=networks, user_akas=user_akas,
@@ -252,7 +253,7 @@ def compose(reply_to=None):
                                    is_direct_crash_reply=is_direct_crash_reply,
                                    taglines=get_active_taglines())
         if not to_name:
-            flash('Recipient name is required.', 'danger')
+            (flash(translate('netmail.notice.recipient_required', 'Recipient name is required.'), 'danger'))
             from ..models import get_active_taglines
             return render_template('netmail/compose.html',
                                    networks=networks, user_akas=user_akas,
@@ -291,7 +292,7 @@ def compose(reply_to=None):
             # Pick the network that matches the destination zone
             network = find_network_for_address(to_address)
             if network is None:
-                flash(f'No active FTN network covers zone of {to_address}.', 'danger')
+                (flash(translate('netmail.notice.no_ftn_network', 'No active FTN network covers zone of {to_address}.', to_address=to_address), 'danger'))
                 from ..models import get_active_taglines
                 return render_template('netmail/compose.html',
                                        networks=networks, user_akas=user_akas,
@@ -433,7 +434,7 @@ def compose(reply_to=None):
         db.session.add(m)
         db.session.commit()
         if save_as_draft:
-            flash('Saved as draft.', 'info')
+            (flash(translate('netmail.notice.draft_saved', 'Saved as draft.'), 'info'))
             return redirect(url_for('netmail.drafts'))
 
         if is_direct_crash_reply:
@@ -485,10 +486,9 @@ def compose(reply_to=None):
                     _app.logger.error('Crash immediate-delivery thread error: %s', exc)
 
             threading.Thread(target=_run, daemon=True).start()
-            flash('Attempting direct delivery to the recipient now. '
-                  'If unsuccessful, the message stays queued for a direct retry.', 'info')
+            (flash(translate('netmail.notice.direct_delivery_retry', 'Attempting direct delivery to the recipient now. If unsuccessful, the message stays queued for a direct retry.'), 'info'))
             return redirect(url_for('netmail.read', msg_id=m.id))
-        flash('Netmail queued for next outbound poll.', 'success')
+        (flash(translate('netmail.notice.queued', 'Netmail queued for next outbound poll.'), 'success'))
         return redirect(url_for('netmail.read', msg_id=m.id))
 
     # GET — render form. Sources of pre-fill, in priority order:
@@ -546,7 +546,7 @@ def delete(msg_id):
     else:
         m.deleted_by_sender = True
     db.session.commit()
-    flash('Message deleted from your view.', 'success')
+    (flash(translate('netmail.notice.deleted', 'Message deleted from your view.'), 'success'))
     return redirect(url_for('netmail.inbox' if m.direction == 'inbound'
                             else 'netmail.sent'))
 

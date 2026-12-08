@@ -22,6 +22,7 @@ PER_PAGE = 30
 
 
 from .access_control import require_admin_or_403 as _admin_required
+from ..features.i18n import translate
 
 
 def _env_path():
@@ -71,14 +72,12 @@ def settings():
     interbbs_enabled = request.form.get('interbbs_enabled') == 'on'
     network_id = (request.form.get('interbbs_network_id') or '').strip()
     if interbbs_enabled and not network_id:
-        flash('Pick a network before enabling InterBBS Wall sharing.', 'danger')
+        (flash(translate('wall_admin.notice.pick_network', 'Pick a network before enabling InterBBS Wall sharing.'), 'danger'))
         return redirect(url_for('.index'))
     if interbbs_enabled:
         network = EchomailNetwork.query.get(int(network_id))
         if network is None or network.network_type != 'binkp':
-            flash('InterBBS Wall only works over a BinkP network -- QWK areas '
-                  'are identified by conference number, not by name, so this '
-                  'area could never actually receive QWK traffic.', 'danger')
+            (flash(translate('wall_admin.notice.binkp_required', 'InterBBS Wall only works over a BinkP network -- QWK areas are identified by conference number, not by name, so this area could never actually receive QWK traffic.'), 'danger'))
             return redirect(url_for('.index'))
 
     current_app.config['WALL_COLOR_SCHEME'] = scheme
@@ -92,7 +91,7 @@ def settings():
             'WALL_INTERBBS_NETWORK_ID': network_id,
         })
     except Exception as e:
-        flash(f'Settings updated in memory but could not save to .env: {e}', 'warning')
+        (flash(translate('wall_admin.notice.env_failed', 'Settings updated in memory but could not save to .env: {e}', e=e), 'warning'))
         return redirect(url_for('.index'))
 
     if interbbs_enabled:
@@ -107,7 +106,7 @@ def settings():
             from ..echomail.interbbs_sync import ensure_special_area, WALL_AREA_TAG
             ensure_special_area(network, WALL_AREA_TAG)
         except Exception as e:
-            flash(f'Settings saved, but could not create the ANET_WALL area yet: {e}', 'warning')
+            (flash(translate('wall_admin.notice.area_failed', 'Settings saved, but could not create the ANET_WALL area yet: {e}', e=e), 'warning'))
             return redirect(url_for('.index'))
 
     flash(f'Wall settings saved (color: "{WALL_SCHEME_LABELS.get(scheme, scheme)}", '
@@ -140,7 +139,7 @@ def delete(post_id):
     post = WallPost.query.get_or_404(post_id)
     post.is_deleted = True
     db.session.commit()
-    flash(f'Wall post #{post_id} deleted.', 'success')
+    (flash(translate('wall_admin.notice.post_deleted', 'Wall post #{post_id} deleted.', post_id=post_id), 'success'))
     return redirect(url_for('.index'))
 
 
@@ -151,7 +150,7 @@ def restore(post_id):
     post = WallPost.query.get_or_404(post_id)
     post.is_deleted = False
     db.session.commit()
-    flash(f'Wall post #{post_id} restored.', 'success')
+    (flash(translate('wall_admin.notice.post_restored', 'Wall post #{post_id} restored.', post_id=post_id), 'success'))
     return redirect(url_for('.index', deleted=1))
 
 
@@ -161,5 +160,5 @@ def clear_all():
     _admin_required()
     count = WallPost.query.filter_by(is_deleted=False).update({'is_deleted': True})
     db.session.commit()
-    flash(f'Cleared {count} wall posts.', 'warning')
+    (flash(translate('wall_admin.notice.cleared', 'Cleared {count} wall posts.', count=count), 'warning'))
     return redirect(url_for('.index'))

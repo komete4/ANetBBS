@@ -13,8 +13,8 @@
 </style>
 
 <div class="bbs-header">
-  <h1><i class="bi bi-water"></i> RSS River</h1>
-  <p class="mb-0">Newest items across all active feeds, newest first.</p>
+  <h1><i class="bi bi-water"></i> {{ t('ui.heading.rss_river', 'RSS River') }}</h1>
+  <p class="mb-0">{{ t('web.user.newest_items_across_all_active_feeds_newest_first_sentence', 'Newest items across all active feeds, newest first.') }}</p>
 </div>
 
 <div class="d-flex flex-wrap gap-2 mb-4">
@@ -24,7 +24,7 @@
   <form method="post" action="{{ url_for('rss.mark_all_read') }}" class="d-inline">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="btn btn-outline-secondary">
-      <i class="bi bi-check2-all"></i> Mark all read
+      <i class="bi bi-check2-all"></i> {{ t('ui.mark_all_read', 'Mark all read') }}
     </button>
   </form>
 </div>
@@ -64,7 +64,7 @@
           <div class="d-flex gap-2 align-items-center">
             <a href="{{ url_for('rss.view_item', item_id=item.id) }}"
                class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:.75rem">
-              Read
+              {{ t('ui.read', 'Read') }}
             </a>
             {% if item.link %}
             <a href="{{ item.link }}" target="_blank" rel="noopener"
@@ -86,7 +86,7 @@
     {% if pagination.has_prev %}
     <li class="page-item">
       <a class="page-link" href="{{ url_for('rss.river', page=pagination.prev_num) }}">
-        <i class="bi bi-chevron-left"></i> Prev
+        <i class="bi bi-chevron-left"></i> {{ t('ui.prev', 'Prev') }}
       </a>
     </li>
     {% endif %}
@@ -102,7 +102,7 @@
     {% if pagination.has_next %}
     <li class="page-item">
       <a class="page-link" href="{{ url_for('rss.river', page=pagination.next_num) }}">
-        Next <i class="bi bi-chevron-right"></i>
+        {{ t('ui.next', 'Next') }} <i class="bi bi-chevron-right"></i>
       </a>
     </li>
     {% endif %}
@@ -112,7 +112,7 @@
 
 {% else %}
 <div class="alert alert-info">
-  <i class="bi bi-info-circle"></i> No items yet across any feed.
+  <i class="bi bi-info-circle"></i> {{ t('web.user.no_items_yet_across_any_feed_sentence', 'No items yet across any feed.') }}
 </div>
 {% endif %}
 {% endblock %}

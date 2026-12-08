@@ -4,9 +4,9 @@
 {% block content %}
 <div class="container my-4">
   <div class="d-flex align-items-center justify-content-between mb-3">
-    <h2 class="mb-0"><i class="bi bi-gear-fill"></i> BBS Directory Admin</h2>
+    <h2 class="mb-0"><i class="bi bi-gear-fill"></i> {{ t('ui.heading.bbs_directory_admin', 'BBS Directory Admin') }}</h2>
     <a href="{{ url_for('peers.index') }}" class="btn btn-outline-secondary btn-sm">
-      <i class="bi bi-arrow-left"></i> Back to Directory
+      <i class="bi bi-arrow-left"></i> {{ t('web.user.back_to_directory', 'Back to Directory') }}
     </a>
   </div>
 
@@ -27,7 +27,7 @@
     <div class="card-body p-0">
       <table class="table table-sm mb-0">
         <thead><tr>
-          <th>Name</th><th>Telnet</th><th>Web</th><th>Location</th><th>Software</th><th>Description</th><th></th>
+          <th>{{ t('ui.name', 'Name') }}</th><th>Telnet</th><th>Web</th><th>{{ t('ui.location', 'Location') }}</th><th>Software</th><th>{{ t('ui.description', 'Description') }}</th><th></th>
         </tr></thead>
         <tbody>
         {% for p in pending %}
@@ -43,14 +43,14 @@
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="action" value="approve">
               <input type="hidden" name="peer_id" value="{{ p.id }}">
-              <button class="btn btn-success btn-sm">Approve</button>
+              <button class="btn btn-success btn-sm">{{ t('ui.approve', 'Approve') }}</button>
             </form>
             <form method="post" class="d-inline ms-1">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="action" value="delete">
               <input type="hidden" name="peer_id" value="{{ p.id }}">
               <button class="btn btn-outline-danger btn-sm"
-                      onclick="return confirm('Reject and delete {{ p.name }}?')">Reject</button>
+                      onclick="return confirm('Reject and delete {{ p.name }}?')">{{ t('ui.reject', 'Reject') }}</button>
             </form>
           </td>
         </tr>
@@ -71,8 +71,8 @@
     {% if approved %}
       <table class="table table-sm mb-0">
         <thead><tr>
-          <th>Status</th><th>Name</th><th>Telnet</th><th>Web</th>
-          <th>Location</th><th>Software</th><th>FTN</th><th></th>
+          <th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.name', 'Name') }}</th><th>Telnet</th><th>Web</th>
+          <th>{{ t('ui.location', 'Location') }}</th><th>Software</th><th>FTN</th><th></th>
         </tr></thead>
         <tbody>
         {% for p in approved %}
@@ -102,7 +102,7 @@
                     data-ftn-address="{{ p.ftn_address or '' | e }}"
                     data-description="{{ p.description or '' | e }}"
                     data-is-active="{{ '1' if p.is_active else '' }}"
-                    onclick="fillEditModal(this)">edit</button>
+                    onclick="fillEditModal(this)">{{ t('admin.appearance.edit_lowercase', 'edit') }}</button>
             <form method="post" class="d-inline">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="action" value="toggle">
@@ -114,7 +114,7 @@
               <input type="hidden" name="action" value="delete">
               <input type="hidden" name="peer_id" value="{{ p.id }}">
               <button class="btn btn-link btn-sm text-danger p-0"
-                      onclick="return confirm('Delete {{ p.name }}?')">delete</button>
+                      onclick="return confirm('Delete {{ p.name }}?')">{{ t('admin.daily.delete_lower', 'delete') }}</button>
             </form>
           </td>
         </tr>
@@ -122,7 +122,7 @@
         </tbody>
       </table>
     {% else %}
-      <div class="p-3 text-muted">No local entries yet. <a href="{{ url_for('peers.submit') }}">Add one</a>.</div>
+      <div class="p-3 text-muted">No local entries yet. <a href="{{ url_for('peers.submit') }}">{{ t('admin.daily.add_field', 'Add one') }}</a>.</div>
     {% endif %}
     </div>
   </div>
@@ -132,7 +132,7 @@
     <div class="card-header"><i class="bi bi-cloud-download"></i> External Sources</div>
     <div class="card-body p-0">
       <table class="table table-sm mb-0">
-        <thead><tr><th>Source</th><th>Entries</th><th>Last Refreshed</th><th></th></tr></thead>
+        <thead><tr><th>{{ t('ui.source', 'Source') }}</th><th>Entries</th><th>Last Refreshed</th><th></th></tr></thead>
         <tbody>
         {% for src, s in ext_stats.items() %}
         <tr>
@@ -147,7 +147,7 @@
               <input type="hidden" name="action" value="refresh_ext">
               <input type="hidden" name="source" value="{{ src }}">
               <button class="btn btn-outline-primary btn-sm">
-                <i class="bi bi-arrow-clockwise"></i> Refresh
+                <i class="bi bi-arrow-clockwise"></i> {{ t('ui.refresh', 'Refresh') }}
               </button>
             </form>
           </td>
@@ -174,12 +174,12 @@
         </div>
         <div class="modal-body">
           <div class="mb-2">
-            <label class="form-label">Name</label>
+            <label class="form-label">{{ t('ui.name', 'Name') }}</label>
             <input type="text" name="name" id="editName" class="form-control" required maxlength="120">
           </div>
           <div class="row g-2 mb-2">
             <div class="col-8">
-              <label class="form-label">Hostname</label>
+              <label class="form-label">{{ t('admin.advanced.hostname', 'Hostname') }}</label>
               <input type="text" name="hostname" id="editHostname" class="form-control" required maxlength="160">
             </div>
             <div class="col-4">
@@ -193,7 +193,7 @@
           </div>
           <div class="row g-2 mb-2">
             <div class="col-6">
-              <label class="form-label">Location</label>
+              <label class="form-label">{{ t('ui.location', 'Location') }}</label>
               <input type="text" name="location" id="editLocation" class="form-control" maxlength="120">
             </div>
             <div class="col-6">
@@ -202,11 +202,11 @@
             </div>
           </div>
           <div class="mb-2">
-            <label class="form-label">FTN Address</label>
+            <label class="form-label">{{ t('ui.ftn_address', 'FTN Address') }}</label>
             <input type="text" name="ftn_address" id="editFtnAddress" class="form-control" placeholder="1:1/1" maxlength="60">
           </div>
           <div class="mb-2">
-            <label class="form-label">Description</label>
+            <label class="form-label">{{ t('ui.description', 'Description') }}</label>
             <textarea name="description" id="editDescription" class="form-control" rows="2"></textarea>
           </div>
           <div class="form-check">
@@ -215,8 +215,8 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ t('ui.cancel', 'Cancel') }}</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> {{ t('ui.save', 'Save') }}</button>
         </div>
       </form>
     </div>

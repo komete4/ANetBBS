@@ -18,7 +18,7 @@ import sqlalchemy as sa
 
 from sqlalchemy.exc import IntegrityError
 
-from ..features.i18n import translate
+from ..features.i18n import FormTranslations, translate
 from .validators import PermissiveEmail as Email
 from ..models import (db, User, Board, Post, Message, Theme, UserSession,
                        UserActivity, RegistrationAttempt, PasswordResetToken,
@@ -141,7 +141,48 @@ def _purge_user_and_related_rows(user_id):
 
 # ---- Forms ----
 
-class AddUserForm(FlaskForm):
+class AdminForm(FlaskForm):
+    class Meta(FlaskForm.Meta):
+        def get_translations(self, form):
+            return FormTranslations()
+
+    _label_keys = {
+        'Username': 'username',
+        'Email': 'email',
+        'Password': 'password',
+        'Admin': 'admin',
+        'Add User': 'add_user',
+        'Active': 'active',
+        'New Password (leave blank to keep current)': 'new_password',
+        'Update User': 'update_user',
+        'Name': 'name',
+        'Description': 'description',
+        'Category / sub-conference (e.g. General, Tech)': 'category',
+        'Order': 'order',
+        'Min Read Level (0=all, 10=registered, 50=VIP, 100=sysop)': 'min_read_level',
+        'Min Write Level (blank = same as read level)': 'min_write_level',
+        'Save Board': 'save_board',
+        'Title': 'title',
+        'Content': 'content',
+        'Pinned': 'pinned',
+        'Expires At (Eastern time, YYYY-MM-DD HH:MM, leave blank for no expiry)': 'expires_at',
+        'Save Bulletin': 'save_bulletin',
+        'Name (slug)': 'slug',
+        'Display Name': 'display_name',
+        'CSS Variables (JSON)': 'css_variables',
+        'Default Theme': 'default_theme',
+        'Save Theme': 'save_theme',
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self:
+            key = self._label_keys.get(field.label.text)
+            if key:
+                field.label.text = translate(f'admin.form.{key}', field.label.text)
+
+
+class AddUserForm(AdminForm):
     username = StringField('Username', validators=[DataRequired(), Length(min=3, max=80)])
     email = StringField('Email', validators=[DataRequired(), Email()])
     password = PasswordField('Password', validators=[DataRequired(), Length(min=6)])
@@ -151,14 +192,14 @@ class AddUserForm(FlaskForm):
     def validate_username(self, field):
         if User.query.filter(
                 db.func.lower(User.username) == field.data.lower()).first():
-            raise ValidationError('Username already taken.')
+            raise (ValidationError(translate("admin.form.username_taken", 'Username already taken.')))
 
     def validate_email(self, field):
         if User.query.filter_by(email=field.data).first():
-            raise ValidationError('Email already registered.')
+            raise (ValidationError(translate("admin.form.email_registered", 'Email already registered.')))
 
 
-class EditUserForm(FlaskForm):
+class EditUserForm(AdminForm):
     username = StringField('Username', validators=[DataRequired(), Length(min=3, max=80)])
     email = StringField('Email', validators=[DataRequired(), Email()])
     is_admin = BooleanField('Admin')
@@ -167,7 +208,7 @@ class EditUserForm(FlaskForm):
     submit = SubmitField('Update User')
 
 
-class BoardForm(FlaskForm):
+class BoardForm(AdminForm):
     name = StringField('Name', validators=[DataRequired(), Length(max=100)])
     description = TextAreaField('Description')
     category = StringField('Category / sub-conference (e.g. General, Tech)',
@@ -183,7 +224,7 @@ class BoardForm(FlaskForm):
     submit = SubmitField('Save Board')
 
 
-class BulletinForm(FlaskForm):
+class BulletinForm(AdminForm):
     title = StringField('Title', validators=[DataRequired(), Length(max=200)])
     content = TextAreaField('Content', validators=[DataRequired()])
     is_pinned = BooleanField('Pinned')
@@ -191,7 +232,7 @@ class BulletinForm(FlaskForm):
     submit = SubmitField('Save Bulletin')
 
 
-class ThemeForm(FlaskForm):
+class ThemeForm(AdminForm):
     name = StringField('Name (slug)', validators=[DataRequired(), Length(max=50)])
     display_name = StringField('Display Name', validators=[DataRequired(), Length(max=100)])
     description = TextAreaField('Description')
@@ -581,9 +622,9 @@ def add_user():
         user.ensure_auth_version()  # revocable sessions (audit M-6)
         db.session.add(user)
         db.session.commit()
-        flash(f'User {user.username} created successfully!', 'success')
+        (flash(translate('admin.notice.user_created_successfully', 'User {user_username} created successfully!', user_username=user.username), 'success'))
         return redirect(url_for('admin.users'))
-    return render_template('admin/user_form.html', form=form, title='Add User')
+    return (render_template('admin/user_form.html', form=form, title=translate("admin.form.add_user", 'Add User')))
 
 
 @admin_bp.route('/users/<int:user_id>/edit', methods=['GET', 'POST'])
@@ -599,14 +640,14 @@ def edit_user(user_id):
         existing = User.query.filter(
             db.func.lower(User.username) == form.username.data.lower()).first()
         if existing and existing.id != user.id:
-            flash('Username already taken.', 'danger')
-            return render_template('admin/user_form.html', form=form, title='Edit User', user=user)
+            (flash(translate("admin.form.username_taken", 'Username already taken.'), 'danger'))
+            return (render_template('admin/user_form.html', form=form, title=translate("admin.form.edit_user", 'Edit User'), user=user))
 
         # Check email uniqueness
         existing = User.query.filter_by(email=form.email.data).first()
         if existing and existing.id != user.id:
-            flash('Email already registered.', 'danger')
-            return render_template('admin/user_form.html', form=form, title='Edit User', user=user)
+            (flash(translate("admin.form.email_registered", 'Email already registered.'), 'danger'))
+            return (render_template('admin/user_form.html', form=form, title=translate("admin.form.edit_user", 'Edit User'), user=user))
 
         user.username = form.username.data
         if (form.email.data or '').lower() != (user.email or '').lower():
@@ -623,9 +664,7 @@ def edit_user(user_id):
         # refused when the target is the account making the request.
         if user.id == current_user.id:
             if form.is_admin.data != user.is_admin or form.is_active.data != user.is_active:
-                flash('Your own admin/active status cannot be changed from '
-                     'this form — ask another admin, or use a different '
-                     'account.', 'warning')
+                (flash(translate('admin.notice.own_status', 'Your own admin/active status cannot be changed from this form — ask another admin, or use a different account.'), 'warning'))
         else:
             user.is_admin = form.is_admin.data
             user.is_active = form.is_active.data
@@ -634,7 +673,7 @@ def edit_user(user_id):
             user.set_password(form.new_password.data)
 
         db.session.commit()
-        flash(f'User {user.username} updated successfully!', 'success')
+        (flash(translate('admin.notice.user_updated_successfully', 'User {user_username} updated successfully!', user_username=user.username), 'success'))
         return redirect(url_for('admin.users'))
     elif request.method == 'GET':
         form.username.data = user.username
@@ -642,7 +681,7 @@ def edit_user(user_id):
         form.is_admin.data = user.is_admin
         form.is_active.data = user.is_active
 
-    return render_template('admin/user_form.html', form=form, title='Edit User', user=user)
+    return (render_template('admin/user_form.html', form=form, title=translate("admin.form.edit_user", 'Edit User'), user=user))
 
 
 @admin_bp.route('/users/<int:user_id>/delete', methods=['GET', 'POST'])
@@ -653,7 +692,7 @@ def delete_user(user_id):
     user = User.query.get_or_404(user_id)
 
     if user.id == current_user.id:
-        flash('You cannot delete your own account.', 'danger')
+        (flash(translate('admin.notice.you_cannot_delete_your_own_account', 'You cannot delete your own account.'), 'danger'))
         return redirect(url_for('admin.users'))
 
     if request.method == 'POST':
@@ -697,7 +736,7 @@ def delete_user(user_id):
         # point the sysop at the existing, already-working alternative
         # (ban/deactivate) instead of a raw error page.
         if _try_delete_user(user):
-            flash(f'User {username} deleted.', 'success')
+            (flash(translate('admin.notice.user_deleted', 'User {username} deleted.', username=username), 'success'))
         else:
             flash(_user_delete_blocked_message(username), 'danger')
         return redirect(url_for('admin.users'))
@@ -726,7 +765,7 @@ def toggle_ban(user_id):
     user = User.query.get_or_404(user_id)
 
     if user.id == current_user.id:
-        flash('You cannot ban yourself.', 'danger')
+        (flash(translate('admin.notice.you_cannot_ban_yourself', 'You cannot ban yourself.'), 'danger'))
         return redirect(url_for('admin.users'))
 
     user.is_active = not user.is_active
@@ -746,7 +785,7 @@ def bulk_users():
     user_ids = request.form.getlist('user_ids')
 
     if not user_ids:
-        flash('No users selected.', 'warning')
+        (flash(translate('admin.notice.no_users_selected', 'No users selected.'), 'warning'))
         return redirect(url_for('admin.users'))
 
     users = User.query.filter(User.id.in_(user_ids)).all()
@@ -770,19 +809,19 @@ def bulk_users():
                 db.session.rollback()
                 blocked.append(user.username)
         if deleted:
-            flash(f'Deleted {deleted} user(s).', 'success')
+            (flash(translate('admin.notice.deleted_user_s', 'Deleted {deleted} user(s).', deleted=deleted), 'success'))
         for username in blocked:
             flash(_user_delete_blocked_message(username), 'danger')
     elif action == 'ban':
         for user in users:
             user.is_active = False
         db.session.commit()
-        flash(f'Banned {len(users)} users.', 'success')
+        (flash(translate('admin.notice.banned_users', 'Banned {len_users} users.', len_users=len(users)), 'success'))
     elif action == 'unban':
         for user in users:
             user.is_active = True
         db.session.commit()
-        flash(f'Unbanned {len(users)} users.', 'success')
+        (flash(translate('admin.notice.unbanned_users', 'Unbanned {len_users} users.', len_users=len(users)), 'success'))
 
     return redirect(url_for('admin.users'))
 
@@ -816,9 +855,9 @@ def add_board():
         )
         db.session.add(board)
         db.session.commit()
-        flash(f'Board "{board.name}" created!', 'success')
+        (flash(translate('admin.notice.board_created', 'Board "{board_name}" created!', board_name=board.name), 'success'))
         return redirect(url_for('admin.boards'))
-    return render_template('admin/board_form.html', form=form, title='Add Board')
+    return (render_template('admin/board_form.html', form=form, title=translate("admin.form.add_board", 'Add Board')))
 
 
 @admin_bp.route('/boards/<int:board_id>/edit', methods=['GET', 'POST'])
@@ -839,7 +878,7 @@ def edit_board(board_id):
         board.min_write_level = form.min_write_level.data
         board.is_active = form.is_active.data
         db.session.commit()
-        flash(f'Board "{board.name}" updated!', 'success')
+        (flash(translate('admin.notice.board_updated', 'Board "{board_name}" updated!', board_name=board.name), 'success'))
         return redirect(url_for('admin.boards'))
     elif request.method == 'GET':
         form.name.data = board.name
@@ -850,7 +889,7 @@ def edit_board(board_id):
         form.min_write_level.data = board.min_write_level
         form.is_active.data = board.is_active
 
-    return render_template('admin/board_form.html', form=form, title='Edit Board', board=board)
+    return (render_template('admin/board_form.html', form=form, title=translate("admin.form.edit_board", 'Edit Board'), board=board))
 
 
 @admin_bp.route('/boards/<int:board_id>/delete', methods=['GET', 'POST'])
@@ -864,7 +903,7 @@ def delete_board(board_id):
     if request.method == 'POST':
         db.session.delete(board)
         db.session.commit()
-        flash(f'Board "{board.name}" deleted.', 'success')
+        (flash(translate('admin.notice.board_deleted', 'Board "{board_name}" deleted.', board_name=board.name), 'success'))
         return redirect(url_for('admin.boards'))
 
     return render_template('admin/confirm_delete.html',
@@ -888,21 +927,21 @@ def board_moderators(board_id):
             uname = (request.form.get('username') or '').strip()
             u = User.query.filter(db.func.lower(User.username) == uname.lower()).first()  # exact (audit M-2)
             if not u:
-                flash('User not found.', 'danger')
+                (flash(translate('admin.notice.user_not_found', 'User not found.'), 'danger'))
             elif BoardModerator.query.filter_by(board_id=board.id,
                                                 user_id=u.id).first():
-                flash('Already a moderator.', 'info')
+                (flash(translate('admin.notice.already_a_moderator', 'Already a moderator.'), 'info'))
             else:
                 db.session.add(BoardModerator(board_id=board.id,
                                               user_id=u.id))
                 db.session.commit()
-                flash(f'{u.username} added as moderator.', 'success')
+                (flash(translate('admin.notice.added_as_moderator', '{u_username} added as moderator.', u_username=u.username), 'success'))
         elif action == 'remove':
             mod_id = request.form.get('mod_id')
             row = BoardModerator.query.get(mod_id)
             if row and row.board_id == board.id:
                 db.session.delete(row); db.session.commit()
-                flash('Moderator removed.', 'success')
+                (flash(translate('admin.notice.moderator_removed', 'Moderator removed.'), 'success'))
         return redirect(url_for('admin.board_moderators', board_id=board.id))
 
     mods = BoardModerator.query.filter_by(board_id=board.id).all()
@@ -952,8 +991,8 @@ def add_bulletin():
                 from ..core.tz import from_eastern_input
                 expires_at = from_eastern_input(form.expires_at.data, '%Y-%m-%d %H:%M')
             except ValueError:
-                flash('Invalid date format. Use YYYY-MM-DD HH:MM', 'danger')
-                return render_template('admin/bulletin_form.html', form=form, title='Add Bulletin')
+                (flash(translate('admin.notice.invalid_date_format_use_yyyy_mm_dd_hh_mm', 'Invalid date format. Use YYYY-MM-DD HH:MM'), 'danger'))
+                return (render_template('admin/bulletin_form.html', form=form, title=translate("admin.form.add_bulletin", 'Add Bulletin')))
 
         message = Message(
             author_id=current_user.id,
@@ -970,9 +1009,9 @@ def add_bulletin():
                               'content': message.content})
         except Exception:
             pass
-        flash('Bulletin created!', 'success')
+        (flash(translate('admin.notice.bulletin_created', 'Bulletin created!'), 'success'))
         return redirect(url_for('admin.bulletins'))
-    return render_template('admin/bulletin_form.html', form=form, title='Add Bulletin')
+    return (render_template('admin/bulletin_form.html', form=form, title=translate("admin.form.add_bulletin", 'Add Bulletin')))
 
 
 @admin_bp.route('/bulletins/<int:bulletin_id>/edit', methods=['GET', 'POST'])
@@ -995,15 +1034,15 @@ def edit_bulletin(bulletin_id):
                 # silently shifts by the UTC offset on every edit.
                 expires_at = from_eastern_input(form.expires_at.data, '%Y-%m-%d %H:%M')
             except ValueError:
-                flash('Invalid date format. Use YYYY-MM-DD HH:MM', 'danger')
-                return render_template('admin/bulletin_form.html', form=form, title='Edit Bulletin', message=message)
+                (flash(translate('admin.notice.invalid_date_format_use_yyyy_mm_dd_hh_mm', 'Invalid date format. Use YYYY-MM-DD HH:MM'), 'danger'))
+                return (render_template('admin/bulletin_form.html', form=form, title=translate("admin.form.edit_bulletin", 'Edit Bulletin'), message=message))
 
         message.title = form.title.data
         message.content = form.content.data
         message.is_pinned = form.is_pinned.data
         message.expires_at = expires_at
         db.session.commit()
-        flash('Bulletin updated!', 'success')
+        (flash(translate('admin.notice.bulletin_updated', 'Bulletin updated!'), 'success'))
         return redirect(url_for('admin.bulletins'))
     elif request.method == 'GET':
         form.title.data = message.title
@@ -1012,7 +1051,7 @@ def edit_bulletin(bulletin_id):
         if message.expires_at:
             form.expires_at.data = fmt_eastern(message.expires_at, '%Y-%m-%d %H:%M')
 
-    return render_template('admin/bulletin_form.html', form=form, title='Edit Bulletin', message=message)
+    return (render_template('admin/bulletin_form.html', form=form, title=translate("admin.form.edit_bulletin", 'Edit Bulletin'), message=message))
 
 
 @admin_bp.route('/bulletins/<int:bulletin_id>/delete', methods=['GET', 'POST'])
@@ -1025,7 +1064,7 @@ def delete_bulletin(bulletin_id):
     if request.method == 'POST':
         db.session.delete(message)
         db.session.commit()
-        flash('Bulletin deleted.', 'success')
+        (flash(translate('admin.notice.bulletin_deleted', 'Bulletin deleted.'), 'success'))
         return redirect(url_for('admin.bulletins'))
 
     return render_template('admin/confirm_delete.html',
@@ -1108,9 +1147,8 @@ def registry_probe_settings():
     fail_threshold = _positive_int('probe_failure_threshold')
 
     if stale_hours is None or interval_sec is None or fail_threshold is None:
-        flash('Registry probe settings not saved — all three fields must '
-              'be positive whole numbers (interval at least 60 seconds).',
-              'danger')
+        (flash(translate('admin.notice.probe_invalid', 'Registry probe settings not saved — all three fields must be positive whole numbers (interval at least 60 seconds).'),
+              'danger'))
         return redirect(url_for('admin.registry_index'))
 
     env_updates = {
@@ -1123,10 +1161,9 @@ def registry_probe_settings():
         current_app.config['REGISTRY_HEARTBEAT_STALE_HOURS'] = stale_hours
         current_app.config['REGISTRY_PROBE_INTERVAL_SEC'] = interval_sec
         current_app.config['REGISTRY_PROBE_FAILURE_THRESHOLD'] = fail_threshold
-        flash('Registry probe settings saved — takes effect on the next '
-              'probe cycle, no restart needed.', 'success')
+        (flash(translate('admin.notice.probe_saved', 'Registry probe settings saved — takes effect on the next probe cycle, no restart needed.'), 'success'))
     except Exception as exc:
-        flash(f'Registry probe settings update failed: {exc}', 'warning')
+        (flash(translate('admin.notice.probe_failed', 'Registry probe settings update failed: {exc}', exc=exc), 'warning'))
     return redirect(url_for('admin.registry_index'))
 
 
@@ -1137,13 +1174,12 @@ def registry_approve(entry_id):
     from ..models import db, RegistryEntry
     e = RegistryEntry.query.get_or_404(entry_id)
     if not e.is_verified:
-        flash(f'{e.host}: cannot approve — registrant has not '
-              f'verified their contact email yet.', 'warning')
+        (flash(translate('admin.notice.registry_email', '{host}: cannot approve — registrant has not verified their contact email yet.', host=e.host), 'warning'))
         return redirect(url_for('admin.registry_index'))
     e.is_approved = True
     e.is_listed = True
     db.session.commit()
-    flash(f'Approved + listed {e.host}.', 'success')
+    (flash(translate('admin.notice.registry_listed', 'Approved + listed {host}.', host=e.host), 'success'))
     return redirect(url_for('admin.registry_index'))
 
 
@@ -1156,8 +1192,7 @@ def registry_reject(entry_id):
     e.is_approved = False
     e.is_listed = False
     db.session.commit()
-    flash(f'Rejected (delisted) {e.host}. Row kept — delete '
-          f'separately if you want it gone for good.', 'info')
+    (flash(translate('admin.notice.registry_rejected', 'Rejected (delisted) {host}. Row kept — delete separately if you want it gone for good.', host=e.host), 'info'))
     return redirect(url_for('admin.registry_index'))
 
 
@@ -1170,8 +1205,8 @@ def registry_delete(entry_id):
     host = e.host
     db.session.delete(e)
     db.session.commit()
-    flash(f'Deleted {host}. They can re-register with a fresh token.',
-          'success')
+    (flash(translate('admin.notice.registry_deleted', 'Deleted {host}. They can re-register with a fresh token.', host=host),
+          'success'))
     return redirect(url_for('admin.registry_index'))
 
 
@@ -1203,13 +1238,12 @@ def registry_self_register_now():
     try:
         result = _tick(current_app._get_current_object())
         if result.get('ok'):
-            flash('Self-registration tick triggered. Check the status below '
-                  'for the hub response.', 'success')
+            (flash(translate('admin.notice.registry_tick', 'Self-registration tick triggered. Check the status below for the hub response.'), 'success'))
         else:
             flash(f'Self-registration did not go through: '
                   f'{result.get("reason", "unknown error")}', 'warning')
     except Exception as exc:
-        flash(f'Self-registration failed: {exc}', 'danger')
+        (flash(translate('admin.notice.registry_failed', 'Self-registration failed: {exc}', exc=exc), 'danger'))
     return redirect(url_for('admin.registry_self'))
 
 
@@ -1233,10 +1267,10 @@ def registry_edit(entry_id):
         e.msp_port = int(request.form.get('msp_port', e.msp_port))
         e.systat_port = int(request.form.get('systat_port', e.systat_port))
     except (TypeError, ValueError):
-        flash('Ports must be integers.', 'danger')
+        (flash(translate('admin.notice.ports_must_be_integers', 'Ports must be integers.'), 'danger'))
         return redirect(url_for('admin.registry_index'))
     db.session.commit()
-    flash(f'Updated {e.host}.', 'success')
+    (flash(translate('admin.notice.registry_updated', 'Updated {host}.', host=e.host), 'success'))
     return redirect(url_for('admin.registry_index'))
 
 
@@ -1251,8 +1285,8 @@ def add_theme():
         try:
             json.loads(form.css_variables.data)
         except json.JSONDecodeError:
-            flash('CSS Variables must be valid JSON.', 'danger')
-            return render_template('admin/theme_form.html', form=form, title='Add Theme')
+            (flash(translate('admin.notice.css_variables_must_be_valid_json', 'CSS Variables must be valid JSON.'), 'danger'))
+            return (render_template('admin/theme_form.html', form=form, title=translate("admin.form.add_theme", 'Add Theme')))
 
         if form.is_default.data:
             Theme.query.update({'is_default': False}, synchronize_session='fetch')
@@ -1267,9 +1301,9 @@ def add_theme():
         )
         db.session.add(theme)
         db.session.commit()
-        flash('Theme created!', 'success')
+        (flash(translate('admin.notice.theme_created', 'Theme created!'), 'success'))
         return redirect(url_for('admin.themes'))
-    return render_template('admin/theme_form.html', form=form, title='Add Theme')
+    return (render_template('admin/theme_form.html', form=form, title=translate("admin.form.add_theme", 'Add Theme')))
 
 
 @admin_bp.route('/themes/<int:theme_id>/edit', methods=['GET', 'POST'])
@@ -1284,8 +1318,8 @@ def edit_theme(theme_id):
         try:
             json.loads(form.css_variables.data)
         except json.JSONDecodeError:
-            flash('CSS Variables must be valid JSON.', 'danger')
-            return render_template('admin/theme_form.html', form=form, title='Edit Theme', theme=theme)
+            (flash(translate('admin.notice.css_variables_must_be_valid_json', 'CSS Variables must be valid JSON.'), 'danger'))
+            return (render_template('admin/theme_form.html', form=form, title=translate("admin.form.edit_theme", 'Edit Theme'), theme=theme))
 
         if form.is_default.data and not theme.is_default:
             Theme.query.update({'is_default': False}, synchronize_session='fetch')
@@ -1297,7 +1331,7 @@ def edit_theme(theme_id):
         theme.is_default = form.is_default.data
         theme.is_active = form.is_active.data
         db.session.commit()
-        flash('Theme updated!', 'success')
+        (flash(translate('admin.notice.theme_updated', 'Theme updated!'), 'success'))
         return redirect(url_for('admin.themes'))
     elif request.method == 'GET':
         form.name.data = theme.name
@@ -1307,7 +1341,7 @@ def edit_theme(theme_id):
         form.is_default.data = theme.is_default
         form.is_active.data = theme.is_active
 
-    return render_template('admin/theme_form.html', form=form, title='Edit Theme', theme=theme)
+    return (render_template('admin/theme_form.html', form=form, title=translate("admin.form.edit_theme", 'Edit Theme'), theme=theme))
 
 
 @admin_bp.route('/themes/<int:theme_id>/toggle-active', methods=['POST'])
@@ -1331,13 +1365,13 @@ def delete_theme(theme_id):
     from ..models import User as _User
     theme = Theme.query.get_or_404(theme_id)
     if theme.is_default:
-        flash('Cannot delete the default theme. Set another theme as default first.', 'danger')
+        (flash(translate('admin.notice.cannot_delete_the_default_theme_set_another_theme_as_default_first', 'Cannot delete the default theme. Set another theme as default first.'), 'danger'))
         return redirect(url_for('admin.themes'))
     # Null out any user references so the FK doesn't block the delete
     _User.query.filter_by(theme_id=theme_id).update({'theme_id': None}, synchronize_session='fetch')
     db.session.delete(theme)
     db.session.commit()
-    flash(f'Theme "{theme.display_name}" deleted.', 'success')
+    (flash(translate('admin.notice.theme_deleted', 'Theme "{theme_display_name}" deleted.', theme_display_name=theme.display_name), 'success'))
     return redirect(url_for('admin.themes'))
 
 
@@ -1594,12 +1628,11 @@ def settings():
                     # Telling every sysop to restart 4 services (one of
                     # which doesn't exist) was just wrong for the
                     # documented/default setup.
-                    flash('Settings saved. Some changes require a service '
-                          'restart: sudo systemctl restart anetbbs.service', 'warning')
+                    (flash(translate('admin.notice.settings_restart', 'Settings saved. Some changes require a service restart: sudo systemctl restart anetbbs.service'), 'warning'))
                 else:
-                    flash('Settings saved.', 'success')
+                    (flash(translate('admin.notice.settings_saved', 'Settings saved.'), 'success'))
             except Exception as exc:
-                flash(f'Failed to save settings: {exc}', 'danger')
+                (flash(translate('admin.notice.failed_to_save_settings', 'Failed to save settings: {exc}', exc=exc), 'danger'))
         return redirect(url_for('admin.settings'))
 
     # Read last 100 lines of log file -- see _tail_lines()'s own
@@ -1719,7 +1752,7 @@ def chat_bans():
             user_id = request.form.get('user_id', type=int)
             target = User.query.get(user_id)
             if target is None:
-                flash('User not found.', 'danger')
+                (flash(translate('admin.notice.user_not_found', 'User not found.'), 'danger'))
                 return redirect(url_for('admin.chat_bans'))
             room = (request.form.get('room') or '').strip() or None
             reason = (request.form.get('reason') or '').strip()
@@ -1730,14 +1763,16 @@ def chat_bans():
                 user_id=target.id, room=room, reason=reason or None,
                 issued_by_id=current_user.id, expires_at=expires))
             db.session.commit()
-            flash(f'Banned {target.username} from {room or "all rooms"}.', 'success')
+            (flash(translate('admin.daily.chat_banned', 'Banned {username} from {room}.',
+                            username=target.username,
+                            room=room or translate('admin.daily.all_rooms', 'all rooms')), 'success'))
         elif action == 'remove':
             ban_id = request.form.get('ban_id', type=int)
             b = ChatBan.query.get(ban_id)
             if b is not None:
                 db.session.delete(b)
                 db.session.commit()
-                flash('Ban lifted.', 'success')
+                (flash(translate('admin.notice.ban_lifted', 'Ban lifted.'), 'success'))
         return redirect(url_for('admin.chat_bans'))
 
     # Auto-clean expired bans on page render — natural moment since the
@@ -1781,7 +1816,7 @@ def default_echos():
                 a.is_subscribed = new_state
                 changed += 1
         db.session.commit()
-        flash(f'Updated {changed} echo area subscription(s).', 'success')
+        (flash(translate('admin.notice.updated_echo_area_subscription_s', 'Updated {changed} echo area subscription(s).', changed=changed), 'success'))
         return redirect(url_for('admin.default_echos'))
 
     networks = EchomailNetwork.query.filter_by(is_active=True).all()
@@ -1821,20 +1856,19 @@ def tic_rescan():
                   or os.path.join(current_app.config.get('DATA_DIR', 'data'),
                                   'binkp', 'inbound'))
     if not os.path.isdir(inbound_dir):
-        flash(f'Inbound directory does not exist: {inbound_dir}', 'danger')
+        (flash(translate('admin.notice.inbound_directory_does_not_exist', 'Inbound directory does not exist: {inbound_dir}', inbound_dir=inbound_dir), 'danger'))
         return redirect(url_for('admin.tic_log'))
     try:
         n = scan_inbound(inbound_dir)
     except Exception as exc:
         current_app.logger.exception('Manual TIC rescan failed')
-        flash(f'Rescan failed: {exc}', 'danger')
+        (flash(translate('admin.notice.rescan_failed', 'Rescan failed: {exc}', exc=exc), 'danger'))
         return redirect(url_for('admin.tic_log'))
     if n:
-        flash(f'Rescanned {inbound_dir} — processed {n} TIC file(s). '
-              f'See below for status.', 'success')
+        (flash(translate('admin.notice.tic_rescan', 'Rescanned {inbound_dir} — processed {n} TIC file(s). See below for status.', inbound_dir=inbound_dir, n=n), 'success'))
     else:
-        flash(f'Rescanned {inbound_dir} — no unprocessed .tic files found.',
-              'info')
+        (flash(translate('admin.notice.tic_empty', 'Rescanned {inbound_dir} — no unprocessed .tic files found.', inbound_dir=inbound_dir),
+              'info'))
     return redirect(url_for('admin.tic_log'))
 
 
@@ -1866,7 +1900,7 @@ def tic_clear_processed():
                                   'binkp', 'inbound'))
     processed_dir = os.path.join(inbound_dir, 'processed')
     if not os.path.isdir(processed_dir):
-        flash(f'No processed/ directory found at {processed_dir}', 'info')
+        (flash(translate('admin.notice.no_processed_directory_found_at', 'No processed/ directory found at {processed_dir}', processed_dir=processed_dir), 'info'))
         return redirect(url_for('admin.tic_log'))
 
     cutoff = datetime.utcnow() - timedelta(days=days)
@@ -1890,8 +1924,8 @@ def tic_clear_processed():
         flash(f'Deleted {deleted} file(s) older than {days} day(s), '
               f'freeing {freed_mb:.1f} MB.', 'success')
     else:
-        flash(f'No files older than {days} day(s) found in {processed_dir}.',
-              'info')
+        (flash(translate('admin.notice.tic_no_old_files', 'No files older than {days} day(s) found in {processed_dir}.', days=days, processed_dir=processed_dir),
+              'info'))
     return redirect(url_for('admin.tic_log'))
 
 
@@ -1951,20 +1985,17 @@ def _resolve_storage_dir(storage_path, create_dir, tag):
     if _os.path.isdir(storage_path):
         return True
     if _os.path.exists(storage_path):
-        flash(f'"{storage_path}" exists but is not a directory — pick a '
-              f'different path for {tag}.', 'danger')
+        (flash(translate('admin.notice.file_path_not_directory', '"{storage_path}" exists but is not a directory — pick a different path for {tag}.', storage_path=storage_path, tag=tag), 'danger'))
         return False
     if not create_dir:
-        flash(f'Directory "{storage_path}" does not exist for {tag}. '
-              f'Check "Create directory if missing" and save again to '
-              f'create it, or fix the path.', 'warning')
+        (flash(translate('admin.notice.file_path_missing', 'Directory "{storage_path}" does not exist for {tag}. Check "Create directory if missing" and save again to create it, or fix the path.', storage_path=storage_path, tag=tag), 'warning'))
         return False
     try:
         _os.makedirs(storage_path, exist_ok=True)
-        flash(f'Created directory "{storage_path}" for {tag}.', 'info')
+        (flash(translate('admin.notice.file_path_created', 'Created directory "{storage_path}" for {tag}.', storage_path=storage_path, tag=tag), 'info'))
         return True
     except OSError as exc:
-        flash(f'Could not create "{storage_path}" for {tag}: {exc}', 'danger')
+        (flash(translate('admin.notice.file_path_failed', 'Could not create "{storage_path}" for {tag}: {exc}', storage_path=storage_path, tag=tag, exc=exc), 'danger'))
         return False
 
 
@@ -2001,9 +2032,9 @@ def file_areas_admin():
             category = (request.form.get('category') or 'other').strip() or 'other'
             create_dir = bool(request.form.get('create_storage_dir'))
             if not tag:
-                flash('Tag required.', 'danger')
+                (flash(translate('admin.notice.area_tag_required', 'Tag required.'), 'danger'))
             elif FileArea.query.filter_by(tag=tag).first():
-                flash(f'Area {tag} already exists.', 'warning')
+                (flash(translate('admin.notice.area_exists', 'Area {tag} already exists.', tag=tag), 'warning'))
             elif not _resolve_storage_dir(storage_path, create_dir, tag):
                 pass  # _resolve_storage_dir already flashed why
             else:
@@ -2015,7 +2046,7 @@ def file_areas_admin():
                     is_active=True, is_subscribed=True)
                 db.session.add(fa)
                 db.session.commit()
-                flash(f'Created area {tag}.', 'success')
+                (flash(translate('admin.notice.area_created', 'Created area {tag}.', tag=tag), 'success'))
         elif action == 'update':
             fa = FileArea.query.get_or_404(request.form.get('area_id', type=int))
             fa.category = (request.form.get('category') or 'other').strip() or 'other'
@@ -2047,13 +2078,13 @@ def file_areas_admin():
             fa.freq_enabled = bool(request.form.get('freq_enabled'))
             fa.freq_password = (request.form.get('freq_password') or '').strip() or None
             db.session.commit()
-            flash(f'Updated {fa.tag}.', 'success')
+            (flash(translate('admin.notice.area_updated', 'Updated {tag}.', tag=fa.tag), 'success'))
         elif action == 'delete':
             fa = FileArea.query.get_or_404(request.form.get('area_id', type=int))
             tag = fa.tag
             db.session.delete(fa)
             db.session.commit()
-            flash(f'Deleted {tag}.', 'success')
+            (flash(translate('admin.notice.area_deleted', 'Deleted {tag}.', tag=tag), 'success'))
         return redirect(url_for('admin.file_areas_admin'))
 
     areas = FileArea.query.order_by(FileArea.sort_order, FileArea.tag).all()
@@ -2113,7 +2144,7 @@ def add_file_area_category():
         )
         db.session.add(cat)
         db.session.commit()
-        flash(f'Category "{cat.name}" added.', 'success')
+        (flash(translate('admin.notice.category_added', 'Category "{name}" added.', name=cat.name), 'success'))
         return redirect(url_for('admin.file_area_categories_admin'))
     return render_template('admin/file_area_category_form.html', form=form, category=None)
 
@@ -2131,7 +2162,7 @@ def edit_file_area_category(cat_id):
         cat.sort_order = form.sort_order.data or 0
         cat.as_submenu = form.as_submenu.data
         db.session.commit()
-        flash(f'Category "{cat.name}" updated.', 'success')
+        (flash(translate('admin.notice.category_updated', 'Category "{name}" updated.', name=cat.name), 'success'))
         return redirect(url_for('admin.file_area_categories_admin'))
     return render_template('admin/file_area_category_form.html', form=form, category=cat)
 
@@ -2145,7 +2176,7 @@ def delete_file_area_category(cat_id):
     name = cat.name
     db.session.delete(cat)
     db.session.commit()
-    flash(f'Category "{name}" deleted.', 'success')
+    (flash(translate('admin.notice.category_deleted', 'Category "{name}" deleted.', name=name), 'success'))
     return redirect(url_for('admin.file_area_categories_admin'))
 
 
@@ -2315,7 +2346,7 @@ def file_areas_bulk():
     area_ids = request.form.getlist('area_ids', type=int)
 
     if not area_ids:
-        flash('No file areas selected.', 'warning')
+        (flash(translate('admin.notice.area_selection_required', 'No file areas selected.'), 'warning'))
         return redirect(url_for('admin.file_areas_admin'))
 
     areas = FileArea.query.filter(FileArea.id.in_(area_ids)).all()
@@ -2325,7 +2356,7 @@ def file_areas_bulk():
         for fa in areas:
             db.session.delete(fa)
         db.session.commit()
-        flash(f'Deleted {count} file area(s). Files on disk were NOT removed.', 'success')
+        (flash(translate('admin.notice.areas_deleted', 'Deleted {count} file area(s). Files on disk were NOT removed.', count=count), 'success'))
     elif bulk_action == 'enable':
         for fa in areas:
             fa.is_active = True
@@ -2347,7 +2378,7 @@ def file_areas_bulk():
         db.session.commit()
         flash(f'Unsubscribed from {len(areas)} file area(s).', 'success')
     else:
-        flash('Unknown bulk action.', 'danger')
+        (flash(translate('admin.notice.bulk_action_unknown', 'Unknown bulk action.'), 'danger'))
 
     return redirect(url_for('admin.file_areas_admin'))
 
@@ -2365,7 +2396,7 @@ def file_areas_subscribe_all(network_id):
     from ..models import FileArea, EchomailNetwork
     network = EchomailNetwork.query.get_or_404(network_id)
     if network.network_type != 'binkp':
-        flash('Subscribe-all only applies to BinkP networks.', 'warning')
+        (flash(translate('admin.notice.subscribe_binkp_only', 'Subscribe-all only applies to BinkP networks.'), 'warning'))
         return redirect(url_for('admin.file_areas_admin'))
     tags = [a.tag for a in
             FileArea.query.filter_by(network_id=network.id).all()]
@@ -2374,8 +2405,7 @@ def file_areas_subscribe_all(network_id):
                        synchronize_session=False))
     db.session.commit()
     if not tags:
-        flash('No local file areas configured for this network. Use '
-              '"Bulk Import" first to load a FILEBONE file.', 'warning')
+        (flash(translate('admin.notice.subscribe_local_required', 'No local file areas configured for this network. Use "Bulk Import" first to load a FILEBONE file.'), 'warning'))
         return redirect(url_for('admin.file_areas_admin'))
     from ..echomail.areafix import send_areafix_request
     nm_id = send_areafix_request(network, plus_tags=tags,
@@ -2402,7 +2432,7 @@ def file_areas_unsubscribe_all(network_id):
     from ..models import FileArea, EchomailNetwork
     network = EchomailNetwork.query.get_or_404(network_id)
     if network.network_type != 'binkp':
-        flash('Unsubscribe-all only applies to BinkP networks.', 'warning')
+        (flash(translate('admin.notice.unsubscribe_binkp_only', 'Unsubscribe-all only applies to BinkP networks.'), 'warning'))
         return redirect(url_for('admin.file_areas_admin'))
     tags = [a.tag for a in
             FileArea.query.filter_by(network_id=network.id).all()]
@@ -2411,7 +2441,7 @@ def file_areas_unsubscribe_all(network_id):
                        synchronize_session=False))
     db.session.commit()
     if not tags:
-        flash('No local file areas to unsubscribe from.', 'info')
+        (flash(translate('admin.notice.unsubscribe_empty', 'No local file areas to unsubscribe from.'), 'info'))
         return redirect(url_for('admin.file_areas_admin'))
     from ..echomail.areafix import send_areafix_request
     nm_id = send_areafix_request(network, minus_tags=tags,
@@ -2457,7 +2487,7 @@ def file_areas_bulk_import():
             except UnicodeDecodeError:
                 text = (text + '\n' + raw.decode('cp437', errors='replace')).strip()
         if not text.strip():
-            flash('Paste an echolist or upload a backbone file.', 'warning')
+            (flash(translate('admin.notice.echolist_required', 'Paste an echolist or upload a backbone file.'), 'warning'))
             return redirect(url_for('admin.file_areas_bulk_import'))
 
         entries = _parse_backbone(text)
@@ -2525,7 +2555,7 @@ def checklist():
             db.session.rollback()
         except Exception:
             pass
-        flash(f'Checklist error: {exc}', 'danger')
+        (flash(translate('admin.notice.checklist_error', 'Checklist error: {exc}', exc=exc), 'danger'))
         return render_template('admin/setup_wizard_error.html',
                                error=str(exc),
                                traceback=_tb.format_exc())
@@ -2635,7 +2665,8 @@ def purge_expired_bulletins():
     for r in rows:
         db.session.delete(r)
     db.session.commit()
-    flash(f'Purged {n} expired bulletin(s).', 'success')
+    (flash(translate('admin.daily.purged_bulletins', 'Purged {count} expired bulletin(s).',
+                    count=n), 'success'))
     return redirect(url_for('admin.bulletins'))
 
 
@@ -2652,41 +2683,41 @@ def ip_bans():
             reason = (request.form.get('reason') or '').strip() or None
             ttl_days = request.form.get('ttl_days', type=int) or 0
             if not cidr:
-                flash('CIDR required.', 'danger')
+                (flash(translate('admin.notice.cidr_required', 'CIDR required.'), 'danger'))
             elif IpBan.query.filter_by(cidr=cidr).first():
-                flash('Already banned.', 'info')
+                (flash(translate('admin.notice.cidr_banned', 'Already banned.'), 'info'))
             else:
                 expires = (datetime.utcnow() + timedelta(days=ttl_days)) if ttl_days else None
                 db.session.add(IpBan(cidr=cidr, reason=reason,
                                      banned_by_id=current_user.id,
                                      expires_at=expires))
                 db.session.commit()
-                flash(f'Banned {cidr}.', 'success')
+                (flash(translate('admin.notice.cidr_ban_added', 'Banned {cidr}.', cidr=cidr), 'success'))
         elif action == 'remove':
             bid = request.form.get('ban_id', type=int)
             row = IpBan.query.get(bid)
             if row:
                 db.session.delete(row); db.session.commit()
-                flash('Ban removed.', 'success')
+                (flash(translate('admin.notice.ban_removed', 'Ban removed.'), 'success'))
         elif action == 'auto_ban_settings':
             auto_ban_cfg.enabled = bool(request.form.get('enabled'))
             attempt_limit = request.form.get('attempt_limit', type=int)
             window_minutes = request.form.get('window_minutes', type=int)
             ban_duration_hours = request.form.get('ban_duration_hours', type=int)
             if attempt_limit is None or attempt_limit < 1:
-                flash('Attempt limit must be at least 1.', 'danger')
+                (flash(translate('admin.notice.ban_min_attempts', 'Attempt limit must be at least 1.'), 'danger'))
                 return redirect(url_for('admin.ip_bans'))
             if window_minutes is None or window_minutes < 1:
-                flash('Time window must be at least 1 minute.', 'danger')
+                (flash(translate('admin.notice.ban_min_window', 'Time window must be at least 1 minute.'), 'danger'))
                 return redirect(url_for('admin.ip_bans'))
             if ban_duration_hours is None or ban_duration_hours < 0:
-                flash('Ban duration must be 0 (permanent) or more.', 'danger')
+                (flash(translate('admin.notice.ban_min_duration', 'Ban duration must be 0 (permanent) or more.'), 'danger'))
                 return redirect(url_for('admin.ip_bans'))
             auto_ban_cfg.attempt_limit = attempt_limit
             auto_ban_cfg.window_seconds = window_minutes * 60
             auto_ban_cfg.ban_duration_hours = ban_duration_hours
             db.session.commit()
-            flash('Auto-ban settings saved.', 'success')
+            (flash(translate('admin.notice.autoban_saved', 'Auto-ban settings saved.'), 'success'))
         return redirect(url_for('admin.ip_bans'))
     rows = IpBan.query.order_by(IpBan.created_at.desc()).all()
     return render_template('admin/ip_bans.html', rows=rows, auto_ban_cfg=auto_ban_cfg)
@@ -2703,21 +2734,21 @@ def ip_whitelist():
             cidr = (request.form.get('cidr') or '').strip()
             note = (request.form.get('note') or '').strip() or None
             if not cidr:
-                flash('IP / CIDR required.', 'danger')
+                (flash(translate('admin.notice.allow_ip_required', 'IP / CIDR required.'), 'danger'))
             elif IpWhitelist.query.filter_by(cidr=cidr).first():
-                flash('Already whitelisted.', 'info')
+                (flash(translate('admin.notice.allow_ip_duplicate', 'Already whitelisted.'), 'info'))
             else:
                 db.session.add(IpWhitelist(cidr=cidr, note=note,
                                            added_by_id=current_user.id))
                 db.session.commit()
-                flash(f'Whitelisted {cidr}.', 'success')
+                (flash(translate('admin.notice.allow_ip_added', 'Whitelisted {cidr}.', cidr=cidr), 'success'))
         elif action == 'remove':
             wid = request.form.get('whitelist_id', type=int)
             row = IpWhitelist.query.get(wid)
             if row:
                 db.session.delete(row)
                 db.session.commit()
-                flash('Entry removed.', 'success')
+                (flash(translate('admin.notice.allow_ip_removed', 'Entry removed.'), 'success'))
         return redirect(url_for('admin.ip_whitelist'))
     rows = IpWhitelist.query.order_by(IpWhitelist.created_at.desc()).all()
     return render_template('admin/ip_whitelist.html', rows=rows)
@@ -2765,9 +2796,7 @@ def manage_user(user_id):
                 if (_new_is_admin != user.is_admin
                         or _new_is_active != user.is_active
                         or _new_is_locked != user.is_locked):
-                    flash('Your own admin/active/lock status cannot be '
-                         'changed from this form — ask another admin, or '
-                         'use a different account.', 'warning')
+                    (flash(translate('admin.notice.own_lock_status', 'Your own admin/active/lock status cannot be changed from this form — ask another admin, or use a different account.'), 'warning'))
             else:
                 user.is_admin = _new_is_admin
                 user.is_active = _new_is_active
@@ -2794,7 +2823,7 @@ def manage_user(user_id):
             except ValueError:
                 pass
             db.session.commit()
-            flash(f'Saved {user.username}.', 'success')
+            (flash(translate('admin.notice.user_saved', 'Saved {username}.', username=user.username), 'success'))
         elif action == 'note':
             txt = (request.form.get('note') or '').strip()
             if txt:
@@ -2803,21 +2832,21 @@ def manage_user(user_id):
                     author_id=current_user.id,
                     note=txt[:2000]))
                 db.session.commit()
-                flash('Note added.', 'success')
+                (flash(translate('admin.notice.note_added', 'Note added.'), 'success'))
         elif action == 'note_delete':
             nid = request.form.get('note_id', type=int)
             n = UserNote.query.get(nid)
             if n and n.user_id == user.id:
                 db.session.delete(n); db.session.commit()
-                flash('Note deleted.', 'success')
+                (flash(translate('admin.notice.note_deleted', 'Note deleted.'), 'success'))
         elif action == 'reset_password':
             new = (request.form.get('new_password') or '').strip()
             if len(new) >= 6:
                 user.set_password(new)
                 db.session.commit()
-                flash(f'Password reset for {user.username}.', 'success')
+                (flash(translate('admin.notice.user_password_reset', 'Password reset for {username}.', username=user.username), 'success'))
             else:
-                flash('Password too short.', 'danger')
+                (flash(translate('admin.notice.password_short', 'Password too short.'), 'danger'))
         elif action == 'custom_fields':
             fields = UserField.query.all()
             for f in fields:
@@ -2833,7 +2862,7 @@ def manage_user(user_id):
                 elif ufv:
                     db.session.delete(ufv)
             db.session.commit()
-            flash('Custom fields saved.', 'success')
+            (flash(translate('admin.notice.fields_saved', 'Custom fields saved.'), 'success'))
         elif action == 'access_flags':
             if access_flags is None:
                 access_flags = UserAccessFlags(user_id=user.id)
@@ -2846,7 +2875,7 @@ def manage_user(user_id):
             access_flags.no_files    = bool(request.form.get('no_files'))
             access_flags.updated_by  = current_user.username
             db.session.commit()
-            flash(f'Access flags updated for {user.username}.', 'success')
+            (flash(translate('admin.notice.access_flags_saved', 'Access flags updated for {username}.', username=user.username), 'success'))
         return redirect(url_for('admin.manage_user', user_id=user.id))
 
     custom_fields_list = UserField.query.order_by(UserField.sort_order, UserField.id).all()
@@ -2897,18 +2926,18 @@ def pending_user_action(user_id, action):
             db.session.commit()
         except Exception:
             db.session.rollback()
-        flash(f'Approved {user.username}.', 'success')
+        (flash(translate('admin.notice.user_approved', 'Approved {username}.', username=user.username), 'success'))
     elif action == 'reject':
         # Soft-reject: deactivate but keep the row for audit.
         user.is_active = False
         db.session.commit()
-        flash(f'Rejected {user.username}.', 'warning')
+        (flash(translate('admin.notice.user_rejected', 'Rejected {username}.', username=user.username), 'warning'))
     elif action == 'delete':
         username = user.username
         if user.id == current_user.id:
-            flash('You cannot delete your own account.', 'danger')
+            (flash(translate('admin.notice.cannot_delete_self', 'You cannot delete your own account.'), 'danger'))
         elif _try_delete_user(user):
-            flash(f'Deleted {username}.', 'info')
+            (flash(translate('admin.notice.pending_user_deleted', 'Deleted {username}.', username=username), 'info'))
         else:
             flash(_user_delete_blocked_message(username), 'danger')
     return redirect(url_for('admin.pending_users'))
@@ -2938,9 +2967,10 @@ def inactive_users():
         if action == 'pm':
             from ..models import PrivateMessage
             body = (request.form.get('body') or '').strip()
-            subject = (request.form.get('subject') or 'We miss you!').strip()
+            subject = ((request.form.get('subject')
+                       or translate('admin.daily.reengage_subject', 'We miss you!')).strip())
             if not body:
-                flash('Body required.', 'danger')
+                (flash(translate('admin.notice.body_required', 'Body required.'), 'danger'))
                 return redirect(url_for('admin.inactive_users', days=days))
             for uid in ids:
                 db.session.add(PrivateMessage(
@@ -2950,14 +2980,14 @@ def inactive_users():
                     body=body))
                 n += 1
             db.session.commit()
-            flash(f'Sent {n} PM(s).', 'success')
+            (flash(translate('admin.notice.pms_sent', 'Sent {n} PM(s).', n=n), 'success'))
         elif action == 'deactivate':
             for uid in ids:
                 u = User.query.get(uid)
                 if u and not u.is_admin:
                     u.is_active = False; n += 1
             db.session.commit()
-            flash(f'Deactivated {n} user(s).', 'warning')
+            (flash(translate('admin.notice.users_deactivated', 'Deactivated {n} user(s).', n=n), 'warning'))
         elif action == 'delete':
             blocked = []
             for uid in ids:
@@ -2969,7 +2999,7 @@ def inactive_users():
                     else:
                         blocked.append(username)
             if n:
-                flash(f'Deleted {n} user(s).', 'info')
+                (flash(translate('admin.notice.users_deleted', 'Deleted {n} user(s).', n=n), 'info'))
             for username in blocked:
                 flash(_user_delete_blocked_message(username), 'danger')
         return redirect(url_for('admin.inactive_users', days=days))
@@ -2987,7 +3017,7 @@ def newsletter():
         subject = (request.form.get('subject') or '').strip()
         body = (request.form.get('body') or '').strip()
         if not subject or not body:
-            flash('Subject and body required.', 'danger')
+            (flash(translate('admin.notice.subject_and_body_required', 'Subject and body required.'), 'danger'))
             return redirect(url_for('admin.newsletter'))
         nl = Newsletter(subject=subject[:200], body=body,
                         sent_by_id=current_user.id)
@@ -3008,7 +3038,7 @@ def newsletter():
         nl.sent_at = _dt.utcnow()
         nl.recipients_count = n
         db.session.commit()
-        flash(f'Newsletter sent to {n} user(s).', 'success')
+        (flash(translate('admin.notice.newsletter_sent', 'Newsletter sent to {n} user(s).', n=n), 'success'))
         return redirect(url_for('admin.newsletter'))
     history = (Newsletter.query.order_by(Newsletter.created_at.desc())
                .limit(50).all())
@@ -3027,7 +3057,7 @@ def lock_user(user_id):
     # remaining way an admin could lock themselves out of the panel with
     # a single misclick and no other admin necessarily around to undo it.
     if user.id == current_user.id:
-        flash('You cannot lock your own account.', 'danger')
+        (flash(translate('admin.notice.own_account_lock', 'You cannot lock your own account.'), 'danger'))
         return redirect(url_for('admin.users'))
     user.is_locked = not bool(user.is_locked)
     db.session.commit()
@@ -3105,7 +3135,7 @@ def broadcast():
         text = (request.form.get('text') or '').strip()
         ttl = request.form.get('ttl_minutes', type=int) or 0
         if not text:
-            flash('Empty broadcast.', 'warning')
+            (flash(translate('admin.notice.broadcast_required', 'Empty broadcast.'), 'warning'))
             return redirect(url_for('admin.broadcast'))
         expires = (datetime.utcnow() + _td(minutes=ttl)) if ttl else None
         bcast = SysopBroadcast(sender_id=current_user.id, text=text,
@@ -3123,7 +3153,7 @@ def broadcast():
             }, namespace='/')
         except Exception:
             pass
-        flash('Broadcast sent.', 'success')
+        (flash(translate('admin.notice.broadcast_sent', 'Broadcast sent.'), 'success'))
         return redirect(url_for('admin.broadcast'))
 
     recent = (SysopBroadcast.query
@@ -3153,7 +3183,7 @@ def answer_page(page_id):
     p.answered = True
     p.answered_at = datetime.utcnow()
     db.session.commit()
-    flash(f'Marked page #{page_id} as answered.', 'success')
+    (flash(translate('admin.notice.page_answered', 'Marked page #{page_id} as answered.', page_id=page_id), 'success'))
     return redirect(url_for('admin.pages'))
 
 
@@ -3168,13 +3198,14 @@ def reply_page(page_id):
     p = SysopPage.query.get_or_404(page_id)
     text = (request.form.get('reply') or '').strip()
     if not text:
-        flash('Empty reply.', 'warning')
+        (flash(translate('admin.notice.reply_required', 'Empty reply.'), 'warning'))
         return redirect(url_for('admin.pages'))
     push_message(p.user_id, current_user.username, text)
     p.answered = True
     p.answered_at = datetime.utcnow()
     db.session.commit()
-    flash(f'Reply queued for {p.user.username if p.user else "user"}.', 'success')
+    (flash(translate('admin.daily.reply_queued', 'Reply queued for {username}.',
+                    username=p.user.username if p.user else translate('ui.user', 'user')), 'success'))
     return redirect(url_for('admin.pages'))
 
 
@@ -3192,31 +3223,31 @@ def file_echo_subs():
             file_area_id = request.form.get('file_area_id', type=int)
             peer = (request.form.get('peer_address') or '').strip()
             if not file_area_id or not parse_address(peer):
-                flash('Provide a file area and a valid FTN peer address.', 'danger')
+                (flash(translate('admin.notice.ftn_required', 'Provide a file area and a valid FTN peer address.'), 'danger'))
                 return redirect(url_for('admin.file_echo_subs'))
             existing = FileEchoSubscription.query.filter_by(
                 file_area_id=file_area_id, peer_address=peer).first()
             if existing:
-                flash('Subscription already exists.', 'warning')
+                (flash(translate('admin.notice.subscription_exists', 'Subscription already exists.'), 'warning'))
             else:
                 db.session.add(FileEchoSubscription(
                     file_area_id=file_area_id, peer_address=peer,
                     is_active=True))
                 db.session.commit()
-                flash(f'Subscription added: {peer} → file area #{file_area_id}.',
-                      'success')
+                (flash(translate('admin.notice.subscription_added', 'Subscription added: {peer} → file area #{file_area_id}.', peer=peer, file_area_id=file_area_id),
+                      'success'))
         elif action == 'toggle':
             sub_id = request.form.get('sub_id', type=int)
             sub = FileEchoSubscription.query.get_or_404(sub_id)
             sub.is_active = not bool(sub.is_active)
             db.session.commit()
-            flash('Subscription toggled.', 'success')
+            (flash(translate('admin.notice.subscription_toggled', 'Subscription toggled.'), 'success'))
         elif action == 'delete':
             sub_id = request.form.get('sub_id', type=int)
             sub = FileEchoSubscription.query.get_or_404(sub_id)
             db.session.delete(sub)
             db.session.commit()
-            flash('Subscription deleted.', 'success')
+            (flash(translate('admin.notice.subscription_removed', 'Subscription deleted.'), 'success'))
         return redirect(url_for('admin.file_echo_subs'))
 
     peer_filter = (request.args.get('peer_address') or '').strip()
@@ -3245,7 +3276,7 @@ def user_notes(user_id):
                 db.session.add(UserNote(
                     user_id=target.id, author_id=current_user.id, note=note))
                 db.session.commit()
-                flash('Note added.', 'success')
+                (flash(translate('admin.notice.note_added', 'Note added.'), 'success'))
         elif action == 'delete':
             note_id = request.form.get('note_id', type=int)
             n = UserNote.query.get_or_404(note_id)
@@ -3253,7 +3284,7 @@ def user_notes(user_id):
                 abort(400)
             db.session.delete(n)
             db.session.commit()
-            flash('Note deleted.', 'success')
+            (flash(translate('admin.notice.note_deleted', 'Note deleted.'), 'success'))
         return redirect(url_for('admin.user_notes', user_id=user_id))
 
     notes = (UserNote.query.filter_by(user_id=target.id)
@@ -3282,11 +3313,11 @@ def irc_presets():
                 order=request.form.get('order', type=int) or 0,
             )
             if not p.name or not p.server:
-                flash('Name and server are required.', 'danger')
+                (flash(translate('admin.notice.preset_required', 'Name and server are required.'), 'danger'))
             else:
                 db.session.add(p)
                 db.session.commit()
-                flash(f'Preset "{p.name}" created.', 'success')
+                (flash(translate('admin.notice.preset_created', 'Preset "{name}" created.', name=p.name), 'success'))
         elif action == 'edit':
             p = IrcPreset.query.get_or_404(request.form.get('preset_id', type=int))
             p.name = (request.form.get('name') or p.name).strip()
@@ -3298,17 +3329,17 @@ def irc_presets():
             p.is_active = bool(request.form.get('is_active'))
             p.order = request.form.get('order', type=int) or 0
             db.session.commit()
-            flash(f'Preset "{p.name}" updated.', 'success')
+            (flash(translate('admin.notice.preset_updated', 'Preset "{name}" updated.', name=p.name), 'success'))
         elif action == 'toggle':
             p = IrcPreset.query.get_or_404(request.form.get('preset_id', type=int))
             p.is_active = not p.is_active
             db.session.commit()
-            flash('Toggled.', 'success')
+            (flash(translate('admin.notice.toggled', 'Toggled.'), 'success'))
         elif action == 'delete':
             p = IrcPreset.query.get_or_404(request.form.get('preset_id', type=int))
             db.session.delete(p)
             db.session.commit()
-            flash('Deleted.', 'success')
+            (flash(translate('admin.notice.item_deleted', 'Deleted.'), 'success'))
         return redirect(url_for('admin.irc_presets'))
 
     presets = IrcPreset.query.order_by(IrcPreset.order, IrcPreset.name).all()
@@ -3446,7 +3477,7 @@ def virus_scan_admin():
             except OSError:
                 pass
         if quarantined:
-            flash(f'Quarantined {quarantined} infected file(s).', 'warning')
+            (flash(translate('admin.notice.scan_quarantined', 'Quarantined {quarantined} infected file(s).', quarantined=quarantined), 'warning'))
         else:
             flash(f'Scanned {len(results)} files — no infections.', 'success')
 
@@ -3473,10 +3504,10 @@ def dialout_admin():
                 is_active=bool(request.form.get('is_active')),
             )
             if not d.name or not d.hostname:
-                flash('Name + hostname required.', 'danger')
+                (flash(translate('admin.notice.dialout_required', 'Name + hostname required.'), 'danger'))
             else:
                 db.session.add(d); db.session.commit()
-                flash(f'Added {d.name}.', 'success')
+                (flash(translate('admin.notice.dialout_added', 'Added {name}.', name=d.name), 'success'))
         elif action == 'toggle':
             d = DialoutDestination.query.get_or_404(
                 request.form.get('dest_id', type=int))
@@ -3485,7 +3516,7 @@ def dialout_admin():
             d = DialoutDestination.query.get_or_404(
                 request.form.get('dest_id', type=int))
             db.session.delete(d); db.session.commit()
-            flash('Deleted.', 'success')
+            (flash(translate('admin.notice.item_deleted', 'Deleted.'), 'success'))
         return redirect(url_for('admin.dialout_admin'))
 
     rows = (DialoutDestination.query
@@ -3508,7 +3539,7 @@ def motd_admin():
             if text:
                 db.session.add(MotdEntry(text=text, weight=weight, is_active=True))
                 db.session.commit()
-                flash('MOTD added.', 'success')
+                (flash(translate('admin.notice.motd_added', 'MOTD added.'), 'success'))
         elif action == 'toggle':
             m = MotdEntry.query.get_or_404(request.form.get('motd_id', type=int))
             m.is_active = not bool(m.is_active); db.session.commit()
@@ -3579,7 +3610,7 @@ def taglines_admin():
             if text:
                 db.session.add(Tagline(text=text[:200], is_active=True))
                 db.session.commit()
-                flash('Tagline added.', 'success')
+                (flash(translate('admin.notice.tagline_added', 'Tagline added.'), 'success'))
         elif action == 'toggle':
             t = Tagline.query.get_or_404(request.form.get('tagline_id', type=int))
             t.is_active = not bool(t.is_active); db.session.commit()
@@ -3643,7 +3674,7 @@ def setup_wizard():
             db.session.rollback()
         except Exception:
             pass
-        flash(f'Setup wizard error: {exc}', 'danger')
+        (flash(translate('admin.notice.setup_error', 'Setup wizard error: {exc}', exc=exc), 'danger'))
         return render_template('admin/setup_wizard_error.html',
                                error=str(exc),
                                traceback=_tb.format_exc())
@@ -3676,7 +3707,7 @@ def _setup_wizard_impl():
                 _write_env_keys(_env_path(), {'BBS_NAME': bbs_name})
                 current_app.config['BBS_NAME'] = bbs_name
             except Exception as exc:
-                flash(f'BBS name update failed: {exc}', 'warning')
+                (flash(translate('admin.notice.bbs_rename_failed', 'BBS name update failed: {exc}', exc=exc), 'warning'))
 
         # Federation self-registration. The plumbing already exists for
         # daily heartbeats; this just persists the sysop's metadata to
@@ -3697,13 +3728,12 @@ def _setup_wizard_impl():
                 for k, v in env_updates.items():
                     current_app.config[k] = (v == 'true') if k == 'REGISTRY_SELF_REGISTER' else v
             except Exception as exc:
-                flash(f'Federation .env update failed: {exc}', 'warning')
+                (flash(translate('admin.notice.federation_env_failed', 'Federation .env update failed: {exc}', exc=exc), 'warning'))
             try:
                 from ..msp.registry_client import _tick as _registry_tick
                 result = _registry_tick(current_app._get_current_object())
                 if result.get('ok'):
-                    flash(f'Federation registration sent — check {sysop_email} '
-                          f'for the verification email from the hub.', 'success')
+                    (flash(translate('admin.notice.federation_email_sent', 'Federation registration sent — check {sysop_email} for the verification email from the hub.', sysop_email=sysop_email), 'success'))
                 else:
                     # Previously this showed the same "success" message
                     # regardless of what _tick() actually did -- including
@@ -3715,10 +3745,8 @@ def _setup_wizard_impl():
                           f'Admin → Network → Register with Hub.',
                           'warning')
             except Exception as exc:
-                flash(f'Saved sysop details, but the immediate registration '
-                      f'tick failed: {exc}. Resolve the reported problem, then '
-                      f'retry from Admin → Network → Register with Hub.',
-                      'info')
+                (flash(translate('admin.notice.federation_tick_recovery', 'Saved sysop details, but the immediate registration tick failed: {exc}. Resolve the reported problem, then retry from Admin → Network → Register with Hub.', exc=exc),
+                      'info'))
 
         # Each section is independent — one failure shouldn't abort the others.
         if seed_motds:
@@ -3730,7 +3758,7 @@ def _setup_wizard_impl():
                 db.session.commit()
             except Exception as exc:
                 db.session.rollback()
-                flash(f'MOTD seeding skipped: {exc}', 'warning')
+                (flash(translate('admin.notice.setup_motd_skipped', 'MOTD seeding skipped: {exc}', exc=exc), 'warning'))
 
         if seed_dial:
             try:
@@ -3743,7 +3771,7 @@ def _setup_wizard_impl():
                 db.session.commit()
             except Exception as exc:
                 db.session.rollback()
-                flash(f'Dial-out seeding skipped: {exc}', 'warning')
+                (flash(translate('admin.notice.setup_dialout_skipped', 'Dial-out seeding skipped: {exc}', exc=exc), 'warning'))
 
         if request.form.get('seed_ansi') == 'on':
             try:
@@ -3762,10 +3790,10 @@ def _setup_wizard_impl():
                 db.session.commit()
             except Exception as exc:
                 db.session.rollback()
-                flash(f'ANSI sample seeding skipped: {exc}', 'warning')
+                (flash(translate('admin.notice.setup_ansi_skipped', 'ANSI sample seeding skipped: {exc}', exc=exc), 'warning'))
 
-        flash('Setup wizard complete — keep configuring from the admin menu.',
-              'success')
+        (flash(translate('admin.notice.setup_done', 'Setup wizard complete — keep configuring from the admin menu.'),
+              'success'))
         return redirect(url_for('admin.dashboard'))
 
     # GET path: render the wizard with progress indicators.
@@ -3859,7 +3887,7 @@ def newuser_questions():
                     sort_order=int(request.form.get('sort_order') or 0),
                     is_active=True))
                 db.session.commit()
-                flash('Question added.', 'success')
+                (flash(translate('admin.notice.question_added', 'Question added.'), 'success'))
         elif action == 'toggle':
             qid = request.form.get('qid', type=int)
             q = NewUserQuestion.query.get(qid)
@@ -3871,7 +3899,7 @@ def newuser_questions():
             q = NewUserQuestion.query.get(qid)
             if q:
                 db.session.delete(q); db.session.commit()
-                flash('Question deleted.', 'success')
+                (flash(translate('admin.notice.question_deleted', 'Question deleted.'), 'success'))
         return redirect(url_for('admin.newuser_questions'))
     rows = (NewUserQuestion.query
             .order_by(NewUserQuestion.sort_order,
@@ -3907,7 +3935,7 @@ def security_questions():
                     sort_order=int(request.form.get('sort_order') or 0),
                     is_active=True))
                 db.session.commit()
-                flash('Question added.', 'success')
+                (flash(translate('admin.notice.question_added', 'Question added.'), 'success'))
         elif action == 'edit':
             qid = request.form.get('qid', type=int)
             text = (request.form.get('text') or '').strip()
@@ -3915,7 +3943,7 @@ def security_questions():
             if q and text:
                 q.text = text[:300]
                 db.session.commit()
-                flash('Question updated.', 'success')
+                (flash(translate('admin.notice.question_updated', 'Question updated.'), 'success'))
         elif action == 'toggle':
             qid = request.form.get('qid', type=int)
             q = SecurityQuestion.query.get(qid)
@@ -3927,7 +3955,7 @@ def security_questions():
             q = SecurityQuestion.query.get(qid)
             if q:
                 db.session.delete(q); db.session.commit()
-                flash('Question deleted.', 'success')
+                (flash(translate('admin.notice.question_deleted', 'Question deleted.'), 'success'))
         return redirect(url_for('admin.security_questions'))
     rows = (SecurityQuestion.query
             .order_by(SecurityQuestion.sort_order, SecurityQuestion.id).all())
@@ -3950,22 +3978,22 @@ def file_quotas():
             level = request.form.get('min_access_level', type=int)
             quota_mb = request.form.get('quota_mb', type=float)
             if level is None or quota_mb is None or quota_mb <= 0:
-                flash('Enter a valid access level and quota.', 'danger')
+                (flash(translate('admin.notice.quota_invalid', 'Enter a valid access level and quota.'), 'danger'))
             elif FileQuotaTier.query.filter_by(min_access_level=level).first():
-                flash(f'A tier for access level {level} already exists.', 'danger')
+                (flash(translate('admin.notice.quota_exists', 'A tier for access level {level} already exists.', level=level), 'danger'))
             else:
                 db.session.add(FileQuotaTier(
                     min_access_level=level,
                     daily_quota_bytes=int(quota_mb * 1024 * 1024)))
                 db.session.commit()
-                flash('Quota tier added.', 'success')
+                (flash(translate('admin.notice.quota_added', 'Quota tier added.'), 'success'))
         elif action == 'delete':
             tid = request.form.get('tier_id', type=int)
             t = FileQuotaTier.query.get(tid)
             if t:
                 db.session.delete(t)
                 db.session.commit()
-                flash('Quota tier deleted.', 'success')
+                (flash(translate('admin.notice.quota_deleted', 'Quota tier deleted.'), 'success'))
         return redirect(url_for('admin.file_quotas'))
     rows = (FileQuotaTier.query
             .order_by(FileQuotaTier.min_access_level.desc()).all())
@@ -3986,7 +4014,7 @@ def time_budgets():
         user_id = request.form.get('user_id', type=int)
         u = User.query.get(user_id) if user_id else None
         if not u:
-            flash('User not found.', 'danger')
+            (flash(translate('admin.notice.user_not_found', 'User not found.'), 'danger'))
             return redirect(url_for('admin.time_budgets'))
         b = UserTimeBudget.query.filter_by(user_id=u.id).first()
         if not b:
@@ -3996,7 +4024,7 @@ def time_budgets():
         b.daily_limit_min = int(request.form.get('daily_limit_min') or 0)
         b.bank_minutes = int(request.form.get('bank_minutes') or 0)
         db.session.commit()
-        flash(f'Updated time budget for {u.username}.', 'success')
+        (flash(translate('admin.notice.time_budget_updated', 'Updated time budget for {username}.', username=u.username), 'success'))
         return redirect(url_for('admin.time_budgets'))
 
     rows = (db.session.query(User, UserTimeBudget)
@@ -4016,7 +4044,7 @@ def db_backup():
     from flask import send_file as _send_file
 
     if db.engine.dialect.name != 'sqlite':
-        flash('DB backup only supports SQLite installs.', 'warning')
+        (flash(translate('admin.notice.backup_sqlite_only', 'DB backup only supports SQLite installs.'), 'warning'))
         return redirect(url_for('admin.dashboard'))
 
     snapshot = None
@@ -4062,7 +4090,7 @@ def db_backup():
         if snapshot is not None:
             snapshot.close()
         current_app.logger.error('db_backup: SQLite snapshot failed: %s', exc)
-        flash('Database backup failed. Please try again.', 'danger')
+        (flash(translate('admin.notice.backup_failed', 'Database backup failed. Please try again.'), 'danger'))
         return redirect(url_for('admin.dashboard'))
 
 
@@ -4093,19 +4121,19 @@ def theme_builder():
             '--theme-border':        request.form.get('primary',     '#00ff00'),
         }
         if not name or not display_name:
-            flash('Name + display name required.', 'danger')
+            (flash(translate('admin.notice.theme_names_required', 'Name + display name required.'), 'danger'))
             return redirect(url_for('admin.theme_builder'))
         existing = _Theme.query.filter_by(name=name).first()
         if existing:
             existing.display_name = display_name
             existing.css_variables = json.dumps(css_vars)
             existing.is_active = True
-            flash(f'Theme "{name}" updated.', 'success')
+            (flash(translate('admin.notice.theme_builder_updated', 'Theme "{name}" updated.', name=name), 'success'))
         else:
             db.session.add(_Theme(name=name, display_name=display_name,
                                   css_variables=json.dumps(css_vars),
                                   is_active=True))
-            flash(f'Theme "{name}" created.', 'success')
+            (flash(translate('admin.notice.theme_builder_created', 'Theme "{name}" created.', name=name), 'success'))
         db.session.commit()
         return redirect(url_for('admin.theme_builder'))
     themes = _Theme.query.order_by(_Theme.display_name).all()
@@ -4135,10 +4163,10 @@ def webhooks_admin():
                 is_active=bool(request.form.get('is_active')),
                 board_id=board_id or None)
             if not w.name or not w.url:
-                flash('Name + URL required.', 'danger')
+                (flash(translate('admin.notice.webhook_required', 'Name + URL required.'), 'danger'))
             else:
                 db.session.add(w); db.session.commit()
-                flash(f'Webhook "{w.name}" created.', 'success')
+                (flash(translate('admin.notice.webhook_created', 'Webhook "{name}" created.', name=w.name), 'success'))
         elif action == 'toggle':
             w = Webhook.query.get_or_404(request.form.get('w_id', type=int))
             w.is_active = not bool(w.is_active); db.session.commit()
@@ -4246,7 +4274,7 @@ def word_filter():
                                               is_active=True))
                     db.session.commit()
                     invalidate()
-                    flash(f'Added filter "{pat}".', 'success')
+                    (flash(translate('admin.notice.filter_added', 'Added filter "{pat}".', pat=pat), 'success'))
         elif action == 'toggle':
             w = WordFilter.query.get_or_404(request.form.get('w_id', type=int))
             w.is_active = not bool(w.is_active); db.session.commit()
@@ -4301,7 +4329,7 @@ def revoke_reset_token(token_id):
     rt = PasswordResetToken.query.get_or_404(token_id)
     rt.used_at = datetime.utcnow()
     db.session.commit()
-    flash(f'Reset token for {rt.user.username} revoked.', 'success')
+    (flash(translate('admin.notice.reset_revoked', 'Reset token for {username} revoked.', username=rt.user.username), 'success'))
     return redirect(url_for('admin.password_resets'))
 
 
@@ -4336,7 +4364,7 @@ def custom_fields():
 def toggle_builtin_field(field_name):
     valid = {name for name, _ in BUILTIN_FIELDS}
     if field_name not in valid:
-        flash('Unknown field.', 'danger')
+        (flash(translate('admin.notice.field_unknown', 'Unknown field.'), 'danger'))
         return redirect(url_for('admin.custom_fields'))
     row = BuiltinFieldConfig.query.filter_by(field_name=field_name).first()
     if row is None:
@@ -4358,7 +4386,7 @@ def add_custom_field():
         import re
         slug = re.sub(r'[^a-z0-9_]', '_', form.name.data.lower().strip())
         if UserField.query.filter_by(name=slug).first():
-            flash('A field with that name already exists.', 'danger')
+            (flash(translate('admin.notice.field_exists', 'A field with that name already exists.'), 'danger'))
             return render_template('admin/custom_field_form.html', form=form, action='Add')
         choices_json = None
         if form.field_type.data == 'select' and form.choices.data:
@@ -4375,7 +4403,7 @@ def add_custom_field():
         )
         db.session.add(f)
         db.session.commit()
-        flash(f'Custom field "{f.label}" created.', 'success')
+        (flash(translate('admin.notice.field_created', 'Custom field "{label}" created.', label=f.label), 'success'))
         return redirect(url_for('admin.custom_fields'))
     return render_template('admin/custom_field_form.html', form=form, action='Add')
 
@@ -4398,7 +4426,7 @@ def edit_custom_field(field_id):
         else:
             f.choices = None
         db.session.commit()
-        flash(f'Custom field "{f.label}" updated.', 'success')
+        (flash(translate('admin.notice.field_updated', 'Custom field "{label}" updated.', label=f.label), 'success'))
         return redirect(url_for('admin.custom_fields'))
     # Pre-fill choices textarea
     if f.choices:
@@ -4417,7 +4445,7 @@ def delete_custom_field(field_id):
     label = f.label
     db.session.delete(f)
     db.session.commit()
-    flash(f'Custom field "{label}" deleted.', 'success')
+    (flash(translate('admin.notice.field_deleted', 'Custom field "{label}" deleted.', label=label), 'success'))
     return redirect(url_for('admin.custom_fields'))
 
 
@@ -4455,9 +4483,10 @@ def smtp_settings():
                 'This is a test message from your ANetBBS SMTP relay configuration.\n\nIf you received this, SMTP is working correctly.',
             )
             if ok:
-                flash(f'Test email sent to {current_user.email}. Check your inbox!', 'success')
+                (flash(translate('admin.smtp.test_sent', 'Test email sent to {email}. Check your inbox!',
+                                email=current_user.email), 'success'))
             else:
-                flash(f'Test failed: {err}', 'danger')
+                (flash(translate('admin.smtp.test_failed', 'Test failed: {error}', error=err), 'danger'))
             return redirect(url_for('admin.smtp_settings'))
 
         # Save settings
@@ -4477,7 +4506,7 @@ def smtp_settings():
         cfg.use_tls = bool(request.form.get('use_tls'))
         cfg.use_ssl = bool(request.form.get('use_ssl'))
         db.session.commit()
-        flash('SMTP settings saved.', 'success')
+        (flash(translate('admin.smtp.settings_saved', 'SMTP settings saved.'), 'success'))
         return redirect(url_for('admin.smtp_settings'))
 
     return render_template('admin/smtp.html', cfg=cfg)

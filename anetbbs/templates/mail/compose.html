@@ -7,7 +7,7 @@
 <div class="row justify-content-center">
     <div class="col-md-8">
         <div class="card">
-            <div class="card-header">New Message</div>
+            <div class="card-header">{{ t('messages.new_message', 'New Message') }}</div>
             <div class="card-body">
                 <form method="post" data-draft-key="mail-compose">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -30,7 +30,7 @@
                     <div class="d-flex gap-2 align-items-center">
                         <small id="draftStatus" class="text-muted me-auto"></small>
                         {{ form.submit(class="btn btn-primary") }}
-                        <a href="{{ url_for('mail.inbox') }}" class="btn btn-secondary">Cancel</a>
+                        <a href="{{ url_for('mail.inbox') }}" class="btn btn-secondary">{{ t('ui.cancel', 'Cancel') }}</a>
                     </div>
                 </form>
 <script>

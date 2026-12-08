@@ -3,7 +3,7 @@
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-envelope-at"></i> Internet Mail Settings</h1>
-    <p class="small text-muted">Users get a real email address at <code>&lt;name&gt;@&lt;your domain&gt;</code>. ANetBBS binds its own SMTP listener on port 25 to receive mail directly -- no external mail server needed. <strong>Disabled by default.</strong></p>
+    <p class="small text-muted">Users get a real email address at <code>&lt;name&gt;@&lt;your domain&gt;</code>. ANetBBS binds its own SMTP listener on port 25 to receive mail directly -- no external mail server needed. <strong>{{ t('admin.smtp.disabled_by_default', 'Disabled by default.') }}</strong></p>
 </div>
 
 <div class="row">
@@ -11,7 +11,7 @@
 
 <form method="post" class="card mb-3">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="card-header"><i class="bi bi-gear"></i> Configuration</div>
+    <div class="card-header"><i class="bi bi-gear"></i> {{ t('ui.configuration', 'Configuration') }}</div>
     <div class="card-body">
 
         <div class="form-check form-switch mb-3">
@@ -80,7 +80,7 @@
             </div>
         </div>
 
-        <button class="btn btn-primary"><i class="bi bi-save"></i> Save Settings</button>
+        <button class="btn btn-primary"><i class="bi bi-save"></i> {{ t('ui.save_settings', 'Save Settings') }}</button>
     </div>
 </form>
 
@@ -93,7 +93,7 @@
         <ol class="mb-0">
             <li>Point an MX record for the mail domain above at this server's public IP.</li>
             <li>Confirm inbound port 25 isn't blocked by your hosting provider -- common on cloud VPS and some ISPs.</li>
-            <li>Configure the outbound relay at <a href="{{ url_for('admin.smtp_settings') }}">SMTP Relay Settings</a> -- Internet Mail sends through that same relay, it does not need its own.</li>
+            <li>Configure the outbound relay at <a href="{{ url_for('admin.smtp_settings') }}">{{ t('admin.smtp.smtp_relay_settings', 'SMTP Relay Settings') }}</a> -- Internet Mail sends through that same relay, it does not need its own.</li>
             <li>Add an SPF TXT record authorizing whatever host that relay actually sends from (not this server's own IP).</li>
             <li>Enable the feature above once the systemd unit (<code>anetbbs-mail</code>) is installed and running.</li>
         </ol>
@@ -104,13 +104,13 @@
 <div class="alert alert-warning">
     <i class="bi bi-exclamation-triangle"></i>
     Internet Mail is enabled, but no outbound relay is configured at
-    <a href="{{ url_for('admin.smtp_settings') }}">SMTP Relay Settings</a> -- users can receive mail but
+    <a href="{{ url_for('admin.smtp_settings') }}">{{ t('admin.smtp.smtp_relay_settings', 'SMTP Relay Settings') }}</a> -- users can receive mail but
     won't be able to send any.
 </div>
 {% elif cfg.enabled %}
 <div class="alert alert-success">
     <i class="bi bi-check-circle"></i>
-    Internet Mail is <strong>enabled</strong> for <code>{{ cfg.domain or '(no domain set)' }}</code>.
+    Internet Mail is <strong>{{ t('admin.smtp.enabled', 'enabled') }}</strong> for <code>{{ cfg.domain or '(no domain set)' }}</code>.
 </div>
 {% else %}
 <div class="alert alert-secondary">

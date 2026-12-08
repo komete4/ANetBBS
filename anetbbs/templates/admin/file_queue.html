@@ -2,7 +2,7 @@
 {% block title %}File Queue — Sysop{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-shield-check"></i> File Moderation Queue</h1>
+    <h1><i class="bi bi-shield-check"></i> {{ t('ui.heading.file_moderation_queue', 'File Moderation Queue') }}</h1>
 </div>
 
 <div class="mb-3">
@@ -19,13 +19,13 @@
 <table class="table table-sm">
     <thead>
     <tr>
-        <th>When</th>
-        <th>User</th>
-        <th>Area</th>
-        <th>Filename</th>
-        <th>Size</th>
-        <th>Description</th>
-        <th>Actions</th>
+        <th>{{ t('ui.when', 'When') }}</th>
+        <th>{{ t('ui.user', 'User') }}</th>
+        <th>{{ t('ui.area', 'Area') }}</th>
+        <th>{{ t('ui.filename', 'Filename') }}</th>
+        <th>{{ t('ui.size', 'Size') }}</th>
+        <th>{{ t('ui.description', 'Description') }}</th>
+        <th>{{ t('ui.actions', 'Actions') }}</th>
     </tr>
     </thead>
     <tbody>
@@ -39,10 +39,10 @@
         <td><small>{{ (e.description or '')[:80] }}</small></td>
         <td class="text-nowrap">
             {% if e.status == 'pending' %}
-            <a href="{{ url_for('file_queue.download', entry_id=e.id) }}" class="btn btn-sm btn-outline-secondary" title="Download private pending file">Preview</a>
+            <a href="{{ url_for('file_queue.download', entry_id=e.id) }}" class="btn btn-sm btn-outline-secondary" title="Download private pending file">{{ t('ui.preview', 'Preview') }}</a>
             <form method="post" action="{{ url_for('file_queue.approve', entry_id=e.id) }}" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-sm btn-success" title="Publish to area">
+                <button class="btn btn-sm btn-success" title="{{ t('admin.ui.publish_to_area', 'Publish to area') }}">
                     <i class="bi bi-check-lg"></i>
                 </button>
             </form>
@@ -50,7 +50,7 @@
                   onsubmit="this.elements.reason.value = prompt('Reason (optional):') || '';">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="reason">
-                <button class="btn btn-sm btn-warning" title="Reject and delete">
+                <button class="btn btn-sm btn-warning" title="{{ t('admin.ui.reject_and_delete', 'Reject and delete') }}">
                     <i class="bi bi-x-lg"></i>
                 </button>
             </form>
@@ -60,14 +60,14 @@
             {% if e.status == 'approved' %}
             <form method="post" action="{{ url_for('file_queue.withdraw', entry_id=e.id) }}" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-sm btn-outline-warning" title="Withdraw publication">Withdraw</button>
+                <button class="btn btn-sm btn-outline-warning" title="{{ t('file_queue.withdraw', 'Withdraw publication') }}">Withdraw</button>
             </form>
             {% endif %}
             {% endif %}
             <form method="post" action="{{ url_for('file_queue.delete', entry_id=e.id) }}" class="d-inline"
                   onsubmit="return confirm('Permanently delete this queue entry?');">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-sm btn-outline-danger" title="Remove from queue">
+                <button class="btn btn-sm btn-outline-danger" title="{{ t('admin.ui.remove_from_queue', 'Remove from queue') }}">
                     <i class="bi bi-trash"></i>
                 </button>
             </form>
@@ -85,7 +85,7 @@
 {% endif %}
 
 <div class="mt-3 small text-muted">
-    To enable the queue, set <code>FILE_MOD_QUEUE_ENABLED=true</code> in your <code>.env</code>.
+    {{ t('admin.file_queue.enable_prefix', 'To enable the queue, set') }} <code>FILE_MOD_QUEUE_ENABLED=true</code> {{ t('admin.file_queue.env_location', 'in your') }} <code>.env</code>.
     When enabled, regular-user uploads land here for sysop approval before publishing.
 </div>
 {% endblock %}

@@ -6,7 +6,7 @@
     <h3>{% if category %}<i class="bi bi-pencil"></i> Edit: {{ category.name }}
         {% else %}<i class="bi bi-plus-circle"></i> Add Category{% endif %}</h3>
     <a href="{{ url_for('games_admin.list_categories') }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-arrow-left"></i> Back
+        <i class="bi bi-arrow-left"></i> {{ t('ui.back', 'Back') }}
     </a>
 </div>
 
@@ -48,7 +48,7 @@
     </div>
     <div>
         {{ form.submit(class="btn btn-primary") }}
-        <a href="{{ url_for('games_admin.list_categories') }}" class="btn btn-primary ms-2">Cancel</a>
+        <a href="{{ url_for('games_admin.list_categories') }}" class="btn btn-primary ms-2">{{ t('ui.cancel', 'Cancel') }}</a>
     </div>
 </form>
 

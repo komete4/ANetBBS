@@ -164,28 +164,27 @@
 <div class="scc-banner">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
         <div>
-            <h1><i class="bi bi-sliders"></i> Service Control Center</h1>
+            <h1><i class="bi bi-sliders"></i> {{ t('ui.heading.service_control_center', 'Service Control Center') }}</h1>
             <div class="text-light-emphasis small" style="opacity:.85;">
-                Live state of every ANetBBS service and listener — restart,
-                tail logs, kick nodes, watch who's online.
+                {{ t('admin.daily.service_intro', "Live state of every ANetBBS service and listener — restart,\n                tail logs, kick nodes, watch who's online.") }}
             </div>
         </div>
         <div class="scc-counts">
             <div class="scc-count">
                 <strong id="scc-summary-running">{{ summary.running }}/{{ summary.total }}</strong>
-                <span>Services up</span>
+                <span>{{ t('admin.daily.services_up', 'Services up') }}</span>
             </div>
             <div class="scc-count">
                 <strong id="scc-summary-listeners">{{ summary.listener_problems }}</strong>
-                <span>Listener problems</span>
+                <span>{{ t('admin.daily.listener_problems', 'Listener problems') }}</span>
             </div>
             <div class="scc-count">
                 <strong id="scc-summary-conns">—</strong>
-                <span>Active connections</span>
+                <span>{{ t('admin.ui.active_connections', 'Active connections') }}</span>
             </div>
             <div class="scc-count">
-                <strong id="scc-updated">just now</strong>
-                <span>Auto-refresh: 2s</span>
+                <strong id="scc-updated">{{ t('admin.daily.updated_now', 'just now') }}</strong>
+                <span>{{ t('admin.ui.auto_refresh_2s', 'Auto-refresh: 2s') }}</span>
             </div>
         </div>
 
@@ -201,12 +200,12 @@
 <!-- ====== Aggregate live charts ====== -->
 <div class="scc-dashboard">
     <div class="scc-chart-card">
-        <h6><span><i class="bi bi-cpu"></i> CPU % per service</span>
+        <h6><span><i class="bi bi-cpu"></i> {{ t('admin.ui.cpu_per_service', 'CPU % per service') }}</span>
             <span id="scc-cpu-total" class="text-muted small">—</span></h6>
         <div class="scc-chart-host"><canvas id="scc-cpu-chart"></canvas></div>
     </div>
     <div class="scc-chart-card">
-        <h6><span><i class="bi bi-memory"></i> Memory (MB)</span>
+        <h6><span><i class="bi bi-memory"></i> {{ t('admin.daily.memory', 'Memory (MB)') }}</span>
             <span id="scc-mem-total" class="text-muted small">—</span></h6>
         <div class="scc-chart-host"><canvas id="scc-mem-chart"></canvas></div>
     </div>
@@ -214,7 +213,7 @@
 
 <div id="scc-no-psutil" class="scc-na-banner" style="display:none;">
     <i class="bi bi-info-circle"></i>
-    <strong>Live graphs unavailable</strong> — <code>psutil</code> isn't
+    <strong>{{ t('admin.daily.graphs_unavailable', 'Live graphs unavailable') }}</strong> — <code>psutil</code> isn't
     installed in the gunicorn venv. Run <code>sudo bash update.sh</code>
     on this host (the v1.0a2.26+ tarball adds it to requirements.txt) or
     install manually:
@@ -247,7 +246,7 @@
         <div class="scc-metric-row" data-role="metric-row">
             <span>CPU <strong data-role="cpu-latest">—</strong></span>
             <span>RAM <strong data-role="mem-latest">—</strong></span>
-            <span>Threads <strong data-role="thr-latest">—</strong></span>
+            <span>{{ t('admin.daily.threads', 'Threads') }} <strong data-role="thr-latest">—</strong></span>
         </div>
         <div class="scc-sparkline">
             <canvas data-role="spark" data-unit="{{ s.unit }}"></canvas>
@@ -285,34 +284,34 @@
         <div class="scc-actions">
             <form method="post" action="{{ url_for('control.service_action', unit=s.unit, action='restart') }}" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-primary" title="Restart"
+                <button class="btn btn-primary" title="{{ t('admin.daily.restart', 'Restart') }}"
                         onclick="return confirm('Restart {{ s.unit }}?');">
-                    <i class="bi bi-arrow-clockwise"></i> Restart
+                    <i class="bi bi-arrow-clockwise"></i> {{ t('admin.daily.restart', 'Restart') }}
                 </button>
             </form>
             {% if s.is_running %}
             <form method="post" action="{{ url_for('control.service_action', unit=s.unit, action='stop') }}" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-outline-warning" title="Stop"
+                <button class="btn btn-outline-warning" title="{{ t('admin.daily.stop', 'Stop') }}"
                         onclick="return confirm('Stop {{ s.unit }}? It will not auto-restart until you click Start.');">
-                    <i class="bi bi-stop-fill"></i> Stop
+                    <i class="bi bi-stop-fill"></i> {{ t('admin.daily.stop', 'Stop') }}
                 </button>
             </form>
             {% else %}
             <form method="post" action="{{ url_for('control.service_action', unit=s.unit, action='start') }}" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-success" title="Start">
-                    <i class="bi bi-play-fill"></i> Start
+                <button class="btn btn-success" title="{{ t('ui.start', 'Start') }}">
+                    <i class="bi bi-play-fill"></i> {{ t('ui.start', 'Start') }}
                 </button>
             </form>
             {% endif %}
             <button type="button" class="btn btn-outline-secondary"
                     onclick="openJournal('{{ s.unit }}')">
-                <i class="bi bi-journal-text"></i> Logs
+                <i class="bi bi-journal-text"></i> {{ t('admin.daily.logs', 'Logs') }}
             </button>
             <a class="btn btn-outline-secondary"
                href="{{ url_for('control.service_journal_download', unit=s.unit, n=2000) }}"
-               title="Download last 2000 lines as .txt">
+               title="{{ t('admin.ui.download_last_2000_lines_as_txt', 'Download last 2000 lines as .txt') }}">
                 <i class="bi bi-download"></i>
             </a>
         </div>
@@ -336,10 +335,10 @@
             <div class="modal-header">
                 <h5 class="modal-title">
                     <i class="bi bi-journal-text"></i>
-                    <span id="scc-journal-title">journal</span>
+                    <span id="scc-journal-title">{{ t('admin.daily.journal', 'journal') }}</span>
                 </h5>
                 <div class="d-flex align-items-center gap-2 ms-auto me-2">
-                    <label class="text-muted small mb-0" for="scc-journal-n">Lines:</label>
+                    <label class="text-muted small mb-0" for="scc-journal-n">{{ t('admin.daily.lines', 'Lines:') }}</label>
                     <select id="scc-journal-n" class="form-select form-select-sm" style="width:auto;">
                         <option value="100">100</option>
                         <option value="500" selected>500</option>
@@ -347,14 +346,14 @@
                         <option value="5000">5 000</option>
                     </select>
                     <button class="btn btn-sm btn-outline-light" onclick="reloadJournal()">
-                        <i class="bi bi-arrow-clockwise"></i> Refresh
+                        <i class="bi bi-arrow-clockwise"></i> {{ t('ui.refresh', 'Refresh') }}
                     </button>
                     <a class="btn btn-sm btn-outline-light" id="scc-journal-dl"
-                       href="#" title="Download .txt">
+                       href="#" title="{{ t('admin.ui.download_txt', 'Download .txt') }}">
                         <i class="bi bi-download"></i>
                     </a>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ t('ui.close', 'Close') }}"></button>
             </div>
             <div class="modal-body">
                 <pre id="scc-journal-body">Loading…</pre>
@@ -366,13 +365,13 @@
 <!-- ====== NodeSpy ====== -->
 <div class="card mb-3" id="nodespy">
     <div class="card-header">
-        <i class="bi bi-binoculars"></i> NodeSpy — terminal sessions
-        <small class="text-muted">(eye = view screen, door = kick)</small>
+        <i class="bi bi-binoculars"></i> {{ t('admin.daily.nodespy', 'NodeSpy — terminal sessions') }}
+        <small class="text-muted">{{ t('admin.daily.nodespy_hint', '(eye = view screen, door = kick)') }}</small>
     </div>
     <table class="table table-sm mb-0">
         <thead><tr>
-            <th>Slot</th><th>User</th><th>Proto</th><th>Page</th>
-            <th>Last action</th><th>Idle</th><th></th>
+            <th>{{ t('admin.daily.slot', 'Slot') }}</th><th>{{ t('ui.user', 'User') }}</th><th>{{ t('admin.daily.proto', 'Proto') }}</th><th>{{ t('ui.page', 'Page') }}</th>
+            <th>{{ t('admin.daily.last_action', 'Last action') }}</th><th>{{ t('admin.daily.idle', 'Idle') }}</th><th></th>
         </tr></thead>
         <tbody id="nodespy-body">
             <tr><td colspan="7" class="text-muted">Loading…</td></tr>
@@ -383,12 +382,12 @@
 <!-- ====== Web + terminal users ====== -->
 <div class="card mb-3" id="who-online">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-people"></i> Online (web + terminal, last 5 min)</span>
+        <span><i class="bi bi-people"></i> {{ t('admin.daily.online_recent', 'Online (web + terminal, last 5 min)') }}</span>
         <small id="who-count" class="text-muted"></small>
     </div>
     <table class="table table-sm mb-0">
         <thead><tr>
-            <th>User</th><th>Page</th><th>IP</th><th>UA</th><th>Last seen</th><th></th>
+            <th>{{ t('ui.user', 'User') }}</th><th>{{ t('ui.page', 'Page') }}</th><th>IP</th><th>UA</th><th>{{ t('admin.daily.last_seen', 'Last seen') }}</th><th></th>
         </tr></thead>
         <tbody id="who-body">
             <tr><td colspan="6" class="text-muted">Loading…</td></tr>

@@ -4,35 +4,35 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-telephone-outbound"></i> Dial-Out Directory</h1>
-    <p>BBSes that show up in the user's "Dial Out" menu (telnet/SSH/rlogin out).</p>
+    <h1><i class="bi bi-telephone-outbound"></i> {{ t('ui.heading.dial_out_directory', 'Dial-Out Directory') }}</h1>
+    <p>{{ t('admin.advanced.bbses_that_show_up_in_the_user_s_dial_out_menu_telnet_ssh_rlogin_out', 'BBSes that show up in the user\'s "Dial Out" menu (telnet/SSH/rlogin out).') }}</p>
 </div>
 
 <div class="card mb-3">
-    <div class="card-header"><i class="bi bi-plus-square"></i> Add Destination</div>
+    <div class="card-header"><i class="bi bi-plus-square"></i> {{ t('admin.ui.add_destination', 'Add Destination') }}</div>
     <div class="card-body">
         <form method="post" class="row g-2 align-items-end">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="add">
-            <div class="col-md-3"><label class="form-label">Name</label>
+            <div class="col-md-3"><label class="form-label">{{ t('ui.name', 'Name') }}</label>
                 <input type="text" name="name" class="form-control" required></div>
-            <div class="col-md-3"><label class="form-label">Hostname</label>
+            <div class="col-md-3"><label class="form-label">{{ t('admin.advanced.hostname', 'Hostname') }}</label>
                 <input type="text" name="hostname" class="form-control" required></div>
-            <div class="col-md-1"><label class="form-label">Port</label>
+            <div class="col-md-1"><label class="form-label">{{ t('ui.port', 'Port') }}</label>
                 <input type="number" name="port" class="form-control" value="23"></div>
-            <div class="col-md-2"><label class="form-label">Protocol</label>
+            <div class="col-md-2"><label class="form-label">{{ t('ui.protocol', 'Protocol') }}</label>
                 <select name="protocol" class="form-select">
                     <option value="telnet">telnet</option>
                     <option value="ssh">ssh</option>
                     <option value="rlogin">rlogin</option>
                 </select></div>
-            <div class="col-md-1"><label class="form-label">Sort</label>
+            <div class="col-md-1"><label class="form-label">{{ t('ui.sort', 'Sort') }}</label>
                 <input type="number" name="sort_order" class="form-control" value="100"></div>
             <div class="col-md-1 d-flex align-items-end">
                 <div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" id="cb_a" checked><label class="form-check-label" for="cb_a">on</label></div>
             </div>
-            <div class="col-md-1"><button class="btn btn-primary w-100">Add</button></div>
-            <div class="col-md-12"><label class="form-label">Description (optional)</label>
+            <div class="col-md-1"><button class="btn btn-primary w-100">{{ t('ui.add', 'Add') }}</button></div>
+            <div class="col-md-12"><label class="form-label">{{ t('ui.description_optional', 'Description (optional)') }}</label>
                 <input type="text" name="description" class="form-control"></div>
         </form>
     </div>
@@ -43,8 +43,8 @@
     {% if rows %}
         <table class="table table-sm mb-0">
             <thead><tr>
-                <th>On</th><th>Sort</th><th>Name</th><th>Host</th>
-                <th>Proto</th><th>Description</th><th></th>
+                <th>On</th><th>{{ t('ui.sort', 'Sort') }}</th><th>{{ t('ui.name', 'Name') }}</th><th>{{ t('ui.host', 'Host') }}</th>
+                <th>{{ t('admin.daily.proto', 'Proto') }}</th><th>{{ t('ui.description', 'Description') }}</th><th></th>
             </tr></thead>
             <tbody>
             {% for r in rows %}
@@ -67,7 +67,7 @@
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="dest_id" value="{{ r.id }}">
                             <button class="btn btn-link btn-sm text-danger p-0"
-                                    onclick="return confirm('Delete {{ r.name }}?')">delete</button>
+                                    onclick="return confirm('Delete {{ r.name }}?')">{{ t('admin.daily.delete_lower', 'delete') }}</button>
                         </form>
                     </td>
                 </tr>
@@ -75,7 +75,7 @@
             </tbody>
         </table>
     {% else %}
-        <div class="p-3 text-muted">No destinations yet — defaults will be shown to users.</div>
+        <div class="p-3 text-muted">{{ t('admin.advanced.no_destinations_yet_defaults_will_be_shown_to_users_section', 'No destinations yet — defaults will be shown to users.') }}</div>
     {% endif %}
     </div>
 </div>

@@ -13,6 +13,7 @@ import asyncio
 import logging
 from datetime import datetime
 from ..core.tz import fmt_eastern
+from .i18n import terminal_label
 
 logger = logging.getLogger(__name__)
 
@@ -166,7 +167,7 @@ async def run_chat_session(session):
     """
     entry = getattr(session, '_node_entry', None)
     if entry is None:
-        await session.write("\r\nNo multinode slot - chat unavailable.\r\n")
+        await session.write('\r\n' + terminal_label(session, 'terminal.screen.no_multinode_slot_chat_unavailable', 'No multinode slot - chat unavailable.') + '\r\n')
         return
     entry.listening = True
 
@@ -197,8 +198,8 @@ async def run_chat_session(session):
 
     pump_task = asyncio.create_task(pump())
     await session.write(
-        "\r\n\x1b[1;36m=== Local Chat ===\x1b[0m\r\n"
-        "Commands: /list  /w <slot> <msg>  /q to quit\r\n\r\n")
+        "\r\n\x1b[1;36m=== " + terminal_label(session, 'terminal.daily.local_chat', 'Local Chat') + " ===\x1b[0m\r\n"
+        + terminal_label(session, 'terminal.daily.local_commands', 'Commands: /list  /w <slot> <msg>  /q to quit') + "\r\n\r\n")
     try:
         while True:
             line = await session.read_line('chat> ')
@@ -212,7 +213,7 @@ async def run_chat_session(session):
             if line == '/list':
                 nodes = list_nodes()
                 if not nodes:
-                    await session.write("\r\n(no other nodes online)\r\n")
+                    await session.write("\r\n" + terminal_label(session, 'terminal.daily.local_empty', '(no other nodes online)') + "\r\n")
                 else:
                     await session.write("\r\n")
                     for n in nodes:
@@ -233,7 +234,7 @@ async def run_chat_session(session):
                         await session.write(
                             f"\r\nNode {target} not online.\r\n")
                 else:
-                    await session.write("Usage: /w <slot> <message>\r\n")
+                    await session.write(terminal_label(session, 'terminal.screen.usage_w_slot_message', 'Usage: /w <slot> <message>') + '\r\n')
                 continue
             broadcast(session.user.get('username', '?'), line, kind='msg',
                       sender_slot=entry.slot)

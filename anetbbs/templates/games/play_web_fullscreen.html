@@ -28,7 +28,7 @@
 </style>
 </head>
 <body>
-<a id="fsBackLink" href="{{ url_for('games.lobby') }}">&larr; Game Center</a>
+<a id="fsBackLink" href="{{ url_for('games.lobby') }}">&larr; {{ t('ui.game_center', 'Game Center') }}</a>
 {% include "games/web/" + module + ".html" %}
 </body>
 </html>

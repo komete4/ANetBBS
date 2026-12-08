@@ -8,7 +8,7 @@
     {% if poll.description %}<p>{{ poll.description }}</p>{% endif %}
     <p class="text-muted small">
         by {{ poll.creator.username }} on {{ poll.created_at|eastern('%Y-%m-%d') }}
-        {% if not poll.is_active %}<span class="badge bg-secondary">closed</span>{% endif %}
+        {% if not poll.is_active %}<span class="badge bg-secondary">{{ t('polls.closed_badge', 'closed') }}</span>{% endif %}
     </p>
 </div>
 
@@ -51,12 +51,12 @@
 </div>
 
 <div>
-    <a href="{{ url_for('polls.index') }}" class="btn btn-link">← All polls</a>
+    <a href="{{ url_for('polls.index') }}" class="btn btn-link">{{ t('web.user.all_polls_back', '← All polls') }}</a>
     {% if poll.is_active and (current_user.is_admin or poll.creator_id == current_user.id) %}
         <form method="post" action="{{ url_for('polls.close', poll_id=poll.id) }}" style="display:inline;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-outline-danger btn-sm" onclick="return confirm('Close this poll?')">
-                <i class="bi bi-x-circle"></i> Close Poll
+                <i class="bi bi-x-circle"></i> {{ t('web.user.close_poll', 'Close Poll') }}
             </button>
         </form>
     {% endif %}
@@ -64,7 +64,7 @@
         <form method="post" action="{{ url_for('polls.delete', poll_id=poll.id) }}" style="display:inline;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-outline-danger btn-sm" onclick="return confirm('Delete this poll permanently, including all votes? This cannot be undone.')">
-                <i class="bi bi-trash"></i> Delete Poll
+                <i class="bi bi-trash"></i> {{ t('web.user.delete_poll', 'Delete Poll') }}
             </button>
         </form>
     {% endif %}

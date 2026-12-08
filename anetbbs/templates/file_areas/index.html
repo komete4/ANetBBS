@@ -4,13 +4,13 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-folder2-open"></i> File Areas</h1>
-    <p>FidoNet file echos and local file libraries.</p>
+    <h1><i class="bi bi-folder2-open"></i> {{ t('ui.file_areas', 'File Areas') }}</h1>
+    <p>{{ t('web.user.fidonet_file_echos_and_local_file_libraries_sentence', 'FidoNet file echos and local file libraries.') }}</p>
 </div>
 
 <div class="mb-3">
     <a href="{{ url_for('file_areas.smart_upload') }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-cloud-arrow-up"></i> Smart Upload (auto-route by tag)
+        <i class="bi bi-cloud-arrow-up"></i> {{ t('web.user.smart_upload_auto_route_by_tag', 'Smart Upload (auto-route by tag)') }}
     </a>
 </div>
 
@@ -39,8 +39,8 @@
                     <col style="width: 30%;">
                 </colgroup>
                 <thead><tr>
-                    <th>Tag</th><th>Name</th><th>Files</th><th>Total Size</th>
-                    <th>Description</th>
+                    <th>{{ t('ui.tag', 'Tag') }}</th><th>{{ t('ui.name', 'Name') }}</th><th>{{ t('ui.files', 'Files') }}</th><th>{{ t('web.user.total_size', 'Total Size') }}</th>
+                    <th>{{ t('ui.description', 'Description') }}</th>
                 </tr></thead>
                 <tbody>
                 {% for r in cat_rows %}
@@ -58,6 +58,6 @@
     </div>
     {% endfor %}
 {% else %}
-    <div class="card"><div class="p-3 text-muted">No file areas yet — they'll appear after the first inbound TIC arrives.</div></div>
+    <div class="card"><div class="p-3 text-muted">{{ t('web.user.no_file_areas_yet_they_ll_appear_after_the_first_inbound_tic_arrives_sentence', "No file areas yet — they'll appear after the first inbound TIC arrives.") }}</div></div>
 {% endif %}
 {% endblock %}

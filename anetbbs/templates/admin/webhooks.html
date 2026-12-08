@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-link-45deg"></i> Outbound Webhooks</h1>
+    <h1><i class="bi bi-link-45deg"></i> {{ t('ui.heading.outbound_webhooks', 'Outbound Webhooks') }}</h1>
     <p>POST a JSON payload to a URL when an event fires (Discord/Slack/IFTTT/etc).</p>
 </div>
 
@@ -13,18 +13,18 @@
     <input type="hidden" name="action" value="add">
     <div class="card-body">
         <div class="row g-2">
-            <div class="col-md-4"><label class="form-label">Name</label>
+            <div class="col-md-4"><label class="form-label">{{ t('ui.name', 'Name') }}</label>
                 <input type="text" name="name" class="form-control" required></div>
-            <div class="col-md-2"><label class="form-label">Event</label>
+            <div class="col-md-2"><label class="form-label">{{ t('ui.event', 'Event') }}</label>
                 <select name="event" class="form-select">
                     <option value="shout">shout</option>
                     <option value="post">post</option>
                     <option value="bulletin">bulletin</option>
-                    <option value="login">login</option>
+                    <option value="login">{{ t('boards.login', 'login') }}</option>
                     <option value="achievement">achievement</option>
                     <option value="broadcast">broadcast</option>
                     <option value="sysop_page">sysop_page</option>
-                    <option value="echomail">echomail</option>
+                    <option value="echomail">{{ t('home.index.echomail', 'echomail') }}</option>
                 </select></div>
             <div class="col-md-5"><label class="form-label">URL</label>
                 <input type="url" name="url" class="form-control" required placeholder="https://discord.com/api/webhooks/..."></div>
@@ -34,7 +34,7 @@
             <div class="col-md-6">
                 <label class="form-label">Board (only used for the <code>post</code> event — leave as "All boards" for any other event)</label>
                 <select name="board_id" class="form-select">
-                    <option value="">All boards</option>
+                    <option value="">{{ t('admin.ui.all_boards', 'All boards') }}</option>
                     {% for b in boards %}
                     <option value="{{ b.id }}">{{ b.name }}</option>
                     {% endfor %}
@@ -45,9 +45,9 @@
                 <label class="form-label">Body template (optional, JSON; placeholders <code>{user} {text} {content}</code>)</label>
                 <textarea name="template" rows="3" class="form-control" style="font-family:monospace;" placeholder='{"content": "{content}"}'></textarea>
             </div>
-            <div class="col-md-6"><label class="form-label">Bearer secret (optional)</label>
+            <div class="col-md-6"><label class="form-label">{{ t('admin.ui.bearer_secret_optional', 'Bearer secret (optional)') }}</label>
                 <input type="text" name="secret" class="form-control"></div>
-            <div class="col-md-12"><button class="btn btn-primary">Add Webhook</button></div>
+            <div class="col-md-12"><button class="btn btn-primary">{{ t('admin.ui.add_webhook', 'Add Webhook') }}</button></div>
         </div>
     </div>
 </form>
@@ -55,7 +55,7 @@
 <div class="card">
     <div class="card-body p-0">
         <table class="table table-sm mb-0">
-            <thead><tr><th>On</th><th>Event</th><th>Board</th><th>Name</th><th>URL</th><th>Last status</th><th></th></tr></thead>
+            <thead><tr><th>On</th><th>{{ t('ui.event', 'Event') }}</th><th>{{ t('boards.board', 'Board') }}</th><th>{{ t('ui.name', 'Name') }}</th><th>URL</th><th>Last status</th><th></th></tr></thead>
             <tbody>
             {% for r in rows %}
                 <tr {% if not r.is_active %}class="text-muted"{% endif %}>
@@ -76,7 +76,7 @@
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="w_id" value="{{ r.id }}">
-                            <button class="btn btn-link btn-sm text-danger p-0">delete</button>
+                            <button class="btn btn-link btn-sm text-danger p-0">{{ t('admin.daily.delete_lower', 'delete') }}</button>
                         </form>
                     </td>
                 </tr>

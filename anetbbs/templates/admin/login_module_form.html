@@ -11,20 +11,20 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <div class="mb-3">
-        <label class="form-label">Name <span class="text-danger">*</span></label>
+        <label class="form-label">{{ t('ui.name', 'Name') }} <span class="text-danger">*</span></label>
         <input type="text" name="name" class="form-control" required
-               value="{{ mod.name if mod else '' }}" placeholder="Graffiti Wall">
+               value="{{ mod.name if mod else '' }}" placeholder="{{ t('ui.heading.graffiti_wall', 'Graffiti Wall') }}">
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Description</label>
+        <label class="form-label">{{ t('ui.description', 'Description') }}</label>
         <input type="text" name="description" class="form-control"
-               value="{{ mod.description if mod else '' }}" placeholder="Short note for sysop reference">
+               value="{{ mod.description if mod else '' }}" placeholder="{{ t('admin.appearance.short_note_for_sysop_reference', 'Short note for sysop reference') }}">
     </div>
 
     <div class="row g-3 mb-3">
         <div class="col-md-6">
-            <label class="form-label">Event Type <span class="text-danger">*</span></label>
+            <label class="form-label">{{ t('admin.ui.event_type', 'Event Type') }} <span class="text-danger">*</span></label>
             <select name="event_type" class="form-select" required>
                 {% for val, label in event_types %}
                 <option value="{{ val }}" {{ 'selected' if mod and mod.event_type == val }}>{{ label }}</option>
@@ -32,7 +32,7 @@
             </select>
         </div>
         <div class="col-md-6">
-            <label class="form-label">Module Type <span class="text-danger">*</span></label>
+            <label class="form-label">{{ t('admin.appearance.module_type', 'Module Type') }} <span class="text-danger">*</span></label>
             <select name="module_type" class="form-select" id="module_type_sel" required>
                 {% for val, label in module_types %}
                 <option value="{{ val }}" {{ 'selected' if mod and mod.module_type == val }}>{{ label }}</option>
@@ -42,7 +42,7 @@
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Parameters (JSON)</label>
+        <label class="form-label">{{ t('admin.appearance.parameters_json', 'Parameters (JSON)') }}</label>
         <textarea name="params_json" class="form-control font-monospace" rows="3"
                   placeholder='{}'>{{ mod.params_json if mod else '{}' }}</textarea>
         <div id="params_help" class="form-text text-muted"></div>
@@ -50,16 +50,16 @@
 
     <div class="row g-3 mb-3">
         <div class="col-md-4">
-            <label class="form-label">Sort Order</label>
+            <label class="form-label">{{ t('ui.sort_order', 'Sort Order') }}</label>
             <input type="number" name="sort_order" class="form-control"
                    value="{{ mod.sort_order if mod else 10 }}">
-            <small class="text-muted">Lower = runs first</small>
+            <small class="text-muted">{{ t('admin.appearance.lower_runs_first', 'Lower = runs first') }}</small>
         </div>
         <div class="col-md-4">
-            <label class="form-label">Min Access Level</label>
+            <label class="form-label">{{ t('admin.appearance.min_access_level', 'Min Access Level') }}</label>
             <input type="number" name="min_access_level" class="form-control" min="0" max="255"
                    value="{{ mod.min_access_level if mod else 0 }}">
-            <small class="text-muted">0=all, 10=users, 100=sysop</small>
+            <small class="text-muted">{{ t('admin.appearance.0_all_10_users_100_sysop_lowercase', '0=all, 10=users, 100=sysop') }}</small>
         </div>
     </div>
 
@@ -67,18 +67,18 @@
         <div class="form-check">
             <input type="checkbox" name="is_active" class="form-check-input" id="is_active"
                    {{ 'checked' if (not mod) or mod.is_active }}>
-            <label class="form-check-label" for="is_active">Active</label>
+            <label class="form-check-label" for="is_active">{{ t('ui.active', 'Active') }}</label>
         </div>
         <div class="form-check">
             <input type="checkbox" name="skip_on_fast_logon" class="form-check-input" id="skip_fast"
                    {{ 'checked' if (not mod) or mod.skip_on_fast_logon }}>
-            <label class="form-check-label" for="skip_fast">Skip when user selects Fast Logon</label>
+            <label class="form-check-label" for="skip_fast">{{ t('admin.appearance.skip_when_user_selects_fast_logon', 'Skip when user selects Fast Logon') }}</label>
         </div>
     </div>
 
     <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save</button>
-        <a href="{{ url_for('login_modules_admin.index') }}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> {{ t('ui.save', 'Save') }}</button>
+        <a href="{{ url_for('login_modules_admin.index') }}" class="btn btn-secondary">{{ t('ui.cancel', 'Cancel') }}</a>
     </div>
 </form>
 </div>

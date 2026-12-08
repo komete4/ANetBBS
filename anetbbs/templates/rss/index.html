@@ -10,7 +10,7 @@
 </style>
 
 <div class="bbs-header">
-  <h1><i class="bi bi-rss-fill"></i> RSS Reader</h1>
+  <h1><i class="bi bi-rss-fill"></i> {{ t('ui.heading.rss_reader', 'RSS Reader') }}</h1>
   <p class="mb-0">
     {% if total_unread %}
       <strong>{{ total_unread }}</strong> unread item{{ '' if total_unread == 1 else 's' }}
@@ -23,18 +23,18 @@
 
 <div class="d-flex flex-wrap gap-2 mb-4">
   <a href="{{ url_for('rss.river') }}" class="btn btn-primary">
-    <i class="bi bi-water"></i> River (all feeds)
+    <i class="bi bi-water"></i> {{ t('web.user.river_all_feeds', 'River (all feeds)') }}
   </a>
   {% if current_user.is_admin %}
   <a href="{{ url_for('rss_admin.index') }}" class="btn btn-secondary">
-    <i class="bi bi-gear"></i> Manage Feeds
+    <i class="bi bi-gear"></i> {{ t('web.user.manage_feeds', 'Manage Feeds') }}
   </a>
   {% endif %}
   {% if total_unread %}
   <form method="post" action="{{ url_for('rss.mark_all_read') }}" class="d-inline">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="btn btn-outline-secondary">
-      <i class="bi bi-check2-all"></i> Mark all read
+      <i class="bi bi-check2-all"></i> {{ t('ui.mark_all_read', 'Mark all read') }}
     </button>
   </form>
   {% endif %}
@@ -100,7 +100,7 @@
 <div class="alert alert-info">
   <i class="bi bi-info-circle"></i> No RSS feeds configured yet.
   {% if current_user.is_admin %}
-  <a href="{{ url_for('rss_admin.add') }}" class="alert-link">Add one →</a>
+  <a href="{{ url_for('rss_admin.add') }}" class="alert-link">{{ t('web.user.add_one', 'Add one →') }}</a>
   {% else %}
   Ask the sysop to add one.
   {% endif %}

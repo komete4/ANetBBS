@@ -18,7 +18,7 @@
             </p>
         </div>
         <a href="{{ url_for('echomail_admin.dashboard') }}" class="btn btn-secondary btn-sm">
-            <i class="bi bi-arrow-left"></i> Echomail Dashboard
+            <i class="bi bi-arrow-left"></i> {{ t('ui.echomail_dashboard', 'Echomail Dashboard') }}
         </a>
     </div>
 
@@ -29,7 +29,7 @@
         <table class="table table-sm table-hover align-middle">
             <thead>
                 <tr>
-                    <th>Message</th>
+                    <th>{{ t('ui.message', 'Message') }}</th>
                     <th>Party</th>
                     <th>Name on message</th>
                     <th>Why it's here</th>

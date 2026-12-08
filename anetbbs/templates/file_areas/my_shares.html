@@ -4,8 +4,8 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-share-fill"></i> My File Shares</h1>
-    <p>Anonymous-access download links you've created.</p>
+    <h1><i class="bi bi-share-fill"></i> {{ t('ui.heading.my_file_shares', 'My File Shares') }}</h1>
+    <p>{{ t('web.user.anonymous_access_download_links_you_ve_created_sentence', "Anonymous-access download links you've created.") }}</p>
 </div>
 
 <div class="card">
@@ -13,8 +13,8 @@
     {% if rows %}
         <table class="table table-sm mb-0">
             <thead><tr>
-                <th>File</th><th>Note</th><th>Token URL</th><th>Downloads</th>
-                <th>Expires</th><th>Status</th><th></th>
+                <th>{{ t('ui.file', 'File') }}</th><th>{{ t('transfer.ui.note', 'Note') }}</th><th>{{ t('transfer.ui.token_url', 'Token URL') }}</th><th>{{ t('ui.downloads', 'Downloads') }}</th>
+                <th>{{ t('ui.expires', 'Expires') }}</th><th>{{ t('ui.status', 'Status') }}</th><th></th>
             </tr></thead>
             <tbody>
             {% for r in rows %}
@@ -34,15 +34,15 @@
                     <td>{{ r.download_count or 0 }}{% if r.max_downloads %}/{{ r.max_downloads }}{% endif %}</td>
                     <td><small>{{ r.expires_at|eastern('%Y-%m-%d %H:%M', 'never') }}</small></td>
                     <td>
-                        {% if r.is_revoked %}<span class="badge bg-secondary">revoked</span>
-                        {% elif not r.is_valid %}<span class="badge bg-warning text-dark">expired/maxed</span>
-                        {% else %}<span class="badge bg-success">active</span>{% endif %}
+                        {% if r.is_revoked %}<span class="badge bg-secondary">{{ t('transfer.ui.revoked', 'revoked') }}</span>
+                        {% elif not r.is_valid %}<span class="badge bg-warning text-dark">{{ t('transfer.ui.expired', 'expired/maxed') }}</span>
+                        {% else %}<span class="badge bg-success">{{ t('transfer.ui.active', 'active') }}</span>{% endif %}
                     </td>
                     <td>
                         {% if not r.is_revoked %}
                         <form method="post" action="{{ url_for('file_areas.revoke_share', link_id=r.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button class="btn btn-link btn-sm text-danger p-0">revoke</button>
+                            <button class="btn btn-link btn-sm text-danger p-0">{{ t('transfer.ui.revoke', 'revoke') }}</button>
                         </form>
                         {% endif %}
                     </td>
@@ -51,7 +51,7 @@
             </tbody>
         </table>
     {% else %}
-        <div class="p-3 text-muted">No shares yet — share a file from a file area page.</div>
+        <div class="p-3 text-muted">{{ t('web.user.no_shares_yet_share_a_file_from_a_file_area_page_sentence', 'No shares yet — share a file from a file area page.') }}</div>
     {% endif %}
     </div>
 </div>

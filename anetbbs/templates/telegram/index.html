@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-lightning-charge-fill"></i> Telegrams
+    <h1><i class="bi bi-lightning-charge-fill"></i> {{ t('nav.telegrams', 'Telegrams') }}
         <small class="text-muted">{{ folder|capitalize }}</small></h1>
     <p>One-line attention messages between BBSes (FidoNet crashmail).</p>
 </div>
@@ -12,14 +12,14 @@
 <div class="mb-3">
     <a href="{{ url_for('telegram.index') }}"
        class="btn btn-sm {% if folder == 'inbox' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-        <i class="bi bi-inbox"></i> Inbox
+        <i class="bi bi-inbox"></i> {{ t('messages.inbox', 'Inbox') }}
     </a>
     <a href="{{ url_for('telegram.sent') }}"
        class="btn btn-sm {% if folder == 'sent' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-        <i class="bi bi-send"></i> Sent
+        <i class="bi bi-send"></i> {{ t('ui.sent', 'Sent') }}
     </a>
     <a href="{{ url_for('telegram.send') }}" class="btn btn-sm btn-success">
-        <i class="bi bi-lightning"></i> Send Telegram
+        <i class="bi bi-lightning"></i> {{ t('ui.send_telegram', 'Send Telegram') }}
     </a>
 </div>
 
@@ -29,7 +29,7 @@
         <table class="table table-sm table-hover mb-0">
             <thead><tr>
                 <th>{% if folder == 'inbox' %}From{% else %}To{% endif %}</th>
-                <th>Address</th><th>Message</th><th>Date</th>
+                <th>{{ t('ui.address', 'Address') }}</th><th>{{ t('ui.message', 'Message') }}</th><th>{{ t('ui.date', 'Date') }}</th>
             </tr></thead>
             <tbody>
             {% for m in messages %}

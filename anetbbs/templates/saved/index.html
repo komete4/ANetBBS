@@ -4,8 +4,8 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-bookmark-star-fill"></i> Saved Messages</h1>
-    <p>Messages you've bookmarked from echomail, netmail, boards, and PMs.</p>
+    <h1><i class="bi bi-bookmark-star-fill"></i> {{ t('ui.heading.saved_messages', 'Saved Messages') }}</h1>
+    <p>{{ t('web.user.messages_you_ve_bookmarked_from_echomail_netmail_boards_and_pms_sentence', "Messages you've bookmarked from echomail, netmail, boards, and PMs.") }}</p>
 </div>
 
 <div class="card">
@@ -13,8 +13,8 @@
     {% if items %}
         <table class="table table-sm table-hover mb-0">
             <thead><tr>
-                <th>Kind</th><th>Subject</th><th>From</th><th>Saved</th>
-                <th>Notes</th><th></th>
+                <th>Kind</th><th>{{ t('ui.subject', 'Subject') }}</th><th>{{ t('ui.from', 'From') }}</th><th>{{ t('ui.saved', 'Saved') }}</th>
+                <th>{{ t('ui.notes', 'Notes') }}</th><th></th>
             </tr></thead>
             <tbody>
             {% for it in items %}
@@ -33,7 +33,7 @@
                     <td>
                         <form method="post" action="{{ url_for('saved.delete', saved_id=it.row.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button class="btn btn-link btn-sm text-danger p-0">remove</button>
+                            <button class="btn btn-link btn-sm text-danger p-0">{{ t('profile.remove', 'remove') }}</button>
                         </form>
                     </td>
                 </tr>
@@ -41,7 +41,7 @@
             </tbody>
         </table>
     {% else %}
-        <div class="p-3 text-muted">Nothing saved yet — bookmark a message to see it here.</div>
+        <div class="p-3 text-muted">{{ t('web.user.nothing_saved_yet_bookmark_a_message_to_see_it_here_sentence', 'Nothing saved yet — bookmark a message to see it here.') }}</div>
     {% endif %}
     </div>
 </div>

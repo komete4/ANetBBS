@@ -13,6 +13,7 @@ import logging
 import os
 
 from .ansi_ui import banner, footer, prompt as _prompt, FG, RESET, BOLD, write_menu_art
+from .i18n import terminal_label
 
 
 logger = logging.getLogger(__name__)
@@ -109,7 +110,7 @@ class DialoutMenu:
             destinations = self._load_directory()
             if not await write_menu_art(self.session, 'dialout'):
 
-                await self.session.write(banner('Dial Out - Visit Another BBS'))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.dial_out_visit_another_bbs', 'Dial Out - Visit Another BBS')))
                 for i, (name, host, port, proto) in enumerate(destinations, 1):
                     line = f"  [{i:2d}] {name:<22} {host}:{port}  ({proto})"
                     line = line.replace(
@@ -119,7 +120,7 @@ class DialoutMenu:
                 await self.session.write(footer() + '\r\n')
                 await self.session.write(
                     f"{FG['cyan']}  [C] Custom destination  [Q] Back{RESET}\r\n\r\n")
-            choice = (await self.session.read_line(_prompt('Pick a BBS: '))
+            choice = (await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.screen.pick_a_bbs_prompt', 'Pick a BBS:') + ' '))
                       or '').strip().upper()
             if not choice or choice == 'Q':
                 return
@@ -136,14 +137,14 @@ class DialoutMenu:
                     f"\r\n{FG['red']}Invalid choice.{RESET}\r\n")
 
     async def _custom_destination(self):
-        host = (await self.session.read_line('Hostname: ')).strip()
+        host = (await self.session.read_line(terminal_label(self.session, 'terminal.screen.hostname_prompt', 'Hostname:') + ' ')).strip()
         if not host:
             return
-        port_s = (await self.session.read_line('Port [23]: ')).strip()
+        port_s = (await self.session.read_line(terminal_label(self.session, 'terminal.screen.port_23_prompt', 'Port [23]:') + ' ')).strip()
         try:
             port = int(port_s) if port_s else 23
         except ValueError:
-            await self.session.write('\r\nInvalid port.\r\n')
+            await self.session.write('\r\n' + terminal_label(self.session, 'terminal.screen.invalid_port', 'Invalid port.') + '\r\n')
             return
         await self._connect(host, host, port, 'telnet')
 
@@ -195,7 +196,7 @@ class DialoutMenu:
                 "terminal bytes the JSON protocol can't carry.\r\n"
                 f"{FG['grn']}Use the browser terminal instead:{RESET} "
                 f"{web_url}\r\n")
-            await self.session.read_line('Press Enter...')
+            await self.session.read_line(terminal_label(self.session, 'terminal.screen.press_enter_ellipsis', 'Press Enter...'))
             return
         # Real gap found in a security/performance audit: unlike every
         # other outbound-connect path in this codebase (web_terminal.py,
@@ -215,7 +216,7 @@ class DialoutMenu:
         if ssrf_err:
             await self.session.write(
                 f"\r\n{FG['red']}Connect failed: {ssrf_err}{RESET}\r\n")
-            await self.session.read_line('Press Enter...')
+            await self.session.read_line(terminal_label(self.session, 'terminal.screen.press_enter_ellipsis', 'Press Enter...'))
             return
         from ..core.text_safety import strip_untrusted_escapes as _su
         name, host = _su(name), _su(host)   # may come from remote fsxNet data (audit M-5)
@@ -228,7 +229,7 @@ class DialoutMenu:
         except (OSError, asyncio.TimeoutError) as exc:
             await self.session.write(
                 f"\r\n{FG['red']}Connect failed: {exc}{RESET}\r\n")
-            await self.session.read_line('Press Enter...')
+            await self.session.read_line(terminal_label(self.session, 'terminal.screen.press_enter_ellipsis', 'Press Enter...'))
             return
         await self._proxy(reader, writer)
         try:

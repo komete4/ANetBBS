@@ -6,12 +6,12 @@
 
   <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
     <div>
-      <h2 class="mb-0"><i class="bi bi-globe2"></i> BBS Directory</h2>
-      <p class="text-muted small mb-0">Browse local and worldwide BBS listings</p>
+      <h2 class="mb-0"><i class="bi bi-globe2"></i> {{ t('ui.heading.bbs_directory', 'BBS Directory') }}</h2>
+      <p class="text-muted small mb-0">{{ t('web.user.browse_local_and_worldwide_bbs_listings', 'Browse local and worldwide BBS listings') }}</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
       <a href="{{ url_for('peers.submit') }}" class="btn btn-success btn-sm">
-        <i class="bi bi-plus-circle"></i> Add Your BBS
+        <i class="bi bi-plus-circle"></i> {{ t('ui.heading.add_your_bbs', 'Add Your BBS') }}
       </a>
       {% if current_user.is_admin %}
       <a href="{{ url_for('peers.admin') }}" class="btn btn-outline-secondary btn-sm">
@@ -28,9 +28,9 @@
     <div class="input-group input-group-sm" style="max-width:480px;">
       <span class="input-group-text"><i class="bi bi-search"></i></span>
       <input type="text" name="q" value="{{ q }}"
-             class="form-control" placeholder="Search BBS name, host, location, software…">
-      <button class="btn btn-outline-primary" type="submit">Search</button>
-      {% if q %}<a href="{{ url_for('peers.index', tab=tab) }}" class="btn btn-outline-secondary">Clear</a>{% endif %}
+             class="form-control" placeholder="{{ t('web.user.search_bbs_name_host_location_software', 'Search BBS name, host, location, software…') }}">
+      <button class="btn btn-outline-primary" type="submit">{{ t('ui.search', 'Search') }}</button>
+      {% if q %}<a href="{{ url_for('peers.index', tab=tab) }}" class="btn btn-outline-secondary">{{ t('ui.clear', 'Clear') }}</a>{% endif %}
     </div>
   </form>
 
@@ -100,7 +100,7 @@
               {% endif %}
               {% endif %}
               <a href="{{ url_for('peers.view', peer_id=p.id) }}" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-info-circle"></i> Details
+                <i class="bi bi-info-circle"></i> {{ t('ui.details', 'Details') }}
               </a>
             </div>
           </div>
@@ -109,8 +109,8 @@
       </div>
     {% else %}
       <div class="alert alert-secondary">
-        No local BBSes listed yet.
-        <a href="{{ url_for('peers.submit') }}">Be the first to add yours!</a>
+        {{ t('web.user.no_local_bbses_listed_yet_sentence', 'No local BBSes listed yet.') }}
+        <a href="{{ url_for('peers.submit') }}">{{ t('web.user.be_the_first_to_add_yours', 'Be the first to add yours!') }}</a>
       </div>
     {% endif %}
 
@@ -134,7 +134,7 @@
           <input type="hidden" name="action" value="refresh_ext">
           <input type="hidden" name="source" value="{{ src }}">
           <button class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-arrow-clockwise"></i> Refresh now
+            <i class="bi bi-arrow-clockwise"></i> {{ t('web.user.refresh_now', 'Refresh now') }}
           </button>
         </form>
         {% endif %}

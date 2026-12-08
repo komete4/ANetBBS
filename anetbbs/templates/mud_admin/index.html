@@ -12,14 +12,14 @@
 <div class="row g-3">
   <div class="col-md-4">
     <div class="card p-3">
-      <h5><i class="bi bi-door-open"></i> Rooms</h5>
+      <h5><i class="bi bi-door-open"></i> {{ t('home.index.rooms', 'Rooms') }}</h5>
       <p>{{ room_count }} room(s)</p>
       <a href="{{ url_for('mud_admin.list_rooms') }}" class="btn btn-primary btn-sm">Manage Rooms</a>
     </div>
   </div>
   <div class="col-md-4">
     <div class="card p-3">
-      <h5><i class="bi bi-bag"></i> Items</h5>
+      <h5><i class="bi bi-bag"></i> {{ t('ui.items', 'Items') }}</h5>
       <p>{{ item_count }} item(s)</p>
       <a href="{{ url_for('mud_admin.list_items') }}" class="btn btn-primary btn-sm">Manage Items</a>
     </div>

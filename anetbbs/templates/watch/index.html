@@ -180,23 +180,22 @@
 
 <header>
   <h1>&gt;<span class="bbs-name">{{ bbs_name }}</span>_ watch it live</h1>
-  <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+  <span class="live-badge"><span class="live-dot"></span>{{ t('watch.live', 'LIVE') }}</span>
 </header>
 
 <main>
   <div class="counts" id="counts"></div>
   <table id="sessions-table" style="display:none;">
     <thead>
-      <tr><th>User</th><th>Protocol</th><th>Doing</th><th>Since</th></tr>
+      <tr><th>{{ t('ui.user', 'User') }}</th><th>{{ t('ui.protocol', 'Protocol') }}</th><th>{{ t('watch.activity', 'Doing') }}</th><th>{{ t('ui.since', 'Since') }}</th></tr>
     </thead>
     <tbody id="sessions-body"></tbody>
   </table>
-  <div class="empty" id="empty-state">Nobody's online right now — check back soon.</div>
+  <div class="empty" id="empty-state">{{ t('web.user.nobody_s_online_right_now_check_back_soon_sentence', "Nobody's online right now — check back soon.") }}</div>
 </main>
 
 <footer>
-  Powered by <a href="https://github.com/anetonline/ANetBBS" target="_blank" rel="noopener">ANetBBS</a> —
-  old-school terminal BBS, meet the modern web.
+  {{ t('web.user.powered_by', 'Powered by') }} <a href="https://github.com/anetonline/ANetBBS" target="_blank" rel="noopener">ANetBBS</a> {{ t('web.user.old_school_terminal_bbs_meet_the_modern_web_sentence', '—\n  old-school terminal BBS, meet the modern web.') }}
 </footer>
 
 <script>

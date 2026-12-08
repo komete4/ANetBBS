@@ -17,14 +17,14 @@
       <input type="range" id="taxSlider" min="0" max="25" value="9">
     </div>
     <div class="speed-controls">
-      <button class="speed-btn" data-speed="0" title="Pause">⏸</button>
+      <button class="speed-btn" data-speed="0" title="{{ t('admin.appearance.pause', 'Pause') }}">⏸</button>
       <button class="speed-btn" data-speed="1" title="Normal">▶</button>
       <button class="speed-btn" data-speed="2" title="Fast">▶▶</button>
       <button class="speed-btn" data-speed="4" title="Very fast">▶▶▶</button>
     </div>
     <div class="camera-controls">
-      <button id="btnZoomOut" title="Zoom out">−</button>
-      <button id="btnZoomIn" title="Zoom in">+</button>
+      <button id="btnZoomOut" title="{{ t('admin.appearance.zoom_out', 'Zoom out') }}">−</button>
+      <button id="btnZoomIn" title="{{ t('admin.appearance.zoom_in', 'Zoom in') }}">+</button>
       <button id="btnRecenter" title="Center on Town Hall">⌖</button>
       <button id="btnMute" title="Toggle sound &amp; music">🔊</button>
       <input type="range" id="volumeSlider" min="0" max="100" value="70" title="Volume" class="volume-slider">
@@ -85,7 +85,7 @@
       <div class="cat-tabs">
         <button class="cat-tab active" data-cat="zone">Zones</button>
         <button class="cat-tab" data-cat="infra">Roads</button>
-        <button class="cat-tab" data-cat="service">Services</button>
+        <button class="cat-tab" data-cat="service">{{ t('ui.heading.services', 'Services') }}</button>
         <button class="cat-tab" data-cat="deco">Decor</button>
       </div>
       <div id="buildButtons" class="build-list"></div>

@@ -20,6 +20,7 @@ from pathlib import Path
 from flask import (Blueprint, send_from_directory, abort, current_app,
                    render_template, redirect, url_for, request, flash)
 from flask_login import login_required, current_user
+from ..features.i18n import translate
 
 
 pages_bp = Blueprint('personal_pages', __name__, url_prefix='/_pages')
@@ -222,14 +223,14 @@ def upload():
     base.mkdir(parents=True, exist_ok=True)
     f = request.files.get('file')
     if not f or not f.filename:
-        flash('No file selected.', 'danger')
+        (flash(translate('personal_pages.notice.file_required', 'No file selected.'), 'danger'))
         return redirect(url_for('personal_pages.my_pages'))
     safe_name = os.path.basename(f.filename)
     if not safe_name or safe_name.startswith('.'):
-        flash('Invalid filename.', 'danger')
+        (flash(translate('personal_pages.notice.invalid_filename', 'Invalid filename.'), 'danger'))
         return redirect(url_for('personal_pages.my_pages'))
     if os.path.splitext(safe_name)[1].lower() not in ALLOWED_UPLOAD_EXTS:
-        flash('That file type is not allowed on personal pages.', 'danger')
+        (flash(translate('personal_pages.notice.type_not_allowed', 'That file type is not allowed on personal pages.'), 'danger'))
         return redirect(url_for('personal_pages.my_pages'))
     max_files = int(current_app.config.get('PERSONAL_PAGES_MAX_FILES', 100))
     max_bytes = int(current_app.config.get('PERSONAL_PAGES_MAX_BYTES', 10 * 1024 * 1024))
@@ -240,11 +241,11 @@ def upload():
         used -= existing.stat().st_size
     data = f.read(max_bytes + 1)
     if count + 1 > max_files or used + len(data) > max_bytes:
-        flash('Personal page storage limit reached.', 'danger')
+        (flash(translate('personal_pages.notice.storage_limit', 'Personal page storage limit reached.'), 'danger'))
         return redirect(url_for('personal_pages.my_pages'))
     with open(base / safe_name, 'wb') as out:
         out.write(data)
-    flash(f'Uploaded {safe_name}.', 'success')
+    (flash(translate('personal_pages.notice.uploaded', 'Uploaded {filename}.', filename=safe_name), 'success'))
     return redirect(url_for('personal_pages.my_pages'))
 
 
@@ -258,7 +259,7 @@ def delete(filename):
         abort(404)
     try:
         target.unlink()
-        flash(f'Deleted {filename}.', 'success')
+        (flash(translate('personal_pages.notice.deleted', 'Deleted {filename}.', filename=filename), 'success'))
     except Exception as exc:
-        flash(f'Delete failed: {exc}', 'danger')
+        (flash(translate('personal_pages.notice.delete_failed', 'Delete failed: {exc}', exc=exc), 'danger'))
     return redirect(url_for('personal_pages.my_pages'))

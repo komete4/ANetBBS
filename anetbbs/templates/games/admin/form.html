@@ -20,7 +20,7 @@
     <h3>{% if game %}<i class="bi bi-pencil"></i> Edit: {{ game.name }}
         {% else %}<i class="bi bi-plus-circle"></i> Add New Game{% endif %}</h3>
     <a href="{{ url_for('games_admin.list_games') }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-arrow-left"></i> Back
+        <i class="bi bi-arrow-left"></i> {{ t('ui.back', 'Back') }}
     </a>
 </div>
 
@@ -151,7 +151,7 @@
 
     <!-- DOS Door -->
     <div id="section_door_dos" class="game-type-section">
-        <div class="section-header"><i class="bi bi-terminal"></i> DOS Door Settings</div>
+        <div class="section-header"><i class="bi bi-terminal"></i> {{ t('admin.ui.dos_door_settings', 'DOS Door Settings') }}</div>
         <div class="row g-3 mb-2">
             <div class="col-md-6">
                 {{ form.executable_path.label(class="form-label") }}
@@ -411,11 +411,10 @@
         </div>
         <div class="row g-3 mb-2">
             <div class="col-md-6">
-                <label class="form-label" for="rlogin_bbs_tag">BBS Tag (optional)</label>
+                <label class="form-label" for="rlogin_bbs_tag">{{ t('admin.ui.bbs_tag_optional', 'BBS Tag (optional)') }}</label>
                 {{ form.rlogin_bbs_tag(class="form-control", placeholder="ANET", id="rlogin_bbs_tag") }}
                 <small style="color:#007700;">
-                    A short tag the remote server uses to namespace users by source
-                    BBS. Leave blank if the remote server doesn't use tags.
+                    {{ t('admin.advanced.a_short_tag_the_remote_server_uses_to_namespace_users_by_source_bbs_leave_blank_if_the_remote_server_doesn_t_use_tags', "A short tag the remote server uses to namespace users by source\n                    BBS. Leave blank if the remote server doesn't use tags.") }}
                 </small>
             </div>
         </div>
@@ -423,8 +422,7 @@
             <div class="col-md-12">
                 <small style="color:#444;">
                     <strong>About the BBS tag.</strong> Game servers namespace
-                    inbound users by source BBS. Set your tag in the <strong>BBS
-                    Tag</strong> field above (just the letters, e.g. <code>ANET</code>)
+                    inbound users by source BBS. Set your tag in the <strong>{{ t('admin.ui.bbs_tag', 'BBS\n                    Tag') }}</strong> field above (just the letters, e.g. <code>ANET</code>)
                     and the BBS builds the actual suffix for you, sending it as
                     <em>username-ANET</em> (hyphen-joined, no space) — the
                     Mystic-style convention, not Synchronet's own native
@@ -487,7 +485,7 @@
 
     <div class="mt-4">
         {{ form.submit(class="btn btn-primary") }}
-        <a href="{{ url_for('games_admin.list_games') }}" class="btn btn-primary ms-2">Cancel</a>
+        <a href="{{ url_for('games_admin.list_games') }}" class="btn btn-primary ms-2">{{ t('ui.cancel', 'Cancel') }}</a>
     </div>
 </form>
 {% endblock %}

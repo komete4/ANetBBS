@@ -3,23 +3,23 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-upload"></i> Bulk Import Echo Areas</h1>
+    <h1><i class="bi bi-upload"></i> {{ t('ui.heading.bulk_import_echo_areas', 'Bulk Import Echo Areas') }}</h1>
 </div>
 
 <a href="{{ url_for('echomail_admin.areas') }}" class="btn btn-primary btn-sm mb-3">
-    <i class="bi bi-arrow-left"></i> Back to Areas
+    <i class="bi bi-arrow-left"></i> {{ t('admin.ui.back_to_areas', 'Back to Areas') }}
 </a>
 
 <div class="card">
     <div class="card-header"><i class="bi bi-list-ul"></i> Import from Echolist or Backbone File</div>
     <div class="card-body">
         <p style="font-size:0.9rem; color:#00cc00;">
-            One area per line. Both forms are accepted:
+            {{ t('admin.advanced.one_area_per_line_both_forms_are_accepted_label', 'One area per line. Both forms are accepted:') }}
         </p>
         <pre style="background:#001100; border:1px solid #006600; padding:0.5rem; font-size:0.8rem; color:#0c0;">FIDO_GENERAL    General Discussion
 TQW_BBSGEN      - General BBS Chat        (FidoNet backbone style)</pre>
         <p style="font-size:0.85rem; color:#888;">
-            Lines starting with <code>;</code> or <code>#</code> are skipped.
+            Lines starting with <code>;</code> {{ t('errors.or', 'or') }} <code>#</code> are skipped.
             Leading <code>-</code> on the description is stripped automatically,
             so <code>tqwnet.na</code>, <code>BACKBONE.NA</code> and
             <code>FILEBONE.NA</code>-style files import cleanly.
@@ -55,7 +55,7 @@ TQW_BBSGEN      - General BBS Chat        (FidoNet backbone style)</pre>
 
             <div class="d-flex justify-content-between">
                 <a href="{{ url_for('echomail_admin.areas') }}" class="btn btn-primary">
-                    <i class="bi bi-x-circle"></i> Cancel
+                    <i class="bi bi-x-circle"></i> {{ t('ui.cancel', 'Cancel') }}
                 </a>
                 {{ form.submit(class="btn btn-primary") }}
             </div>

@@ -7,14 +7,14 @@
 <p class="text-muted">This list records messages accepted by the outbound relay. The recipient's server may deliver, defer, or bounce a message afterward.</p>
 <div class="d-flex justify-content-between mb-3">
     <div>
-        <a href="{{ url_for('mail.inbox') }}" class="btn btn-primary"><i class="bi bi-inbox"></i> Inbox</a>
+        <a href="{{ url_for('mail.inbox') }}" class="btn btn-primary"><i class="bi bi-inbox"></i> {{ t('messages.inbox', 'Inbox') }}</a>
     </div>
-    <a href="{{ url_for('mail.compose') }}" class="btn btn-primary"><i class="bi bi-pencil"></i> Compose</a>
+    <a href="{{ url_for('mail.compose') }}" class="btn btn-primary"><i class="bi bi-pencil"></i> {{ t('messages.compose', 'Compose') }}</a>
 </div>
 <div class="card">
     <div class="card-body p-0">
         <table class="table mb-0">
-            <thead><tr><th>To</th><th>Subject</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>{{ t('ui.to', 'To') }}</th><th>{{ t('ui.subject', 'Subject') }}</th><th>{{ t('ui.date', 'Date') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.actions', 'Actions') }}</th></tr></thead>
             <tbody>
                 {% for msg in messages %}
                 <tr>
@@ -25,7 +25,7 @@
                         {% if msg.status == 'sent' %}
                         <span class="badge bg-success">Accepted by relay</span>
                         {% elif msg.status == 'failed' %}
-                        <span class="badge bg-danger">Failed</span>
+                        <span class="badge bg-danger">{{ t('ui.failed', 'Failed') }}</span>
                         {% else %}
                         <span class="badge bg-secondary">{{ msg.status }}</span>
                         {% endif %}
@@ -38,7 +38,7 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="5" class="text-center">No sent messages.</td></tr>
+                <tr><td colspan="5" class="text-center">{{ t('messages.sent_empty', 'No sent messages.') }}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -49,9 +49,9 @@
 <nav aria-label="Sent pages" class="mt-3">
     <ul class="pagination justify-content-center">
         {% if pagination.has_prev %}
-        <li class="page-item"><a class="page-link" href="{{ url_for('mail.sent', page=pagination.prev_num) }}">‹ Prev</a></li>
+        <li class="page-item"><a class="page-link" href="{{ url_for('mail.sent', page=pagination.prev_num) }}">{{ t('files.prev', '‹ Prev') }}</a></li>
         {% else %}
-        <li class="page-item disabled"><span class="page-link">‹ Prev</span></li>
+        <li class="page-item disabled"><span class="page-link">{{ t('files.prev', '‹ Prev') }}</span></li>
         {% endif %}
         {% for p in pagination.iter_pages() %}
             {% if p %}
@@ -63,9 +63,9 @@
             {% endif %}
         {% endfor %}
         {% if pagination.has_next %}
-        <li class="page-item"><a class="page-link" href="{{ url_for('mail.sent', page=pagination.next_num) }}">Next ›</a></li>
+        <li class="page-item"><a class="page-link" href="{{ url_for('mail.sent', page=pagination.next_num) }}">{{ t('files.next', 'Next ›') }}</a></li>
         {% else %}
-        <li class="page-item disabled"><span class="page-link">Next ›</span></li>
+        <li class="page-item disabled"><span class="page-link">{{ t('files.next', 'Next ›') }}</span></li>
         {% endif %}
     </ul>
     <p class="text-center text-muted small">Page {{ pagination.page }} of {{ pagination.pages }} — {{ pagination.total }} message{{ '' if pagination.total == 1 else 's' }} total</p>

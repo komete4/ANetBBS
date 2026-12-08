@@ -12,20 +12,20 @@
 
     <div class="row g-3">
         <div class="col-md-6">
-            <label class="form-label">Name <span class="text-danger">*</span></label>
+            <label class="form-label">{{ t('ui.name', 'Name') }} <span class="text-danger">*</span></label>
             <input type="text" name="name" class="form-control" required
                    value="{{ feed.name if feed else '' }}"
                    placeholder="X-News">
             <small class="text-muted">Display name shown to users.</small>
         </div>
         <div class="col-md-6">
-            <label class="form-label">Category</label>
+            <label class="form-label">{{ t('ui.category', 'Category') }}</label>
             <input type="text" name="category" class="form-control"
                    value="{{ feed.category if feed else 'general' }}"
                    placeholder="news / tech / scene / general">
         </div>
         <div class="col-12">
-            <label class="form-label">Feed URL <span class="text-danger">*</span></label>
+            <label class="form-label">{{ t('admin.ui.feed_url', 'Feed URL') }} <span class="text-danger">*</span></label>
             <input type="url" name="url" class="form-control" required
                    value="{{ feed.url if feed else '' }}"
                    placeholder="https://x-bit.org/rss/rss.xml">
@@ -39,7 +39,7 @@
             <small class="text-muted">Human-facing homepage of the feed source.</small>
         </div>
         <div class="col-12">
-            <label class="form-label">Description (optional)</label>
+            <label class="form-label">{{ t('ui.description_optional', 'Description (optional)') }}</label>
             <input type="text" name="description" class="form-control" maxlength="500"
                    value="{{ feed.description if feed else '' }}"
                    placeholder="One-line description of the feed">
@@ -51,7 +51,7 @@
             <small class="text-muted">Lower = appears first.</small>
         </div>
         <div class="col-md-3">
-            <label class="form-label">Min Access Level</label>
+            <label class="form-label">{{ t('admin.appearance.min_access_level', 'Min Access Level') }}</label>
             <input type="number" name="min_access_level" class="form-control" min="0" max="255"
                    value="{{ feed.min_access_level if feed else 0 }}">
             <small class="text-muted">0=all users, 10=registered, 50=VIP, 100=sysop</small>
@@ -60,7 +60,7 @@
             <div class="form-check">
                 <input type="checkbox" id="is_active" name="is_active" class="form-check-input"
                        {% if (feed and feed.is_active) or not feed %}checked{% endif %}>
-                <label for="is_active" class="form-check-label">Active</label>
+                <label for="is_active" class="form-check-label">{{ t('ui.active', 'Active') }}</label>
             </div>
         </div>
     </div>
@@ -69,7 +69,7 @@
         <button type="submit" class="btn btn-primary">
             <i class="bi bi-save"></i> Save{% if not feed %} & Fetch{% endif %}
         </button>
-        <a href="{{ url_for('rss_admin.index') }}" class="btn btn-secondary">Cancel</a>
+        <a href="{{ url_for('rss_admin.index') }}" class="btn btn-secondary">{{ t('ui.cancel', 'Cancel') }}</a>
     </div>
 </form>
 {% endblock %}

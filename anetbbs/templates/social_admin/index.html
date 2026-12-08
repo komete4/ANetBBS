@@ -17,7 +17,7 @@
 <div class="container py-3">
   <div class="sp-banner d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
-      <h1 class="m-0"><i class="bi bi-share-fill"></i> Auto-Social-Posting Queue</h1>
+      <h1 class="m-0"><i class="bi bi-share-fill"></i> {{ t('ui.heading.auto_social_posting_queue', 'Auto-Social-Posting Queue') }}</h1>
       <div class="text-white-50 mt-1">
         New high scores and BBS milestones, queued as drafts. Nothing posts until you approve it.
       </div>
@@ -32,7 +32,7 @@
         </span>
       </div>
       <a href="{{ url_for('social_admin.new_post') }}" class="btn btn-light btn-sm">
-        <i class="bi bi-plus-lg"></i> New Post
+        <i class="bi bi-plus-lg"></i> {{ t('boards.new_post', 'New Post') }}
       </a>
     </div>
   </div>
@@ -41,8 +41,7 @@
   <div class="alert alert-warning">
     Neither platform has credentials configured — set
     <code>BLUESKY_HANDLE</code>/<code>BLUESKY_APP_PASSWORD</code> and/or
-    <code>MASTODON_INSTANCE_URL</code>/<code>MASTODON_ACCESS_TOKEN</code> in
-    your <code>.env</code> before approving anything here.
+    <code>MASTODON_INSTANCE_URL</code>/<code>MASTODON_ACCESS_TOKEN</code> {{ t('admin.file_queue.env_location', 'in\n    your') }} <code>.env</code> before approving anything here.
   </div>
   {% endif %}
 
@@ -58,7 +57,7 @@
             {% if p.image_path %}
             <img class="sp-thumb" src="{{ url_for('social_admin.image', post_id=p.id) }}" alt="">
             {% else %}
-            <div class="text-muted small fst-italic">(text only — no image)</div>
+            <div class="text-muted small fst-italic">{{ t('admin.advanced.text_only_no_image_lowercase_section', '(text only — no image)') }}</div>
             {% endif %}
           </div>
           <div class="col-md-8">
@@ -76,7 +75,7 @@
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button class="btn btn-success btn-sm"
                       onclick="return confirm('Post this now to every configured platform? This is real and public.')">
-                <i class="bi bi-send-fill"></i> Approve &amp; Post
+                <i class="bi bi-send-fill"></i> {{ t('ui.approve', 'Approve') }} &amp; Post
               </button>
             </form>
             <form method="post" action="{{ url_for('social_admin.skip', post_id=p.id) }}" style="display:inline;">
@@ -97,7 +96,7 @@
     <div class="text-muted">Nothing posted or skipped yet.</div>
   {% else %}
     <table class="table table-sm">
-      <thead><tr><th>When</th><th>Trigger</th><th>Status</th><th>Result</th></tr></thead>
+      <thead><tr><th>{{ t('ui.when', 'When') }}</th><th>Trigger</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.result', 'Result') }}</th></tr></thead>
       <tbody>
         {% for p in history %}
         <tr>

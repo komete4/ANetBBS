@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-trash"></i> Confirm Delete</h1>
+    <h1><i class="bi bi-trash"></i> {{ t('ui.heading.confirm_delete', 'Confirm Delete') }}</h1>
 </div>
 
 <div class="row justify-content-center">
@@ -44,7 +44,7 @@
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="delete_mode" value="purge">
                         <label for="confirm-username" class="form-label">
-                            Type <strong>{{ item_name }}</strong> to permanently delete the account and listed history.
+                            {{ t('ui.type', 'Type') }} <strong>{{ item_name }}</strong> to permanently delete the account and listed history.
                         </label>
                         <input id="confirm-username" name="confirm_username" class="form-control mb-3"
                                autocomplete="off" required>
@@ -60,7 +60,7 @@
                         <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i>
                             {% if item_type == 'user' and related_rows %}Delete Account (preserve related data){% else %}Yes, Delete{% endif %}
                         </button>
-                        <a href="{{ url_for('admin.' + item_type + 's') }}" class="btn btn-secondary">Cancel</a>
+                        <a href="{{ url_for('admin.' + item_type + 's') }}" class="btn btn-secondary">{{ t('ui.cancel', 'Cancel') }}</a>
                     </div>
                 </form>
             </div>

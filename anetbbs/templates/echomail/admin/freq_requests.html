@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-download"></i> WaZOO File Requests (FREQ)</h1>
+    <h1><i class="bi bi-download"></i> {{ t('ui.heading.wazoo_file_requests_freq', 'WaZOO File Requests (FREQ)') }}</h1>
     <p>Files ANetBBS wants to pull FROM another peer (FTS-0006). Queued
        here, sent as a real <code>.REQ</code> file the next time we
        dial (or are dialed by) that peer's address — any files they
@@ -13,7 +13,7 @@
     <p class="text-muted small">Answering a peer's own FREQ against
         <em>your</em> files needs no queue entry — turn on "Allow FREQ"
         on the relevant area from
-        <a href="{{ url_for('admin.file_areas_admin') }}">File Areas admin</a>
+        <a href="{{ url_for('admin.file_areas_admin') }}">{{ t('admin.ui.file_areas_admin', 'File Areas admin') }}</a>
         instead.</p>
 </div>
 
@@ -23,20 +23,20 @@
     {% if requests_list %}
         <table class="table table-sm mb-0">
             <thead><tr>
-                <th>Target</th><th>Pattern</th><th>Status</th><th>Queued</th><th>Sent</th><th></th>
+                <th>Target</th><th>{{ t('admin.daily.pattern', 'Pattern') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.queued', 'Queued') }}</th><th>{{ t('ui.sent', 'Sent') }}</th><th></th>
             </tr></thead>
             <tbody>
             {% for r in requests_list %}
                 <tr>
                     <td><code>{{ r.target_address }}</code></td>
-                    <td><code>{{ r.filename_pattern }}</code>{% if r.password %} <span class="text-muted small">(password set)</span>{% endif %}</td>
+                    <td><code>{{ r.filename_pattern }}</code>{% if r.password %} <span class="text-muted small">{{ t('admin.advanced.password_set_lowercase', '(password set)') }}</span>{% endif %}</td>
                     <td>
                         {% if r.status == 'sent' %}
-                            <span class="badge bg-success">sent</span>
+                            <span class="badge bg-success">{{ t('transfer.ui.sent', 'sent') }}</span>
                         {% elif r.status == 'failed' %}
                             <span class="badge bg-danger" title="{{ r.error_message or '' }}">failed</span>
                         {% else %}
-                            <span class="badge bg-secondary">pending</span>
+                            <span class="badge bg-secondary">{{ t('transfer.ui.pending', 'pending') }}</span>
                         {% endif %}
                     </td>
                     <td class="small text-muted">{{ r.created_at|eastern('%Y-%m-%d %H:%M', '') }}</td>
@@ -45,7 +45,7 @@
                         <form method="post" action="{{ url_for('echomail_admin.delete_freq_request', req_id=r.id) }}" style="display:inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-link btn-sm text-danger p-0"
-                                    onclick="return confirm('Remove this request?')">remove</button>
+                                    onclick="return confirm('Remove this request?')">{{ t('profile.remove', 'remove') }}</button>
                         </form>
                     </td>
                 </tr>

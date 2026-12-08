@@ -4,14 +4,14 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-diagram-3"></i> Federation Registry</h1>
+    <h1><i class="bi bi-diagram-3"></i> {{ t('ui.heading.federation_registry', 'Federation Registry') }}</h1>
     <p class="text-muted mb-0">Sysop approval queue for the <code>anetbbs.lst</code> federation directory.</p>
 </div>
 
 {% if not is_hub %}
 <div class="alert alert-info">
     <strong>This BBS isn't a federation hub.</strong>
-    Set <code>REGISTRY_MODE_ENABLED=true</code> in <code>.env</code> (or via
+    Set <code>REGISTRY_MODE_ENABLED=true</code> {{ t('boards.in', 'in') }} <code>.env</code> (or via
     Admin → Settings) to accept peer registrations on this host. The
     canonical hub is whoever publishes <code>anetbbs.lst</code> that
     your install pulls from — see <code>REGISTRY_URL</code>.
@@ -38,7 +38,7 @@
                 <small class="text-muted">At the default interval, 72 ≈ 3 days before a peer drops off the public list.</small>
             </div>
             <div class="col-md-3">
-                <label class="form-label small">Heartbeat staleness (hours)</label>
+                <label class="form-label small">{{ t('admin.ui.heartbeat_staleness_hours', 'Heartbeat staleness (hours)') }}</label>
                 <input type="number" min="1" step="1" name="heartbeat_stale_hours" class="form-control form-control-sm"
                        value="{{ probe_settings.heartbeat_stale_hours }}">
                 <small class="text-muted">A peer's own daily heartbeat older than this is also treated as stale.</small>
@@ -57,8 +57,8 @@
 
 <div class="row g-2 mb-3">
     <div class="col"><div class="card"><div class="card-body p-2 text-center"><strong>{{ rows | length }}</strong><br><small>Total</small></div></div></div>
-    <div class="col"><div class="card border-warning"><div class="card-body p-2 text-center"><strong>{{ pending_verify | length }}</strong><br><small>Awaiting email verify</small></div></div></div>
-    <div class="col"><div class="card border-info"><div class="card-body p-2 text-center"><strong>{{ pending_approve | length }}</strong><br><small>Awaiting your approval</small></div></div></div>
+    <div class="col"><div class="card border-warning"><div class="card-body p-2 text-center"><strong>{{ pending_verify | length }}</strong><br><small>{{ t('admin.ui.awaiting_email_verify', 'Awaiting email verify') }}</small></div></div></div>
+    <div class="col"><div class="card border-info"><div class="card-body p-2 text-center"><strong>{{ pending_approve | length }}</strong><br><small>{{ t('admin.ui.awaiting_your_approval', 'Awaiting your approval') }}</small></div></div></div>
     <div class="col"><div class="card border-success"><div class="card-body p-2 text-center"><strong>{{ listed | length }}</strong><br><small>Listed publicly</small></div></div></div>
 </div>
 
@@ -73,12 +73,12 @@
     <table class="table table-sm table-hover mb-0">
         <thead>
             <tr>
-                <th>Host / Name</th>
-                <th>Sysop / Location</th>
+                <th>{{ t('admin.ui.host_name', 'Host / Name') }}</th>
+                <th>{{ t('web.user.sysop_location', 'Sysop / Location') }}</th>
                 <th>Software</th>
                 <th>State</th>
-                <th>Heartbeat / Probe</th>
-                <th style="width:160px;">Actions</th>
+                <th>{{ t('admin.ui.heartbeat_probe', 'Heartbeat / Probe') }}</th>
+                <th style="width:160px;">{{ t('ui.actions', 'Actions') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -133,7 +133,7 @@
                     {% if not e.is_listed and e.is_verified %}
                     <form method="post" action="{{ url_for('admin.registry_approve', entry_id=e.id) }}" class="d-inline">
                         {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
-                        <button class="btn btn-success btn-sm" title="Approve + list publicly"><i class="bi bi-check-lg"></i></button>
+                        <button class="btn btn-success btn-sm" title="{{ t('admin.ui.approve_list_publicly', 'Approve + list publicly') }}"><i class="bi bi-check-lg"></i></button>
                     </form>
                     {% endif %}
                     {% if e.is_listed or e.is_approved %}
@@ -142,11 +142,11 @@
                         <button class="btn btn-warning btn-sm" title="Reject (delist, keep row)"><i class="bi bi-pause-fill"></i></button>
                     </form>
                     {% endif %}
-                    <button class="btn btn-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#edit-{{ e.id }}" title="Edit metadata"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#edit-{{ e.id }}" title="{{ t('admin.ui.edit_metadata', 'Edit metadata') }}"><i class="bi bi-pencil"></i></button>
                     <form method="post" action="{{ url_for('admin.registry_delete', entry_id=e.id) }}" class="d-inline"
                           onsubmit="return confirm('Delete registry entry for {{ e.host }}? They can re-register.');">
                         {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
-                        <button class="btn btn-danger btn-sm" title="Delete row"><i class="bi bi-trash"></i></button>
+                        <button class="btn btn-danger btn-sm" title="{{ t('admin.ui.delete_row', 'Delete row') }}"><i class="bi bi-trash"></i></button>
                     </form>
                 </td>
             </tr>
@@ -154,9 +154,9 @@
                 <td colspan="6">
                     <form method="post" action="{{ url_for('admin.registry_edit', entry_id=e.id) }}" class="row g-2">
                         {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
-                        <div class="col-md-3"><label class="form-label small">Name</label><input type="text" name="name" class="form-control form-control-sm" value="{{ e.name or '' }}"></div>
+                        <div class="col-md-3"><label class="form-label small">{{ t('ui.name', 'Name') }}</label><input type="text" name="name" class="form-control form-control-sm" value="{{ e.name or '' }}"></div>
                         <div class="col-md-2"><label class="form-label small">Sysop</label><input type="text" name="sysop" class="form-control form-control-sm" value="{{ e.sysop or '' }}"></div>
-                        <div class="col-md-2"><label class="form-label small">Location</label><input type="text" name="location" class="form-control form-control-sm" value="{{ e.location or '' }}"></div>
+                        <div class="col-md-2"><label class="form-label small">{{ t('ui.location', 'Location') }}</label><input type="text" name="location" class="form-control form-control-sm" value="{{ e.location or '' }}"></div>
                         <div class="col-md-1"><label class="form-label small">MSP port</label><input type="text" name="msp_port" class="form-control form-control-sm" value="{{ e.msp_port }}"></div>
                         <div class="col-md-1"><label class="form-label small">SYSTAT port</label><input type="text" name="systat_port" class="form-control form-control-sm" value="{{ e.systat_port }}"></div>
                         <div class="col-md-3"><label class="form-label small">Software / version</label>
@@ -165,8 +165,8 @@
                                 <input type="text" name="software_version" class="form-control" value="{{ e.software_version or '' }}" placeholder="version">
                             </div>
                         </div>
-                        <div class="col-12"><label class="form-label small">Notes</label><textarea name="notes" class="form-control form-control-sm" rows="2">{{ e.notes or '' }}</textarea></div>
-                        <div class="col-12"><button class="btn btn-primary btn-sm">Save</button></div>
+                        <div class="col-12"><label class="form-label small">{{ t('ui.notes', 'Notes') }}</label><textarea name="notes" class="form-control form-control-sm" rows="2">{{ e.notes or '' }}</textarea></div>
+                        <div class="col-12"><button class="btn btn-primary btn-sm">{{ t('ui.save', 'Save') }}</button></div>
                     </form>
                 </td>
             </tr>

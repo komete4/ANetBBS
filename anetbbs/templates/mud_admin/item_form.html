@@ -11,15 +11,15 @@
   </div>
   {% endif %}
   <div class="mb-3">
-    <label class="form-label">Name</label>
+    <label class="form-label">{{ t('ui.name', 'Name') }}</label>
     <input type="text" class="form-control" name="name" value="{{ item.name if item else '' }}" required>
   </div>
   <div class="mb-3">
-    <label class="form-label">Description</label>
+    <label class="form-label">{{ t('ui.description', 'Description') }}</label>
     <textarea class="form-control" name="description" rows="2">{{ item.description if item else '' }}</textarea>
   </div>
   <div class="mb-3">
-    <label class="form-label">Type</label>
+    <label class="form-label">{{ t('ui.type', 'Type') }}</label>
     <select class="form-select" name="item_type">
       {% for t in item_type_choices %}
       <option value="{{ t }}" {{ 'selected' if item and item.item_type == t }}>{{ t }}</option>
@@ -57,7 +57,7 @@
     </select>
     <div class="form-text">Only a weapon/armor needs this -- leave as "Any class" for everything else.</div>
   </div>
-  <button type="submit" class="btn btn-primary">Save</button>
-  <a href="{{ url_for('mud_admin.list_items') }}" class="btn btn-outline-secondary">Cancel</a>
+  <button type="submit" class="btn btn-primary">{{ t('ui.save', 'Save') }}</button>
+  <a href="{{ url_for('mud_admin.list_items') }}" class="btn btn-outline-secondary">{{ t('ui.cancel', 'Cancel') }}</a>
 </form>
 {% endblock %}

@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-people-fill"></i> Who's Online</h1>
+    <h1><i class="bi bi-people-fill"></i> {{ t('who.title', "Who's Online") }}</h1>
     <p>{{ total }} logged-in user{% if total != 1 %}s{% endif %} across all protocols.</p>
 </div>
 
@@ -21,9 +21,9 @@
     {% if rows %}
         <table class="table table-sm table-hover mb-0">
             <thead><tr>
-                <th>User</th><th>Protocol</th><th>Where</th>
+                <th>{{ t('who.user', 'User') }}</th><th>{{ t('who.protocol', 'Protocol') }}</th><th>{{ t('who.where', 'Where') }}</th>
                 {% if current_user.is_authenticated and current_user.is_admin %}<th>IP</th>{% endif %}
-                <th>Last Seen</th>
+                <th>{{ t('who.last_seen', 'Last Seen') }}</th>
             </tr></thead>
             <tbody>
             {% for r in rows %}
@@ -32,7 +32,7 @@
                         <a href="{{ url_for('profile.view_user', username=r.user.username) }}">
                             <strong>{{ r.user.username }}</strong>
                         </a>
-                        {% if r.user.is_admin %}<span class="badge bg-warning text-dark">sysop</span>{% endif %}
+                        {% if r.user.is_admin %}<span class="badge bg-warning text-dark">{{ t('transfer.ui.upload_sysop', 'sysop') }}</span>{% endif %}
                     </td>
                     <td><span class="badge bg-info text-dark">{{ r.protocol }}</span></td>
                     <td><small class="text-muted">
@@ -51,7 +51,7 @@
             </tbody>
         </table>
     {% else %}
-        <div class="p-3 text-muted">No one is online right now.</div>
+        <div class="p-3 text-muted">{{ t('who.empty', 'No one is online right now.') }}</div>
     {% endif %}
     </div>
 </div>

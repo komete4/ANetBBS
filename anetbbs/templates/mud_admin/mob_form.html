@@ -11,11 +11,11 @@
   </div>
   {% endif %}
   <div class="mb-3">
-    <label class="form-label">Name</label>
+    <label class="form-label">{{ t('ui.name', 'Name') }}</label>
     <input type="text" class="form-control" name="name" value="{{ mob.name if mob else '' }}" required>
   </div>
   <div class="mb-3">
-    <label class="form-label">Description</label>
+    <label class="form-label">{{ t('ui.description', 'Description') }}</label>
     <textarea class="form-control" name="description" rows="2">{{ mob.description if mob else '' }}</textarea>
   </div>
   <div class="row">
@@ -44,7 +44,7 @@
       <input type="number" class="form-control" name="gold_reward" value="{{ mob.gold_reward if mob else 5 }}">
     </div>
   </div>
-  <button type="submit" class="btn btn-primary">Save</button>
-  <a href="{{ url_for('mud_admin.list_mobs') }}" class="btn btn-outline-secondary">Cancel</a>
+  <button type="submit" class="btn btn-primary">{{ t('ui.save', 'Save') }}</button>
+  <a href="{{ url_for('mud_admin.list_mobs') }}" class="btn btn-outline-secondary">{{ t('ui.cancel', 'Cancel') }}</a>
 </form>
 {% endblock %}

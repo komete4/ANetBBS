@@ -2,14 +2,14 @@
 {% block title %}MUD Rooms — Admin{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h3><i class="bi bi-door-open"></i> Rooms</h3>
+  <h3><i class="bi bi-door-open"></i> {{ t('home.index.rooms', 'Rooms') }}</h3>
   <div class="d-flex gap-2">
     <a href="{{ url_for('mud_admin.new_room') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle"></i> Add Room</a>
-    <a href="{{ url_for('mud_admin.index') }}" class="btn btn-primary btn-sm"><i class="bi bi-arrow-left"></i> Back</a>
+    <a href="{{ url_for('mud_admin.index') }}" class="btn btn-primary btn-sm"><i class="bi bi-arrow-left"></i> {{ t('ui.back', 'Back') }}</a>
   </div>
 </div>
 <table class="table table-striped table-sm">
-  <thead><tr><th>Zone</th><th>Name</th><th>Slug</th><th>Mob</th><th>Feature</th><th>Exits</th><th></th></tr></thead>
+  <thead><tr><th>Zone</th><th>{{ t('ui.name', 'Name') }}</th><th>{{ t('ui.slug', 'Slug') }}</th><th>Mob</th><th>Feature</th><th>Exits</th><th></th></tr></thead>
   <tbody>
     {% for room in rooms %}
     <tr>

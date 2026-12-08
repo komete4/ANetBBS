@@ -3,16 +3,16 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-controller"></i> GAME CENTER</h1>
-    <p>Choose your game and prepare to play!</p>
+    <h1><i class="bi bi-controller"></i> {{ t('ui.game_center_uppercase', 'GAME CENTER') }}</h1>
+    <p>{{ t('ui.choose_your_game_and_prepare_to_play', 'Choose your game and prepare to play!') }}</p>
 </div>
 
 <!-- Search + Filter -->
 <form method="get" class="mb-4 d-flex gap-2 flex-wrap">
     <input type="text" name="q" class="form-control" style="max-width:300px;"
-           placeholder="Search games…" value="{{ search }}">
+           placeholder="{{ t('ui.search_games', 'Search games…') }}" value="{{ search }}">
     <select name="category" class="form-control" style="max-width:180px;">
-        <option value="">All Categories</option>
+        <option value="">{{ t('ui.all_categories', 'All Categories') }}</option>
         {% for cat in db_cats %}
         <option value="{{ cat.slug }}" {% if category_filter == cat.slug %}selected{% endif %}>
             {{ cat.name }}
@@ -20,11 +20,11 @@
         {% endfor %}
     </select>
     <button type="submit" class="btn btn-primary">
-        <i class="bi bi-search"></i> Filter
+        <i class="bi bi-search"></i> {{ t('ui.filter', 'Filter') }}
     </button>
     {% if category_filter or search %}
     <a href="{{ url_for('games.lobby') }}" class="btn btn-outline-secondary" style="border-color:#00ff00;color:#00ff00;">
-        <i class="bi bi-x-circle"></i> Clear
+        <i class="bi bi-x-circle"></i> {{ t('ui.clear', 'Clear') }}
     </a>
     {% endif %}
 </form>
@@ -74,7 +74,7 @@
                                 {% else %}{{ game.game_type }}{% endif %}
                             </span>
                             {% if game.guest_playable and not current_user.is_authenticated %}
-                            <span class="badge mb-2 bg-success"><i class="bi bi-unlock"></i> No login needed</span>
+                            <span class="badge mb-2 bg-success"><i class="bi bi-unlock"></i> {{ t('ui.no_login_needed', 'No login needed') }}</span>
                             {% endif %}
                             <br>
                             <small style="color:#007700;">
@@ -84,12 +84,12 @@
                         <div class="card-footer d-flex gap-2">
                             <a href="{{ url_for('games.detail', slug=game.slug) }}"
                                class="btn btn-primary btn-sm flex-grow-1">
-                                <i class="bi bi-info-circle"></i> Info
+                                <i class="bi bi-info-circle"></i> {{ t('ui.info', 'Info') }}
                             </a>
                             <a href="{{ url_for('games.play', slug=game.slug) }}"
                                class="btn btn-sm flex-grow-1"
                                style="background:#003300;border:1px solid #00ff00;color:#00ff00;">
-                                <i class="bi bi-play-fill"></i> Play
+                                <i class="bi bi-play-fill"></i> {{ t('ui.play', 'Play') }}
                             </a>
                         </div>
                     </div>
@@ -109,7 +109,7 @@
     <!-- Sidebar -->
     <div class="col-md-3">
         <div class="card">
-            <div class="card-header"><i class="bi bi-people"></i> Now Playing</div>
+            <div class="card-header"><i class="bi bi-people"></i> {{ t('ui.now_playing', 'Now Playing') }}</div>
             <div class="card-body p-2">
                 {% if now_playing %}
                     {% for s in now_playing %}
@@ -119,16 +119,16 @@
                     </div>
                     {% endfor %}
                 {% else %}
-                    <p class="small mb-0" style="color:#007700;">No active sessions.</p>
+                    <p class="small mb-0" style="color:#007700;">{{ t('ui.no_active_sessions', 'No active sessions.') }}</p>
                 {% endif %}
             </div>
         </div>
 
         <div class="card mt-3">
-            <div class="card-header"><i class="bi bi-trophy"></i> Leaderboards</div>
+            <div class="card-header"><i class="bi bi-trophy"></i> {{ t('ui.leaderboards', 'Leaderboards') }}</div>
             <div class="card-body p-2">
                 <a href="{{ url_for('games.scores') }}" class="btn btn-primary btn-sm w-100">
-                    <i class="bi bi-list-ol"></i> View All Scores
+                    <i class="bi bi-list-ol"></i> {{ t('ui.view_all_scores', 'View All Scores') }}
                 </a>
             </div>
         </div>

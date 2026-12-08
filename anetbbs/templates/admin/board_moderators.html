@@ -10,17 +10,17 @@
     <input type="hidden" name="action" value="add">
     <div class="row g-2">
         <div class="col-md-8">
-            <input type="text" name="username" class="form-control" placeholder="Username" required>
+            <input type="text" name="username" class="form-control" placeholder="{{ t('ui.username', 'Username') }}" required>
         </div>
         <div class="col-md-4">
-            <button class="btn btn-primary w-100"><i class="bi bi-plus"></i> Add Moderator</button>
+            <button class="btn btn-primary w-100"><i class="bi bi-plus"></i> {{ t('admin.ui.add_moderator', 'Add Moderator') }}</button>
         </div>
     </div>
 </form>
 
 {% if mods %}
 <table class="table table-sm">
-    <thead><tr><th>User</th><th>Since</th><th></th></tr></thead>
+    <thead><tr><th>{{ t('ui.user', 'User') }}</th><th>{{ t('ui.since', 'Since') }}</th><th></th></tr></thead>
     <tbody>
     {% for m in mods %}
     <tr>
@@ -31,7 +31,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="remove">
                 <input type="hidden" name="mod_id" value="{{ m.id }}">
-                <button class="btn btn-sm btn-outline-danger">Revoke</button>
+                <button class="btn btn-sm btn-outline-danger">{{ t('admin.daily.revoke_moderator', 'Revoke') }}</button>
             </form>
         </td>
     </tr>
@@ -39,8 +39,8 @@
     </tbody>
 </table>
 {% else %}
-<p class="text-muted">No moderators assigned (besides sysops).</p>
+<p class="text-muted">{{ t('admin.daily.empty_moderators', 'No moderators assigned (besides sysops).') }}</p>
 {% endif %}
 
-<a href="{{ url_for('admin.boards') }}" class="btn btn-secondary">Back to boards</a>
+<a href="{{ url_for('admin.boards') }}" class="btn btn-secondary">{{ t('admin.ui.back_to_boards', 'Back to boards') }}</a>
 {% endblock %}

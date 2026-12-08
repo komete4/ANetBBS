@@ -56,8 +56,8 @@
 <div class="container py-3">
 
   <div class="upg-banner">
-    <h1><i class="bi bi-arrow-up-circle"></i> ANetBBS Upgrades</h1>
-    <div class="text-white-50 mt-1">Sysop-only. Polls the federation hub for new releases.</div>
+    <h1><i class="bi bi-arrow-up-circle"></i> {{ t('admin.upgrades.anetbbs_upgrades', 'ANetBBS Upgrades') }}</h1>
+    <div class="text-white-50 mt-1">{{ t('admin.upgrades.sysop_only_polls_the_federation_hub_for_new_releases', 'Sysop-only. Polls the federation hub for new releases.') }}</div>
   </div>
 
   <div class="row g-3">
@@ -65,12 +65,12 @@
     <div class="col-md-6">
       <div class="card upg-card h-100">
         <div class="card-header bg-light">
-          <strong>Running version</strong>
+          <strong>{{ t('admin.upgrades.running_version', 'Running version') }}</strong>
         </div>
         <div class="card-body">
           <div class="upg-version upg-current">{{ current }}</div>
           <div class="upg-meta mt-2">
-            From <code>VERSION</code> at the install root.
+            {{ t('admin.upgrades.from', 'From') }} <code>VERSION</code> {{ t('admin.upgrades.at_the_install_root', 'at the install root.') }}
           </div>
         </div>
       </div>
@@ -80,21 +80,21 @@
     <div class="col-md-6">
       <div class="card upg-card h-100">
         <div class="card-header bg-light d-flex justify-content-between align-items-center">
-          <strong>Upstream latest</strong>
+          <strong>{{ t('admin.upgrades.upstream_latest', 'Upstream latest') }}</strong>
           <button id="upg-check-btn" class="btn btn-sm btn-outline-primary">
-            <i class="bi bi-arrow-repeat"></i> Re-check
+            <i class="bi bi-arrow-repeat"></i> {{ t('admin.upgrades.re_check', 'Re-check') }}
           </button>
         </div>
         <div class="card-body" id="upg-upstream-body">
           {% if upstream_error %}
             <div class="text-danger">{{ upstream_error }}</div>
-            <div class="upg-meta mt-2">Tried <code>{{ upstream_url }}</code></div>
+            <div class="upg-meta mt-2">{{ t('admin.upgrades.tried', 'Tried') }} <code>{{ upstream_url }}</code></div>
           {% elif upstream %}
             <div class="upg-version {% if newer %}upg-newer{% else %}upg-current{% endif %}">
               {{ upstream.version }}
-              {% if newer %}<span class="badge bg-success ms-2">newer</span>
-              {% elif same %}<span class="badge bg-secondary ms-2">same</span>
-              {% else %}<span class="badge bg-secondary ms-2">older</span>{% endif %}
+              {% if newer %}<span class="badge bg-success ms-2">{{ t('admin.upgrades.newer', 'newer') }}</span>
+              {% elif same %}<span class="badge bg-secondary ms-2">{{ t('admin.upgrades.same', 'same') }}</span>
+              {% else %}<span class="badge bg-secondary ms-2">{{ t('admin.upgrades.older', 'older') }}</span>{% endif %}
             </div>
             <div class="upg-meta mt-2">
               {{ (upstream.size / 1024 / 1024) | round(1) }} MB &middot;
@@ -102,7 +102,7 @@
               {% if upstream.sha256 %}sha256 <code>{{ upstream.sha256[:16] }}…</code>{% endif %}
             </div>
           {% else %}
-            <div class="text-muted">No data — click "Re-check".</div>
+            <div class="text-muted">{{ t('admin.upgrades.no_data_click_re_check', 'No data — click "Re-check".') }}</div>
           {% endif %}
         </div>
         {% if newer %}
@@ -110,11 +110,10 @@
           <button id="upg-install-btn" class="btn btn-success"
                   data-version="{{ upstream.version }}">
             <i class="bi bi-download"></i>
-            Download &amp; install {{ upstream.version }}
+            {{ t('ui.download', 'Download') }} &amp; install {{ upstream.version }}
           </button>
           <div class="upg-meta mt-2">
-            Runs <code>update.sh</code>. Web service restarts mid-flight —
-            the log panel below stays accessible after gunicorn comes back.
+            {{ t('admin.upgrades.runs', 'Runs') }} <code>update.sh</code>{{ t('admin.upgrades.restart_help', '. Web service restarts mid-flight —\n            the log panel below stays accessible after gunicorn comes back.') }}
           </div>
         </div>
         {% endif %}
@@ -126,14 +125,14 @@
   <!-- Rollback drawer -->
   <div class="card upg-card mt-3">
     <div class="card-header bg-light">
-      <strong><i class="bi bi-arrow-counterclockwise"></i> Roll back</strong>
-      <span class="upg-meta ms-2">— previous releases on disk</span>
+      <strong><i class="bi bi-arrow-counterclockwise"></i> {{ t('admin.upgrades.roll_back', 'Roll back') }}</strong>
+      <span class="upg-meta ms-2">{{ t('admin.upgrades.previous_releases_on_disk', '— previous releases on disk') }}</span>
     </div>
     <div class="card-body p-0">
       <table class="table table-sm mb-0">
         <thead>
           <tr>
-            <th>Version</th><th>Size</th><th>Built</th>
+            <th>{{ t('admin.upgrades.version', 'Version') }}</th><th>{{ t('admin.upgrades.size', 'Size') }}</th><th>{{ t('admin.upgrades.built', 'Built') }}</th>
             <th class="text-end"></th>
           </tr>
         </thead>
@@ -155,8 +154,7 @@
       </table>
     </div>
     <div class="card-footer upg-meta">
-      Reinstalls an older tarball already in <code>data/releases/</code>.
-      Same flow as Install — sha256 verified locally before extract.
+      {{ t('admin.upgrades.reinstalls_an_older_tarball_already_in', 'Reinstalls an older tarball already in') }} <code>data/releases/</code>{{ t('admin.upgrades.same_flow_as_install_sha256_verified_locally_before_extract', '.\n      Same flow as Install — sha256 verified locally before extract.') }}
     </div>
   </div>
   {% endif %}
@@ -164,7 +162,7 @@
   <!-- Install log -->
   <div class="card upg-card mt-3">
     <div class="card-header bg-light d-flex justify-content-between align-items-center">
-      <strong>Install log</strong>
+      <strong>{{ t('admin.upgrades.install_log', 'Install log') }}</strong>
       <span id="upg-log-status" class="upg-meta"></span>
     </div>
     <div class="card-body p-2">

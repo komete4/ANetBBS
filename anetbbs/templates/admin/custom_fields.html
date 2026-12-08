@@ -4,18 +4,18 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-card-list"></i> Profile Fields</h1>
+    <h1><i class="bi bi-card-list"></i> {{ t('ui.heading.profile_fields', 'Profile Fields') }}</h1>
 </div>
 
 <!-- Built-in fields -->
 <div class="card mb-4">
-    <div class="card-header"><i class="bi bi-toggles"></i> Built-in Fields</div>
+    <div class="card-header"><i class="bi bi-toggles"></i> {{ t('admin.ui.built_in_fields', 'Built-in Fields') }}</div>
     <div class="card-body p-0">
         <table class="table mb-0">
             <thead>
                 <tr>
-                    <th>Field</th>
-                    <th>Status</th>
+                    <th>{{ t('admin.daily.field', 'Field') }}</th>
+                    <th>{{ t('ui.status', 'Status') }}</th>
                     <th></th>
                 </tr>
             </thead>
@@ -25,9 +25,9 @@
                     <td>{{ label }}</td>
                     <td>
                         {% if builtin_config[field_name] %}
-                            <span class="badge bg-success">Enabled</span>
+                            <span class="badge bg-success">{{ t('ui.enabled', 'Enabled') }}</span>
                         {% else %}
-                            <span class="badge bg-secondary">Disabled</span>
+                            <span class="badge bg-secondary">{{ t('ui.disabled', 'Disabled') }}</span>
                         {% endif %}
                     </td>
                     <td>
@@ -47,9 +47,9 @@
 
 <!-- Custom fields -->
 <div class="d-flex justify-content-between align-items-center mb-2">
-    <h5 class="mb-0"><i class="bi bi-plus-square"></i> Custom Fields</h5>
+    <h5 class="mb-0"><i class="bi bi-plus-square"></i> {{ t('admin.ui.custom_fields', 'Custom Fields') }}</h5>
     <a href="{{ url_for('admin.add_custom_field') }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-plus-circle"></i> Add Field
+        <i class="bi bi-plus-circle"></i> {{ t('admin.ui.add_field', 'Add Field') }}
     </a>
 </div>
 
@@ -59,13 +59,13 @@
         <table class="table mb-0">
             <thead>
                 <tr>
-                    <th>Order</th>
-                    <th>Name (slug)</th>
-                    <th>Label</th>
-                    <th>Type</th>
-                    <th>Required</th>
-                    <th>Public</th>
-                    <th>Actions</th>
+                    <th>{{ t('admin.daily.order', 'Order') }}</th>
+                    <th>{{ t('admin.daily.field_slug', 'Name (slug)') }}</th>
+                    <th>{{ t('ui.label', 'Label') }}</th>
+                    <th>{{ t('ui.type', 'Type') }}</th>
+                    <th>{{ t('ui.required', 'Required') }}</th>
+                    <th>{{ t('ui.public', 'Public') }}</th>
+                    <th>{{ t('ui.actions', 'Actions') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -111,17 +111,17 @@
         </table>
         {% else %}
         <div class="p-4 text-muted text-center">
-            No custom fields defined yet. <a href="{{ url_for('admin.add_custom_field') }}">Add one</a>.
+            {{ t('admin.daily.empty_fields', 'No custom fields defined yet.') }} <a href="{{ url_for('admin.add_custom_field') }}">{{ t('admin.daily.add_field', 'Add one') }}</a>.
         </div>
         {% endif %}
     </div>
 </div>
 
 <div class="mt-3 text-muted small">
-    <strong>Types:</strong> <code>text</code> — single-line text &nbsp;|&nbsp;
+    <strong>{{ t('admin.daily.field_types', 'Types:') }}</strong> <code>text</code> — single-line text &nbsp;|&nbsp;
     <code>textarea</code> — multi-line text &nbsp;|&nbsp;
     <code>url</code> — URL with link &nbsp;|&nbsp;
     <code>number</code> — numeric value &nbsp;|&nbsp;
-    <code>select</code> — dropdown (define choices below)
+    <code>select</code> {{ t('admin.daily.type_select', '— dropdown (define choices below)') }}
 </div>
 {% endblock %}

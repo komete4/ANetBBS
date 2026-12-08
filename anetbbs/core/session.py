@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import textwrap
+import unicodedata
 import zlib
 from datetime import datetime
 from .tz import fmt_eastern
@@ -1308,17 +1309,19 @@ class BBSSession:
                 if warn_at > 0:
                     await asyncio.sleep(warn_at)
                     try:
-                        await self.write(
-                            "\r\n\x1b[1;33m[5 minutes remaining of your "
-                            "session time]\x1b[0m\r\n")
+                        (await self.write(
+                            "\r\n\x1b[1;33m[" + self._terminal_text(
+                                'terminal.daily.budget_warning',
+                                '5 minutes remaining of your session time') + "]\x1b[0m\r\n"))
                     except Exception:
                         pass
                     await asyncio.sleep(kill_at - warn_at)
                 else:
                     await asyncio.sleep(kill_at)
                 try:
-                    await self.write(
-                        "\r\n\x1b[1;31mTime's up — disconnecting.\x1b[0m\r\n")
+                    (await self.write(
+                        "\r\n\x1b[1;31m" + self._terminal_text(
+                            'terminal.daily.budget_expired', "Time's up — disconnecting.") + "\x1b[0m\r\n"))
                 except Exception:
                     pass
                 # Closing the writer will unwind the session.
@@ -1523,6 +1526,43 @@ class BBSSession:
                     continue
         self._presence_alert_task = asyncio.create_task(_watch())
 
+    def _terminal_text(self, key, source, **values):
+        """Translate stock prompts using the account or terminal default."""
+        from ..features.i18n import DEFAULT_TRANSLATIONS
+
+        language = (self.user or {}).get('language') or self.config.get(
+            'terminal_language', os.environ.get('TERMINAL_LANGUAGE', 'en'))
+        if language == 'en':
+            return source.format(**values) if values else source
+        if not getattr(self, '_prompt_catalogue', None) or self._prompt_catalogue[0] != language:
+            from ..features.bbs_ui import _app
+            from ..models import MenuTranslation
+            from sqlalchemy.exc import SQLAlchemyError
+
+            entries = {key: text for key, text in DEFAULT_TRANSLATIONS.get(language, {}).items()
+                       if key.startswith('terminal.')}
+            try:
+                with _app().app_context():
+                    entries.update((row.key, row.text) for row in
+                                   MenuTranslation.query.filter_by(lang=language)
+                                   .filter(MenuTranslation.key.startswith('terminal.')))
+            except SQLAlchemyError:
+                # Terminal access still works during a catalogue/schema outage.
+                pass
+            self._prompt_catalogue = (language, entries)
+        text = self._prompt_catalogue[1].get(key, source)
+        if self.encoding != 'utf-8' or self.term_mode in ('ascii', 'petscii'):
+            text = text.translate(str.maketrans({'…': '...', '—': '-', '–': '-'}))
+        if self.term_mode in ('ascii', 'petscii'):
+            text = unicodedata.normalize('NFKD', text)
+            text = ''.join(ch for ch in text if ord(ch) < 128)
+        if not values:
+            return text
+        try:
+            return text.format(**values)
+        except (IndexError, KeyError, ValueError, TypeError, AttributeError):
+            return source.format(**values)
+
     async def _collect_security_questions(self):
         """Collect 3 password-recovery security Q&A during terminal registration."""
         if not self.user:
@@ -1545,10 +1585,10 @@ class BBSSession:
             return
 
         wrap_width = max(20, _prompt_width(self))
-        header = '\r\n'.join(_wrap_text_lines(
-            '=== Password Recovery Security Questions ===', wrap_width))
-        intro = '\r\n'.join(_wrap_text_lines(
-            'These are used if you ever need to reset your password.', wrap_width))
+        header = ('\r\n'.join(_wrap_text_lines(
+            self._terminal_text('terminal.security.heading', '=== Password Recovery Security Questions ==='), wrap_width)))
+        intro = ('\r\n'.join(_wrap_text_lines(
+            self._terminal_text('terminal.security.intro', 'These are used if you ever need to reset your password.'), wrap_width)))
         await self.write(f"\r\n\x1b[1;36m{header}\x1b[0m\r\n{intro}\r\n\r\n")
         indent = ' ' * 6  # matches the visible width of "  NN. " below
         wrap_width = max(20, wrap_width - len(indent))
@@ -1574,29 +1614,29 @@ class BBSSession:
                 raw = await self.read_line("")
                 raw = raw.strip()
                 if not raw.isdigit():
-                    await self.write("\r\nPlease enter a number.\r\n")
+                    (await self.write(self._terminal_text('terminal.security.number', '\r\nPlease enter a number.\r\n')))
                     continue
                 idx = int(raw) - 1
                 if not (0 <= idx < len(questions)):
-                    await self.write(f"\r\nChoose between 1 and {len(questions)}.\r\n")
+                    (await self.write(self._terminal_text('terminal.security.range', '\r\nChoose between 1 and {count}.\r\n', count=len(questions))))
                     continue
                 if idx in used:
-                    await self.write("\r\nYou already used that question — choose a different one.\r\n")
+                    (await self.write(self._terminal_text('terminal.security.repeated', '\r\nYou already used that question — choose a different one.\r\n')))
                     continue
                 question = questions[idx]
                 wrapped_question = '\r\n'.join(
                     _wrap_text_lines(question, _prompt_width(self)))
-                answer = await self.read_line(f"{wrapped_question}\r\nYour answer: ")
+                answer = (await self.read_line(self._terminal_text('terminal.security.answer', '{question}\r\nYour answer: ', question=wrapped_question)))
                 answer = answer.strip()
                 if len(answer) < 2:
-                    await self.write("\r\nAnswer too short (minimum 2 characters).\r\n")
+                    (await self.write(self._terminal_text('terminal.security.short_answer', '\r\nAnswer too short (minimum 2 characters).\r\n')))
                     continue
                 used.add(idx)
                 qa_pairs.append((question, answer))
                 break
 
         self.user_manager.save_security_answers(self.user['id'], qa_pairs)
-        await self.write("\r\n\x1b[1;32mSecurity questions saved.\x1b[0m\r\n")
+        (await self.write(self._terminal_text('terminal.security.saved', '\r\n\x1b[1;32mSecurity questions saved.\x1b[0m\r\n')))
 
     async def _run_newuser_questionnaire(self):
         """Walk the sysop's NewUserQuestion list and store answers."""
@@ -1617,10 +1657,9 @@ class BBSSession:
             return
         if not questions:
             return
-        await self.write("\r\n\x1b[1;36m"
-                         "=== New User Questionnaire ===\x1b[0m\r\n")
+        (await self.write(self._terminal_text('terminal.questionnaire.title', '\r\n\x1b[1;36m=== New User Questionnaire ===\x1b[0m\r\n')))
         for qid, prompt, required in questions:
-            tag = ' (required)' if required else ' (Enter to skip)'
+            tag = (self._terminal_text('terminal.questionnaire.required', ' (required)') if required else self._terminal_text('terminal.questionnaire.skip', ' (Enter to skip)'))
             wrapped_prompt = '\r\n'.join(
                 _wrap_text_lines(f'{prompt}{tag}: ', _prompt_width(self)))
             while True:
@@ -1629,8 +1668,8 @@ class BBSSession:
                     break
                 ans = ans.strip()
                 if required and not ans:
-                    await self.write(
-                        "\x1b[1;31mThis question is required.\x1b[0m\r\n")
+                    (await self.write(
+                        self._terminal_text('terminal.questionnaire.required_error', '\x1b[1;31mThis question is required.\x1b[0m\r\n')))
                     continue
                 # Save (or skip if blank + optional).
                 if ans:
@@ -2261,7 +2300,8 @@ class BBSSession:
 
         from ..features.bbs_ui import _app as _bbs_app
         cfg = _bbs_app().config
-        lines = ['', '\x1b[36mWays to reach this BBS:\x1b[0m', '']
+        lines = (['', self._terminal_text(
+            'terminal.matrix.ways', '\x1b[36mWays to reach this BBS:\x1b[0m'), ''])
         if cfg.get('TELNET_ENABLED', True):
             lines.append(f"  \x1b[33m{'Telnet':<26}\x1b[0m port {cfg.get('TELNET_PORT', 2233)}")
         if cfg.get('SSH_ENABLED', True):
@@ -2281,7 +2321,8 @@ class BBSSession:
         lines.append(f"  \x1b[33m{'Web / Boards':<26}\x1b[0m {web_url}")
         lines.append('')
         await self.write('\r\n'.join(lines) + '\r\n')
-        await self.read_line('\x1b[36mPress Enter to continue...\x1b[0m')
+        (await self.read_line(self._terminal_text(
+            'terminal.matrix.continue', '\x1b[36mPress Enter to continue...\x1b[0m')))
 
         # _login_lightbar_menu()'s own _draw_full() never clears the
         # screen itself -- it assumes it's drawing on a blank screen
@@ -2447,8 +2488,8 @@ class BBSSession:
             self.user = self._prefill_authenticated_user
             username = self.user.get('username', '?')
             await self.clear_screen()
-            await self.write(f"\r\n=== Login as {username} (SSH key) ===\r\n")
-            await self.write(f"\r\nWelcome back, {username}!\r\n")
+            (await self.write(self._terminal_text('terminal.login.as_ssh', '\r\n=== Login as {name} (SSH key) ===\r\n', name=username)))
+            (await self.write(self._terminal_text('terminal.login.welcome_back', '\r\nWelcome back, {name}!\r\n', name=username)))
             await asyncio.sleep(1)
             return True
 
@@ -2469,9 +2510,9 @@ class BBSSession:
                 if user:
                     self.user = user
                     await self.clear_screen()
-                    await self.write(
-                        f"\r\n=== Login as {self._prefill_username} ===\r\n")
-                    await self.write(f"\r\nWelcome back, {self._prefill_username}!\r\n")
+                    (await self.write(
+                        self._terminal_text('terminal.login.as_user', '\r\n=== Login as {name} ===\r\n', name=self._prefill_username)))
+                    (await self.write(self._terminal_text('terminal.login.welcome_back', '\r\nWelcome back, {name}!\r\n', name=self._prefill_username)))
                     await asyncio.sleep(1)
                     return True
                 # Auto-login failed — fall through to interactive prompt.
@@ -2479,16 +2520,16 @@ class BBSSession:
 
             await self.clear_screen()
             await self.write(f"\r\n=== Login as {self._prefill_username} ===\r\n\r\n")
-            password = await self.read_password(f"Password for {self._prefill_username}: ")
+            password = (await self.read_password(self._terminal_text('terminal.login.password_for', 'Password for {name}: ', name=self._prefill_username)))
             if password:
                 user = self.user_manager.authenticate(
                     self._prefill_username, password, ip=self._client_ip())
                 if user:
                     self.user = user
-                    await self.write(f"\r\nWelcome back, {self._prefill_username}!\r\n")
+                    (await self.write(self._terminal_text('terminal.login.welcome_back', '\r\nWelcome back, {name}!\r\n', name=self._prefill_username)))
                     await asyncio.sleep(1)
                     return True
-                await self.write("\r\nInvalid password — falling back to manual login.\r\n")
+                (await self.write(self._terminal_text('terminal.login.manual', '\r\nInvalid password — falling back to manual login.\r\n')))
                 await asyncio.sleep(1)
             # Clear the prefill so we don't loop on it
             self._prefill_username = None
@@ -2580,27 +2621,27 @@ class BBSSession:
             
             # Only show "Press Enter" if login/registration failed
             if choice in ['1', '2']:
-                await self.read_line("\r\nPress Enter to continue...")
+                (await self.read_line(self._terminal_text('terminal.login.continue', '\r\nPress Enter to continue...')))
 
     async def handle_login(self) -> bool:
         """Handle user login"""
-        await self.write("\r\n=== User Login ===\r\n\r\n")
-        username = await self.read_line("Username: ")
+        (await self.write(self._terminal_text('terminal.login.heading', '\r\n=== User Login ===\r\n\r\n')))
+        username = (await self.read_line(self._terminal_text('terminal.login.username', 'Username: ')))
         if not username:
             return False
 
-        password = await self.read_password("Password: ")
+        password = (await self.read_password(self._terminal_text('terminal.login.password', 'Password: ')))
         if not password:
             return False
 
         user = self.user_manager.authenticate(username, password, ip=self._client_ip())
         if user:
             self.user = user
-            await self.write(f"\r\nWelcome back, {username}!\r\n")
+            (await self.write(self._terminal_text('terminal.login.welcome_back', '\r\nWelcome back, {name}!\r\n', name=username)))
             await asyncio.sleep(1)
             return True
         else:
-            await self.write("\r\nInvalid username or password.\r\n")
+            (await self.write(self._terminal_text('terminal.login.invalid', '\r\nInvalid username or password.\r\n')))
             return False
 
     async def handle_registration(self) -> bool:
@@ -2609,18 +2650,18 @@ class BBSSession:
         from ..features.bbs_ui import _app as _bbs_app
         _cfg = _bbs_app().config
         if not _cfg.get('REGISTRATION_OPEN', True):
-            await self.write("\r\nNew account registration is currently closed.\r\n")
+            (await self.write(self._terminal_text('terminal.registration.closed', '\r\nNew account registration is currently closed.\r\n')))
             return False
         if _cfg.get('REGISTRATION_REQUIRE_VERIFIED_EMAIL'):
-            await self.write("\r\nPlease register on the BBS website to verify your email.\r\n")
+            (await self.write(self._terminal_text('terminal.registration.web_required', '\r\nPlease register on the BBS website to verify your email.\r\n')))
             return False
         _invite_code = _cfg.get('REGISTRATION_INVITE_CODE', '')
         if _invite_code:
-            entered = await self.read_line("Invite code: ")
+            entered = (await self.read_line(self._terminal_text('terminal.registration.invite', 'Invite code: ')))
             if (entered or '') != _invite_code:
-                await self.write("\r\nIncorrect invite code.\r\n")
+                (await self.write(self._terminal_text('terminal.registration.invalid_invite', '\r\nIncorrect invite code.\r\n')))
                 return False
-        await self.write("\r\n=== New User Registration ===\r\n\r\n")
+        (await self.write(self._terminal_text('terminal.registration.heading', '\r\n=== New User Registration ===\r\n\r\n')))
 
         # Mirror the web form: 3-80 chars, must start with a letter or
         # number, allow spaces / hyphens / periods / apostrophes /
@@ -2632,51 +2673,47 @@ class BBSSession:
         _NAME_RE = _re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._'\-]{1,79}$")
 
         while True:
-            raw = await self.read_line(
-                "Choose username (3-80 chars; letters, digits, spaces, "
-                "._'- allowed): ")
+            raw = (await self.read_line(
+                self._terminal_text('terminal.registration.name_prompt', "Choose username (3-80 chars; letters, digits, spaces, ._'- allowed): ")))
             if not raw:
                 return False
             # Trim + collapse runs of whitespace so " dr   test " becomes
             # "dr test" before the regex check (and before DB storage).
             username = ' '.join(raw.split())
             if not (3 <= len(username) <= 80) or not _NAME_RE.match(username):
-                await self.write(
-                    "\r\nInvalid username — must be 3-80 chars, start with "
-                    "a letter or digit, and only use letters, digits, "
-                    "spaces, dot, apostrophe, hyphen, or underscore.\r\n")
+                (await self.write(
+                    self._terminal_text('terminal.registration.bad_name', '\r\nInvalid username — must be 3-80 chars, start with a letter or digit, and only use letters, digits, spaces, dot, apostrophe, hyphen, or underscore.\r\n')))
                 continue
             if self.user_manager.username_exists(username):
-                await self.write("\r\nThat username is already taken.\r\n")
+                (await self.write(self._terminal_text('terminal.registration.name_taken', '\r\nThat username is already taken.\r\n')))
                 continue
             break
 
         while True:
-            email = await self.read_line("Email address: ")
+            email = (await self.read_line(self._terminal_text('terminal.registration.email', 'Email address: ')))
             if not email or '@' not in email:
-                await self.write("\r\nInvalid email address.\r\n")
+                (await self.write(self._terminal_text('terminal.registration.invalid_email', '\r\nInvalid email address.\r\n')))
                 continue
             if self.user_manager.email_exists(email):
-                await self.write(
-                    "\r\nAn account with that email address already exists.\r\n")
+                (await self.write(self._terminal_text('terminal.registration.email_taken', '\r\nAn account with that email address already exists.\r\n')))
                 continue
             break
 
         while True:
-            password = await self.read_password("Choose password (min 8 chars): ")
+            password = (await self.read_password(self._terminal_text('terminal.registration.password', 'Choose password (min 8 chars): ')))
             if not password or len(password) < 8:
-                await self.write("\r\nPassword too short.\r\n")
+                (await self.write(self._terminal_text('terminal.registration.short_password', '\r\nPassword too short.\r\n')))
                 continue
             
-            confirm = await self.read_password("Confirm password: ")
+            confirm = (await self.read_password(self._terminal_text('terminal.registration.confirm_password', 'Confirm password: ')))
             if password != confirm:
-                await self.write("\r\nPasswords don't match.\r\n")
+                (await self.write(self._terminal_text('terminal.registration.password_mismatch', "\r\nPasswords don't match.\r\n")))
                 continue
             break
 
         result = self.user_manager.create_user(username, password, email)
         if result in ('ok', 'ok_pending'):
-            await self.write("\r\nRegistration successful!\r\n")
+            (await self.write(self._terminal_text('terminal.registration.success', '\r\nRegistration successful!\r\n')))
             # _show_ansi_screen has no PETSCII-aware rendering -- it writes
             # raw CP437/ANSI bytes directly to the socket, bypassing
             # write()'s petscii branch -- same limitation already guarded
@@ -2715,18 +2752,17 @@ class BBSSession:
                 pass
             if result == 'ok_pending':
                 self.user = None
-                await self.write(
-                    "\r\n\x1b[1;33mYour account is awaiting sysop approval "
-                    "and cannot log in yet. Please try again later.\x1b[0m\r\n")
+                (await self.write(
+                    self._terminal_text('terminal.registration.pending', '\r\n\x1b[1;33mYour account is awaiting sysop approval and cannot log in yet. Please try again later.\x1b[0m\r\n')))
                 await asyncio.sleep(1)
                 return False
             await asyncio.sleep(1)
             return True
         elif result == 'email_taken':
-            await self.write("\r\nAn account with that email address already exists.\r\n")
+            (await self.write(self._terminal_text('terminal.registration.email_taken', '\r\nAn account with that email address already exists.\r\n')))
             return False
         else:
-            await self.write("\r\nUsername already exists.\r\n")
+            (await self.write(self._terminal_text('terminal.registration.name_exists', '\r\nUsername already exists.\r\n')))
             return False
 
     async def init_session(self):
@@ -3182,9 +3218,9 @@ class BBSSession:
                     pass
                 raise CarrierLost(str(stored)) from stored
             try:
-                await self.write(
-                    "\r\n\x1b[1;31m[Idle timeout — "
-                    "disconnecting]\x1b[0m\r\n")
+                (await self.write(
+                    "\r\n\x1b[1;31m[" + self._terminal_text(
+                        'terminal.daily.idle', 'Idle timeout — disconnecting') + "]\x1b[0m\r\n"))
             except Exception:
                 pass
             try:
@@ -4532,6 +4568,6 @@ class BBSSession:
                 # exception" traceback instead of the quiet unwind every
                 # other disconnect already gets.
                 try:
-                    await self.write("\r\nGoodbye!\r\n")
+                    (await self.write(self._terminal_text('terminal.login.goodbye', '\r\nGoodbye!\r\n')))
                 except CarrierLost:
                     pass

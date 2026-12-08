@@ -17,9 +17,9 @@
         <strong>{{ game.name }}</strong>
     </span>
     <div>
-        <span id="conn-status" class="badge" style="background:#003300;color:#00ff00;">Connecting…</span>
+        <span id="conn-status" class="badge" style="background:#003300;color:#00ff00;">{{ t('games.launch.connecting', 'Connecting…') }}</span>
         <a href="{{ url_for('games.lobby') }}" class="btn btn-sm btn-primary ms-2">
-            <i class="bi bi-x-circle"></i> Quit
+            <i class="bi bi-x-circle"></i> {{ t('games.launch.quit', 'Quit') }}
         </a>
     </div>
 </div>
@@ -31,7 +31,7 @@
 </div>
 
 <div id="game-status" class="anetterm-status">
-    <span id="session-info">Starting game session…</span>
+    <span id="session-info">{{ t('games.launch.starting', 'Starting game session…') }}</span>
     <span>80 × 25 · Shift+PgUp scrollback · Ctrl+Shift+C/V copy/paste</span>
 </div>
 {% endblock %}

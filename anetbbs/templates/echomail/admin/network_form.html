@@ -13,11 +13,11 @@
 </div>
 
 <a href="{{ url_for('echomail_admin.networks') }}" class="btn btn-primary btn-sm mb-3">
-    <i class="bi bi-arrow-left"></i> Back to Networks
+    <i class="bi bi-arrow-left"></i> {{ t('admin.ui.back_to_networks', 'Back to Networks') }}
 </a>
 
 <div class="card">
-    <div class="card-header"><i class="bi bi-gear"></i> Network Configuration</div>
+    <div class="card-header"><i class="bi bi-gear"></i> {{ t('network_ui.config', 'Network Configuration') }}</div>
     <div class="card-body">
         <form method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -46,13 +46,13 @@
 
             <div class="mb-3 form-check">
                 {{ form.is_active(class="form-check-input") }}
-                <label class="form-check-label" for="is_active" style="color:#00ff00;">Active</label>
+                <label class="form-check-label" for="is_active" style="color:#00ff00;">{{ t('ui.active', 'Active') }}</label>
             </div>
 
             <div class="mb-3 form-check">
                 {{ form.require_real_name_netmail(class="form-check-input") }}
                 <label class="form-check-label" for="require_real_name_netmail" style="color:#ffcc00;">
-                    Require real name for netmail
+                    {{ t('network_ui.real_name', 'Require real name for netmail') }}
                 </label>
                 <div class="form-text" style="font-size:.7rem;">{{ form.require_real_name_netmail.description }}</div>
             </div>
@@ -60,7 +60,7 @@
             <!-- BinkP fields -->
             <div id="binkp-fields" class="card mb-3" style="border-color:#006600;">
                 <div class="card-header" style="background:#001100; border-color:#006600;">
-                    <i class="bi bi-hdd-network"></i> BinkP (FidoNet) Settings
+                    <i class="bi bi-hdd-network"></i> {{ t('admin.ui.binkp_fidonet_settings', 'BinkP (FidoNet) Settings') }}
                 </div>
                 <div class="card-body">
                     <div class="row g-3">
@@ -94,10 +94,7 @@
                             {{ form.ftn_domain(class="form-control", placeholder="e.g. anet") }}
                             {% for e in form.ftn_domain.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
                             <div class="form-text">
-                                Optional. Without this, the qualified BinkP
-                                address (addr@domain) derives its domain from
-                                the network name above, truncated to 8 chars
-                                — can look awkward for a long name.
+                                {{ t('network_ui.ftn_help', 'Optional. Without this, the qualified BinkP\n                                address (addr@domain) derives its domain from\n                                the network name above, truncated to 8 chars\n                                — can look awkward for a long name.') }}
                             </div>
                         </div>
                     </div>
@@ -107,10 +104,7 @@
                             {{ form.areafix_password(class="form-control",
                                 placeholder="(leave blank to reuse BinkP password)") }}
                             <div class="form-text">
-                                Many hubs use a separate password for AreaFix
-                                requests. Set this if the hub's AreaFix bot
-                                rejects you with "Invalid password" while
-                                BinkP itself authenticates fine.
+                                {{ t('network_ui.areafix_help', 'Many hubs use a separate password for AreaFix\n                                requests. Set this if the hub\'s AreaFix bot\n                                rejects you with "Invalid password" while\n                                BinkP itself authenticates fine.') }}
                             </div>
                         </div>
                     </div>
@@ -120,18 +114,14 @@
                             {{ form.packet_password(class="form-control",
                                 placeholder="(leave blank to keep current / no packet password)") }}
                             <div class="form-text">
-                                FTS-0001 packet-header password, separate from
-                                the BinkP session password above. Only needed
-                                if this hub's tosser checks it independently.
+                                {{ t('network_ui.packet_help', "FTS-0001 packet-header password, separate from\n                                the BinkP session password above. Only needed\n                                if this hub's tosser checks it independently.") }}
                             </div>
                         </div>
                     </div>
                     <div class="row g-3 mt-1">
-                        <div class="col-12"><label class="form-label mb-0">Outbound Netmail Flavor Defaults</label>
+                        <div class="col-12"><label class="form-label mb-0">{{ t('network_ui.flavor_title', 'Outbound Netmail Flavor Defaults') }}</label>
                             <div class="form-text mt-0 mb-1">
-                                Applied to every outbound netmail routed through
-                                this network. Independently selectable — pick
-                                any combination.
+                                {{ t('network_ui.flavor_help', 'Applied to every outbound netmail routed through\n                                this network. Independently selectable — pick\n                                any combination.') }}
                             </div>
                         </div>
                         <div class="col-md-4 form-check">
@@ -176,14 +166,14 @@
             <!-- QWK fields -->
             <div id="qwk-fields" class="card mb-3" style="border-color:#006600;">
                 <div class="card-header" style="background:#001100; border-color:#006600;">
-                    <i class="bi bi-envelope-paper"></i> QWK (Dove-Net) Settings
+                    <i class="bi bi-envelope-paper"></i> {{ t('network_ui.qwk_settings', 'QWK (Dove-Net) Settings') }}
                 </div>
                 <div class="card-body">
                     <div class="alert alert-info py-2 small mb-3">
-                        <strong>Two IDs, two different purposes:</strong>
+                        <strong>{{ t('network_ui.two_ids', 'Two IDs, two different purposes:') }}</strong>
                         <ul class="mb-0 mt-1">
-                            <li><strong>Hub System ID</strong> = the hub's own ID (e.g. <code>VERT</code> for vert.synchro.net). Controls the download filename (<code>VERT.qwk</code>), upload filename (<code>VERT.rep</code>), and inner MSG file (<code>VERT.MSG</code>). The hub rejects the REP silently if this is wrong.</li>
-                            <li><strong>Packet ID</strong> = YOUR BBS's registered node ID on the hub (e.g. <code>ANETBBS</code>). Used for FTP login identity and message IDs. Does NOT go in the filenames.</li>
+                            <li><strong>{{ t('admin.ui.hub_system_id', 'Hub System ID') }}</strong> = the hub's own ID (e.g. <code>VERT</code> for vert.synchro.net). Controls the download filename (<code>VERT.qwk</code>), upload filename (<code>VERT.rep</code>), and inner MSG file (<code>VERT.MSG</code>). The hub rejects the REP silently if this is wrong.</li>
+                            <li><strong>{{ t('ui.packet_id', 'Packet ID') }}</strong> = YOUR BBS's registered node ID on the hub (e.g. <code>ANETBBS</code>). Used for FTP login identity and message IDs. Does NOT go in the filenames.</li>
                         </ul>
                     </div>
                     <div class="row g-3">
@@ -210,7 +200,7 @@
                         <div class="col-md-6">
                             {{ form.qwk_username.label(class="form-label") }}
                             {{ form.qwk_username(class="form-control") }}
-                            <div class="form-text">FTP login username assigned by the hub</div>
+                            <div class="form-text">{{ t('admin.ui.ftp_login_username_assigned_by_the_hub', 'FTP login username assigned by the hub') }}</div>
                         </div>
                         <div class="col-md-6">
                             {{ form.qwk_password.label(class="form-label") }}
@@ -221,12 +211,12 @@
                         <div class="col-md-6">
                             {{ form.qwk_download_url.label(class="form-label") }}
                             {{ form.qwk_download_url(class="form-control", placeholder="Leave blank for Dove-Net auto-default") }}
-                            <div class="form-text">Leave blank — auto: <code>ftp://dove.synchro.net/{hub_id}.qwk</code></div>
+                            <div class="form-text">{{ t('network_ui.url_auto_help', 'Leave blank — auto:') }} <code>ftp://dove.synchro.net/{hub_id}.qwk</code></div>
                         </div>
                         <div class="col-md-6">
                             {{ form.qwk_upload_url.label(class="form-label") }}
                             {{ form.qwk_upload_url(class="form-control", placeholder="Leave blank for Dove-Net auto-default") }}
-                            <div class="form-text">Leave blank — auto: <code>ftp://dove.synchro.net/{hub_id}.rep</code></div>
+                            <div class="form-text">{{ t('network_ui.url_auto_help', 'Leave blank — auto:') }} <code>ftp://dove.synchro.net/{hub_id}.rep</code></div>
                         </div>
                     </div>
                 </div>
@@ -234,7 +224,7 @@
 
             <div class="d-flex justify-content-between">
                 <a href="{{ url_for('echomail_admin.networks') }}" class="btn btn-primary">
-                    <i class="bi bi-x-circle"></i> Cancel
+                    <i class="bi bi-x-circle"></i> {{ t('ui.cancel', 'Cancel') }}
                 </a>
                 {{ form.submit(class="btn btn-primary") }}
             </div>

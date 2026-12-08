@@ -94,7 +94,7 @@
     <div id="eb-shelf">
         <div class="eb-tabs">
             <button class="eb-tab active" data-tab="classics">Classics</button>
-            <button class="eb-tab" data-tab="search">Search</button>
+            <button class="eb-tab" data-tab="search">{{ t('ui.search', 'Search') }}</button>
             <button class="eb-tab" data-tab="history">Continue Reading</button>
             <button class="eb-tab" data-tab="bookmarks">Bookmarks</button>
         </div>
@@ -102,7 +102,7 @@
         <div id="eb-pane-search" class="eb-pane" style="display:none;">
             <div class="eb-search-row">
                 <input id="eb-search-input" type="text" placeholder="Search Project Gutenberg by title or author...">
-                <button class="btn btn-primary" id="eb-search-btn"><i class="bi bi-search"></i> Search</button>
+                <button class="btn btn-primary" id="eb-search-btn"><i class="bi bi-search"></i> {{ t('ui.search', 'Search') }}</button>
             </div>
             <div id="eb-search-results" class="eb-grid"></div>
         </div>
@@ -132,7 +132,7 @@
                 <select id="eb-chapter-select"></select>
                 <button id="eb-bookmark-btn" title="Add bookmark here"><i class="bi bi-bookmark-plus"></i></button>
                 <button id="eb-download-btn" title="Download as .txt"><i class="bi bi-download"></i></button>
-                <button id="eb-close-btn" title="Back to shelf"><i class="bi bi-x-lg"></i> Close</button>
+                <button id="eb-close-btn" title="Back to shelf"><i class="bi bi-x-lg"></i> {{ t('ui.close', 'Close') }}</button>
             </div>
         </div>
 
@@ -140,9 +140,9 @@
             <div id="eb-chapter-heading" class="eb-chapter-heading"></div>
             <div class="eb-page-text" id="eb-page-text"></div>
             <div class="eb-page-footer">
-                <button class="eb-page-nav-btn" id="eb-prev-btn">&larr; Prev</button>
+                <button class="eb-page-nav-btn" id="eb-prev-btn">&larr; {{ t('ui.prev', 'Prev') }}</button>
                 <span id="eb-page-indicator"></span>
-                <button class="eb-page-nav-btn" id="eb-next-btn">Next &rarr;</button>
+                <button class="eb-page-nav-btn" id="eb-next-btn">{{ t('ui.next', 'Next') }} &rarr;</button>
             </div>
         </div>
         <div class="eb-measure" id="eb-measure"></div>

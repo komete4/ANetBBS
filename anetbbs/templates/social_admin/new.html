@@ -3,7 +3,7 @@
 
 {% block content %}
 <div class="container py-3" style="max-width: 720px;">
-  <h1><i class="bi bi-pencil-square"></i> New Social Post</h1>
+  <h1><i class="bi bi-pencil-square"></i> {{ t('ui.heading.new_social_post', 'New Social Post') }}</h1>
   <div class="text-muted mb-3">
     For anything the automatic queue doesn't catch — a version bump, a
     new feature, an event. Queues exactly like an automatic post: you
@@ -19,14 +19,14 @@
                placeholder="e.g. ANetBBS v1.0.54 is live — fixed a real memory leak, plus...">{{ text or '' }}</textarea>
     </div>
     <div class="mb-3">
-      <label class="form-label" for="image">Image (optional)</label>
+      <label class="form-label" for="image">{{ t('admin.ui.image_optional', 'Image (optional)') }}</label>
       <input type="file" id="image" name="image" class="form-control" accept="image/*">
       <div class="form-text">PNG/JPG, up to 5MB. Leave blank to post text only.</div>
     </div>
     <button type="submit" class="btn btn-primary">
       <i class="bi bi-inbox-fill"></i> Queue for review
     </button>
-    <a href="{{ url_for('social_admin.index') }}" class="btn btn-outline-secondary">Cancel</a>
+    <a href="{{ url_for('social_admin.index') }}" class="btn btn-outline-secondary">{{ t('ui.cancel', 'Cancel') }}</a>
   </form>
 </div>
 {% endblock %}

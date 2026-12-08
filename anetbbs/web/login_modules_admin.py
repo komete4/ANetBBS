@@ -23,6 +23,7 @@ login_modules_admin_bp = Blueprint(
 
 
 from .access_control import require_admin_or_403 as _admin_required
+from ..features.i18n import translate
 
 
 MODULE_TYPES = [
@@ -117,7 +118,7 @@ def fast_logon_toggle():
     try:
         _write_env_key('FAST_LOGON_ENABLED', 'true' if new_val else 'false')
     except Exception as e:
-        flash(f'Fast logon updated in memory but .env write failed: {e}', 'warning')
+        (flash(translate('login_modules_admin.notice.env_failed', 'Fast logon updated in memory but .env write failed: {e}', e=e), 'warning'))
         return redirect(url_for('.index'))
     state = 'enabled' if new_val else 'disabled'
     flash(f'Fast logon {state}.', 'success')
@@ -133,7 +134,7 @@ def new():
         try:
             json.loads(params_raw)
         except json.JSONDecodeError:
-            flash('params_json is not valid JSON.', 'danger')
+            (flash(translate('login_modules_admin.notice.invalid_json', 'params_json is not valid JSON.'), 'danger'))
             return redirect(url_for('.new'))
         mod = LoginModule(
             name=request.form['name'].strip(),
@@ -148,7 +149,7 @@ def new():
         )
         db.session.add(mod)
         db.session.commit()
-        flash(f'Module "{mod.name}" created.', 'success')
+        (flash(translate('login_modules_admin.notice.created', 'Module "{name}" created.', name=mod.name), 'success'))
         return redirect(url_for('.index'))
     return render_template('admin/login_module_form.html',
                            mod=None,
@@ -167,7 +168,7 @@ def edit(mod_id):
         try:
             json.loads(params_raw)
         except json.JSONDecodeError:
-            flash('params_json is not valid JSON.', 'danger')
+            (flash(translate('login_modules_admin.notice.invalid_json', 'params_json is not valid JSON.'), 'danger'))
             return redirect(url_for('.edit', mod_id=mod_id))
         mod.name = request.form['name'].strip()
         mod.description = request.form.get('description', '').strip()
@@ -179,7 +180,7 @@ def edit(mod_id):
         mod.sort_order = int(request.form.get('sort_order') or 0)
         mod.skip_on_fast_logon = ('skip_on_fast_logon' in request.form)
         db.session.commit()
-        flash(f'Module "{mod.name}" updated.', 'success')
+        (flash(translate('login_modules_admin.notice.updated', 'Module "{name}" updated.', name=mod.name), 'success'))
         return redirect(url_for('.index'))
     return render_template('admin/login_module_form.html',
                            mod=mod,
@@ -196,7 +197,7 @@ def delete(mod_id):
     name = mod.name
     db.session.delete(mod)
     db.session.commit()
-    flash(f'Module "{name}" deleted.', 'success')
+    (flash(translate('login_modules_admin.notice.deleted', 'Module "{name}" deleted.', name=name), 'success'))
     return redirect(url_for('.index'))
 
 

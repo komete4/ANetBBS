@@ -15,6 +15,7 @@ from flask_socketio import join_room, emit
 
 from ..models import db, Game, GameSession, GameScore, GameCategory, WebGameWallet
 from ..web_app import socketio
+from ..features.i18n import translate
 
 logger = logging.getLogger(__name__)
 
@@ -362,10 +363,12 @@ def handle_start_game(data):
     slug = data.get('game_slug', '')
     game = Game.query.filter_by(slug=slug, is_active=True).first()
     if not game or game.game_type == 'builtin_web':
-        emit('game_error', {'message': 'Game not found or not a terminal game.'})
+        (emit('game_error', {'message': translate(
+            'games.launch.unavailable', 'Game not found or not a terminal game.')}))
         return
     if not _game_accessible(game):
-        emit('game_error', {'message': 'Game not found or not a terminal game.'})
+        (emit('game_error', {'message': translate(
+            'games.launch.unavailable', 'Game not found or not a terminal game.')}))
         return
 
     bbs_name = current_app.config.get('BBS_NAME', 'ANetBBS')
@@ -509,11 +512,12 @@ def handle_start_game(data):
         try:
             session_id = launcher(game, current_user, _emit_output, bbs_name)
         except Exception as exc:  # pylint: disable=broad-except
-            emit('game_error', {'message': f'Cannot start: {exc}'})
+            (emit('game_error', {'message': translate(
+            'games.launch.cannot_start', 'Cannot start: {error}', error=exc)}))
             return
         if session_id is None:
-            emit('game_error', {'message': 'All game nodes are currently '
-                                           'in use. Please try again later.'})
+            (emit('game_error', {'message': translate(
+            'games.launch.nodes_busy', 'All game nodes are currently in use. Please try again later.')}))
             return
         sid_box[0] = session_id
         join_room(str(session_id))
@@ -533,7 +537,8 @@ def handle_start_game(data):
                      getattr(game, 'slug', '?'),
                      getattr(game, 'game_type', '?'),
                      exc, _tb.format_exc())
-        emit('game_error', {'message': f'Cannot start: {exc}'})
+        (emit('game_error', {'message': translate(
+            'games.launch.cannot_start', 'Cannot start: {error}', error=exc)}))
         return
 
     if game.game_type == 'door_dosemu':
@@ -543,8 +548,8 @@ def handle_start_game(data):
     sid_box[0] = session_id
 
     if session_id is None:
-        emit('game_error', {'message': 'All game nodes are currently in use. '
-                                       'Please try again later.'})
+        (emit('game_error', {'message': translate(
+            'games.launch.nodes_busy', 'All game nodes are currently in use. Please try again later.')}))
         return
 
     join_room(str(session_id))

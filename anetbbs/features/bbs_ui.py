@@ -21,6 +21,7 @@ import re
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from ..core.tz import fmt_eastern
+from .i18n import terminal_label
 
 logger = logging.getLogger(__name__)
 
@@ -285,7 +286,7 @@ class BBSMenuUI:
         _where_w = max(22, _w - 46)
         _sep_w   = max(60, _w - 4)
         await self.session.write('\x1b[2J\x1b[H')
-        await self.session.write(banner("Who's Online", _w))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.ui.who_s_online', "Who's Online"), _w))
         if not rows:
             await self.session.write(
                 f"  {FG['gry']}(no one is online right now){RESET}\r\n")
@@ -347,8 +348,8 @@ class BBSMenuUI:
                 for b in boards]
 
         if not board_list_default:
-            await self.session.write("\r\nNo boards configured yet.\r\n")
-            await self.session.read_line("\r\nPress Enter...")
+            await self.session.write(('\r\n' + terminal_label(self.session, 'terminal.ui.no_boards_configured_yet', 'No boards configured yet.') + '\r\n'))
+            await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         sort_by_activity = False
@@ -374,7 +375,7 @@ class BBSMenuUI:
             _desc_w = max(0, _budget - _name_w)
 
             async def render_header():
-                await self.session.write(banner('Message Boards', _w))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.ui.message_boards', 'Message Boards'), _w))
                 sort_label = 'Recent Activity' if sort_by_activity else 'Category'
                 await self.session.write(
                     f"  {FG['gry']}Sort: {sort_label} (A to toggle){RESET}\r\n"
@@ -433,7 +434,7 @@ class BBSMenuUI:
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
         term = (await self.session.read_line(
-            "\r\nSearch messages for: ") or '').strip()
+            '\r\n' + terminal_label(self.session, 'terminal.screen.search_messages_for_prompt', 'Search messages for:') + ' ') or '').strip()
         if not term:
             return
 
@@ -508,10 +509,10 @@ class BBSMenuUI:
         _w = ui_width(self.session)
         if not results:
             await self.session.write('\x1b[2J\x1b[H')
-            await self.session.write(banner('Search Results', _w))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.ui.search_results', 'Search Results'), _w))
             await self.session.write(
                 f"  {FG['gry']}No matches for \"{term}\".{RESET}\r\n")
-            await self.session.read_line("\r\nPress Enter...")
+            await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         sel = 0
@@ -583,8 +584,8 @@ class BBSMenuUI:
                                b.created_at, b.is_pinned, b.content))
 
         if not b_list:
-            await self.session.write("\r\nNo bulletins.\r\n")
-            await self.session.read_line("\r\nPress Enter...")
+            await self.session.write(('\r\n' + terminal_label(self.session, 'terminal.ui.no_bulletins', 'No bulletins.') + '\r\n'))
+            await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         from .ansi_ui import banner, footer, prompt as _prompt, FG, RESET, BOLD, ui_width
@@ -592,7 +593,7 @@ class BBSMenuUI:
             _w = ui_width(self.session)
             _title_w = max(40, _w - 34)
             await self.session.write('\x1b[2J\x1b[H')
-            await self.session.write(banner('Bulletins', _w))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.ui.bulletins', 'Bulletins'), _w))
             for i, (_, title, who, when, pinned, _) in enumerate(b_list, 1):
                 ts = fmt_eastern(when, '%m-%d', '?')
                 pin = (FG['yel'] + '*' + RESET) if pinned else ' '
@@ -603,7 +604,7 @@ class BBSMenuUI:
                     f"{FG['cyan']}{ts}{RESET}\r\n")
             await self.session.write('\r\n' + footer(_w) + '\r\n')
             choice = (await self.session.read_line(
-                _prompt('Pick bulletin (number / Q): ')) or '').strip()
+                _prompt(terminal_label(self.session, 'terminal.screen.pick_bulletin_number_q_prompt', 'Pick bulletin (number / Q):') + ' ')) or '').strip()
             if choice.upper() == 'Q' or not choice:
                 return
             try:
@@ -680,7 +681,7 @@ class BBSMenuUI:
         if not lb_rows:
             await self.session.write('\x1b[2J\x1b[H')
             await self.session.write(
-                banner('ANSI/File Bulletins', _ui_width(self.session)))
+                banner(terminal_label(self.session, 'terminal.ui.ansi_file_bulletins', 'ANSI/File Bulletins'), _ui_width(self.session)))
             await self.session.write(
                 f"  {FG['gry']}(no file bulletins available){RESET}\r\n")
             await self.session.read_line(
@@ -691,7 +692,7 @@ class BBSMenuUI:
         _title_w = max(30, _w - 20)
 
         async def render_header():
-            await self.session.write(banner('ANSI/File Bulletins', _w))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.ui.ansi_file_bulletins', 'ANSI/File Bulletins'), _w))
             await self.session.write(
                 f"  {FG['cyan']}{BOLD}{'#':>3}  {'Title':<{_title_w}} {'File':<12}{RESET}\r\n"
                 f"  {FG['gry']}{'─' * max(50, _w - 4)}{RESET}\r\n")
@@ -733,7 +734,7 @@ class BBSMenuUI:
         except OSError:
             await self.session.write(
                 '\r\n\x1b[31mCould not read that file (it may have been removed).\x1b[0m\r\n')
-            await self.session.read_line('\r\nPress Enter...')
+            await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
         await launch_aneview(self.session, body, subject=title or '(untitled)')
 
@@ -844,14 +845,14 @@ class BBSMenuUI:
 
             if not i_list:
                 await self.session.write('\x1b[2J\x1b[H')
-                await self.session.write(banner('PM Inbox', _w))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.ui.pm_inbox', 'PM Inbox'), _w))
                 await self.session.write(
                     f"  {FG['gry']}Your inbox is empty.{RESET}\r\n")
-                await self.session.read_line("\r\nPress Enter...")
+                await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
                 return
 
             async def render_header():
-                await self.session.write(banner('PM Inbox', _w))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.ui.pm_inbox', 'PM Inbox'), _w))
                 await self.session.write(
                     f"  {FG['cyan']}{BOLD}{'':2}{'Subject':<{_subj_w}}  "
                     f"{'From':<12}  {'When':<12}{RESET}\r\n"
@@ -926,7 +927,7 @@ class BBSMenuUI:
                     await self.session.write(
                         f"\r\n{FG['red']}Can't reply -- sender no longer "
                         f"exists.{RESET}\r\n")
-                    await self.session.read_line("Press Enter...")
+                    await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                     continue
                 reply_subj = subj if subj and subj.lower().startswith('re:') \
                     else ('Re: ' + subj if subj else 'Re: (no subject)')
@@ -944,7 +945,7 @@ class BBSMenuUI:
                         db.session.commit()
                     await self.session.write(
                         f"\r\n{FG['grn']}{BOLD}[OK]{RESET} Reply sent to {who}.\r\n")
-                    await self.session.read_line("Press Enter...")
+                    await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             elif view_result == 'new':
                 await self.send_pm()
 
@@ -1130,10 +1131,10 @@ class BBSMenuUI:
 
         if not rows:
             await self.session.write('\x1b[2J\x1b[H')
-            await self.session.write(banner('Inter-BBS Instant Messages', ui_width(self.session)))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.screen.inter_bbs_instant_messages', 'Inter-BBS Instant Messages'), ui_width(self.session)))
             await self.session.write(
-                f"  {FG['gry']}No InterBBS instant messages.{RESET}\r\n")
-            await self.session.read_line("\r\nPress Enter...")
+                f"  {FG['gry']}{terminal_label(self.session, 'terminal.daily.empty_interbbs', 'No InterBBS instant messages.')}{RESET}\r\n")
+            await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         sel = 0
@@ -1142,7 +1143,7 @@ class BBSMenuUI:
             _prev_w = max(24, _w - 44)
 
             async def render_header():
-                await self.session.write(banner('Inter-BBS Instant Messages', _w))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.inter_bbs_instant_messages', 'Inter-BBS Instant Messages'), _w))
                 await self.session.write(
                     f"  {FG['cyan']}{BOLD}{'':2}{'From':<18}  {'When':<12}  "
                     f"{'Preview':<{_prev_w}}{RESET}\r\n"
@@ -1201,7 +1202,7 @@ class BBSMenuUI:
                         db.session.delete(im)
                         db.session.commit()
                 rows.pop(sel)
-                await self.session.write("\r\nDeleted.\r\n")
+                await self.session.write('\r\n' + terminal_label(self.session, 'terminal.screen.deleted', 'Deleted.') + '\r\n')
                 if not rows:
                     return
                 sel = min(sel, len(rows) - 1)
@@ -1229,7 +1230,7 @@ class BBSMenuUI:
                 )
                 await self.session.write(
                     "\r\nSent.\r\n" if ok else "\r\nDelivery failed.\r\n")
-                await self.session.read_line("Press Enter...")
+                await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _msp_pick_directory_bbs(self):
         """BBS directory lightbar picker. Returns the picked dict (with
@@ -1257,10 +1258,10 @@ class BBSMenuUI:
                          'systat_port': e.systat_port or 11} for e in entries]
         if not all_rows:
             await self.session.write('\x1b[2J\x1b[H')
-            await self.session.write(banner('Pick a BBS', ui_width(self.session)))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.screen.pick_a_bbs', 'Pick a BBS'), ui_width(self.session)))
             await self.session.write(
                 f"  {FG['gry']}No BBSes in the directory yet.{RESET}\r\n")
-            await self.session.read_line(f"  {FG['cyan']}Press Enter...{RESET}")
+            await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
             return 'MANUAL'
 
         search_term = None
@@ -1275,7 +1276,7 @@ class BBSMenuUI:
 
             if not rows:
                 await self.session.write('\x1b[2J\x1b[H')
-                await self.session.write(banner('Pick a BBS', ui_width(self.session)))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.pick_a_bbs', 'Pick a BBS'), ui_width(self.session)))
                 await self.session.write(
                     f"  {FG['gry']}No matches for \"{search_term}\".{RESET}\r\n\r\n")
                 ans = (await self.session.read_line(
@@ -1284,7 +1285,7 @@ class BBSMenuUI:
                 ) or '').strip().upper()
                 if ans == 'S':
                     search_term = (await self.session.read_line(
-                        "  Search name/hostname/sysop/location: "
+                        '  ' + terminal_label(self.session, 'terminal.screen.search_name_hostname_sysop_location_prompt', 'Search name/hostname/sysop/location:') + ' '
                     ) or '').strip() or None
                     continue
                 if ans == 'C':
@@ -1296,7 +1297,7 @@ class BBSMenuUI:
 
             async def render_header():
                 _w = ui_width(self.session)
-                await self.session.write(banner('Pick a BBS', _w))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.pick_a_bbs', 'Pick a BBS'), _w))
                 if search_term:
                     await self.session.write(
                         f"  {FG['gry']}Search: \"{search_term}\" "
@@ -1329,8 +1330,7 @@ class BBSMenuUI:
                 return rows[result[1]]
             elif result[0] == 'key' and result[1] == 'S':
                 search_term = (await self.session.read_line(
-                    "\r\n  Search name/hostname/sysop/location "
-                    "(blank=clear): ") or '').strip() or None
+                    '\r\n  ' + terminal_label(self.session, 'terminal.screen.search_name_hostname_sysop_location_blank_clear_prompt', 'Search name/hostname/sysop/location (blank=clear):') + ' ') or '').strip() or None
                 continue
             elif result[0] == 'key' and result[1] == 'C' and search_term:
                 search_term = None
@@ -1372,7 +1372,7 @@ class BBSMenuUI:
             await self.session.write(
                 f"{FG['dim']}No reply, or nobody online there -- "
                 f"switching to manual entry.{RESET}\r\n")
-            await self.session.read_line("Press Enter...")
+            await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return 'MANUAL'
 
         MANUAL = object()  # sentinel row for the injected manual-entry option
@@ -1467,10 +1467,10 @@ class BBSMenuUI:
 
         if not all_rows:
             await self.session.write('\x1b[2J\x1b[H')
-            await self.session.write(banner('BBS Directory', ui_width(self.session)))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.screen.bbs_directory', 'BBS Directory'), ui_width(self.session)))
             await self.session.write(
                 f"  {FG['gry']}No BBSes in the directory yet.{RESET}\r\n")
-            await self.session.read_line(f"  {FG['cyan']}Press Enter...{RESET}")
+            await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
             return
 
         # 'S' filters by name/hostname/sysop/location -- added per
@@ -1490,7 +1490,7 @@ class BBSMenuUI:
 
             if not rows:
                 await self.session.write('\x1b[2J\x1b[H')
-                await self.session.write(banner('BBS Directory', ui_width(self.session)))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.bbs_directory', 'BBS Directory'), ui_width(self.session)))
                 await self.session.write(
                     f"  {FG['gry']}No matches for \"{search_term}\".{RESET}\r\n\r\n")
                 ans = (await self.session.read_line(
@@ -1498,7 +1498,7 @@ class BBSMenuUI:
                     f"{FG['cyan']}Q{RESET}=Back: ") or '').strip().upper()
                 if ans == 'S':
                     search_term = (await self.session.read_line(
-                        "  Search name/hostname/sysop/location: "
+                        '  ' + terminal_label(self.session, 'terminal.screen.search_name_hostname_sysop_location_prompt', 'Search name/hostname/sysop/location:') + ' '
                     ) or '').strip() or None
                     continue
                 if ans == 'C':
@@ -1549,8 +1549,7 @@ class BBSMenuUI:
                 await self._show_bbs_directory_detail(rows[sel])
             elif result[0] == 'key' and result[1] == 'S':
                 search_term = (await self.session.read_line(
-                    "\r\n  Search name/hostname/sysop/location "
-                    "(blank=clear): ") or '').strip() or None
+                    '\r\n  ' + terminal_label(self.session, 'terminal.screen.search_name_hostname_sysop_location_blank_clear_prompt', 'Search name/hostname/sysop/location (blank=clear):') + ' ') or '').strip() or None
                 sel = 0
             elif result[0] == 'key' and result[1] == 'C' and search_term:
                 search_term = None
@@ -1604,13 +1603,13 @@ class BBSMenuUI:
             target_user, target_host = picked
             _w = ui_width(self.session)
             await self.session.write('\x1b[2J\x1b[H')
-            await self.session.write(banner('Send Inter-BBS Instant Message', _w))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.screen.send_inter_bbs_instant_message', 'Send Inter-BBS Instant Message'), _w))
             await self.session.write(
                 f"  {FG['cyan']}To:{RESET} {target_user}@{target_host}\r\n")
         else:
             _w = ui_width(self.session)
             await self.session.write('\x1b[2J\x1b[H')
-            await self.session.write(banner('Send Inter-BBS Instant Message', _w))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.screen.send_inter_bbs_instant_message', 'Send Inter-BBS Instant Message'), _w))
             dest = (await self.session.read_line(
                 f"  {FG['cyan']}Destination (user@host):{RESET} ") or '').strip()
             if '@' not in dest:
@@ -1635,7 +1634,7 @@ class BBSMenuUI:
         )
         await self.session.write(
             f"\r\n{'Delivered' if ok else 'Delivery failed'}.\r\n")
-        await self.session.read_line("\r\nPress Enter...")
+        await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
 
     # ------------------------------------------------------------------
     # Echomail areas
@@ -1684,7 +1683,7 @@ class BBSMenuUI:
             while True:
                 _w = ui_width(self.session)
                 await self.session.write('\x1b[2J\x1b[H')
-                await self.session.write(banner('Echomail Networks', _w))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.echomail_networks', 'Echomail Networks'), _w))
                 await self.session.write(
                     f"  {FG['gry']}No echomail areas configured yet -- apply "
                     f"for a network below to get started.{RESET}\r\n\r\n"
@@ -1692,7 +1691,7 @@ class BBSMenuUI:
                     f"{FG['cyan']}S{RESET}=Search messages  "
                     f"{FG['cyan']}Q{RESET}=Back\r\n")
                 choice = (await self.session.read_line(
-                    _prompt('Choice: ')) or '').strip().upper()
+                    _prompt((terminal_label(self.session, 'terminal.ui.choice_label', 'Choice:') + ' '))) or '').strip().upper()
                 if choice == 'A':
                     await self._apply_qwk_node()
                 elif choice == 'S':
@@ -1706,7 +1705,7 @@ class BBSMenuUI:
             _net_w = max(24, _w - 22)
 
             async def render_header():
-                await self.session.write(banner('Echomail Networks', _w))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.echomail_networks', 'Echomail Networks'), _w))
                 await self.session.write(
                     f"  {FG['gry']}A = Apply for ANotherNetwork QWK node{RESET}\r\n"
                     f"  {FG['cyan']}{BOLD}{'#':>2}  {'Network':<{_net_w}} "
@@ -1784,7 +1783,7 @@ class BBSMenuUI:
             await self.session.write(
                 f"\r\n  {FG['gry']}No areas in this network.{RESET}\r\n")
             await self.session.read_line(
-                f"  {FG['cyan']}Press Enter...{RESET}")
+                f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
             return
 
         COL_TAG  = 16
@@ -1895,12 +1894,12 @@ class BBSMenuUI:
             await self.session.write(
                 f"\r\n  {FG['red']}This BBS hasn't configured a hub to apply "
                 f"to (REGISTRY_URL is blank) -- contact your sysop.{RESET}\r\n")
-            await self.session.read_line(_prompt('Press Enter to continue...'))
+            await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
             return
 
         _w = ui_width(self.session)
         await self.session.write('\x1b[2J\x1b[H')
-        await self.session.write(banner('ANotherNetwork — QWK Node Application', _w))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.screen.anothernetwork_qwk_node_application', 'ANotherNetwork — QWK Node Application'), _w))
         await self.session.write(
             f"\r\n"
             f"  {FG['wht']}ANotherNetwork (Zone 1200) connects BBS systems via QWK echomail.{RESET}\r\n"
@@ -1914,7 +1913,7 @@ class BBSMenuUI:
             f"\r\n"
         )
         go = (await self.session.read_line(
-            _prompt('Press Enter to continue or Q to cancel: ')
+            _prompt(terminal_label(self.session, 'terminal.screen.press_enter_to_continue_or_q_to_cancel_prompt', 'Press Enter to continue or Q to cancel:') + ' ')
         ) or '').strip().upper()
         if go == 'Q':
             return
@@ -1983,13 +1982,12 @@ class BBSMenuUI:
             f"\r\n"
         )
         confirm = (await self.session.read_line(
-            _prompt('Submit? (Y / N): ')
+            _prompt(terminal_label(self.session, 'terminal.screen.submit_y_n_prompt', 'Submit? (Y / N):') + ' ')
         ) or '').strip().upper()
         if confirm != 'Y':
             await self.session.write(
                 f"  {FG['gry']}Application cancelled.{RESET}\r\n")
-            await self.session.read_line(
-                _prompt('Press Enter to continue...'))
+            await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
             return
 
         if is_hub:
@@ -2023,7 +2021,7 @@ class BBSMenuUI:
                 f"  {FG['wht']}Review it under Admin -> Echomail -> Hub -> "
                 f"Node Requests.{RESET}\r\n\r\n"
             )
-            await self.session.read_line(_prompt('Press Enter to continue...'))
+            await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
             return
 
         # Peer install -- actually POST to the real hub instead of
@@ -2046,14 +2044,14 @@ class BBSMenuUI:
             await self.session.write(
                 f"\r\n  {FG['red']}Could not reach the hub ({registry_url}): "
                 f"{exc}{RESET}\r\n  {FG['wht']}Try again later.{RESET}\r\n\r\n")
-            await self.session.read_line(_prompt('Press Enter to continue...'))
+            await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
             return
 
         if resp.status_code != 200 or not body.get('ok'):
             err = body.get('error') or f'HTTP {resp.status_code}'
             await self.session.write(
                 f"\r\n  {FG['red']}Hub rejected the application: {err}{RESET}\r\n\r\n")
-            await self.session.read_line(_prompt('Press Enter to continue...'))
+            await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
             return
 
         # Cache locally so _show_qwk_request_status can look this up on
@@ -2080,7 +2078,7 @@ class BBSMenuUI:
             f"  {FG['wht']}The hub sysop will review your request.{RESET}\r\n"
             f"  {FG['wht']}Return to this menu to check your status.{RESET}\r\n\r\n"
         )
-        await self.session.read_line(_prompt('Press Enter to continue...'))
+        await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
 
     async def _show_qwk_request_status(self, req_id, is_hub=True, registry_url=''):
         """Show the applicant their application status (pending/approved/denied).
@@ -2115,7 +2113,7 @@ class BBSMenuUI:
             if req is None:
                 await self.session.write(
                     f"\r\n  {FG['red']}That application no longer exists.{RESET}\r\n")
-                await self.session.read_line(_prompt('\r\nPress Enter to continue...'))
+                await self.session.read_line(_prompt(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...'))))
                 return
 
             if not is_hub and registry_url and req.request_token:
@@ -2151,7 +2149,7 @@ class BBSMenuUI:
 
         _w = ui_width(self.session)
         await self.session.write('\x1b[2J\x1b[H')
-        await self.session.write(banner('ANotherNetwork — Node Application Status', _w))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.screen.anothernetwork_node_application_status', 'ANotherNetwork — Node Application Status'), _w))
         if stale_note:
             await self.session.write(f"\r\n  {FG['gry']}({stale_note}){RESET}\r\n")
 
@@ -2197,7 +2195,7 @@ class BBSMenuUI:
                 f"\r\n  {FG['gry']}You may apply again with a different packet ID.{RESET}\r\n"
             )
 
-        await self.session.read_line(_prompt('\r\nPress Enter to continue...'))
+        await self.session.read_line(_prompt(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...'))))
 
     async def read_echo_area(self, area_id, tag, jump_to_msg_id=None):
         """jump_to_msg_id: pre-select a specific message (by id) instead
@@ -2228,7 +2226,7 @@ class BBSMenuUI:
             await self.session.write(banner(tag, ui_width(self.session)))
             await self.session.write(
                 f"  {FG['gry']}(no messages in this area yet){RESET}\r\n")
-            await self.session.read_line(f"  {FG['cyan']}Press Enter...{RESET}")
+            await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
             return
 
         COL_FROM = 14
@@ -2308,7 +2306,7 @@ class BBSMenuUI:
                         await self.session.write(
                             f"\r\n  {FG['red']}{name_error}{RESET}\r\n")
                         await self.session.read_line(
-                            f"\r\n{FG['cyan']}Press Enter...{RESET}")
+                            f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
                         continue
                     if view_result == 'reply':
                         compose_to   = frm or 'All'
@@ -2324,7 +2322,7 @@ class BBSMenuUI:
                         compose_to = (await self.session.read_line(
                             f"  {FG['cyan']}To:{RESET} ") or 'All').strip()
                         compose_subj = (await self.session.read_line(
-                            f"  {FG['cyan']}Subject:{RESET} ") or '').strip()
+                            f"  {FG['cyan']}{terminal_label(self.session, 'terminal.daily.subject', 'Subject')}:{RESET} ") or '').strip()
                         if not compose_subj:
                             continue
                     username = self.session.user.get('username', 'guest')
@@ -2385,7 +2383,7 @@ class BBSMenuUI:
                         await self.session.write(
                             f"\r\n  {FG['grn']}{BOLD}[OK] Message queued for next poll.{RESET}\r\n")
                         await self.session.read_line(
-                            f"\r\n{FG['cyan']}Press Enter...{RESET}")
+                            f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
 
     # ------------------------------------------------------------------
     # File library (list-only for now)
@@ -2529,7 +2527,7 @@ class BBSMenuUI:
 
             if not lb_rows:
                 await self.session.write('\x1b[2J\x1b[H')
-                await self.session.write(banner('File Library - Areas',
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.file_library_areas', 'File Library - Areas'),
                                                  _ui_width(self.session)))
                 await self.session.write(
                     f"  {FG['gry']}(no file areas configured){RESET}\r\n")
@@ -2541,7 +2539,7 @@ class BBSMenuUI:
             _name_w = max(30, _w - 26)   # leave room for #, files count, flags
 
             async def render_header_files():
-                await self.session.write(banner('File Library - Areas', _w))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.file_library_areas', 'File Library - Areas'), _w))
                 await self.session.write(
                     f"  {FG['cyan']}{BOLD}"
                     f"{'#':>3}  {'Name':<{_name_w}} {'Files':>7}{RESET}\r\n"
@@ -2697,7 +2695,7 @@ class BBSMenuUI:
                         raise
                     await self.session.write(
                         f"\r\n{FG['red']}{_strip_untrusted(error.message)}{RESET}\r\n")
-                    await self.session.read_line('Press Enter...')
+                    await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                     return
             with app.app_context():
                 f_list = []
@@ -2811,10 +2809,10 @@ class BBSMenuUI:
                     ans = (await self.session.read_line(
                         f"  {FG['cyan']}F{RESET}=New search  "
                         f"{FG['cyan']}C{RESET}=Clear search  "
-                        f"{FG['cyan']}Q{RESET}=Back: ") or '').strip().upper()
+                        f"{FG['cyan']}Q{RESET}={terminal_label(self.session, 'terminal.daily.back', 'Back')}: ") or '').strip().upper()
                     if ans == 'F':
                         search_term = (await self.session.read_line(
-                            "  Search filename/description: ") or '').strip() or None
+                            '  ' + terminal_label(self.session, 'terminal.screen.search_filename_description_prompt', 'Search filename/description:') + ' ') or '').strip() or None
                         continue
                     if ans == 'C':
                         search_term = None
@@ -2825,7 +2823,7 @@ class BBSMenuUI:
                 if can_upload and protos:
                     ans = (await self.session.read_line(
                         f"  {FG['cyan']}U{RESET}=Upload  "
-                        f"{FG['cyan']}Q{RESET}=Back: ") or '').strip().upper()
+                        f"{FG['cyan']}Q{RESET}={terminal_label(self.session, 'terminal.daily.back', 'Back')}: ") or '').strip().upper()
                     if ans == 'U':
                         await self._upload_terminal_file(
                             area_id, uploads_dir, protos, storage_path)
@@ -2926,14 +2924,13 @@ class BBSMenuUI:
                         await self.session.write(
                             f"\r\n{FG['red']}No files marked -- press "
                             f"Space to mark files first.{RESET}\r\n")
-                        await self.session.read_line("Press Enter...")
+                        await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                 elif key == 'U' and can_upload and protos:
                     await self._upload_terminal_file(
                         area_id, uploads_dir, protos, storage_path)
                 elif key == 'F':
                     search_term = (await self.session.read_line(
-                        "\r\n  Search filename/description "
-                        "(blank=clear): ") or '').strip() or None
+                        '\r\n  ' + terminal_label(self.session, 'terminal.screen.search_filename_description_blank_clear_prompt', 'Search filename/description (blank=clear):') + ' ') or '').strip() or None
                     sel = 0
                 elif key == 'C' and search_term:
                     search_term = None
@@ -2987,7 +2984,7 @@ class BBSMenuUI:
             await self.session.write(
                 f"\r\n  {FG['gry']}(no description available){RESET}\r\n")
 
-        await self.session.read_line(f"\r\n{FG['cyan']}Press Enter...{RESET}")
+        await self.session.read_line(f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
 
     @asynccontextmanager
     async def _file_download_snapshot(self, file):
@@ -3079,7 +3076,7 @@ class BBSMenuUI:
             await self.session.write(
                 f"\r\n{FG['red']}lrzsz not installed - "
                 f"cannot batch download.{RESET}\r\n")
-            await self.session.read_line("Press Enter...")
+            await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
 
         labels = {'zmodem': 'Z=ZMODEM', 'ymodem': 'Y=YMODEM', 'xmodem': 'X=XMODEM'}
@@ -3195,7 +3192,7 @@ class BBSMenuUI:
                 await self.session.write(
                     f"\r\n{FG['red']}No transfer protocols "
                     f"(install lrzsz) and no web URL for this file.{RESET}\r\n")
-            await self.session.read_line("\r\nPress Enter...")
+            await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         # File not on disk - fall back gracefully
@@ -3207,7 +3204,7 @@ class BBSMenuUI:
             else:
                 await self.session.write(
                     f"\r\n{FG['red']}File not found on server disk.{RESET}\r\n")
-            await self.session.read_line("\r\nPress Enter...")
+            await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         labels = {'zmodem': 'Z=ZMODEM', 'ymodem': 'Y=YMODEM', 'xmodem': 'X=XMODEM'}
@@ -3226,7 +3223,7 @@ class BBSMenuUI:
         if proto_choice == 'W' and web_url:
             await self.session.write(
                 f"\r\n{FG['yel']}Web URL:{RESET}\r\n  {web_url}\r\n")
-            await self.session.read_line("\r\nPress Enter...")
+            await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         protocol = proto_map.get(proto_choice)
@@ -3249,7 +3246,7 @@ class BBSMenuUI:
             quota_ok, quota_msg = check_quota(self.session.user, quota_size)
         if not quota_ok:
             await self.session.write(f"\r\n{FG['red']}{quota_msg}{RESET}\r\n")
-            await self.session.read_line("\r\nPress Enter...")
+            await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         # Real gap found live (2026-09-29, building anetbbs-monitor's stats
@@ -3302,7 +3299,7 @@ class BBSMenuUI:
                     break
         except (asyncio.TimeoutError, Exception):
             pass
-        await self.session.read_line("Press Enter...")
+        await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _upload_terminal_file(self, area_id, uploads_dir, protos,
                                     storage_path=''):
@@ -3343,7 +3340,8 @@ class BBSMenuUI:
                 password_needed = bool(area and area.password)
             password = None
             if password_needed:
-                password = await self.session.read_line('Area password: ')
+                password = await self.session.read_line(terminal_label(
+                    self.session, 'web.user.area_password', 'Area password') + ': ')
             with app.app_context():
                 authorize_upload(self.session.user, selected_area(),
                                  password=password)
@@ -3359,10 +3357,13 @@ class BBSMenuUI:
             return
         protocol = {'Z': 'zmodem', 'Y': 'ymodem', 'X': 'xmodem'}.get(proto_choice)
         if not protocol or protocol not in protos:
-            await self.session.write('\r\nUnknown protocol.\r\n')
+            await self.session.write('\r\n' + terminal_label(
+                self.session, 'terminal.screen.unknown_protocol',
+                'Unknown protocol.') + '\r\n')
             return
-        description = (await self.session.read_line(
-            'Description (optional, blank to skip): ') or '').strip()
+        description = (await self.session.read_line(terminal_label(
+            self.session, 'terminal.screen.description_optional_blank_to_skip_prompt',
+            'Description (optional, blank to skip):') + ' ') or '').strip()
         await self.session.write(
             f"\r\nReady for {protocol.upper()} receive.\r\n"
             f"Begin your terminal's send now.\r\n\r\n")
@@ -3370,7 +3371,8 @@ class BBSMenuUI:
         received = await recv_file(self.session, protocol)
         if not received:
             await self.session.write('\r\n[Upload failed or no file received.]\r\n')
-            await self.session.read_line('Press Enter...')
+            await self.session.read_line(terminal_label(
+            self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
 
         saved = []
@@ -3401,7 +3403,9 @@ class BBSMenuUI:
                     await show_error(error)
                 except Exception:
                     logger.exception('Terminal file ingestion failed for %r', name)
-                    await self.session.write('\r\nUpload failed; no file was published.\r\n')
+                    await self.session.write('\r\n' + terminal_label(
+                        self.session, 'files.intake.failed',
+                        'Upload failed; no file was published.') + '\r\n')
         finally:
             # Each source is owned by the private receive operation. Unlink
             # only those files, then remove a receive directory only if empty.
@@ -3416,7 +3420,8 @@ class BBSMenuUI:
                     pass
         if saved:
             await self.session.write(f"\r\n[Uploaded: {', '.join(saved)}]\r\n")
-        await self.session.read_line('Press Enter...')
+        await self.session.read_line(terminal_label(
+            self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     # ------------------------------------------------------------------
     # User profile
@@ -3992,10 +3997,10 @@ class BBSMenuUI:
             if not feed_rows:
                 await self.session.write('\x1b[2J\x1b[H')
                 _w0 = ui_width(self.session)
-                await self.session.write(banner('RSS Reader', _w0))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.rss_reader', 'RSS Reader'), _w0))
                 await self.session.write(
                     f"  {FG['gry']}No feeds configured. Add one at /admin/rss/.{RESET}\r\n")
-                await self.session.read_line(f"  {FG['cyan']}Press Enter...{RESET}")
+                await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
                 return
 
             # Feed name column expands with terminal width.
@@ -4006,7 +4011,7 @@ class BBSMenuUI:
             async def render_header_rss():
                 _w = ui_width(self.session)
                 _cw = max(32, _w - 38)
-                await self.session.write(banner('RSS Reader', _w))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.rss_reader', 'RSS Reader'), _w))
                 await self.session.write(
                     f"  {FG['cyan']}{BOLD}"
                     f"{'#':>2}  {'Feed':<{_cw}}  {'Category':<10}  "
@@ -4157,7 +4162,7 @@ class BBSMenuUI:
                     await self.session.write(banner(feed_name[:36], ui_width(self.session)))
                     await self.session.write(
                         f"  {FG['gry']}No items yet. Poller runs every ~30 min.{RESET}\r\n")
-                    await self.session.read_line(f"  {FG['cyan']}Press Enter...{RESET}")
+                    await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
                     return
                 read_ids = set()
                 if uid and all_items:
@@ -4464,10 +4469,10 @@ class BBSMenuUI:
                 all_items = q.limit(300).all()
                 if not all_items:
                     await self.session.write('\x1b[2J\x1b[H')
-                    await self.session.write(banner('RSS River', ui_width(self.session)))
+                    await self.session.write(banner(terminal_label(self.session, 'terminal.screen.rss_river', 'RSS River'), ui_width(self.session)))
                     await self.session.write(
                         f"  {FG['gry']}No items across any feed yet.{RESET}\r\n")
-                    await self.session.read_line(f"  {FG['cyan']}Press Enter...{RESET}")
+                    await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
                     return
                 read_ids = set()
                 if uid and all_items:
@@ -4484,7 +4489,7 @@ class BBSMenuUI:
             async def render_header_river():
                 _w = ui_width(self.session)
                 _title_w = max(46, _w - 30)
-                await self.session.write(banner('RSS River — All Feeds', _w))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.rss_river_all_feeds', 'RSS River — All Feeds'), _w))
                 await self.session.write(
                     f"  {FG['cyan']}{BOLD}"
                     f"{'':>4}{'Date':>5}  {'Feed':<14}  {'Title':<{_title_w}}{RESET}\r\n"
@@ -4555,7 +4560,7 @@ class BBSMenuUI:
         while True:
             _w = ui_width(self.session)
             menu = (
-                '\x1b[2J\x1b[H' + banner('Ebook Reader', _w) +
+                '\x1b[2J\x1b[H' + banner(terminal_label(self.session, 'terminal.screen.ebook_reader', 'Ebook Reader'), _w) +
                 f"\r\n  {FG['cyan']}C{RESET}. Classics\r\n"
                 f"  {FG['cyan']}S{RESET}. Search\r\n"
                 f"  {FG['cyan']}H{RESET}. Continue Reading\r\n"
@@ -4595,7 +4600,7 @@ class BBSMenuUI:
             await self.session.write('\x1b[2J\x1b[H')
             await self.session.write(banner(title, ui_width(self.session)))
             await self.session.write(f"  {FG['gry']}{empty_msg}{RESET}\r\n")
-            await self.session.read_line(f"  {FG['cyan']}Press Enter...{RESET}")
+            await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
             return None
 
         async def render_header():
@@ -4641,10 +4646,10 @@ class BBSMenuUI:
     async def _ebook_search(self):
         from anetbbs.web.ebooks import search_books
         query = (await self.session.read_line(
-            '\r\n  Search Project Gutenberg (title/author): ') or '').strip()
+            '\r\n  ' + terminal_label(self.session, 'terminal.screen.search_project_gutenberg_title_author_prompt', 'Search Project Gutenberg (title/author):') + ' ') or '').strip()
         if not query:
             return
-        await self.session.write('\r\n  Searching...\r\n')
+        await self.session.write('\r\n  ' + terminal_label(self.session, 'terminal.screen.searching_ellipsis', 'Searching...') + '\r\n')
         try:
             with _app().app_context():
                 rows = search_books(query)
@@ -4690,14 +4695,14 @@ class BBSMenuUI:
 
             if not rows:
                 await self.session.write('\x1b[2J\x1b[H')
-                await self.session.write(banner('Bookmarks', ui_width(self.session)))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.bookmarks', 'Bookmarks'), ui_width(self.session)))
                 await self.session.write(f"  {FG['gry']}No bookmarks yet.{RESET}\r\n")
-                await self.session.read_line(f"  {FG['cyan']}Press Enter...{RESET}")
+                await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
                 return
 
             async def render_header():
                 _w = ui_width(self.session)
-                await self.session.write(banner('Bookmarks', _w))
+                await self.session.write(banner(terminal_label(self.session, 'terminal.screen.bookmarks', 'Bookmarks'), _w))
                 await self.session.write(
                     f"  {FG['cyan']}{BOLD}{'#':>2}  {'Name':<24}  {'Book':<40}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
@@ -4734,7 +4739,7 @@ class BBSMenuUI:
         from .ansi_ui import banner, FG, RESET, ui_width
 
         async def render_header():
-            await self.session.write(banner('Chapters', ui_width(self.session)))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.screen.chapters', 'Chapters'), ui_width(self.session)))
 
         def render_row(idx, row, selected):
             t = BBSMenuUI._sanitize_cp437(row['title'])[:70]
@@ -4778,7 +4783,7 @@ class BBSMenuUI:
                 title=(title or '')[:300], author=(author or '')[:300],
                 name=name[:100], position=position, created_at=datetime.utcnow()))
             db.session.commit()
-        await self.session.write("  Bookmark added.\r\n")
+        await self.session.write('  ' + terminal_label(self.session, 'terminal.screen.bookmark_added', 'Bookmark added.') + '\r\n')
 
     async def _ebook_download(self, title, content):
         import tempfile
@@ -4787,9 +4792,8 @@ class BBSMenuUI:
         protocols = available_protocols()
         if not protocols:
             await self.session.write(
-                "\r\n  No file-transfer protocol available on this server "
-                "(sysop needs to install lrzsz).\r\n")
-            await self.session.read_line("  Press Enter...")
+                '\r\n  ' + terminal_label(self.session, 'terminal.screen.no_file_transfer_protocol_available_on_this_server_sysop_needs_to_install_lrzsz', 'No file-transfer protocol available on this server (sysop needs to install lrzsz).') + '\r\n')
+            await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
         safe_title = BBSMenuUI._sanitize_cp437(
             re.sub(r'[^A-Za-z0-9 _-]', '', title or 'book')).strip() or 'book'
@@ -4824,7 +4828,7 @@ class BBSMenuUI:
                 if book is None:
                     await self.session.write(
                         f"  {FG['red']}No readable text format for this book.{RESET}\r\n")
-                    await self.session.read_line("  Press Enter...")
+                    await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
                     return
                 # Gutenberg text is full Unicode (smart quotes, em-dashes,
                 # etc.) -- sanitize for CP437 terminals the same way the
@@ -4846,7 +4850,7 @@ class BBSMenuUI:
                     _ch['title'] = BBSMenuUI._sanitize_cp437(_ch.get('title') or '')
         except Exception as exc:
             await self.session.write(f"  {FG['red']}Could not fetch book: {exc}{RESET}\r\n")
-            await self.session.read_line("  Press Enter...")
+            await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         chapter_idx = 0
@@ -4918,24 +4922,24 @@ class BBSMenuUI:
             with _app().app_context():
                 u = User.query.get(self.session.user['id'])
                 if not u:
-                    await self.session.write("\r\nProfile not found.\r\n")
-                    await self.session.read_line("\r\nPress Enter...")
+                    await self.session.write(('\r\n' + terminal_label(self.session, 'terminal.ui.profile_not_found', 'Profile not found.') + '\r\n'))
+                    await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
                     return
 
             from .ansi_ui import banner, footer, FG, RESET, ui_width
             _w = ui_width(self.session)
             await self.session.write('\x1b[2J\x1b[H')
-            await self.session.write(banner('Your Profile', _w))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.ui.your_profile', 'Your Profile'), _w))
             for label, value in [
-                ('Username', u.username),
-                ('Display name', u.display_name or '-'),
-                ('Email', u.email or '-'),
-                ('Joined', fmt_eastern(u.created_at, '%Y-%m-%d', '?')),
-                ('Last login', fmt_eastern(u.last_login, '%Y-%m-%d %H:%M', 'never')),
-                ('Login count', str(u.login_count or 0)),
-                ('Admin', 'yes' if u.is_admin else 'no'),
-                ('Location', u.location or '-'),
-                ('Bio', (u.bio or '-')[:max(60, _w - 20)]),
+                (terminal_label(self.session, 'terminal.ui.username', 'Username'), u.username),
+                (terminal_label(self.session, 'terminal.ui.display_name', 'Display name'), u.display_name or '-'),
+                (terminal_label(self.session, 'terminal.ui.email', 'Email'), u.email or '-'),
+                (terminal_label(self.session, 'terminal.ui.joined', 'Joined'), fmt_eastern(u.created_at, '%Y-%m-%d', '?')),
+                (terminal_label(self.session, 'terminal.ui.last_login', 'Last login'), fmt_eastern(u.last_login, '%Y-%m-%d %H:%M', 'never')),
+                (terminal_label(self.session, 'terminal.ui.login_count', 'Login count'), str(u.login_count or 0)),
+                (terminal_label(self.session, 'terminal.ui.admin', 'Admin'), 'yes' if u.is_admin else 'no'),
+                (terminal_label(self.session, 'terminal.ui.location', 'Location'), u.location or '-'),
+                (terminal_label(self.session, 'terminal.ui.bio', 'Bio'), (u.bio or '-')[:max(60, _w - 20)]),
             ]:
                 await self.session.write(
                     f"  {FG['cyan']}{label:<14}{RESET} "
@@ -4943,9 +4947,9 @@ class BBSMenuUI:
                     f"{FG['grn']}{value}{RESET}\r\n")
             await self.session.write('\r\n' + footer(_w) + '\r\n')
             choice = (await self.session.read_line(
-                f"\r\n{FG['cyan']}E{RESET}=Edit Profile  "
-                f"{FG['cyan']}W{RESET}=Change Password  "
-                f"{FG['cyan']}Q{RESET}=Back  > ") or '').strip().upper()
+                f"\r\n{FG['cyan']}E{RESET}={terminal_label(self.session, 'terminal.ui.edit_profile', 'Edit Profile')}  "
+                f"{FG['cyan']}W{RESET}={terminal_label(self.session, 'terminal.ui.change_password', 'Change Password')}  "
+                f"{FG['cyan']}Q{RESET}={terminal_label(self.session, 'terminal.ui.back', 'Back')}  > ") or '').strip().upper()
             if choice == 'Q' or not choice:
                 return
             elif choice == 'E':
@@ -5084,14 +5088,14 @@ async def _post_compose(self, board_id, board_name, parent_id=None):
             if int(user.get('access_level', 0) or 0) < write_lvl:
                 await self.session.write(
                     f"\r\n  {FG['red']}You don't have permission to post here.{RESET}\r\n")
-                await self.session.read_line("  Press Enter...")
+                await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
                 return
         if parent_id and not is_admin:
             root = Post.query.get(parent_id)
             if root is not None and root.is_locked:
                 await self.session.write(
                     f"\r\n  {FG['red']}This thread is locked.{RESET}\r\n")
-                await self.session.read_line("  Press Enter...")
+                await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
                 return
 
     # Gather quote text when replying
@@ -5109,19 +5113,19 @@ async def _post_compose(self, board_id, board_name, parent_id=None):
     _w = ui_width(self.session)
     await self.session.write('\x1b[2J\x1b[H')
     if parent_id:
-        await self.session.write(banner(f'Reply — {board_name}', _w))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.daily.reply_board', 'Reply — {board}', board=board_name), _w))
     else:
-        await self.session.write(banner(f'New Thread — {board_name}', _w))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.daily.new_thread_board', 'New Thread — {board}', board=board_name), _w))
 
-    prompt_subj = (f"  {FG['cyan']}Subject{RESET}"
+    prompt_subj = (f"  {FG['cyan']}{terminal_label(self.session, 'terminal.daily.subject', 'Subject')}{RESET}"
                    + (f" [{subject_default[:40]}]" if subject_default else "")
                    + f"{FG['cyan']}:{RESET} ")
     subject = (await self.session.read_line(prompt_subj) or '').strip()
     if not subject and subject_default:
         subject = subject_default
     if not subject:
-        await self.session.write(f"  {FG['gry']}Cancelled (empty subject).{RESET}\r\n")
-        await self.session.read_line("  Press Enter...")
+        await self.session.write(f"  {FG['gry']}{terminal_label(self.session, 'terminal.daily.empty_subject', 'Cancelled (empty subject).')}{RESET}\r\n")
+        await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
         return
 
     username = self.session.user.get('username', 'guest')
@@ -5129,8 +5133,8 @@ async def _post_compose(self, board_id, board_name, parent_id=None):
                                subject=subject, username=username,
                                tagline_picker=lambda: _maybe_prompt_tagline(self))
     if body is None:
-        await self.session.write(f"\r\n  {FG['gry']}Aborted.{RESET}\r\n")
-        await self.session.read_line("  Press Enter...")
+        await self.session.write(f"\r\n  {FG['gry']}{terminal_label(self.session, 'terminal.daily.aborted', 'Aborted.')}{RESET}\r\n")
+        await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
         return
 
     with _app().app_context():
@@ -5160,7 +5164,7 @@ async def _post_compose(self, board_id, board_name, parent_id=None):
             pass
     await self.session.write(
         f"\r\n  {FG['grn']}{BOLD}[OK]{RESET} Posted (#{p.id}).\r\n")
-    await self.session.read_line("\r\n  Press Enter...")
+    await self.session.read_line(('\r\n  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
 BBSMenuUI._post_compose = _post_compose
 
 
@@ -5169,9 +5173,9 @@ async def _send_pm(self):
     from .ansi_ui import banner, FG, RESET, BOLD, ui_width
     _w = ui_width(self.session)
     await self.session.write('\x1b[2J\x1b[H')
-    await self.session.write(banner('Send Private Message', _w))
+    await self.session.write(banner(terminal_label(self.session, 'terminal.screen.send_private_message', 'Send Private Message'), _w))
     to_username = (await self.session.read_line(
-        f"  {FG['cyan']}To (username):{RESET} ") or '').strip()
+        f"  {FG['cyan']}{terminal_label(self.session, 'terminal.daily.recipient', 'To (username):')}{RESET} ") or '').strip()
     if not to_username:
         return
     with _app().app_context():
@@ -5179,10 +5183,10 @@ async def _send_pm(self):
             db.func.lower(User.username) == to_username.lower()).first()
         if not recipient:
             await self.session.write(f"\r\nNo such user '{to_username}'.\r\n")
-            await self.session.read_line("Press Enter...")
+            await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         recipient_id = recipient.id
-    subject = (await self.session.read_line(f"  {FG['cyan']}Subject:{RESET} ") or '').strip()
+    subject = (await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.daily.subject', 'Subject')}:{RESET} ") or '').strip()
     if not subject:
         return
     from .anedit import launch_anedit
@@ -5190,8 +5194,8 @@ async def _send_pm(self):
     body = await launch_anedit(self.session, subject=subject, username=username,
                                tagline_picker=lambda: _maybe_prompt_tagline(self))
     if body is None:
-        await self.session.write(f"\r\n  {FG['gry']}Aborted.{RESET}\r\n")
-        await self.session.read_line("  Press Enter...")
+        await self.session.write(f"\r\n  {FG['gry']}{terminal_label(self.session, 'terminal.daily.aborted', 'Aborted.')}{RESET}\r\n")
+        await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
         return
     with _app().app_context():
         pm = PrivateMessage(sender_id=self.session.user['id'], recipient_id=recipient_id,
@@ -5203,7 +5207,7 @@ async def _send_pm(self):
     # stance as every other activity_type's `details` in this codebase.
     self.session._log_activity('pm_sent', f'To {to_username}: {subject[:100]}')
     await self.session.write(f"\r\n  {FG['grn']}{BOLD}[OK]{RESET} Sent to {to_username}.\r\n")
-    await self.session.read_line("  Press Enter...")
+    await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
 BBSMenuUI.send_pm = _send_pm
 
 
@@ -5282,11 +5286,11 @@ async def _compose_echomail(self):
     if not net_rows:
         _w0 = ui_width(self.session)
         await self.session.write('\x1b[2J\x1b[H')
-        await self.session.write(banner('Compose Echomail', _w0))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.screen.compose_echomail', 'Compose Echomail'), _w0))
         await self.session.write(
             f"  {FG['gry']}No echomail areas configured.{RESET}\r\n")
         await self.session.write('\r\n' + footer(_w0) + '\r\n')
-        await self.session.read_line(f"  {FG['cyan']}Press Enter...{RESET}")
+        await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
         return
 
     selected_area = None
@@ -5295,7 +5299,7 @@ async def _compose_echomail(self):
         _w = ui_width(self.session)
         _net_w = max(30, _w - 22)
         await self.session.write('\x1b[2J\x1b[H')
-        await self.session.write(banner('Compose Echomail — Choose Network', _w))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.screen.compose_echomail_choose_network', 'Compose Echomail — Choose Network'), _w))
         await self.session.write(
             f"  {FG['cyan']}{BOLD}{'#':>2}  {'Network':<{_net_w}} {'Type':<6} {'Areas':>5}{RESET}\r\n"
             f"  {FG['gry']}{'─' * max(50, _w - 4)}{RESET}\r\n")
@@ -5308,7 +5312,7 @@ async def _compose_echomail(self):
                 f"{FG['grn']}{cnt:5d}{RESET}\r\n")
         await self.session.write('\r\n' + footer(_w) + '\r\n')
         net_choice = (await self.session.read_line(
-            _prompt('Choose network (number / Q): ')) or '').strip().upper()
+            _prompt(terminal_label(self.session, 'terminal.screen.choose_network_number_q_prompt', 'Choose network (number / Q):') + ' ')) or '').strip().upper()
         if net_choice == 'Q' or not net_choice:
             return
         try:
@@ -5345,7 +5349,7 @@ async def _compose_echomail(self):
             await self.session.write(banner(f'Compose — {net_name}', ui_width(self.session)))
             await self.session.write(
                 f"  {FG['gry']}No areas in this network.{RESET}\r\n")
-            await self.session.read_line(f"  {FG['cyan']}Press Enter...{RESET}")
+            await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
             continue
 
         COL_TAG = 18
@@ -5412,7 +5416,7 @@ async def _compose_echomail(self):
         await self.session.write('\x1b[2J\x1b[H')
         await self.session.write(banner(f'Compose — {area_tag}', _w))
         await self.session.write(f"\r\n  {FG['red']}{name_error}{RESET}\r\n")
-        await self.session.read_line(f"\r\n{FG['cyan']}Press Enter...{RESET}")
+        await self.session.read_line(f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
         return
 
     # ── Step 3: compose the message ──────────────────────────────────
@@ -5424,19 +5428,19 @@ async def _compose_echomail(self):
     to_name = (await self.session.read_line(
         f"  {FG['cyan']}To{RESET} (e.g. All): ") or 'All').strip()
     subject = (await self.session.read_line(
-        f"  {FG['cyan']}Subject{RESET}: ") or '').strip()
+        f"  {FG['cyan']}{terminal_label(self.session, 'terminal.daily.subject', 'Subject')}{RESET}: ") or '').strip()
     if not subject:
         await self.session.write(
             f"  {FG['gry']}No subject — cancelled.{RESET}\r\n")
-        await self.session.read_line(f"\r\n{FG['cyan']}Press Enter...{RESET}")
+        await self.session.read_line(f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
         return
 
     from .anedit import launch_anedit
     body = await launch_anedit(self.session, subject=subject, username=username,
                                tagline_picker=lambda: _maybe_prompt_tagline(self))
     if body is None:
-        await self.session.write(f"\r\n  {FG['gry']}Aborted.{RESET}\r\n")
-        await self.session.read_line(f"\r\n{FG['cyan']}Press Enter...{RESET}")
+        await self.session.write(f"\r\n  {FG['gry']}{terminal_label(self.session, 'terminal.daily.aborted', 'Aborted.')}{RESET}\r\n")
+        await self.session.read_line(f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
         return
 
     with _app().app_context():
@@ -5512,7 +5516,7 @@ async def _compose_echomail(self):
     await self.session.write(
         f"\r\n  {FG['grn']}{BOLD}Message queued (#{saved_id}).{RESET}"
         f"  {FG['gry']}Goes out on next poll.{RESET}\r\n")
-    await self.session.read_line(f"\r\n{FG['cyan']}Press Enter...{RESET}")
+    await self.session.read_line(f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
 
 BBSMenuUI.compose_echomail = _compose_echomail
 
@@ -5566,7 +5570,7 @@ async def _edit_profile_field(self, kind, attr, label):
                     db.session.commit()
             if error:
                 await self.session.write(f"\r\n{FG['red']}{error}{RESET}\r\n")
-                await self.session.read_line("Press Enter...")
+                await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     elif kind == 'bool':
         picked, value = await self._pick_choice(label, [('Yes', True), ('No', False)])
@@ -5597,7 +5601,7 @@ async def _edit_profile_field(self, kind, attr, label):
                 db.session.commit()
         if not ok:
             await self.session.write(f"\r\n{FG['red']}{err}{RESET}\r\n")
-            await self.session.read_line("Press Enter...")
+            await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     elif kind == 'date':
         new = (await self.session.read_line(
@@ -5613,7 +5617,7 @@ async def _edit_profile_field(self, kind, attr, label):
                 db.session.commit()
             except ValueError:
                 await self.session.write(f"\r\n{FG['red']}Bad date -- use YYYY-MM-DD.{RESET}\r\n")
-                await self.session.read_line("Press Enter...")
+                await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     elif kind == 'theme':
         with _app().app_context():
@@ -5654,7 +5658,7 @@ async def _edit_profile_field(self, kind, attr, label):
                 db.session.commit()
             await self.session.write(
                 f"\r\n{FG['cyan']}Takes effect next time you connect.{RESET}\r\n")
-            await self.session.read_line("Press Enter...")
+            await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     elif kind == 'echomail_name':
         picked, value = await self._pick_choice(
@@ -5675,7 +5679,7 @@ async def _edit_profile_field(self, kind, attr, label):
                 db.session.commit()
             await self.session.write(
                 f"\r\n{FG['cyan']}Takes effect next time you connect.{RESET}\r\n")
-            await self.session.read_line("Press Enter...")
+            await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     elif kind == 'lang':
         # No enforced list of valid language codes exists anywhere in
@@ -5683,7 +5687,7 @@ async def _edit_profile_field(self, kind, attr, label):
         # illustrative examples) -- light validation only, matching the
         # field's current unenforced state on the web side too.
         new = (await self.session.read_line(
-            "\r\nLanguage code (2 lowercase letters, e.g. en/es/fr): ") or '').strip().lower()
+            '\r\n' + terminal_label(self.session, 'terminal.screen.language_code_2_lowercase_letters_e_g_en_es_fr_prompt', 'Language code (2 lowercase letters, e.g. en/es/fr):') + ' ') or '').strip().lower()
         if new:
             if len(new) == 2 and new.isalpha():
                 with _app().app_context():
@@ -5693,7 +5697,7 @@ async def _edit_profile_field(self, kind, attr, label):
             else:
                 await self.session.write(
                     f"\r\n{FG['red']}Must be exactly 2 letters (ISO-639-1).{RESET}\r\n")
-                await self.session.read_line("Press Enter...")
+                await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 BBSMenuUI._edit_profile_field = _edit_profile_field
 
 
@@ -5755,7 +5759,7 @@ async def _edit_profile(self):
             return
 
         async def render_header():
-            await self.session.write(banner('Edit Profile', ui_width(self.session)))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.screen.edit_profile', 'Edit Profile'), ui_width(self.session)))
 
         def render_row(idx, row, selected):
             from .ansi_ui import FG, RESET
@@ -5779,23 +5783,23 @@ BBSMenuUI.edit_profile = _edit_profile
 async def _change_password(self):
     from anetbbs.models import db, User
     from werkzeug.security import check_password_hash
-    cur = await self.session.read_password("\r\nCurrent password: ")
-    new1 = await self.session.read_password("New password: ")
-    new2 = await self.session.read_password("Confirm new: ")
+    cur = await self.session.read_password('\r\n' + terminal_label(self.session, 'terminal.screen.current_password_prompt', 'Current password:') + ' ')
+    new1 = await self.session.read_password(terminal_label(self.session, 'terminal.screen.new_password_prompt', 'New password:') + ' ')
+    new2 = await self.session.read_password(terminal_label(self.session, 'terminal.screen.confirm_new_prompt', 'Confirm new:') + ' ')
     if not new1 or new1 != new2:
-        await self.session.write("\r\nPasswords don't match (or empty). Cancelled.\r\n")
-        await self.session.read_line("Press Enter...")
+        await self.session.write('\r\n' + terminal_label(self.session, 'terminal.screen.passwords_don_t_match_or_empty_cancelled', "Passwords don't match (or empty). Cancelled.") + '\r\n')
+        await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
         return
     with _app().app_context():
         u = User.query.get(self.session.user['id'])
         if not u or not check_password_hash(u.password_hash, cur or ''):
-            await self.session.write("\r\nCurrent password incorrect.\r\n")
-            await self.session.read_line("Press Enter...")
+            await self.session.write('\r\n' + terminal_label(self.session, 'terminal.screen.current_password_incorrect', 'Current password incorrect.') + '\r\n')
+            await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         u.set_password(new1)
         db.session.commit()
-    await self.session.write("\r\nPassword changed.\r\n")
-    await self.session.read_line("Press Enter...")
+    await self.session.write('\r\n' + terminal_label(self.session, 'terminal.screen.password_changed', 'Password changed.') + '\r\n')
+    await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 BBSMenuUI.change_password = _change_password
 
 
@@ -5848,10 +5852,10 @@ async def _list_threads_v2(self, board_id, board_name):
             await self.session.write('\x1b[2J\x1b[H')
             await self.session.write(banner(board_name, _w))
             await self.session.write(
-                f"  {FG['gry']}(no threads yet){RESET}\r\n\r\n")
+                f"  {FG['gry']}{terminal_label(self.session, 'terminal.daily.empty_threads', '(no threads yet)')}{RESET}\r\n\r\n")
             ans = (await self.session.read_line(
-                f"  {FG['cyan']}N{RESET}=New Thread  "
-                f"{FG['cyan']}Q{RESET}=Back: ") or '').strip().upper()
+                f"  {FG['cyan']}N{RESET}={terminal_label(self.session, 'terminal.daily.new_thread', 'New Thread')}  "
+                f"{FG['cyan']}Q{RESET}={terminal_label(self.session, 'terminal.daily.back', 'Back')}: ") or '').strip().upper()
             if ans == 'N':
                 await self._post_compose(board_id, board_name)
                 continue
@@ -6025,8 +6029,8 @@ async def _stock_sysop_menu(self):
     stay web-only.
     """
     if not self.session.user.get('is_admin'):
-        await self.session.write("\r\nSysop access required.\r\n")
-        await self.session.read_line("Press Enter...")
+        await self.session.write('\r\n' + terminal_label(self.session, 'terminal.screen.sysop_access_required', 'Sysop access required.') + '\r\n')
+        await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
         return
     from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
@@ -6065,7 +6069,7 @@ async def _stock_sysop_menu(self):
         categories.append(('D', 'ANetDRAW', self.sysop_anetdraw))
 
     async def render_header():
-        await self.session.write(banner('Sysop Tools', ui_width(self.session)))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.screen.sysop_tools', 'Sysop Tools'), ui_width(self.session)))
 
     def render_row(idx, row, selected):
         hk, label, _fn = row
@@ -6110,9 +6114,8 @@ async def _sysop_cfg_tool(self):
     """
     if not _session_is_ssh(self.session):
         await self.session.write(
-            "\r\nThe config tool is only available over SSH (not telnet), "
-            "for security.\r\n")
-        await self.session.read_line("Press Enter...")
+            '\r\n' + terminal_label(self.session, 'terminal.screen.the_config_tool_is_only_available_over_ssh_not_telnet_for_security', 'The config tool is only available over SSH (not telnet), for security.') + '\r\n')
+        await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
         return
 
     from flask import Flask
@@ -6131,7 +6134,7 @@ async def _sysop_cfg_tool(self):
             await self.session.write(
                 "\r\nConfig tool isn't available on this install "
                 "(anetbbs-cfg not found -- check the venv is up to date).\r\n")
-            await self.session.read_line("Press Enter...")
+            await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
 
     try:
@@ -6143,7 +6146,7 @@ async def _sysop_cfg_tool(self):
     except Exception as exc:
         logger.exception('anetbbs-cfg launch error: %s', exc)
         await self.session.write(f"\r\nError launching config tool: {exc}\r\n")
-        await self.session.read_line("\r\nPress Enter...")
+        await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
 BBSMenuUI.sysop_cfg_tool = _sysop_cfg_tool
 
 
@@ -6178,7 +6181,7 @@ async def _sysop_anetdraw(self):
                 "\r\nANetDRAW isn't set up on this install -- add it "
                 "under Games as a door_native game with slug "
                 "'anetdraw' (see docs/14-door-games.md).\r\n")
-            await self.session.read_line("Press Enter...")
+            await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
 
     try:
@@ -6190,7 +6193,7 @@ async def _sysop_anetdraw(self):
     except Exception as exc:
         logger.exception('ANetDRAW launch error: %s', exc)
         await self.session.write(f"\r\nError launching ANetDRAW: {exc}\r\n")
-        await self.session.read_line("\r\nPress Enter...")
+        await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
 BBSMenuUI.sysop_anetdraw = _sysop_anetdraw
 
 
@@ -6206,7 +6209,7 @@ async def _sysop_users(self):
         _w = ui_width(self.session)
         if not await write_menu_art(self.session, 'sysop_users'):
             await self.session.write('\x1b[2J\x1b[H')
-            await self.session.write(banner('Manage Users', _w))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.screen.manage_users', 'Manage Users'), _w))
         await self.session.write(
             f"  {FG['cyan']}{BOLD}{'ID':<4}{'Username':<18}{'Active':<8}"
             f"{'Admin':<8}{'Last login':<14}Logins{RESET}\r\n"
@@ -6221,7 +6224,7 @@ async def _sysop_users(self):
                 f"{FG['dim']}{lastl:<14}{RESET}"
                 f"{FG['cyan']}{n}{RESET}\r\n")
         await self.session.write('\r\n' + footer(_w) + '\r\n')
-        choice = (await self.session.read_line(_p('User ID to edit (or Q): ')) or '').strip()
+        choice = (await self.session.read_line(_p(terminal_label(self.session, 'terminal.screen.user_id_to_edit_or_q_prompt', 'User ID to edit (or Q):') + ' ')) or '').strip()
         if choice.upper() == 'Q' or not choice:
             return
         try:
@@ -6239,7 +6242,7 @@ async def _sysop_edit_user(self, uid):
         u = User.query.get(uid)
         if not u:
             await self.session.write(f"\r\n{FG['red']}No such user.{RESET}\r\n")
-            await self.session.read_line("Press Enter...")
+            await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         info = (u.username, u.email, u.is_active, u.is_admin)
     while True:
@@ -6260,7 +6263,7 @@ async def _sysop_edit_user(self, uid):
                         ('Q', 'Back')):
             await self.session.write(menu_item(hk, lbl, _w) + '\r\n')
         await self.session.write('\r\n' + footer(_w) + '\r\n')
-        choice = (await self.session.read_line(_p('Choice: ')) or '').strip().upper()
+        choice = (await self.session.read_line(_p((terminal_label(self.session, 'terminal.ui.choice_label', 'Choice:') + ' '))) or '').strip().upper()
         if choice == 'Q' or not choice:
             return
         # Real gap found in a security/performance audit: web/admin.py's
@@ -6297,7 +6300,7 @@ async def _sysop_edit_user(self, uid):
                     await self.session.write(
                         f"\r\n{FG['grn']}Admin toggled to {u.is_admin}.{RESET}\r\n")
             elif choice == 'P':
-                new = await self.session.read_line("New password: ")
+                new = await self.session.read_line(terminal_label(self.session, 'terminal.screen.new_password_prompt', 'New password:') + ' ')
                 if new:
                     u.set_password(new)
                     await self.session.write(f"\r\n{FG['grn']}Password updated.{RESET}\r\n")
@@ -6317,7 +6320,7 @@ async def _sysop_edit_user(self, uid):
                         db.session.delete(u)
                         db.session.commit()
                         await self.session.write(f"\r\n{FG['red']}User deleted.{RESET}\r\n")
-                        await self.session.read_line("Press Enter...")
+                        await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                         return
             db.session.commit()
 BBSMenuUI._sysop_edit_user = _sysop_edit_user
@@ -6335,7 +6338,7 @@ async def _sysop_boards(self):
         _desc_w = max(60, _w - 12)
         if not await write_menu_art(self.session, 'sysop_boards'):
             await self.session.write('\x1b[2J\x1b[H')
-            await self.session.write(banner('Manage Boards', _w))
+            await self.session.write(banner(terminal_label(self.session, 'terminal.screen.manage_boards', 'Manage Boards'), _w))
         for bid, name, desc, active, count in b_list:
             mark = f"{FG['grn']}*{RESET}" if active else f"{FG['red']}X{RESET}"
             await self.session.write(
@@ -6345,12 +6348,12 @@ async def _sysop_boards(self):
             if desc:
                 await self.session.write(f"          {FG['dim']}{desc[:_desc_w]}{RESET}\r\n")
         await self.session.write('\r\n')
-        await self.session.write(menu_item('N', 'New board', _w) + '\r\n')
-        await self.session.write(menu_item('M', 'Bulletins', _w) + '\r\n')
-        await self.session.write(menu_item('Q', 'Back', _w) + '\r\n')
+        await self.session.write(menu_item('N', terminal_label(self.session, 'terminal.screen.new_board', 'New board'), _w) + '\r\n')
+        await self.session.write(menu_item('M', terminal_label(self.session, 'terminal.ui.bulletins', 'Bulletins'), _w) + '\r\n')
+        await self.session.write(menu_item('Q', terminal_label(self.session, 'terminal.ui.back', 'Back'), _w) + '\r\n')
         await self.session.write(f"  {FG['dim']}Or enter a board ID to edit{RESET}\r\n")
         await self.session.write('\r\n' + footer(_w) + '\r\n')
-        choice = (await self.session.read_line(_p('Choice: ')) or '').strip()
+        choice = (await self.session.read_line(_p((terminal_label(self.session, 'terminal.ui.choice_label', 'Choice:') + ' '))) or '').strip()
         u = choice.upper()
         if u == 'Q' or not choice:
             return
@@ -6358,10 +6361,10 @@ async def _sysop_boards(self):
             await self.sysop_bulletins()
             continue
         if u == 'N':
-            name = (await self.session.read_line("Board name: ") or '').strip()
+            name = (await self.session.read_line(terminal_label(self.session, 'terminal.screen.board_name_prompt', 'Board name:') + ' ') or '').strip()
             if not name:
                 continue
-            desc = (await self.session.read_line("Description: ") or '').strip()
+            desc = (await self.session.read_line(terminal_label(self.session, 'terminal.screen.description_prompt', 'Description:') + ' ') or '').strip()
             with _app().app_context():
                 db.session.add(Board(name=name[:100], description=desc, is_active=True))
                 db.session.commit()
@@ -6382,12 +6385,12 @@ async def _sysop_boards(self):
                 f"{FG['yel']}[R]{RESET} rename  "
                 f"{FG['yel']}[X]{RESET} delete  "
                 f"{FG['yel']}[Q]{RESET} back\r\n")
-            sub = (await self.session.read_line(_p('Choice: ')) or '').strip().upper()
+            sub = (await self.session.read_line(_p((terminal_label(self.session, 'terminal.ui.choice_label', 'Choice:') + ' '))) or '').strip().upper()
             if sub == 'T':
                 b.is_active = not b.is_active
                 await self.session.write(f"\r\n{FG['grn']}Active toggled.{RESET}\r\n")
             elif sub == 'R':
-                new = (await self.session.read_line("New name: ") or '').strip()
+                new = (await self.session.read_line(terminal_label(self.session, 'terminal.screen.new_name_prompt', 'New name:') + ' ') or '').strip()
                 if new:
                     b.name = new[:100]
                     await self.session.write(f"\r\n{FG['grn']}Renamed.{RESET}\r\n")
@@ -6435,7 +6438,7 @@ async def _sysop_bulletins(self):
                 Bulletin.expires_at < datetime.utcnow()).delete()
             db.session.commit()
         await ui.session.write(f"\r\n{FG['grn']}Purged {n} expired bulletin(s).{RESET}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _delete(ui, row):
         bid, title = row[0], row[1]
@@ -6569,7 +6572,7 @@ async def _sysop_qwk_requests(self):
             if QWKNode.query.filter_by(packet_id=pid).first():
                 await ui.session.write(
                     f"\r\n{FG['red']}Packet ID {pid} already taken.{RESET}\r\n")
-                await ui.session.read_line("Press Enter...")
+                await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                 return
             alphabet = string.ascii_letters + string.digits
             password = ''.join(secrets.choice(alphabet) for _ in range(16))
@@ -6587,7 +6590,7 @@ async def _sysop_qwk_requests(self):
             req.node_id = node.id
             db.session.commit()
         await ui.session.write(f"\r\n{FG['grn']}Approved. QWK node {pid} created.{RESET}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _deny(ui, row):
         rid, bbs = row[0], row[1]
@@ -6677,7 +6680,7 @@ async def _sysop_echomail(self):
     ]
 
     async def render_header():
-        await self.session.write(banner('Echomail / Hub', ui_width(self.session)))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.screen.echomail_hub', 'Echomail / Hub'), ui_width(self.session)))
 
     def render_row(idx, row, selected):
         label, _fn = row
@@ -6737,7 +6740,7 @@ async def _sysop_games(self):
                 gs.ended_at = datetime.utcnow()
                 db.session.commit()
         await ui.session.write(f"\r\n{FG['grn']}Session terminated.{RESET}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _reset_tw2(ui, row):
         confirm = await ui.session.read_line(
@@ -6768,7 +6771,7 @@ async def _sysop_games(self):
         await ui.session.write(
             f"\r\n{FG['grn']}Universe reset -- {len(wiped)} file(s) removed.{RESET}\r\n"
             if wiped else f"\r\n{FG['dim']}Nothing to reset.{RESET}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     # TW2002 reset doesn't depend on any session being selected (or even
     # existing), so it can't be a row-relative _sysop_record_list action
@@ -6875,10 +6878,12 @@ async def _sysop_file_queue(self):
             await ui.session.write(f"\r\n{FG['red']}{_strip_untrusted(message)}{RESET}\r\n")
         else:
             await ui.session.write(f"\r\n{FG['grn']}Approved.{RESET}\r\n")
-        await ui.session.read_line('Press Enter...')
+        await ui.session.read_line(terminal_label(
+            ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _reject(ui, row):
-        reason = (await ui.session.read_line('\r\nReject reason: ') or '').strip()
+        reason = (await ui.session.read_line('\r\n' + terminal_label(
+            ui.session, 'terminal.screen.reject_reason_prompt', 'Reject reason:') + ' ') or '').strip()
         def reject():
             with _app().app_context():
                 entry = db.session.get(FileQueueEntry, row[0])
@@ -6892,7 +6897,8 @@ async def _sysop_file_queue(self):
         except UploadError as error:
             message = error.message
             await ui.session.write(f"\r\n{FG['red']}{_strip_untrusted(message)}{RESET}\r\n")
-            await ui.session.read_line('Press Enter...')
+            await ui.session.read_line(terminal_label(
+                ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
         'File Upload Queue', _fetch_rows, render_row, render_hint_extra,
@@ -6982,7 +6988,7 @@ async def _sysop_events(self):
         await ui.session.write(
             f"\r\n{FG['grn'] if ok else FG['red']}{'OK' if ok else 'FAILED'}{RESET}: "
             f"{(out or '')[:300]}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _delete(ui, row):
         eid, name = row[0], row[1]
@@ -7001,7 +7007,7 @@ async def _sysop_events(self):
 
         async def render_header():
             from .ansi_ui import banner, ui_width
-            await ui.session.write(banner('Pick a Handler', ui_width(ui.session)))
+            await ui.session.write(banner(terminal_label(ui.session, 'terminal.screen.pick_a_handler', 'Pick a Handler'), ui_width(ui.session)))
 
         def render_row2(idx, row, selected):
             k, label, desc = row
@@ -7033,14 +7039,14 @@ async def _sysop_events(self):
             handler_key = cur_hkey
         if not handler_key or handler_key not in REGISTRY:
             await ui.session.write(f"\r\n{FG['red']}A handler is required.{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         sched_text = (await ui.session.read_line(
             f"Schedule [{_schedule_to_text(cur_sched)}]: ") or '').strip()
         sched, err = _parse_schedule_text(sched_text) if sched_text else (cur_sched, None)
         if err:
             await ui.session.write(f"\r\n{FG['red']}{err}{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         params_text = (await ui.session.read_line(
             f"Params JSON [{cur_params}]: ") or '').strip() or cur_params
@@ -7050,7 +7056,7 @@ async def _sysop_events(self):
                 raise ValueError
         except (ValueError, _json.JSONDecodeError):
             await ui.session.write(f"\r\n{FG['red']}Params must be a JSON object.{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         with _app().app_context():
             if eid:
@@ -7064,7 +7070,7 @@ async def _sysop_events(self):
             e.params_json = _json.dumps(parsed)
             db.session.commit()
         await ui.session.write(f"\r\n{FG['grn']}Saved.{RESET}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
         'Scheduled Events', _fetch_rows, render_row, render_hint_extra,
@@ -7111,10 +7117,10 @@ async def _sysop_rss_admin(self):
             n = _import_one_feed(_app(), fid)
         except Exception as exc:
             await ui.session.write(f"\r\n{FG['red']}Refresh failed: {exc}{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         await ui.session.write(f"\r\n{FG['grn']}{n} new item(s) fetched.{RESET}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _delete(ui, row):
         fid, name = row[0], row[1]
@@ -7138,13 +7144,13 @@ async def _sysop_rss_admin(self):
         url = (await ui.session.read_line(f"Feed URL [{cur_url}]: ") or '').strip() or cur_url
         if not name or not url:
             await ui.session.write(f"\r\n{FG['red']}Name and URL are required.{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         cat = (await ui.session.read_line(f"Category [{cur_cat}]: ") or '').strip() or cur_cat
         with _app().app_context():
             if not fid and RssFeed.query.filter_by(url=url).first():
                 await ui.session.write(f"\r\n{FG['red']}That URL is already subscribed.{RESET}\r\n")
-                await ui.session.read_line("Press Enter...")
+                await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                 return
             if fid:
                 f = RssFeed.query.get(fid)
@@ -7162,7 +7168,7 @@ async def _sysop_rss_admin(self):
             _import_one_feed(_app(), new_id)
         except Exception:
             pass
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
         'RSS Feeds', _fetch_rows, render_row, render_hint_extra,
@@ -7231,14 +7237,14 @@ async def _sysop_login_modules(self):
             f"Event type [logon/logoff] [{cur_ev}]: ") or '').strip().lower() or cur_ev
         if ev not in ('logon', 'logoff'):
             await ui.session.write(f"\r\n{FG['red']}Must be logon or logoff.{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         mtype = (await ui.session.read_line(
             f"Module type [{'/'.join(_MODULE_TYPES)}] [{cur_mtype}]: ")
             or '').strip().lower() or cur_mtype
         if mtype not in _MODULE_TYPES:
             await ui.session.write(f"\r\n{FG['red']}Unknown module type.{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         params = (await ui.session.read_line(
             f"Params JSON [{cur_params}]: ") or '').strip() or cur_params
@@ -7249,7 +7255,7 @@ async def _sysop_login_modules(self):
                 raise ValueError
         except (ValueError, _json.JSONDecodeError):
             await ui.session.write(f"\r\n{FG['red']}Params must be a JSON object.{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         with _app().app_context():
             if mid:
@@ -7263,7 +7269,7 @@ async def _sysop_login_modules(self):
             m.params_json = _json.dumps(parsed)
             db.session.commit()
         await ui.session.write(f"\r\n{FG['grn']}Saved.{RESET}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
         'Login/Logoff Modules', _fetch_rows, render_row, render_hint_extra,
@@ -7332,17 +7338,17 @@ async def _sysop_webhooks(self):
         url = (await ui.session.read_line(f"POST URL [{cur_url}]: ") or '').strip() or cur_url
         if not name or not url:
             await ui.session.write(f"\r\n{FG['red']}Name and URL are required.{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         event = (await ui.session.read_line(
             f"Event [{'/'.join(_WEBHOOK_EVENTS)}] [{cur_event}]: ")
             or '').strip().lower() or cur_event
         if event not in _WEBHOOK_EVENTS:
             await ui.session.write(f"\r\n{FG['red']}Unknown event type.{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         secret = (await ui.session.read_line(
-            "Bearer secret (blank = keep current): ") or '').strip() or cur_secret
+            terminal_label(ui.session, 'terminal.screen.bearer_secret_blank_keep_current_prompt', 'Bearer secret (blank = keep current):') + ' ') or '').strip() or cur_secret
         with _app().app_context():
             if wid:
                 w = Webhook.query.get(wid)
@@ -7355,7 +7361,7 @@ async def _sysop_webhooks(self):
             w.secret = secret[:120] if secret else None
             db.session.commit()
         await ui.session.write(f"\r\n{FG['grn']}Saved.{RESET}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
         'Webhooks', _fetch_rows, render_row, render_hint_extra,
@@ -7371,7 +7377,7 @@ async def _sysop_broadcast_compose(self):
     from .ansi_ui import banner, FG, RESET, ui_width
     _w = ui_width(self.session)
     await self.session.write('\x1b[2J\x1b[H')
-    await self.session.write(banner('Sysop Broadcast', _w))
+    await self.session.write(banner(terminal_label(self.session, 'terminal.screen.sysop_broadcast', 'Sysop Broadcast'), _w))
     text = (await self.session.read_line(
         f"  {FG['cyan']}One-line broadcast:{RESET} ") or '').strip()
     if not text:
@@ -7403,7 +7409,7 @@ async def _sysop_broadcast_compose(self):
     except Exception:
         pass
     await self.session.write(f"\r\n{FG['grn']}Broadcast sent.{RESET}\r\n")
-    await self.session.read_line("Press Enter...")
+    await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 BBSMenuUI.sysop_broadcast_compose = _sysop_broadcast_compose
 
 
@@ -7443,7 +7449,7 @@ async def _sysop_motd(self):
                 db.session.commit()
 
     async def _new(ui, row):
-        text = (await ui.session.read_line("New MOTD text: ") or '').strip()
+        text = (await ui.session.read_line(terminal_label(ui.session, 'terminal.screen.new_motd_text_prompt', 'New MOTD text:') + ' ') or '').strip()
         if not text:
             return
         with _app().app_context():
@@ -7493,9 +7499,9 @@ async def _sysop_pages(self):
         pid, uid = row[0], row[1]
         if not uid:
             await ui.session.write(f"\r\n{FG['red']}No user to reply to.{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
-        text = (await ui.session.read_line("Reply: ") or '').strip()
+        text = (await ui.session.read_line(terminal_label(ui.session, 'terminal.screen.reply_prompt', 'Reply:') + ' ') or '').strip()
         if not text:
             return
         from .sysop_paging import push_message
@@ -7507,7 +7513,7 @@ async def _sysop_pages(self):
                 p.answered_at = datetime.utcnow()
                 db.session.commit()
         await ui.session.write(f"\r\n{FG['grn']}Reply queued.{RESET}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
         'Sysop Pages', _fetch_rows, render_row, render_hint_extra,
@@ -7527,7 +7533,7 @@ async def _sysop_notifications(self):
     ]
 
     async def render_header():
-        await self.session.write(banner('Notifications', ui_width(self.session)))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.ui.notifications', 'Notifications'), ui_width(self.session)))
 
     def render_row(idx, row, selected):
         label, _fn = row
@@ -7637,7 +7643,7 @@ async def _sysop_registry(self):
             await u.session.write(
                 f"\r\n{FG['grn'] if ok else FG['red']}"
                 f"{'OK' if ok else 'FAILED'} ({ms:.0f}ms): {detail[:120]}{RESET}\r\n")
-            await u.session.read_line("Press Enter...")
+            await u.session.read_line(terminal_label(u.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
         await ui._sysop_record_list(
             'Peer BBSes', _fetch_rows, render_row, render_hint_extra,
@@ -7650,7 +7656,7 @@ async def _sysop_registry(self):
     ]
 
     async def render_header():
-        await self.session.write(banner('Registry / Peers', ui_width(self.session)))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.screen.registry_peers', 'Registry / Peers'), ui_width(self.session)))
 
     def render_row(idx, row, selected):
         label, _fn = row
@@ -7712,7 +7718,7 @@ async def _sysop_callers(self):
                 pass
         await ui.session.write(
             f"\r\n{FG['grn']}Hide-sysop is now {'ON' if not cur else 'OFF'}.{RESET}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
         'Caller Log', _fetch_rows, render_row, render_hint_extra,
@@ -7759,13 +7765,13 @@ async def _sysop_status(self):
     _w = ui_width(self.session)
     if not await write_menu_art(self.session, 'sysop_status'):
         await self.session.write('\x1b[2J\x1b[H')
-        await self.session.write(banner('Server Status', _w))
+        await self.session.write(banner(terminal_label(self.session, 'terminal.screen.server_status', 'Server Status'), _w))
     for k, v in stats.items():
         await self.session.write(
             f"  {FG['cyan']}{k:<18}{RESET} "
             f"{FG['wht']}{BOLD}{v}{RESET}\r\n")
     await self.session.write('\r\n' + footer(_w) + '\r\n')
-    await self.session.read_line(_p('Press Enter...'))
+    await self.session.read_line(_p(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
 BBSMenuUI.sysop_status = _sysop_status
 
 
@@ -7815,7 +7821,7 @@ async def _sysop_node_monitor(self):
     async def _do_kick(ui, row):
         slot, uid, uname, *_ = row
         reason = (await ui.session.read_line(
-            "\r\nKick reason [Disconnected by sysop]: ") or '').strip()
+            '\r\n' + terminal_label(ui.session, 'terminal.screen.kick_reason_disconnected_by_sysop_prompt', 'Kick reason [Disconnected by sysop]:') + ' ') or '').strip()
         reason = (reason or 'Disconnected by sysop')[:200]
         with _app().app_context():
             live = NodeActivity.query.filter_by(slot=slot).first()
@@ -7834,14 +7840,14 @@ async def _sysop_node_monitor(self):
             else:
                 await ui.session.write(
                     f"\r\n{FG['red']}Node no longer live.{RESET}\r\n")
-        await ui.session.read_line("Press Enter...")
+        await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _do_message(ui, row):
         slot, uid, uname, *_ = row
         if not uid:
             await ui.session.write(
                 f"\r\n{FG['red']}Can't message an unauthenticated node.{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         text = (await ui.session.read_line(
             f"\r\nMessage to {uname} (slot {slot}): ") or '').strip()
@@ -7849,7 +7855,7 @@ async def _sysop_node_monitor(self):
             from .sysop_paging import push_message
             push_message(uid, ui.session.user.get('username') or 'sysop', text)
             await ui.session.write(f"\r\n{FG['grn']}Sent.{RESET}\r\n")
-            await ui.session.read_line("Press Enter...")
+            await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
         'Node Monitor', _fetch_rows, render_row, render_hint_extra,
@@ -7974,7 +7980,7 @@ async def _show_main_v2(self):
             logger.exception('Main menu action %r failed', choice)
             try:
                 await self.session.write(
-                    "\r\nMenu action failed (see server log).\r\n")
+                    '\r\n' + terminal_label(self.session, 'terminal.screen.menu_action_failed_see_server_log', 'Menu action failed (see server log).') + '\r\n')
             except Exception:
                 pass
 BBSMenuUI.show_main = _show_main_v2

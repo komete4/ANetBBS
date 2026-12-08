@@ -18,29 +18,28 @@
 <div class="container py-3">
   <div class="ev-banner d-flex justify-content-between align-items-center">
     <div>
-      <h1 class="m-0"><i class="bi bi-calendar2-event"></i> Scheduled Events</h1>
+      <h1 class="m-0"><i class="bi bi-calendar2-event"></i> {{ t('ui.heading.scheduled_events', 'Scheduled Events') }}</h1>
       <div class="text-white-50 mt-1">
-        Cron-style tasks — door maintenance, DB vacuum, log rotation, ad-hoc shell.
+        {{ t('admin.events.intro', 'Cron-style tasks — door maintenance, DB vacuum, log rotation, ad-hoc shell.') }}
       </div>
     </div>
     <a href="{{ url_for('events_admin.new') }}" class="btn btn-light btn-sm">
-      <i class="bi bi-plus-lg"></i> New event
+      <i class="bi bi-plus-lg"></i> {{ t('admin.events.new', 'New event') }}
     </a>
   </div>
 
   {% if not rows %}
     <div class="alert alert-warning">
-      No events configured. Click <strong>New event</strong> to add one, or run
-      the seeder to drop in defaults (TW2 maint, weekly VACUUM, log rotation).
+      {{ t('admin.events.empty', 'No events configured. Click') }} <strong>{{ t('admin.events.new', 'New event') }}</strong> {{ t('admin.events.empty_end', 'to add one, or run\n      the seeder to drop in defaults (TW2 maint, weekly VACUUM, log rotation).') }}
     </div>
   {% else %}
   <div class="card ev-card">
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
         <tr>
-          <th>Name</th><th>Handler</th><th>Schedule</th>
-          <th>Last run</th><th>Next run</th>
-          <th class="text-end">Actions</th>
+          <th>{{ t('ui.name', 'Name') }}</th><th>{{ t('admin.events.handler', 'Handler') }}</th><th>{{ t('ui.schedule', 'Schedule') }}</th>
+          <th>{{ t('admin.events.last', 'Last run') }}</th><th>{{ t('admin.events.next', 'Next run') }}</th>
+          <th class="text-end">{{ t('ui.actions', 'Actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -49,7 +48,7 @@
         <tr id="ev-{{ ev.id }}" {% if not ev.is_enabled %}class="text-muted"{% endif %}>
           <td>
             <strong>{{ ev.name }}</strong>
-            {% if not ev.is_enabled %}<span class="badge bg-secondary ms-1">disabled</span>{% endif %}
+            {% if not ev.is_enabled %}<span class="badge bg-secondary ms-1">{{ t('admin.events.disabled', 'disabled') }}</span>{% endif %}
           </td>
           <td><code>{{ ev.handler_key }}</code><div class="ev-meta">{{ v.handler_label }}</div></td>
           <td>{{ v.schedule_human }}</td>
@@ -64,7 +63,7 @@
                 <div class="ev-out" id="ev-out-{{ ev.id }}">{{ ev.last_output }}</div>
               {% endif %}
             {% else %}
-              <span class="ev-meta">never</span>
+              <span class="ev-meta">{{ t('admin.events.never', 'never') }}</span>
             {% endif %}
           </td>
           <td>
@@ -77,11 +76,11 @@
           <td class="text-end">
             <form method="POST" action="{{ url_for('events_admin.toggle', eid=ev.id) }}" style="display:inline;">
               {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
-              <button class="btn btn-sm btn-outline-secondary" title="Enable / disable">
+              <button class="btn btn-sm btn-outline-secondary" title="{{ t('admin.ui.enable_disable', 'Enable / disable') }}">
                 <i class="bi bi-{% if ev.is_enabled %}toggle-on{% else %}toggle-off{% endif %}"></i>
               </button>
             </form>
-            <button class="btn btn-sm btn-outline-primary ev-run-btn" data-id="{{ ev.id }}" title="Run now">
+            <button class="btn btn-sm btn-outline-primary ev-run-btn" data-id="{{ ev.id }}" title="{{ t('admin.events.run_now', 'Run now') }}">
               <i class="bi bi-play-fill"></i>
             </button>
             <a class="btn btn-sm btn-outline-primary" href="{{ url_for('events_admin.edit', eid=ev.id) }}">

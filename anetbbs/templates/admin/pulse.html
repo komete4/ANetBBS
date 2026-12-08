@@ -32,28 +32,28 @@
     <span class="pulse-status-dot"></span>
     <div>
       <strong id="pulse-health">Checking ANetBBS...</strong>
-      <small id="pulse-updated">Connecting to the local status API</small>
+      <small id="pulse-updated">{{ t('admin.ui.connecting_to_the_local_status_api', 'Connecting to the local status API') }}</small>
     </div>
   </section>
 
-  <section class="pulse-grid pulse-summary" aria-label="Summary">
+  <section class="pulse-grid pulse-summary" aria-label="{{ t('ui.summary', 'Summary') }}">
     <article class="pulse-card"><span>Callers</span><strong id="total-online">--</strong><small>terminal + web</small></article>
-    <article class="pulse-card"><span>Services</span><strong id="healthy-services">--</strong><small id="service-ratio">checking</small></article>
+    <article class="pulse-card"><span>{{ t('ui.heading.services', 'Services') }}</span><strong id="healthy-services">--</strong><small id="service-ratio">checking</small></article>
     <article class="pulse-card"><span>Disk</span><strong id="disk-used">--</strong><small id="disk-free">checking</small></article>
-    <article class="pulse-card"><span>Host uptime</span><strong id="host-uptime">--</strong><small id="pulse-version">ANetBBS</small></article>
+    <article class="pulse-card"><span>{{ t('admin.ui.host_uptime', 'Host uptime') }}</span><strong id="host-uptime">--</strong><small id="pulse-version">ANetBBS</small></article>
   </section>
 
   <section class="pulse-section">
-    <div class="pulse-section-heading"><h2>Live callers</h2><span id="caller-count" class="pulse-pill">0</span></div>
+    <div class="pulse-section-heading"><h2>{{ t('ui.heading.live_callers', 'Live callers') }}</h2><span id="caller-count" class="pulse-pill">0</span></div>
     <div id="live-callers" class="pulse-list"><p class="pulse-empty">Loading callers...</p></div>
   </section>
 
   <section class="pulse-section">
-    <div class="pulse-section-heading"><h2>Services</h2><span class="pulse-caption">process + listener health</span></div>
+    <div class="pulse-section-heading"><h2>{{ t('ui.heading.services', 'Services') }}</h2><span class="pulse-caption">process + listener health</span></div>
     <div id="pulse-services" class="pulse-list"><p class="pulse-empty">Loading services...</p></div>
   </section>
 
-  <section class="pulse-grid pulse-activity" aria-label="Activity over the last 24 hours">
+  <section class="pulse-grid pulse-activity" aria-label="{{ t('admin.ui.activity_over_the_last_24_hours', 'Activity over the last 24 hours') }}">
     <article class="pulse-card"><span>New users</span><strong id="new-users">--</strong><small>last 24 hours</small></article>
     <article class="pulse-card"><span>New posts</span><strong id="new-posts">--</strong><small>last 24 hours</small></article>
     <article class="pulse-card"><span>Total users</span><strong id="total-users">--</strong><small>registered</small></article>
@@ -61,13 +61,13 @@
   </section>
 
   <section class="pulse-section">
-    <div class="pulse-section-heading"><h2>Recent callers</h2><span class="pulse-caption">latest 8 logins</span></div>
+    <div class="pulse-section-heading"><h2>{{ t('ui.heading.recent_callers', 'Recent callers') }}</h2><span class="pulse-caption">latest 8 logins</span></div>
     <div id="recent-callers" class="pulse-list"><p class="pulse-empty">Loading caller history...</p></div>
   </section>
 
   <footer class="pulse-footer">
     <span>Read-only dashboard</span>
-    <a href="{{ url_for('control.index') }}">Full Control Center</a>
+    <a href="{{ url_for('control.index') }}">{{ t('admin.ui.full_control_center', 'Full Control Center') }}</a>
   </footer>
 </main>
 <script defer src="{{ url_for('static', filename='pulse/pulse.js') }}"></script>

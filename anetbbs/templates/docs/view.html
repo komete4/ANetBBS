@@ -5,7 +5,7 @@
 <div class="col-lg-3" style="min-width: 250px;">
     {# Bootstrap's default sticky layer can cover the navbar dropdowns. #}
     <div class="card sticky-top" style="top: 1rem; z-index: 1; max-height: calc(100vh - 2rem); overflow-y: auto;">
-        <div class="card-header"><i class="bi bi-book"></i> Documentation</div>
+        <div class="card-header"><i class="bi bi-book"></i> {{ t('ui.heading.documentation', 'Documentation') }}</div>
         {% for cat in categories %}
         <div class="px-3 pt-3 pb-1 small text-uppercase text-muted fw-bold">
             <i class="bi {{ cat.icon }} me-1"></i> {{ cat.name }}
@@ -25,7 +25,7 @@
         </ul>
         {% endfor %}
         <div class="card-footer small">
-            <a href="{{ url_for('docs.index') }}">← Documentation index</a>
+            <a href="{{ url_for('docs.index') }}">{{ t('web.user.documentation_index_back', '← Documentation index') }}</a>
         </div>
     </div>
 </div>
@@ -52,7 +52,7 @@
         {{ body | markdown }}
     </article>
     {% if pagination and pagination.pages > 1 %}
-    <nav aria-label="Changelog pages">
+    <nav aria-label="{{ t('web.user.changelog_pages', 'Changelog pages') }}">
         <ul class="pagination justify-content-center">
             {% if pagination.has_prev %}
             <li class="page-item"><a class="page-link" href="{{ url_for('docs.view', slug=slug, page=pagination.prev_num) }}">‹ Newer</a></li>
