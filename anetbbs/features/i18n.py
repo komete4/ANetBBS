@@ -12,6 +12,8 @@ Both callers agree on one convention: 'en' (or no language set at
 all) is the common case and does zero queries -- MenuTranslation rows
 only ever need to exist for non-English overrides.
 """
+from collections.abc import Mapping
+import inspect
 import re
 
 from ..models import MenuTranslation
@@ -133,11 +135,18 @@ def login_notice_translator(session):
 
 
 def terminal_label(session, key, source, **values):
-    """Translate labels for native sessions and lightweight adapters."""
+    """Translate labels synchronously for native sessions and adapters."""
     translator = getattr(session, '_terminal_text', None)
-    if translator is not None:
-        return translator(key, source, **values)
-    language = (getattr(session, 'user', None) or {}).get('language', 'en')
+    if callable(translator) and not inspect.iscoroutinefunction(translator):
+        result = translator(key, source, **values)
+        if isinstance(result, str):
+            return result
+        if inspect.iscoroutine(result):
+            # A synchronous adapter may accidentally return an async result.
+            # Do not leak it or start asynchronous work from a text helper.
+            result.close()
+    user = getattr(session, 'user', None)
+    language = user.get('language', 'en') if isinstance(user, Mapping) else 'en'
     text = DEFAULT_TRANSLATIONS.get(language, {}).get(key, source)
     return text.format(**values) if values else text
 

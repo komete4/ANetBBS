@@ -1,6 +1,8 @@
 """Pure presentation fallbacks; no application factory, database or listener."""
 from types import SimpleNamespace
+import inspect
 import unittest
+from unittest.mock import AsyncMock
 
 from anetbbs.features.games import category_label
 from anetbbs.features.i18n import terminal_label
@@ -35,6 +37,45 @@ class TerminalLabelFallbackTests(unittest.TestCase):
         self.assertEqual(terminal_label(session, 'terminal.example', 'Source {count}',
                                         count=3), 'SysOp wording')
         self.assertEqual(calls, [('terminal.example', 'Source {count}', {'count': 3})])
+
+    def test_async_session_translator_uses_sync_fallback_without_calling_it(self):
+        session = AsyncMock()
+        session.user = {'language': 'en'}
+        result = terminal_label(session, 'terminal.example', 'Source {count}', count=3)
+        if inspect.iscoroutine(result):
+            self.addCleanup(result.close)
+        self.assertEqual(result, 'Source 3')
+        session._terminal_text.assert_not_called()
+
+    def test_adapter_without_a_user_mapping_keeps_english(self):
+        session = AsyncMock()
+        self.assertEqual(terminal_label(session, 'terminal.example', 'Source {count}',
+                                        count=3), 'Source 3')
+        session._terminal_text.assert_not_called()
+
+    def test_sync_translator_returning_coroutine_is_closed_and_ignored(self):
+        results = []
+
+        async def async_text():
+            return 'Async text'
+
+        def custom(*args, **kwargs):
+            result = async_text()
+            results.append(result)
+            return result
+
+        session = SimpleNamespace(user={'language': 'en'}, _terminal_text=custom)
+        result = terminal_label(session, 'terminal.example', 'Source {count}', count=3)
+        self.addCleanup(results[0].close)
+        self.assertEqual(result, 'Source 3')
+        self.assertEqual(inspect.getcoroutinestate(results[0]), inspect.CORO_CLOSED)
+
+    def test_non_text_or_non_callable_translator_keeps_source(self):
+        for translator in (None, 'not callable', lambda *args, **kwargs: 42):
+            with self.subTest(translator=type(translator).__name__):
+                session = SimpleNamespace(user={'language': 'en'}, _terminal_text=translator)
+                self.assertEqual(terminal_label(session, 'terminal.example', 'Source {count}',
+                                                count=3), 'Source 3')
 
     def test_category_translation_preserves_custom_names(self):
         translator = lambda key, source: {'terminal.games.category.action': 'Acción'}.get(key, source)
