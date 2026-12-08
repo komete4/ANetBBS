@@ -131,3 +131,40 @@ ENV PYTHONUNBUFFERED=1 \
 # (supervisord manages its own per-process user= drop, no gosu needed).
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["/usr/local/bin/entrypoint.sh", "python", "deploy/serve.py"]
+
+# K4's public web process uses only port 5000 and an existing volume owned
+# by uid 1000. It can start unprivileged, without gosu or any capability.
+FROM runtime AS k4-web
+# GKS file publication requires a real scanner. Keep the official patched
+# LTS package pinned by the release asset's SHA-256; no signatures or service
+# credentials are baked into this image. Refresh signatures separately as
+# UID1000 and mount /var/lib/clamav read-only in the web container.
+# Omit only the unused Rust static development archive (388MB); runtime
+# binaries and shared libraries retain their full detection functionality.
+RUN set -eu; \
+    case "$(dpkg --print-architecture)" in \
+      amd64) clam_arch=x86_64; clam_sha=3bbb8ac72e9f9238d51ec6d52d8c34ab78967061ce6d15908fcbe4c4fb2bea3a ;; \
+      arm64) clam_arch=aarch64; clam_sha=5b2cc6dc1b33847736fa86bb1293afc462241cdecbb6a9f64b434dd90b1ac214 ;; \
+      *) echo 'Unsupported K4 ClamAV architecture' >&2; exit 1 ;; \
+    esac; \
+    curl --fail --location --proto '=https' --tlsv1.2 --retry 3 \
+      "https://github.com/Cisco-Talos/clamav/releases/download/clamav-1.4.7/clamav-1.4.7.linux.${clam_arch}.deb" \
+      --output /tmp/clamav.deb; \
+    printf '%s  /tmp/clamav.deb\n' "$clam_sha" | sha256sum --check -; \
+    dpkg-deb --fsys-tarfile /tmp/clamav.deb \
+      | tar --extract --file=- --directory=/ --exclude='./usr/local/lib/libclamav_rust.a'; \
+    ldconfig; \
+    rm -f /tmp/clamav.deb; \
+    mkdir -p /var/lib/clamav; chown 1000:1000 /var/lib/clamav; \
+    if [ -d /usr/local/share/clamav ]; then rmdir /usr/local/share/clamav; fi; \
+    ln -s /var/lib/clamav /usr/local/share/clamav; \
+    if [ ! -e /usr/bin/clamscan ]; then ln -s /usr/local/bin/clamscan /usr/bin/clamscan; fi
+COPY docker/freshclam-k4.conf /usr/local/etc/freshclam.conf
+RUN setcap -r "$(readlink -f "$(command -v python3)")"
+# The GKS image opts in; the upstream standard image remains default-off.
+ENV ANETBBS_GRACEFUL_SHUTDOWN=true
+USER 1000:1000
+CMD ["python", "deploy/serve.py"]
+
+# Leave the shared image as the default target for the upstream Compose.
+FROM runtime AS standard
