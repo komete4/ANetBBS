@@ -1,5 +1,5 @@
 {
-  "source_sha": "d034495d27a00f840104f94e40a2b2c92e11b466",
+  "source_sha": "c0dfef92c27d68f22bd8b49ecd8b2164719144d7",
   "source_repository": "https://github.com/komete4/ANetBBS.git",
   "target": "k4-web",
   "platform": "linux/amd64",
