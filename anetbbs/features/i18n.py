@@ -26,7 +26,7 @@ def current_language():
     if not has_request_context():
         return 'en'
     if current_user.is_authenticated:
-        return current_user.language or 'en'
+        return getattr(current_user, 'language', None) or 'en'
     language = session.get('language')
     if language:
         return language
