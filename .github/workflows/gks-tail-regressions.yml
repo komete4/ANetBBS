@@ -1,0 +1,27 @@
+name: GKS public tail regressions
+on:
+  push:
+    branches: [codex/lab-gks-tail-regressions-20261209]
+permissions:
+  contents: read
+jobs:
+  public-tail:
+    if: github.repository == 'komete4/ANetBBS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Static source-only guards
+        run: python3 -B lab_tail/check_static.py --root .
+      - name: Build unchanged official images and run R-Z without -x
+        run: python3 -B lab_tail/run_tail.py --harness .
+      - name: Upload safe public diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gks-tail-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tail-artifacts/
+          if-no-files-found: warn
+          retention-days: 7
