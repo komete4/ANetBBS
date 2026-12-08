@@ -67,7 +67,7 @@ def main():
     parser.add_argument('--local-repository', type=Path, help='Read-only local validation, no fetch')
     args = parser.parse_args()
     plan = json.loads((args.harness / 'reference/plan.json').read_text())
-    assert plan['base'] == '2f0920199550d20ff5a57df0f74e5466eb193a82'
+    assert plan['base'] == '5d932efcbed89fa57fa42ce440afe12f3e633b41'
     assert re.fullmatch(r'[0-9a-f]{40}', plan['candidate']), 'Final candidate SHA not supplied'
     revisions = {
         'base': (plan['base'], 'komete4/ANetBBS', plan['base_blobs']),

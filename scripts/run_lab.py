@@ -1,4 +1,4 @@
-"""Run exact-source PR54 browser acceptance and native regression containers."""
+"""Run exact-source PR58 browser acceptance and native regression containers."""
 import argparse
 import hashlib
 import importlib.metadata
@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 
 
 DOCKER = ['docker', '--host=unix:///var/run/docker.sock']
-OWNER = 'pr54.watchdog.owner'
+OWNER = 'pr58.watchdog.owner'
 PINNED_CONTEXTS = {
     'python:3.12-slim-trixie': 'docker-image://python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016',
     'docker:29-cli': 'docker-image://docker:29-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25',
@@ -130,9 +130,10 @@ def main():
     args = parser.parse_args()
     root, harness = args.root.resolve(), args.harness.resolve()
     assert os.geteuid() == 0 and root.parent == Path('/var/tmp')
-    assert re.fullmatch(r'pr54-watchdog-signal-[0-9a-f]{8}', root.name) and not root.exists()
+    assert re.fullmatch(r'pr58-watchdog-current-main-[0-9a-f]{8}', root.name) and not root.exists()
     plan = json.loads((harness / 'reference/plan.json').read_text())
-    assert plan['base'] == '2f0920199550d20ff5a57df0f74e5466eb193a82'
+    assert plan['base'] == '5d932efcbed89fa57fa42ce440afe12f3e633b41'
+    assert plan['candidate'] == 'f93afe6167eec833ec8774285c694a5b95b2e5a1'
     assert re.fullmatch(r'[0-9a-f]{40}', plan['candidate'])
     assert plan['graceful_deadline_seconds'] == 15 and plan['maximum_exit_elapsed_seconds'] == 15
     assert plan['watchdog_seconds'] == 20 and plan['forced_deadline_expected_exit'] == 1
@@ -300,7 +301,7 @@ def main():
             shutil.copyfile(harness / 'reference' / filename, evidence / filename)
         save(evidence / 'infrastructure-hashes.json', {name: sha(harness / name) for name in (
             'scripts/run_lab.py', 'scripts/collect.py', 'reference/Dockerfile.lab',
-            '.github/workflows/pr54-watchdog-signal-lab.yml', 'README.md')})
+            '.github/workflows/pr58-watchdog-current-main-lab.yml', 'README.md')})
         builder = subprocess.check_output(DOCKER + ['buildx', 'inspect', 'default'], text=True, timeout=30)
         (evidence / 'builder-inspect.log').write_text(builder, encoding='utf-8')
         assert re.search(r'^Driver:\s+docker\s*$', builder, re.M), 'Local loaded images require the default docker driver'

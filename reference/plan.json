@@ -1,8 +1,9 @@
 {
-  "base": "2f0920199550d20ff5a57df0f74e5466eb193a82",
-  "candidate": "cbe06f50adf9b0d296052423a00a393ccf6fb07a",
-  "base_blobs": 2594,
-  "candidate_blobs": 2594,
+  "base": "5d932efcbed89fa57fa42ce440afe12f3e633b41",
+  "candidate": "f93afe6167eec833ec8774285c694a5b95b2e5a1",
+  "base_blobs": 2617,
+  "candidate_blobs": 2617,
+  "baseline_idle_poll_seconds": 0.25,
   "playwright_version": "1.65.0",
   "graceful_deadline_seconds": 15,
   "maximum_exit_elapsed_seconds": 15.0,

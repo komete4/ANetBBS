@@ -2,6 +2,7 @@
 import hashlib
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -10,6 +11,9 @@ import socket
 import subprocess
 import threading
 import time
+
+
+BASELINE_IDLE_POLL_SECONDS = .25
 
 
 def now():
@@ -111,11 +115,17 @@ def observe_idle(pid, mode, seconds, output, page):
                   involuntary_context_switch_delta=last['involuntary'] - first['involuntary'],
                   cpu_tick_delta=last['cpu_ticks'] - first['cpu_ticks'])
     save(output, report)
+    assert report['elapsed_seconds'] >= seconds
     if mode == 'candidate':
         assert all('futex' in row['wchan'] and row['state'].startswith('S') for row in rows), 'Watchdog not observed blocked in native futex wait'
         assert delta == 0 and report['cpu_tick_delta'] == 0, 'Watchdog periodically woke while no shutdown signal was sent'
     else:
-        assert delta >= int(seconds * 30), 'Current-main polling control did not exhibit periodic wakeups'
+        expected = report['elapsed_seconds'] / BASELINE_IDLE_POLL_SECONDS
+        bounds = [math.floor(expected) - 1, math.ceil(expected) + 1]
+        report.update(baseline_poll_seconds=BASELINE_IDLE_POLL_SECONDS,
+                      baseline_context_switch_bounds=bounds)
+        save(output, report)
+        assert bounds[0] <= delta <= bounds[1], 'Current-main watchdog did not match its 250 ms idle polling interval'
         assert sum('nanosleep' in row['wchan'] for row in rows) >= len(rows) // 2, 'Baseline polling sleep not observed'
     report['status'] = 'PASS'
     save(output, report)

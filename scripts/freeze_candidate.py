@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 
-BASE = '2f0920199550d20ff5a57df0f74e5466eb193a82'
+BASE = '5d932efcbed89fa57fa42ce440afe12f3e633b41'
 PENDING = 'PENDING_FINAL_CANDIDATE_SHA'
 
 
@@ -51,7 +51,7 @@ def main():
         assert actual == args.candidate
         subprocess.run(['git', '-C', str(args.repository), 'merge-base', '--is-ancestor', BASE, actual], check=True)
         changed = subprocess.check_output(['git', '-C', str(args.repository), 'diff', '--name-only', BASE, actual], text=True).splitlines()
-        assert changed and set(changed) <= {'anetbbs/web_shutdown.py', 'tests/test_web_shutdown.py', 'docs/44-graceful-shutdown.md'}, changed
+        assert set(changed) == {'anetbbs/web_shutdown.py', 'tests/test_web_shutdown.py'}, changed
         candidate = manifest(args.repository, actual)
     plan.update(base=BASE, candidate=candidate['revision'], base_blobs=len(base['files']),
                 candidate_blobs=len(candidate['files']))

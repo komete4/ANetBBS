@@ -1,20 +1,20 @@
-name: PR54 watchdog wait and real-signal acceptance
+name: PR58 watchdog wait against current main
 
 on:
   push:
     branches:
-      - codex/lab-pr54-watchdog-signal-20261206
+      - codex/lab-pr58-watchdog-20261208
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr54-watchdog-signal
+  group: pr58-watchdog-current-main
   cancel-in-progress: false
 
 jobs:
   shutdown-acceptance:
-    if: github.repository == 'komete4/ANetBBS' && github.ref == 'refs/heads/codex/lab-pr54-watchdog-signal-20261206'
+    if: github.repository == 'komete4/ANetBBS' && github.ref == 'refs/heads/codex/lab-pr58-watchdog-20261208'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -29,7 +29,7 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts
           python3 scripts/check_static.py
-          LAB_ROOT="/var/tmp/pr54-watchdog-signal-$(python3 -c 'import secrets; print(secrets.token_hex(4))')"
+          LAB_ROOT="/var/tmp/pr58-watchdog-current-main-$(python3 -c 'import secrets; print(secrets.token_hex(4))')"
           echo "LAB_ROOT=$LAB_ROOT" >> "$GITHUB_ENV"
       - name: Run idle wait, real browser signals and regressions
         shell: bash
@@ -48,7 +48,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: pr54-watchdog-signal-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pr58-watchdog-current-main-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/
           if-no-files-found: error
           retention-days: 14

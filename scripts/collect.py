@@ -10,7 +10,7 @@ import zlib
 
 
 DOCKER = ['docker', '--host=unix:///var/run/docker.sock']
-OWNER = 'pr54.watchdog.owner'
+OWNER = 'pr58.watchdog.owner'
 SAFE_SUFFIXES = {'.json', '.jsonl', '.log', '.xml', '.png'}
 PRIVATE_KEYS = {'secret_key', 'password', 'csrf_token', 'session_cookie', 'cookie',
                 'authorization', 'set-cookie', 'storage_state', 'storagestate'}
@@ -73,7 +73,7 @@ def main():
     parser.add_argument('--destination', required=True, type=Path)
     args = parser.parse_args()
     root, destination = args.root.resolve(), args.destination.resolve()
-    assert root.parent == Path('/var/tmp') and re.fullmatch(r'pr54-watchdog-signal-[0-9a-f]{8}', root.name)
+    assert root.parent == Path('/var/tmp') and re.fullmatch(r'pr58-watchdog-current-main-[0-9a-f]{8}', root.name)
     assert destination.name == 'artifacts' and not destination.is_symlink()
     destination.mkdir(parents=True, exist_ok=True)
     assert not any(destination.iterdir()), 'Use a fresh artifact directory'

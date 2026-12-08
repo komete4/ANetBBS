@@ -15,9 +15,11 @@ def main():
     for path in root.glob('scripts/*.py'):
         ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
     plan = json.loads((root / 'reference/plan.json').read_text())
-    assert plan['base'] == '2f0920199550d20ff5a57df0f74e5466eb193a82'
+    assert plan['base'] == '5d932efcbed89fa57fa42ce440afe12f3e633b41'
     pending = plan['candidate'] == 'PENDING_FINAL_CANDIDATE_SHA'
     assert re.fullmatch(r'[0-9a-f]{40}', plan['candidate']) or (pending and args.allow_pending)
+    assert pending or plan['candidate'] == 'f93afe6167eec833ec8774285c694a5b95b2e5a1'
+    assert plan['baseline_idle_poll_seconds'] == .25
     assert plan['graceful_deadline_seconds'] == 15 and plan['maximum_exit_elapsed_seconds'] == 15.0
     assert plan['watchdog_seconds'] == plan['baseline_watchdog_seconds'] == 20
     assert plan['force_alive_check_seconds'] == 10 and plan['forced_deadline_expected_exit'] == 1
@@ -42,7 +44,7 @@ def main():
     for value in assets['assets'].values():
         data = (root / 'lab/assets' / value['file']).read_bytes()
         assert len(data) == value['bytes'] and hashlib.sha256(data).hexdigest() == value['sha256']
-    workflow = root / '.github/workflows/pr54-watchdog-signal-lab.yml'
+    workflow = root / '.github/workflows/pr58-watchdog-current-main-lab.yml'
     assert list((root / '.github/workflows').iterdir()) == [workflow]
     text = workflow.read_text()
     assert 'pull_request' not in text and 'workflow_dispatch' not in text and '${{ secrets.' not in text
@@ -64,6 +66,9 @@ def main():
     assert 'observe_idle' in browser and 'observe_signal_wakeup' in browser
     assert 'server.repeat_signal(signal.SIGINT)' in browser
     assert 'Cannot attribute watchdog' in native and "delta == 0" in native
+    assert 'bounds[0] <= delta <= bounds[1]' in native
+    assert "'_start_deadline_watchdog.<locals>.watch'" in native
+    assert "value.removeprefix('CAP_')" in (root / 'scripts/run_lab.py').read_text()
     assert "prefix'] == '41'" in browser and 'file_in_progress' in browser
     assert "self.signal_time = now()" in native and "os.kill(self.process.pid, signal.SIGTERM)" in native
     assert "['/usr/local/bin/python', 'deploy/serve.py']" in native
