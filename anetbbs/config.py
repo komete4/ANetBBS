@@ -349,6 +349,10 @@ class Config:
     # so setting it in .env silently did nothing.
     FILE_MOD_QUEUE_ENABLED = os.environ.get(
         'FILE_MOD_QUEUE_ENABLED', 'false').lower() == 'true'
+    # Optional on main; GKS enables this to require a completed clean scan
+    # for direct publication and every moderation approval.
+    FILE_SCAN_REQUIRE_CLEAN = os.environ.get(
+        'FILE_SCAN_REQUIRE_CLEAN', 'false').lower() == 'true'
     # Public-facing /docs/ browser (anetbbs/web/docs.py) -- on by default
     # (unchanged existing behavior). Real gap reported live: the docs/
     # tree (sysop/developer-facing manuals, SECURITY.md, CHANGELOG.md)
@@ -387,7 +391,8 @@ class Config:
     IDLE_TIMEOUT_SECONDS = int(os.environ.get('IDLE_TIMEOUT_SECONDS', '1800'))
     # ClamAV scan timeout (seconds) — how long anetbbs/features/virus_scan.py's
     # scan_path() waits for `clamscan` on one file before giving up. On
-    # timeout scanning remains optional; a detected infection blocks upload.
+    # timeout the result is unchecked. Optional scanning preserves the
+    # upload; FILE_SCAN_REQUIRE_CLEAN rejects publication until a clean scan.
     CLAMSCAN_TIMEOUT = int(os.environ.get('CLAMSCAN_TIMEOUT', '60'))
 
     # Data directory
