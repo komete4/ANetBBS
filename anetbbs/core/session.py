@@ -4588,6 +4588,6 @@ class BBSSession:
                 # exception" traceback instead of the quiet unwind every
                 # other disconnect already gets.
                 try:
-                    (await self.write(_terminal_label(self, 'terminal.login.goodbye', '\r\nGoodbye!\r\n')))
+                    (await self.write(_terminal_label(self, 'terminal.login.goodbye', "\r\nGoodbye!\r\n")))
                 except CarrierLost:
                     pass
