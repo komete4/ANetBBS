@@ -170,9 +170,8 @@ assert not any(p.startswith('!') for p in patterns)
 def ignored(path):
  parts=path.split('/')
  for pattern in patterns:
-  if '/' in pattern:
-   if fnmatch.fnmatch(path,pattern) or path.startswith(pattern+'/'):return True
-  elif any(fnmatch.fnmatch(part,pattern) for part in parts):return True
+  fields=pattern.split('/')
+  if len(fields)<=len(parts) and all(fnmatch.fnmatchcase(part,field) for part,field in zip(parts,fields)):return True
  return False
 checked=[];excluded=[]
 for path,expected in manifest['files'].items():
@@ -305,7 +304,7 @@ def main():
                 process.stdout.close()
                 error = process.stderr.read()
                 assert process.wait(timeout=120) == 0, error.decode(errors='replace')
-        result.update(status='PASS_SOURCE_BUILD_ONLY', image_id=image['Id'], archive=archive.name,
+        result.update(status='PASS_SOURCE_BUILD_ONLY', image_id_runtime=image['Id'], archive=archive.name,
                       archive_bytes=archive.stat().st_size, archive_SHA256=file_hash(archive),
                       limitations=['No production data, configuration, signatures or credentials acquired.',
                                    'No application/server/migration/real AV scan acceptance; tests remain in the image as public Git source.',

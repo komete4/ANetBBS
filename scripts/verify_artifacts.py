@@ -3,11 +3,11 @@ import argparse
 import gzip
 import hashlib
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
-import tarfile
 
 from build_source import cleanup_owned
+from image_archive import verify_saved_image
 
 
 ALLOWED = {'source-manifest.json', 'source-proof.json', 'base-lock.json', 'tool-versions.json',
@@ -43,33 +43,13 @@ def verify_image(root, result):
     assert probe['uid'] == probe['gid'] == 1000 and probe['python_getcap'] == ''
     assert int(probe['CapEff'], 16) == int(probe['CapBnd'], 16) == 0 and probe['NoNewPrivs'] == '1'
     image = read_json(root, 'image-config.json')
-    assert image['Id'] == result['image_id'] and image['Architecture'] == 'amd64' and image['Os'] == 'linux'
+    assert image['Id'] == result['image_id_runtime'] and image['Architecture'] == 'amd64' and image['Os'] == 'linux'
     assert image['Config']['Labels']['org.opencontainers.image.revision'] == result['source_revision']
     assert image['Config']['User'] == '1000:1000'
     archive = root / ARCHIVE
     assert 0 < archive.stat().st_size <= 6 * 1024**3
     assert digest(archive) == result['archive_SHA256'] and archive.stat().st_size == result['archive_bytes']
-    with tarfile.open(archive, mode='r:gz') as tar:
-        members = tar.getmembers()
-        assert 0 < len(members) <= 2000 and sum(m.size for m in members) <= 20 * 1024**3
-        assert len({m.name for m in members}) == len(members)
-        for member in members:
-            path = PurePosixPath(member.name)
-            assert not path.is_absolute() and '..' not in path.parts and not member.issym() and not member.islnk()
-            assert member.isfile() or member.isdir()
-        manifest_member = tar.getmember('manifest.json')
-        assert manifest_member.size < 1024**2
-        manifest = json.load(tar.extractfile(manifest_member))
-        assert len(manifest) == 1
-        config_member = tar.getmember(manifest[0]['Config'])
-        assert config_member.size < 4 * 1024**2
-        config_data = tar.extractfile(config_member).read()
-        assert 'sha256:' + hashlib.sha256(config_data).hexdigest() == result['image_id']
-        config = json.loads(config_data)
-        assert config['config']['Labels']['org.opencontainers.image.revision'] == result['source_revision']
-        assert config['config']['User'] == '1000:1000'
-    return {'docker_save_single_image': True, 'config_digest_matches_image_id': True,
-            'OCI_revision_matches_source': True, 'outer_tar_paths_safe': True}
+    return verify_saved_image(archive, image, result['source_revision'])
 
 
 def main():
