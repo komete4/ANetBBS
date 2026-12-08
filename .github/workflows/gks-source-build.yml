@@ -1,0 +1,55 @@
+name: GKS source-only image build
+
+on:
+  push:
+    branches: [codex/lab-gks-source-build-20261208]
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact public application commit (40 lowercase hexadecimal characters)
+        type: string
+        required: true
+      target:
+        description: Only the named GKS target is built
+        type: choice
+        options: [k4-web]
+        default: k4-web
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gks-source-only-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'komete4/ANetBBS' && github.ref == 'refs/heads/codex/lab-gks-source-build-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the build harness
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Validate source-only contracts
+        run: python3 scripts/check_static.py --root "$GITHUB_WORKSPACE"
+      - name: Build and verify the source-only GKS image
+        env:
+          INPUT_SOURCE_SHA: ${{ inputs.source_sha }}
+          INPUT_TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          python3 scripts/build_source.py --harness "$GITHUB_WORKSPACE" --source-sha "$INPUT_SOURCE_SHA" --target "${INPUT_TARGET:-k4-web}"
+      - name: Verify the exact public artifact allowlist
+        if: always()
+        run: python3 scripts/verify_artifacts.py --root "$GITHUB_WORKSPACE/artifacts"
+      - name: Upload source image and public build metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gks-source-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7

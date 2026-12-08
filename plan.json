@@ -1,0 +1,11 @@
+{
+  "source_sha": "808f6ee9d31f1102394ac358eb1400259306428a",
+  "source_repository": "https://github.com/komete4/ANetBBS.git",
+  "target": "k4-web",
+  "platform": "linux/amd64",
+  "branch": "codex/lab-gks-source-build-20261208",
+  "external_bases": [
+    "python:3.12-slim-trixie",
+    "docker:29-cli"
+  ]
+}
