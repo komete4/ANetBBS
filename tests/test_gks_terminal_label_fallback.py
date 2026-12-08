@@ -1,9 +1,11 @@
 """Pure presentation fallbacks; no application factory, database or listener."""
 from types import SimpleNamespace
 import inspect
+import os
 import unittest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
+from anetbbs.core.session import BBSSession
 from anetbbs.features.games import category_label
 from anetbbs.features.i18n import terminal_label
 
@@ -82,6 +84,62 @@ class TerminalLabelFallbackTests(unittest.TestCase):
         self.assertEqual(category_label('action', 'Action', translator), 'Acción')
         self.assertEqual(category_label('action', 'My custom action games', translator),
                          'My custom action games')
+
+
+class NativeSessionLabelDefaultsTests(unittest.TestCase):
+    def setUp(self):
+        patcher = patch.dict(os.environ, {'TERMINAL_LANGUAGE': 'en'})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_uninitialized_session_keeps_english_source(self):
+        session = object.__new__(BBSSession)
+        self.assertEqual(session._terminal_text('terminal.example', 'Source {count}', count=2),
+                         'Source 2')
+
+    def test_non_mapping_user_and_config_keep_english_source(self):
+        session = object.__new__(BBSSession)
+        session.user = 'adapter'
+        session.config = None
+        self.assertEqual(session._terminal_text('terminal.example', 'Source'), 'Source')
+
+    def test_missing_config_encoding_and_mode_preserve_cached_spanish(self):
+        session = object.__new__(BBSSession)
+        session.user = {'language': 'es'}
+        session._prompt_catalogue = ('es', {'terminal.example': 'Conexión… {count}'})
+        self.assertEqual(session._terminal_text('terminal.example', 'Source {count}', count=2),
+                         'Conexión… 2')
+
+    def test_config_language_works_without_a_user_mapping(self):
+        session = object.__new__(BBSSession)
+        session.config = {'terminal_language': 'es'}
+        session._prompt_catalogue = ('es', {'terminal.example': 'Conexión'})
+        self.assertEqual(session._terminal_text('terminal.example', 'Source'), 'Conexión')
+
+    def test_user_english_preference_wins_over_terminal_default(self):
+        session = object.__new__(BBSSession)
+        session.user = {'language': 'en'}
+        session.config = {'terminal_language': 'es'}
+        self.assertEqual(session._terminal_text('terminal.example', 'Source'), 'Source')
+
+    def test_non_string_language_uses_query_free_english_fallback(self):
+        session = object.__new__(BBSSession)
+        session.user = {'language': ['invalid']}
+        self.assertEqual(session._terminal_text('terminal.example', 'Source'), 'Source')
+
+    def test_cp437_still_normalizes_punctuation_without_losing_accents(self):
+        session = object.__new__(BBSSession)
+        session.user = {'language': 'es'}
+        session.encoding = 'cp437'
+        session._prompt_catalogue = ('es', {'terminal.example': 'Conexión…'})
+        self.assertEqual(session._terminal_text('terminal.example', 'Source'), 'Conexión...')
+
+    def test_ascii_mode_still_transliterates_cached_spanish(self):
+        session = object.__new__(BBSSession)
+        session.user = {'language': 'es'}
+        session._forced_term_mode = 'ascii'
+        session._prompt_catalogue = ('es', {'terminal.example': 'Conexión…'})
+        self.assertEqual(session._terminal_text('terminal.example', 'Source'), 'Conexion...')
 
 
 if __name__ == '__main__':

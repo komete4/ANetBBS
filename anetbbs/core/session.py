@@ -1,5 +1,6 @@
 # anetbbs/core/session.py
 import asyncio
+from collections.abc import Mapping
 import logging
 import os
 import re
@@ -1530,8 +1531,14 @@ class BBSSession:
         """Translate stock prompts using the account or terminal default."""
         from ..features.i18n import DEFAULT_TRANSLATIONS
 
-        language = (self.user or {}).get('language') or self.config.get(
-            'terminal_language', os.environ.get('TERMINAL_LANGUAGE', 'en'))
+        user = getattr(self, 'user', None)
+        config = getattr(self, 'config', None)
+        language = user.get('language') if isinstance(user, Mapping) else None
+        if not language:
+            language = (config.get('terminal_language') if isinstance(config, Mapping) else None
+                        ) or os.environ.get('TERMINAL_LANGUAGE', 'en')
+        if not isinstance(language, str):
+            language = 'en'
         if language == 'en':
             return source.format(**values) if values else source
         if not getattr(self, '_prompt_catalogue', None) or self._prompt_catalogue[0] != language:
@@ -1551,9 +1558,15 @@ class BBSSession:
                 pass
             self._prompt_catalogue = (language, entries)
         text = self._prompt_catalogue[1].get(key, source)
-        if self.encoding != 'utf-8' or self.term_mode in ('ascii', 'petscii'):
+        encoding = getattr(self, 'encoding', 'utf-8')
+        mode = getattr(self, 'term_mode', 'ansi')
+        if not isinstance(encoding, str):
+            encoding = 'utf-8'
+        if not isinstance(mode, str):
+            mode = 'ansi'
+        if encoding != 'utf-8' or mode in ('ascii', 'petscii'):
             text = text.translate(str.maketrans({'…': '...', '—': '-', '–': '-'}))
-        if self.term_mode in ('ascii', 'petscii'):
+        if mode in ('ascii', 'petscii'):
             text = unicodedata.normalize('NFKD', text)
             text = ''.join(ch for ch in text if ord(ch) < 128)
         if not values:
