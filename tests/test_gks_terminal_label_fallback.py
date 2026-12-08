@@ -1,9 +1,11 @@
 """Pure presentation fallbacks; no application factory, database or listener."""
 from types import SimpleNamespace
+import asyncio
 import inspect
 import os
+import sys
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from anetbbs.core.session import BBSSession
 from anetbbs.features.games import category_label
@@ -140,6 +142,58 @@ class NativeSessionLabelDefaultsTests(unittest.TestCase):
         session._forced_term_mode = 'ascii'
         session._prompt_catalogue = ('es', {'terminal.example': 'Conexión…'})
         self.assertEqual(session._terminal_text('terminal.example', 'Source'), 'Conexion...')
+
+
+class BorrowedSessionRegistrationTests(unittest.TestCase):
+    """The real method still accepts an adapter with only its original I/O.
+
+    The config provider is a small stub; no factory/SQLite/listener is started.
+    Upstream's unchanged integration tests exercise the normal provider too.
+    """
+
+    def run_gate(self, config, *, native=False):
+        session = object.__new__(BBSSession) if native else SimpleNamespace()
+        session.write = AsyncMock()
+        session.read_line = AsyncMock(return_value='wrong')
+        session.read_password = AsyncMock()
+        session.user_manager = Mock()
+        if native:
+            session.user = {'language': 'es'}
+            session.encoding = 'cp437'
+            session._prompt_catalogue = ('es', {
+                'terminal.registration.closed': 'Conexión cerrada…',
+            })
+        provider = SimpleNamespace(_app=lambda: SimpleNamespace(config=config))
+        with patch.dict(sys.modules, {'anetbbs.features.bbs_ui': provider}):
+            result = asyncio.run(BBSSession.handle_registration(session))
+        self.assertIs(result, False)
+        session.read_password.assert_not_called()
+        session.user_manager.create_user.assert_not_called()
+        return session
+
+    def test_closed_registration_keeps_adapter_protocol_and_no_prompt(self):
+        session = self.run_gate({'REGISTRATION_OPEN': False})
+        session.write.assert_awaited_once_with(
+            '\r\nNew account registration is currently closed.\r\n')
+        session.read_line.assert_not_called()
+
+    def test_email_verification_gate_does_not_prompt_or_create_user(self):
+        session = self.run_gate({'REGISTRATION_OPEN': True,
+                                 'REGISTRATION_REQUIRE_VERIFIED_EMAIL': True})
+        session.write.assert_awaited_once_with(
+            '\r\nPlease register on the BBS website to verify your email.\r\n')
+        session.read_line.assert_not_called()
+
+    def test_wrong_invite_keeps_original_prompt_and_refusal(self):
+        session = self.run_gate({'REGISTRATION_OPEN': True,
+                                 'REGISTRATION_INVITE_CODE': 'lab-invite'})
+        session.read_line.assert_awaited_once_with('Invite code: ')
+        session.write.assert_awaited_once_with('\r\nIncorrect invite code.\r\n')
+
+    def test_native_override_and_cp437_rules_survive_shared_wrapper(self):
+        session = self.run_gate({'REGISTRATION_OPEN': False}, native=True)
+        session.write.assert_awaited_once_with('Conexión cerrada...')
+        session.read_line.assert_not_called()
 
 
 if __name__ == '__main__':
