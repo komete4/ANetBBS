@@ -37,6 +37,12 @@ themselves as business work. Engine.IO closure preserves browser reconnection.
 Manual web USR1/USR2 maintenance generations retain `GKS_DRAIN_TIMEOUT=60`;
 this separate maintenance timeout does not extend the TERM deadline.
 
+The current upstream NAS cache keeps reusable executor workers. GKS accounts
+for each submitted job, its queued lifetime and accepted descendants, rather
+than an idle worker's whole lifetime. Only confirmed concurrent-future
+cancellation releases a queued job; cancelling an asyncio awaiter does not
+release a running worker. Maintenance resume reuses the unchanged cache/pool.
+
 SMTP uses upstream's current session/transaction/native-worker coordinator.
 The new operating procedure waits for actual SMTP process exit and verifies
 all SQLite writers have stopped; it does not rely on obsolete SMTP USR receipt

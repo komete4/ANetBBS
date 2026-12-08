@@ -5,6 +5,7 @@ The WSGI boundary runs before Flask/CSRF/auth hooks and owns the entire response
 iterable, including close callbacks. A timeout never cancels accepted work.
 """
 from contextvars import ContextVar
+from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
 import asyncio
 import importlib
@@ -23,6 +24,7 @@ from .drain import DrainController, DrainRejected, StaleGeneration, current_leas
 _integration = None
 _thread_start = threading.Thread.start
 _run_in_executor = asyncio.BaseEventLoop.run_in_executor
+_executor_submit = ThreadPoolExecutor.submit
 _tpool_execute = None
 _pool_dispatch = ContextVar('gks_pool_dispatch', default=False)
 _event_admission = ContextVar('gks_socket_event_admission', default=None)
@@ -173,16 +175,23 @@ def _tracked_thread_start(thread, *args, **kwargs):
         raise
 
 
-def _delegated_callable(function, kind):
+def _application_controller(function):
+    state = _integration
+    module = getattr(function, '__module__', '')
+    application = isinstance(module, str) and module.startswith('anetbbs.')
+    return state.controller if state is not None and application else None
+
+
+def _delegated_callable(function, kind, *, root_controller=None):
     """Own native pool work until the worker returns, even if its awaiter dies.
 
     A pool dispatch failure of uncertain submission state deliberately retains
     the lease: reporting a timeout is safer than certifying an unobserved job.
     """
     parent = current_lease(include_released=True)
-    if _integration is None or parent is None:
+    if _integration is None or (parent is None and root_controller is None):
         return function
-    lease = parent.fork(kind)
+    lease = parent.fork(kind) if parent is not None else root_controller.acquire(kind)
     @wraps(function)
     def worker(*args, **kwargs):
         token = _pool_dispatch.set(False)
@@ -194,11 +203,13 @@ def _delegated_callable(function, kind):
                 lease.release()
             finally:
                 _pool_dispatch.reset(token)
+    worker._gks_drain_lease = lease
     return worker
 
 
 def _tracked_tpool_execute(function, *args, **kwargs):
-    worker = _delegated_callable(function, 'native.tpool')
+    worker = _delegated_callable(function, 'native.tpool',
+                                 root_controller=_application_controller(function))
     token = _pool_dispatch.set(True)
     try:
         return _tpool_execute(worker, *args, **kwargs)
@@ -209,12 +220,43 @@ def _tracked_tpool_execute(function, *args, **kwargs):
 
 
 def _tracked_run_in_executor(loop, executor, function, *args):
-    worker = _delegated_callable(function, 'native.executor')
+    worker = _delegated_callable(function, 'native.executor',
+                                 root_controller=_application_controller(function))
     token = _pool_dispatch.set(True)
     try:
         return _run_in_executor(loop, executor, worker, *args)
     finally:
         _pool_dispatch.reset(token)
+
+
+def _release_cancelled_job(future, worker):
+    lease = getattr(worker, '_gks_drain_lease', None)
+    if lease is not None:
+        def completed(result):
+            # Only the concurrent Future proves a queued job cannot run.
+            # Cancelling an asyncio awaiter may leave its real worker alive.
+            if result.cancelled():
+                lease.release()
+        future.add_done_callback(completed)
+    return future
+
+
+def _tracked_executor_submit(executor, function, /, *args, **kwargs):
+    if _pool_dispatch.get():
+        # run_in_executor already owns its job, and native tpool has its own
+        # boundary. Neither must acquire a second lease here.
+        future = _executor_submit(executor, function, *args, **kwargs)
+        return _release_cancelled_job(future, function)
+    worker = _delegated_callable(function, 'native.executor',
+                                 root_controller=_application_controller(function))
+    token = _pool_dispatch.set(True)
+    try:
+        # Persistent pool workers are infrastructure. The accepted callable
+        # owns the lease until it returns, including work queued behind it.
+        future = _executor_submit(executor, worker, *args, **kwargs)
+    finally:
+        _pool_dispatch.reset(token)
+    return _release_cancelled_job(future, worker)
 
 
 def _install_delegation_tracking():
@@ -228,6 +270,7 @@ def _install_delegation_tracking():
             _tpool_execute = tpool.execute
         tpool.execute = _tracked_tpool_execute
     asyncio.BaseEventLoop.run_in_executor = _tracked_run_in_executor
+    ThreadPoolExecutor.submit = _tracked_executor_submit
 
 
 def _reset_delegation_tracking():
@@ -235,6 +278,7 @@ def _reset_delegation_tracking():
     if tpool is not None and _tpool_execute is not None:
         tpool.execute = _tpool_execute
     asyncio.BaseEventLoop.run_in_executor = _run_in_executor
+    ThreadPoolExecutor.submit = _executor_submit
 
 
 class WebDrainIntegration:
