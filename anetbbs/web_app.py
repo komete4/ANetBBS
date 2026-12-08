@@ -174,6 +174,9 @@ def create_app(config_name=None):
     socketio.init_app(app, async_mode='eventlet',
                       ping_timeout=60, ping_interval=25,
                       logger=False, engineio_logger=False)
+    # GKS-only accepted-work lineage; upstream HTTP draining stays separate.
+    from .features.web_drain import install_web_drain
+    install_web_drain(app, socketio)
     csrf.init_app(app)
 
     from flask_wtf.csrf import CSRFError
@@ -1230,6 +1233,8 @@ def create_app(config_name=None):
                 'max-age=31536000; includeSubDomains')
         return response
 
+    from .features.web_drain import register_web_workers
+    register_web_workers(app)
     return app
 
 

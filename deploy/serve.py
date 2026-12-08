@@ -110,6 +110,9 @@ logger.info("Starting ANetBBS web server on %s:%s", host, port)
 
 from anetbbs.web_shutdown import install_web_shutdown
 install_web_shutdown(app, socketio)
+# With upstream shutdown enabled this adds only maintenance USR signals.
+from anetbbs.features.web_drain import install_process_signals
+install_process_signals(app, socketio)
 
 try:
     socketio.run(app, host=host, port=port, use_reloader=False, log_output=True)

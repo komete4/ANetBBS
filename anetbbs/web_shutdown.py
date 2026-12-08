@@ -48,6 +48,7 @@ def _start_deadline_watchdog(shutdown):
                 return _force_exit(shutdown, native_threading)
             native_time.sleep(remaining)
 
+    watch._gks_drain_control = True
     native_threading.Thread(target=watch, daemon=True).start()
 
 
@@ -160,6 +161,9 @@ def install_web_shutdown(app, socketio):
         return None
     shutdown = WebShutdown(app.wsgi_app,
                            getattr(app.wsgi_app, 'engineio_path', '/socket.io/'))
+    background = getattr(app, 'extensions', {}).get('gks_drain')
+    if background is not None:
+        background.shutdown_owner = shutdown
     app.wsgi_app = shutdown
     engineio = socketio.server.eio
     original_connect = engineio.handlers['connect']
@@ -180,18 +184,32 @@ def install_web_shutdown(app, socketio):
         while not shutdown.stopping:
             socketio.sleep(_IDLE_POLL_SECONDS)
         logger.info('Web drain started; total budget %ss from signal', WEB_DRAIN_SECONDS)
+        if background is not None:
+            # GKS lineage/scheduler hooks complement finite HTTP accounting.
+            # Begin outside the signal handler; the plain stop latch above
+            # has already closed fresh admission at the first signal.
+            background.begin()
         try:
             # Close Engine.IO, NOT Socket.IO namespaces: a namespace-level
             # server disconnect disables the browser's automatic reconnect.
             engineio.disconnect()
         except Exception:
             logger.exception('Error closing Socket.IO transports during web drain')
-        while shutdown.active:
+        while True:
+            finished = not shutdown.active
+            if finished and background is not None:
+                finished = background.snapshot()['status'] == 'DRAINED'
+                if finished:
+                    # A clean exit also requires the final receipt to persist.
+                    finished = background.poll()['status'] == 'DRAINED'
+            if finished:
+                break
             socketio.sleep(_DRAIN_POLL_SECONDS)
         # In Eventlet mode this raises SystemExit in the server's hub. It is
         # after response close. The native deadline stays armed until actual
         # process exit, including if stop or a transport teardown gets stuck.
         socketio.stop()
 
+    monitor._gks_drain_control = True
     socketio.start_background_task(monitor)
     return shutdown
