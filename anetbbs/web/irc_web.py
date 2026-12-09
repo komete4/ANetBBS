@@ -126,6 +126,7 @@ class _IrcSession:
         self.sock = None
         self.recv_task = None
         self.connected = False
+        self._reader_running = False
         self.channels = set()
         self.current_channel = ''
         self._pending_autojoin = autojoin
@@ -234,11 +235,17 @@ class _IrcSession:
             try:
                 self.send_raw(f'QUIT :{message}')
             finally:
+                self.connected = False
                 try:
-                    self.sock.close()
+                    self.sock.shutdown(socket.SHUT_RDWR)
                 except OSError:
                     pass
-                self.connected = False
+                # A blocked reader owns its fd until recv has returned.
+                if not self._reader_running:
+                    try:
+                        self.sock.close()
+                    except OSError:
+                        pass
         self._cleanup_temp_cert()
 
     def _cleanup_temp_cert(self):
@@ -267,6 +274,7 @@ class _IrcSession:
         # legitimate line while making the failure mode "disconnect",
         # not "grow without bound".
         _MAX_LINE_BUF = 8192
+        self._reader_running = True
         buf = b''
         reason = 'connection closed'
         started = time.time()
@@ -304,6 +312,12 @@ class _IrcSession:
             logger.exception('IRC recv loop crashed for sid=%s', self.sid)
         finally:
             self.connected = False
+            try:
+                if self.sock is not None:
+                    self.sock.close()
+            except OSError:
+                pass
+            self._reader_running = False
             duration = int(time.time() - started)
             logger.info('IRC session sid=%s ended after %ds (%d lines): %s',
                         self.sid, duration, line_count, reason)
