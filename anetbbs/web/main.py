@@ -190,7 +190,10 @@ def tools_hub(section):
     cfg = TOOLS_HUB_SECTIONS.get(section)
     if not cfg:
         abort(404)
-    tools = cfg['tools']
+    flags = {'rss.index': 'RSS_ENABLED', 'web_terminal.index': 'WEB_TERMINAL_ENABLED',
+             'personal_pages.my_pages': 'PERSONAL_PAGES_PUBLISHING_ENABLED'}
+    tools = [tool for tool in cfg['tools']
+             if tool[0] not in flags or current_app.config.get(flags[tool[0]], True)]
     if not current_user.is_authenticated:
         tools = [t for t in tools if not t[5]]
     cfg = dict(cfg, tools=tools)

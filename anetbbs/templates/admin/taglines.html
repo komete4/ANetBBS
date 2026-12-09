@@ -34,23 +34,23 @@
         <table class="table table-sm mb-0">
             <thead><tr><th>On</th><th>{{ t('ui.text', 'Text') }}</th><th>{{ t('profile.key_date', 'Added') }}</th><th></th></tr></thead>
             <tbody>
-            {% for t in taglines %}
-                <tr {% if not t.is_active %}class="text-muted"{% endif %}>
-                    <td>{% if t.is_active %}<span class="badge bg-success">on</span>{% else %}<span class="badge bg-secondary">off</span>{% endif %}</td>
-                    <td>{% set localized = t.localized_text() %}{{ localized }}
-                        {% if localized != t.text %}<div class="small text-muted">{{ t.text }}</div>{% endif %}</td>
-                    <td><small>{{ t.created_at|eastern('%Y-%m-%d') }}</small></td>
+            {% for tagline_row in taglines %}
+                <tr {% if not tagline_row.is_active %}class="text-muted"{% endif %}>
+                    <td>{% if tagline_row.is_active %}<span class="badge bg-success">on</span>{% else %}<span class="badge bg-secondary">off</span>{% endif %}</td>
+                    <td>{% set localized = tagline_row.localized_text() %}{{ localized }}
+                        {% if localized != tagline_row.text %}<div class="small text-muted">{{ tagline_row.text }}</div>{% endif %}</td>
+                    <td><small>{{ tagline_row.created_at|eastern('%Y-%m-%d') }}</small></td>
                     <td>
                         <form method="post" style="display:inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="action" value="toggle">
-                            <input type="hidden" name="tagline_id" value="{{ t.id }}">
-                            <button class="btn btn-link btn-sm p-0 me-2">{{ 'pause' if t.is_active else 'enable' }}</button>
+                            <input type="hidden" name="tagline_id" value="{{ tagline_row.id }}">
+                            <button class="btn btn-link btn-sm p-0 me-2">{{ 'pause' if tagline_row.is_active else 'enable' }}</button>
                         </form>
                         <form method="post" style="display:inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="action" value="delete">
-                            <input type="hidden" name="tagline_id" value="{{ t.id }}">
+                            <input type="hidden" name="tagline_id" value="{{ tagline_row.id }}">
                             <button class="btn btn-link btn-sm text-danger p-0">{{ t('admin.daily.delete_lower', 'delete') }}</button>
                         </form>
                     </td>

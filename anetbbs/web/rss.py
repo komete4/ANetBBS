@@ -13,7 +13,7 @@ Routes:
     POST /rss/mark_all_read   — mark every item in every feed as read
     GET  /r/<item_id>         — short-URL redirect to original article link
 """
-from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
+from flask import Blueprint, render_template, redirect, url_for, flash, request, abort, current_app
 from flask_login import login_required, current_user
 from sqlalchemy import func
 import bleach
@@ -59,6 +59,13 @@ rss_bp = Blueprint('rss', __name__, url_prefix='/rss')
 
 # Short-URL redirect blueprint — no login required so external browsers work.
 redirect_bp = Blueprint('redirect', __name__, url_prefix='/r')
+
+
+@rss_bp.before_request
+@redirect_bp.before_request
+def _rss_feature_gate():
+    if not current_app.config.get('RSS_ENABLED', True):
+        abort(404)
 
 
 @redirect_bp.route('/<int:item_id>')

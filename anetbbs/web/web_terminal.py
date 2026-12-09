@@ -23,7 +23,7 @@ import socket
 import ssl as ssl_module
 import threading
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, render_template, request, current_app, abort
 from flask_login import login_required, current_user
 from flask_socketio import emit
 
@@ -34,6 +34,12 @@ from .telnet_client import TelnetNegotiator, escape_iac
 logger = logging.getLogger(__name__)
 
 term_bp = Blueprint('web_terminal', __name__, url_prefix='/terminal')
+
+
+@term_bp.before_request
+def _terminal_feature_gate():
+    if not current_app.config.get('WEB_TERMINAL_ENABLED', True):
+        abort(404)
 
 
 # Per-socketio-sid outbound terminal state
@@ -289,6 +295,8 @@ def index():
 def register_socketio_handlers(socketio):
     @socketio.on('connect', namespace='/term')
     def on_connect():
+        if not current_app.config.get('WEB_TERMINAL_ENABLED', True):
+            return False
         if not getattr(current_user, 'is_authenticated', False):
             return False
 
@@ -302,6 +310,8 @@ def register_socketio_handlers(socketio):
 
     @socketio.on('term_open', namespace='/term')
     def on_open(data):
+        if not current_app.config.get('WEB_TERMINAL_ENABLED', True):
+            return False
         if not getattr(current_user, 'is_authenticated', False):
             return False
         sid = request.sid

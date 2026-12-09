@@ -22,6 +22,12 @@ The existing production image is not relabeled as this candidate.
   settings, users, messages and mail are persistent data, not image content.
 - Mail policy, quotas and storage use current upstream code. Preserve the
   pilot's existing configuration, volumes, relay, credentials and TLS mounts.
+- GKS web explicitly disables password recovery, the browser terminal, ebooks,
+  RSS, personal-page publishing and the external inter-BBS directory refresh.
+  Preserve those environment opt-outs through both routes and worker startup;
+  upstream defaults remain enabled. Personal-page serving is also disabled.
+  The former separate-static-origin publishing mode is inactive in this
+  production profile and is not introduced by this release.
 
 ## Shutdown
 

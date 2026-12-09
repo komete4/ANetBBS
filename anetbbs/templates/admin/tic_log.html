@@ -41,20 +41,20 @@
                 <th>{{ t('ui.size', 'Size') }}</th><th>{{ t('ui.from', 'From') }}</th><th>Error</th>
             </tr></thead>
             <tbody>
-            {% for t in pagination.items %}
+            {% for tic_entry in pagination.items %}
                 <tr>
-                    <td><code>{{ t.received_at|eastern('%Y-%m-%d %H:%M') }}</code></td>
+                    <td><code>{{ tic_entry.received_at|eastern('%Y-%m-%d %H:%M') }}</code></td>
                     <td>
-                        {% if t.status == 'filed' %}<span class="badge bg-success">{{ t('transfer.ui.filed', 'filed') }}</span>
-                        {% elif t.status == 'error' %}<span class="badge bg-danger">error</span>
-                        {% elif t.status == 'pending' %}<span class="badge bg-secondary">{{ t('transfer.ui.pending', 'pending') }}</span>
-                        {% else %}<span class="badge bg-warning text-dark">{{ t.status }}</span>{% endif %}
+                        {% if tic_entry.status == 'filed' %}<span class="badge bg-success">{{ t('transfer.ui.filed', 'filed') }}</span>
+                        {% elif tic_entry.status == 'error' %}<span class="badge bg-danger">error</span>
+                        {% elif tic_entry.status == 'pending' %}<span class="badge bg-secondary">{{ t('transfer.ui.pending', 'pending') }}</span>
+                        {% else %}<span class="badge bg-warning text-dark">{{ tic_entry.status }}</span>{% endif %}
                     </td>
-                    <td><code>{{ t.area_tag or '?' }}</code></td>
-                    <td><a href="{{ url_for('admin.tic_detail', tic_id=t.id) }}">{{ t.filename or '?' }}</a></td>
-                    <td>{{ t.size_bytes or 0 }}</td>
-                    <td><code>{{ t.from_address or '' }}</code></td>
-                    <td><small class="text-danger">{{ t.error_message or '' }}</small></td>
+                    <td><code>{{ tic_entry.area_tag or '?' }}</code></td>
+                    <td><a href="{{ url_for('admin.tic_detail', tic_id=tic_entry.id) }}">{{ tic_entry.filename or '?' }}</a></td>
+                    <td>{{ tic_entry.size_bytes or 0 }}</td>
+                    <td><code>{{ tic_entry.from_address or '' }}</code></td>
+                    <td><small class="text-danger">{{ tic_entry.error_message or '' }}</small></td>
                 </tr>
             {% else %}
                 <tr><td colspan="7" class="text-muted text-center p-3">{{ t('transfer.ui.no_tic', 'No TICs received yet.') }}</td></tr>

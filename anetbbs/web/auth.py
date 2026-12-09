@@ -308,6 +308,8 @@ def _check_password_recovery_host():
             'auth.forgot_password', 'auth.security_question_verify',
             'auth.reset_password'}:
         return
+    if not current_app.config.get('PASSWORD_RECOVERY_ENABLED', True):
+        abort(404)
     try:
         origin = urlsplit(_password_recovery_origin())
     except ValueError as exc:

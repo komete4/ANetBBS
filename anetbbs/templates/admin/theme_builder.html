@@ -61,16 +61,16 @@
         <table class="table table-sm mb-0">
             <thead><tr><th>{{ t('ui.slug', 'Slug') }}</th><th>{{ t('admin.ui.display_name_sentence_case', 'Display name') }}</th><th>{{ t('ui.active', 'Active') }}</th><th>{{ t('ui.actions', 'Actions') }}</th></tr></thead>
             <tbody>
-            {% for t in themes %}
+            {% for theme_row in themes %}
                 <tr>
-                    <td><code>{{ t.name }}</code></td>
-                    <td>{{ t.display_name }}</td>
-                    <td>{% if t.is_active %}<span class="badge bg-success">on</span>{% else %}<span class="badge bg-secondary">off</span>{% endif %}</td>
+                    <td><code>{{ theme_row.name }}</code></td>
+                    <td>{{ theme_row.display_name }}</td>
+                    <td>{% if theme_row.is_active %}<span class="badge bg-success">on</span>{% else %}<span class="badge bg-secondary">off</span>{% endif %}</td>
                     <td>
-                        <a href="{{ url_for('admin.edit_theme', theme_id=t.id) }}" class="btn btn-sm btn-primary" title="{{ t('ui.edit', 'Edit') }}"><i class="bi bi-pencil"></i></a>
-                        {% if not t.is_default %}
-                        <form method="post" action="{{ url_for('admin.delete_theme', theme_id=t.id) }}" class="d-inline"
-                              onsubmit="return confirm('Delete theme &quot;{{ t.display_name }}&quot;?');">
+                        <a href="{{ url_for('admin.edit_theme', theme_id=theme_row.id) }}" class="btn btn-sm btn-primary" title="{{ t('ui.edit', 'Edit') }}"><i class="bi bi-pencil"></i></a>
+                        {% if not theme_row.is_default %}
+                        <form method="post" action="{{ url_for('admin.delete_theme', theme_id=theme_row.id) }}" class="d-inline"
+                              onsubmit="return confirm('Delete theme &quot;{{ theme_row.display_name }}&quot;?');">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-danger" title="{{ t('ui.delete', 'Delete') }}"><i class="bi bi-trash"></i></button>
                         </form>

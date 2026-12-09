@@ -29,15 +29,15 @@
 <table class="table table-sm">
     <thead><tr><th>{{ t('transfer.ui.min_level', 'Min access level') }}</th><th>{{ t('admin.ui.daily_quota', 'Daily quota') }}</th><th></th></tr></thead>
     <tbody>
-    {% for t in rows %}
+    {% for quota_tier in rows %}
     <tr>
-        <td>{{ t.min_access_level }}</td>
-        <td>{{ '%.0f'|format(t.daily_quota_bytes / 1024 / 1024) }} MB</td>
+        <td>{{ quota_tier.min_access_level }}</td>
+        <td>{{ '%.0f'|format(quota_tier.daily_quota_bytes / 1024 / 1024) }} MB</td>
         <td>
             <form method="post" class="d-inline" onsubmit="return confirm('Delete this tier?');">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="delete">
-                <input type="hidden" name="tier_id" value="{{ t.id }}">
+                <input type="hidden" name="tier_id" value="{{ quota_tier.id }}">
                 <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
             </form>
         </td>

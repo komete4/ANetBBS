@@ -26,6 +26,12 @@ from ..features.i18n import translate
 pages_bp = Blueprint('personal_pages', __name__, url_prefix='/_pages')
 
 
+@pages_bp.before_request
+def _publishing_feature_gate():
+    if not current_app.config.get('PERSONAL_PAGES_PUBLISHING_ENABLED', True):
+        abort(404)
+
+
 # Files to try in order when the URL ends with a /
 INDEX_FILES = ('index.html', 'index.htm', 'default.html', 'default.htm',
                'home.html', 'home.htm')

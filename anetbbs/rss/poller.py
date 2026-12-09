@@ -375,6 +375,8 @@ def _poll_loop(app, interval):
 def start_poller(app):
     """Start the RSS background poller. Idempotent — calling twice is safe."""
     global _thread
+    if not app.config.get('RSS_ENABLED', True):
+        return
     if _thread and _thread.is_alive():
         return
     try:
