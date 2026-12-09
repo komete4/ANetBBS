@@ -364,3 +364,43 @@ def test_reentrant_shutdown_during_clock_read_cannot_reanchor(native_watchdog, m
     shutdown.request_shutdown()
     assert calls == [True]
     assert shutdown.deadline == 100.2
+
+
+def test_native_watchdog_keeps_exit_teardown_inside_first_signal_budget(monkeypatch):
+    from eventlet import patcher
+    original = patcher.original
+    native_event = original('threading').Event
+    clock, completed = [0.0], []
+
+    def sleep(delay):
+        clock[0] += delay
+
+    class InlineThread:
+        def __init__(self, *, target, daemon):
+            self.target = target
+
+        def start(self):
+            self.target()
+
+    native_threading = SimpleNamespace(Thread=InlineThread, Event=native_event)
+    native_time = SimpleNamespace(monotonic=lambda: clock[0], sleep=sleep)
+    monkeypatch.setattr(patcher, 'original', lambda name:
+                        native_threading if name == 'threading' else
+                        native_time if name == 'time' else original(name))
+    monkeypatch.setattr(web_shutdown.time, 'monotonic', native_time.monotonic)
+    monkeypatch.setattr(web_shutdown, 'WEB_DRAIN_SECONDS', .5)
+
+    def exit_after_teardown(shutdown, _native_threading):
+        # Model 200 ms between requesting forced exit and process teardown.
+        # The real watchdog must leave room inside the first signal's budget.
+        sleep(.2)
+        completed.append(clock[0])
+
+    monkeypatch.setattr(web_shutdown, '_force_exit', exit_after_teardown)
+    shutdown = WebShutdown(lambda *args: [])
+    shutdown.request_shutdown()
+    deadline = shutdown.deadline
+    web_shutdown._start_deadline_watchdog(shutdown)
+    assert len(completed) == 1
+    assert completed[0] <= deadline
+    assert shutdown.deadline == deadline

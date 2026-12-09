@@ -12,7 +12,7 @@ import time
 
 logger = logging.getLogger(__name__)
 WEB_DRAIN_SECONDS = 15
-_EXIT_RESERVE_SECONDS = .1
+_EXIT_RESERVE_SECONDS = .3
 # Before a shutdown signal nothing is time-critical, so the green monitor
 # wakes rarely. After the signal it polls every 10 ms as before.
 _IDLE_POLL_SECONDS = .25
@@ -41,7 +41,7 @@ def _start_deadline_watchdog(shutdown):
     def watch():
         shutdown._shutdown_requested.wait()
         while True:
-            # Reserve the final 100 ms of the total budget for the bounded
+            # Reserve the final 300 ms of the total budget for the bounded
             # warning and actual process exit, rather than adding it afterwards.
             remaining = shutdown.deadline - _EXIT_RESERVE_SECONDS - native_time.monotonic()
             if remaining <= 0:
