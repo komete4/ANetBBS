@@ -1,8 +1,8 @@
 # Public GKS tail regression diagnostic
 
 This separate fork-only laboratory pins candidate
-`c0dfef92c27d68f22bd8b49ecd8b2164719144d7` and main control
-`5d932efcbed89fa57fa42ce440afe12f3e633b41`. Preparation has no runtime result.
+`17d06777bd1ab50bb1eb3a102d56a715fbfa0076` and main control
+`5d932efcbed89fa57fa42ce440afe12f3e633b41`. Preparation has no runtime result. Prior c0 run48187930353 completed with four product test failures in translator-shadowed Tagline/TicFile loops; that sealed diagnostic is retained, and its passing nodes do not validate this new source.
 It is a diagnostic subset, not the official full CI and not private-volume,
 ClamAV, production or deployment acceptance.
 
