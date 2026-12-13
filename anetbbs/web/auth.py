@@ -565,6 +565,8 @@ def _login_next_page():
     """Keep only a local destination, whether it came from GET or the form."""
     from urllib.parse import urlparse
     target = request.args.get('next') or request.form.get('next') or ''
+    if any(ord(char) < 32 or ord(char) == 127 for char in target):
+        return None
     try:
         parsed = urlparse(target)
     except ValueError:

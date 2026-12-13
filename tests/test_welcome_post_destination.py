@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from anetbbs.models import Board, IpBan, Post, db
+from anetbbs.models import AutoBanConfig, Board, IpBan, Post, db
 from tests.test_spanish_localization import (
     client, localized_app, make_user, _authenticate, _language, _post, _soup,
 )
@@ -25,6 +25,27 @@ def introduction(localized_app, make_user, monkeypatch):
         post_id = post.id
     monkeypatch.setitem(localized_app.config, 'WELCOME_POST_ID', post_id)
     return user_id, username, f'/boards/post/{post_id}'
+
+
+@pytest.fixture
+def login_limits(localized_app, client):
+    ip = client.environ_base['REMOTE_ADDR']
+    with localized_app.app_context():
+        config = AutoBanConfig.get()
+        fields = ('enabled', 'attempt_limit', 'window_seconds', 'ban_duration_hours')
+        previous = {field: getattr(config, field) for field in fields}
+        config.enabled = True
+        config.attempt_limit = 10
+        config.window_seconds = 300
+        config.ban_duration_hours = 1
+        db.session.commit()
+    yield ip
+    with localized_app.app_context():
+        config = AutoBanConfig.get()
+        for field, value in previous.items():
+            setattr(config, field, value)
+        IpBan.query.filter_by(cidr=ip).delete()
+        db.session.commit()
 
 
 def test_welcome_link_is_opt_in(localized_app, client, monkeypatch):
@@ -78,7 +99,13 @@ def test_identified_normal_user_also_reaches_thread(client, introduction):
 
 def test_identified_reading_does_not_consume_login_attempts(
         localized_app, client, introduction):
+    from anetbbs.features import rate_limit
+
     user_id, _, destination = introduction
+    assert client.get('/auth/login').status_code == 200
+    bucket = 'login:' + client.environ_base['REMOTE_ADDR']
+    previous_attempts = tuple(rate_limit._buckets[bucket])
+    assert len(previous_attempts) == 1
     _authenticate(client, user_id)
     _language(client, 'es')
     page = _soup(client.get('/'))
@@ -87,13 +114,58 @@ def test_identified_reading_does_not_consume_login_attempts(
     for _ in range(15):
         response = client.get('/auth/login', query_string={'next': destination})
         assert response.status_code == 302 and response.location == destination
+    assert tuple(rate_limit._buckets[bucket]) == previous_attempts
     with localized_app.app_context():
         assert IpBan.query.count() == 0
+
+
+def test_anonymous_get_and_post_share_login_limit_and_auto_ban(
+        localized_app, client, login_limits):
+    # Read one real token (the first counted GET), then reuse it so every
+    # POST passes CSRF and no hidden helper request consumes another attempt.
+    token = _soup(client.get('/auth/login')).select_one('input[name=csrf_token]')['value']
+    payload = {'username': 'missing-user', 'password': 'wrong-password', 'csrf_token': token}
+    for attempt in range(1, 10):
+        if attempt % 2:
+            response = client.post('/auth/login', data=payload, follow_redirects=False)
+            assert response.status_code == 302
+        else:
+            assert client.get('/auth/login', follow_redirects=False).status_code == 200
+    blocked = client.post('/auth/login', data=payload, follow_redirects=False)
+    assert blocked.status_code == 429
+    with localized_app.app_context():
+        assert IpBan.query.filter_by(cidr=login_limits).one().expires_at is not None
+
+
+def test_inline_validation_error_preserves_hidden_destination(client, introduction):
+    _, _, destination = introduction
+    response = _post(client, '/auth/login', {
+        'username': '', 'password': 'wrong-password', 'next': destination,
+    }, token_path='/auth/login?' + urlencode({'next': destination}))
+    page = _soup(response)
+    assert page.select_one('input[name=username].is-invalid')
+    assert page.select_one('input[name=next]')['value'] == destination
+    with client.session_transaction() as session:
+        assert '_user_id' not in session
+
+
+def test_identified_post_still_requires_csrf(client, introduction):
+    user_id, _, destination = introduction
+    _authenticate(client, user_id)
+    token = _soup(client.get('/')).select_one('input[name=csrf_token]')['value']
+    assert client.post('/auth/login', data={'next': destination},
+                       follow_redirects=False).status_code == 400
+    response = client.post('/auth/login', data={'next': destination, 'csrf_token': token},
+                           follow_redirects=False)
+    assert response.status_code == 302
+    assert response.location == destination
 
 
 @pytest.mark.parametrize('destination', [
     'https://other.invalid/', '//other.invalid/', '/\\other.invalid/',
     '/\\\\other.invalid/', 'javascript:alert(1)', 'https://[invalid',
+    '/boards/post/2\n', '/boards/post/2\r\nX-Test: value',
+    '/boards/post/2\x00', '/\t//other.invalid/', '/boards/post/2\x7f',
 ])
 @pytest.mark.parametrize('identified', [False, True])
 def test_welcome_login_does_not_allow_external_redirects(
