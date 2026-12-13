@@ -582,6 +582,7 @@ DEFAULT_TRANSLATIONS = {
         'auth.check_spam': 'Si no lo ves, revisa la carpeta de correo no deseado.',
         'auth.choose_questions': 'Elige',
         'auth.choose_security_question': 'Elige una pregunta',
+        'auth.security_questions_distinct': 'Elige tres preguntas distintas.',
         'auth.confirm_password': 'Confirmar contraseña',
         'auth.csrf_failed': 'El formulario ha caducado o no se ha podido verificar. Recarga la página e inténtalo de nuevo.',
         'auth.email': 'Correo electrónico',

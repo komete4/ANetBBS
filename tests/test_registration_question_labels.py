@@ -83,6 +83,8 @@ def test_initial_questions_are_unselected_and_labels_preserve_values(
     button_group = page.select_one('input[type=submit]').parent
     assert next_step in button_group.get_text(' ', strip=True)
     assert button_group.select_one('a')['href'] == '/auth/verify/resend'
+    assert ('Elige tres preguntas distintas.' if language == 'es'
+            else 'Choose three different questions.') in page.get_text(' ', strip=True)
     with localized_app.app_context():
         assert [row.text for row in SecurityQuestion.query.order_by(
             SecurityQuestion.sort_order, SecurityQuestion.id)] == DEFAULT_SECURITY_QUESTIONS

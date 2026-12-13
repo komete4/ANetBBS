@@ -50,6 +50,7 @@
                     <p class="small text-muted mb-3">
                         <i class="bi bi-shield-lock"></i>
                         {{ t('auth.choose_questions', 'Choose') }} <strong>{{ t('auth.three_security_questions', '3 security questions') }}</strong> {{ t('auth.security_questions_instructions', '— used to verify your identity if you forget your password. Pick questions only you know the answer to.') }}
+                        {{ t('auth.security_questions_distinct', 'Choose three different questions.') }}
                     </p>
 
                     {% for n, q_field, a_field in [
