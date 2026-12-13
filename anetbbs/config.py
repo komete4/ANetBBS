@@ -297,6 +297,8 @@ class Config:
     # Application
     BBS_NAME = os.environ.get('BBS_NAME', 'ANetBBS')
     BBS_DESCRIPTION = os.environ.get('BBS_DESCRIPTION', 'A Modern BBS System')
+    # Optional existing introduction thread; zero leaves generic installs unchanged.
+    WELCOME_POST_ID = max(0, _env_int('WELCOME_POST_ID', 0))
     # Public hostname/domain shown on the About page connect commands.
     # Defaults to whatever Host header the request carries.
     BBS_DOMAIN = os.environ.get('BBS_DOMAIN', '')

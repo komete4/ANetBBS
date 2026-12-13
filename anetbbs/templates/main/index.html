@@ -8,6 +8,15 @@
     <p>{{ config.BBS_DESCRIPTION }}</p>
 </div>
 
+{% if config.get('WELCOME_POST_ID', 0) %}
+<p>
+    <a class="btn btn-outline-primary"
+       href="{{ url_for('auth.login', next=url_for('boards.view_post', post_id=config.WELCOME_POST_ID)) }}">
+        {{ t('home.index.introduce_yourself', 'Introduce yourself here') }}
+    </a>
+</p>
+{% endif %}
+
 {% if not current_user.is_authenticated %}
 <div class="card mb-4 border-0"
      style="background: linear-gradient(135deg, var(--theme-bg-dark, #0d3460) 0%, var(--theme-primary, #1a5089) 100%);

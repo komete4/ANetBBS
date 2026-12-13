@@ -1,0 +1,11 @@
+--- a/como-entrar-en-gks.md
++++ b/como-entrar-en-gks.md
+@@ -13,7 +13,7 @@
+ 1. Abre [el registro](https://bbs.gks.es/auth/register), elige tu alias y completa el formulario.
+ 2. Busca el mensaje de verificación en tu correo. Si tarda, revisa spam y comprueba que escribiste bien la dirección. Usa la opción de reenvío si aparece.
+ 3. Abre el enlace del correo y vuelve a [iniciar sesión](https://bbs.gks.es/auth/login).
+-4. Entra en [Tablones](https://bbs.gks.es/boards/), busca **Bienvenida y presentaciones** y abre el hilo **Preséntate a la comunidad**. Una frase con tu alias y lo que te trajo por aquí basta.
++4. Entra en [Tablones](https://bbs.gks.es/boards/), busca **Bienvenida y presentaciones** y abre el hilo **Preséntate a la comunidad**. Una frase con tu alias y lo que te trajo por aquí basta. [Preséntate aquí](https://bbs.gks.es/auth/login?next=%2Fboards%2Fpost%2F2).
+ 5. Si quieres hablar con alguien en privado, abre **Mensajería** y busca la opción de mensajes privados. Para que una respuesta sirva a otros, déjala en el hilo del tablón.
+ 
+ Si la interfaz se abre en inglés, utiliza el selector de idioma de la cabecera para elegir **Español**. Los artículos originales del software tienen su propio texto y pueden seguir en inglés.

@@ -12,8 +12,8 @@
             <div class="card-body">
                 <form method="POST" action="{{ url_for('auth.login') }}">
                     {{ form.hidden_tag() }}
-                    {% if request.args.get('next') %}
-                    <input type="hidden" name="next" value="{{ request.args.get('next') }}">
+                    {% if next_page %}
+                    <input type="hidden" name="next" value="{{ next_page }}">
                     {% endif %}
 
                     <div class="mb-3">

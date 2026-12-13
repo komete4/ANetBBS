@@ -1,0 +1,22 @@
+{
+  "status": "REVIEW_ONLY_NOT_APPLIED",
+  "page": {
+    "id": 53,
+    "slug": "como-entrar-en-gks",
+    "title": "Cómo entrar en GKS BBS y publicar tu primer mensaje",
+    "preimage_updated_at": "2026-12-09 22:37:42.664430"
+  },
+  "source_capture": "entregas/GKS-Registration-Welcome-20261213/wiki-preimage.json",
+  "captured_at": "2026-12-13T09:26:31.013662+00:00",
+  "encoding": "UTF-8 without BOM",
+  "hash_input": "Exact page.body text encoded as UTF-8; no whitespace or newline normalization",
+  "preimage_sha256": "866f34dc52cc6e86ba93b0355f62f6d3ae45a34b327c92e66d87ac0210232b4c",
+  "postimage_sha256": "e31724ebe0e2027bed382db7d50f06dd09e5f784cd7e329babada54dd46918e9",
+  "patch_sha256": "99b19b2ec2309fb7e362307a29ac369abadadb506f3f5b5f4dd2c1115391a9be",
+  "after_path": "after.md",
+  "patch_path": "minimal.patch",
+  "change": "Append one introduction link to step 4; all existing text preserved",
+  "link_label": "Preséntate aquí",
+  "link_target": "https://bbs.gks.es/auth/login?next=%2Fboards%2Fpost%2F2",
+  "production_applied": false
+}

@@ -90,6 +90,12 @@
                     {% endif %}
 
                     <div class="d-grid gap-2 mt-3">
+                        {% if config.REGISTRATION_REQUIRE_VERIFIED_EMAIL %}
+                        <p class="small text-muted mb-1">
+                            {{ t('auth.registration_email_next_step', 'After registering, check your email and open the verification link before signing in.') }}
+                            <a href="{{ url_for('auth.resend_verification') }}">{{ t('auth.resend_verification_email', 'Resend verification email') }}</a>
+                        </p>
+                        {% endif %}
                         {{ form.submit(class="btn btn-primary") }}
                     </div>
                 </form>

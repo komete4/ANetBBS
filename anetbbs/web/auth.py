@@ -423,6 +423,21 @@ class LoginForm(AuthForm):
 
 class RegisterForm(AuthForm):
     """Registration form"""
+    # Translate only the visible labels of the bundled questions. Their
+    # submitted values remain the original text used by saved answers;
+    # questions written by a sysop keep their own text as the fallback.
+    _question_translation_keys = {
+        "What was the name of your first pet?": 'auth.recovery_question.first_pet',
+        "What city were you born in?": 'auth.recovery_question.birth_city',
+        "What is your mother's maiden name?": 'auth.recovery_question.mother_maiden_name',
+        "What was the name of your elementary school?": 'auth.recovery_question.elementary_school',
+        "What was the make of your first car?": 'auth.recovery_question.first_car',
+        "What is the name of the street you grew up on?": 'auth.recovery_question.childhood_street',
+        "What was your childhood nickname?": 'auth.recovery_question.childhood_nickname',
+        "What is the name of your favorite childhood friend?": 'auth.recovery_question.childhood_friend',
+        "What was the name of your first employer?": 'auth.recovery_question.first_employer',
+        "What is the middle name of your oldest sibling?": 'auth.recovery_question.oldest_sibling',
+    }
     username = StringField('Username', validators=[
         DataRequired(),
         Length(min=3, max=80, message='Username must be between 3 and 80 characters'),
@@ -458,11 +473,11 @@ class RegisterForm(AuthForm):
     # register()/the template both also check security_questions_enabled
     # to hide the fields entirely rather than just leaving them optional
     # and confusing.
-    question_1 = SelectField('Security Question 1', validators=[])
+    question_1 = SelectField('Security Question 1', validators=[], default='')
     answer_1   = StringField('Answer 1', validators=[Length(min=0, max=200)])
-    question_2 = SelectField('Security Question 2', validators=[])
+    question_2 = SelectField('Security Question 2', validators=[], default='')
     answer_2   = StringField('Answer 2', validators=[Length(min=0, max=200)])
-    question_3 = SelectField('Security Question 3', validators=[])
+    question_3 = SelectField('Security Question 3', validators=[], default='')
     answer_3   = StringField('Answer 3', validators=[Length(min=0, max=200)])
     # Optional invite code -- see REGISTRATION_INVITE_CODE's own comment
     # in config.py. Left un-required at the class level like the security
@@ -473,7 +488,10 @@ class RegisterForm(AuthForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        choices = [(q, q) for q in _active_security_questions()]
+        choices = []
+        for question in _active_security_questions():
+            key = self._question_translation_keys.get(question)
+            choices.append((question, _t(key, question) if key else question))
         self.security_questions_enabled = bool(choices) and _security_questions_enabled()
         # SelectField.pre_validate() checks submitted data against
         # .choices unconditionally -- NOT gated on DataRequired -- so
@@ -482,6 +500,7 @@ class RegisterForm(AuthForm):
         # itself be a valid choice, or validation fails with "Not a
         # valid choice" even though the field isn't required anymore.
         if self.security_questions_enabled:
+            choices.insert(0, ('', _t('auth.choose_security_question', 'Choose a question')))
             self.question_1.choices = choices
             self.question_2.choices = choices
             self.question_3.choices = choices
@@ -542,6 +561,21 @@ class RegisterForm(AuthForm):
             raise ValidationError(_t('validation.different_question', 'Please choose a different question.'))
 
 
+def _login_next_page():
+    """Keep only a local destination, whether it came from GET or the form."""
+    from urllib.parse import urlparse
+    target = request.args.get('next') or request.form.get('next') or ''
+    try:
+        parsed = urlparse(target)
+    except ValueError:
+        return None
+    if (target.startswith('/') and not target.startswith('//')
+            and not target.startswith('/\\') and not parsed.netloc
+            and not parsed.scheme):
+        return target
+    return None
+
+
 @auth_bp.route('/login', methods=['GET', 'POST'])
 @rate_limit('login',
            limit=lambda: AutoBanConfig.get().attempt_limit,
@@ -549,18 +583,20 @@ class RegisterForm(AuthForm):
            on_exceed=_login_rate_exceeded)
 def login():
     """Login page"""
+    next_page = _login_next_page()
+    login_url = url_for('auth.login', next=next_page) if next_page else url_for('auth.login')
     if current_user.is_authenticated:
-        return redirect(url_for('main.index'))
+        return redirect(next_page or url_for('main.index'))
 
     ip = _client_ip()
     # IP ban check — refuse the login attempt entirely.
     if _ip_is_banned(ip):
         flash(_t('auth.ip_banned', 'Your IP has been banned. Contact the sysop if you believe this is a mistake.'), 'danger')
-        return redirect(url_for('auth.login'))
+        return redirect(login_url)
     # Country block check.
     if _ip_country_blocked(ip):
         flash(_t('auth.region_blocked', 'Access from your region is not permitted.'), 'danger')
-        return redirect(url_for('auth.login'))
+        return redirect(login_url)
 
     form = LoginForm()
     if form.validate_on_submit():
@@ -575,10 +611,10 @@ def login():
             # with a wrong password, not a short-circuited instant return.
             check_password_hash(_DUMMY_PASSWORD_HASH, form.password.data)
             flash(_t('auth.invalid_credentials', 'Invalid username or password'), 'danger')
-            return redirect(url_for('auth.login'))
+            return redirect(login_url)
         if not user.check_password(form.password.data):
             flash(_t('auth.invalid_credentials', 'Invalid username or password'), 'danger')
-            return redirect(url_for('auth.login'))
+            return redirect(login_url)
 
         # Login bookkeeping commits and expires this ORM object. Do not
         # adopt a generation created by a concurrent password reset when
@@ -587,11 +623,11 @@ def login():
 
         if not user.is_active:
             flash(_t('auth.account_deactivated', 'Your account has been deactivated. Please contact an administrator.'), 'warning')
-            return redirect(url_for('auth.login'))
+            return redirect(login_url)
 
         if getattr(user, 'is_locked', False):
             flash(_t('auth.account_locked', 'This account is locked. Contact the sysop.'), 'danger')
-            return redirect(url_for('auth.login'))
+            return redirect(login_url)
 
         # Block unverified accounts.
         if not getattr(user, 'is_verified', True) and not user.is_admin:
@@ -608,7 +644,7 @@ def login():
                          'Try again later.'), 'warning')
             else:
                 flash(_t('auth.account_unverified', 'Your account has not been verified. Contact the sysop.'), 'warning')
-            return redirect(url_for('auth.login'))
+            return redirect(login_url)
         
         # Update login information
         user.update_login()
@@ -616,7 +652,7 @@ def login():
         if user.auth_version != verified_auth_version:
             logout_user()
             (flash(_t('auth.invalid_credentials', 'Invalid username or password'), 'danger'))
-            return redirect(url_for('auth.login'))
+            return redirect(login_url)
 
         login_user(user, remember=True)
         flask_session['language'] = user.language or 'en'
@@ -683,41 +719,9 @@ def login():
             db.session.rollback()
         flash(_t('auth.welcome_back', 'Welcome back, {username}!', username=user.username), 'success')
         
-        # Redirect to next page or home
-        # Validate the post-login redirect target to prevent open-redirects.
-        # Reject anything that isn't a same-origin local path: must start with
-        # '/', must NOT start with '//' (protocol-relative URL: //evil.com),
-        # must NOT start with '/\\' (Windows-path-like trick), and the parsed
-        # URL must have an empty netloc (no host, no scheme).
-        #
-        # Real bug found live 2026-09-29: the login FORM posts to a plain
-        # /login with no query string (see templates/auth/login.html), so
-        # a `next` that arrived on the initial GET (e.g. Flask-Login's own
-        # @login_required redirect, ?next=/terminal/) only ever reached
-        # request.args on THAT GET -- by the time the form is actually
-        # submitted, it's a POST with an empty query string, and
-        # request.args.get('next') is always '' regardless of where the
-        # visitor was originally headed. Every @login_required page on the
-        # site silently dumped a not-yet-logged-in visitor back on the
-        # home page after login instead of where they were trying to go.
-        # Fixed by also carrying `next` through as a hidden form field
-        # (added in the same template) and checking request.form here too.
-        next_page = request.args.get('next') or request.form.get('next') or ''
-        from urllib.parse import urlparse
-        parsed = urlparse(next_page)
-        is_safe = (
-            next_page.startswith('/')
-            and not next_page.startswith('//')
-            and not next_page.startswith('/\\')
-            and not parsed.netloc
-            and not parsed.scheme
-        )
-        if not is_safe:
-            next_page = url_for('main.index')
-        
-        return redirect(next_page)
-    
-    return render_template('auth/login.html', form=form)
+        return redirect(next_page or url_for('main.index'))
+
+    return render_template('auth/login.html', form=form, next_page=next_page)
 
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
