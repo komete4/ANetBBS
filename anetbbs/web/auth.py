@@ -577,16 +577,21 @@ def _login_next_page():
 
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
+def login():
+    """An identified reader can follow a local link without a login attempt."""
+    if current_user.is_authenticated:
+        return redirect(_login_next_page() or url_for('main.index'))
+    return _login_with_rate_limit()
+
+
 @rate_limit('login',
            limit=lambda: AutoBanConfig.get().attempt_limit,
            window=lambda: AutoBanConfig.get().window_seconds,
            on_exceed=_login_rate_exceeded)
-def login():
+def _login_with_rate_limit():
     """Login page"""
     next_page = _login_next_page()
     login_url = url_for('auth.login', next=next_page) if next_page else url_for('auth.login')
-    if current_user.is_authenticated:
-        return redirect(next_page or url_for('main.index'))
 
     ip = _client_ip()
     # IP ban check — refuse the login attempt entirely.

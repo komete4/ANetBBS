@@ -1,9 +1,10 @@
 """An existing private introduction thread stays private across the login link."""
 from urllib.parse import parse_qs, urlencode, urlsplit
+from uuid import uuid4
 
 import pytest
 
-from anetbbs.models import Board, Post, db
+from anetbbs.models import Board, IpBan, Post, db
 from tests.test_spanish_localization import (
     client, localized_app, make_user, _authenticate, _language, _post, _soup,
 )
@@ -13,7 +14,7 @@ from tests.test_spanish_localization import (
 def introduction(localized_app, make_user, monkeypatch):
     user_id, username, _ = make_user(language='es', access_level=10)
     with localized_app.app_context():
-        board = Board(name='Existing introductions', min_access_level=10,
+        board = Board(name='Existing introductions ' + uuid4().hex, min_access_level=10,
                       min_write_level=10, is_active=True)
         db.session.add(board)
         db.session.flush()
@@ -73,6 +74,21 @@ def test_identified_normal_user_also_reaches_thread(client, introduction):
     response = client.get('/auth/login', query_string={'next': destination})
     assert response.status_code == 302
     assert response.location == destination
+
+
+def test_identified_reading_does_not_consume_login_attempts(
+        localized_app, client, introduction):
+    user_id, _, destination = introduction
+    _authenticate(client, user_id)
+    _language(client, 'es')
+    page = _soup(client.get('/'))
+    link = page.find('a', string=lambda text: text and text.strip() == 'Preséntate aquí')
+    assert link['href'] == destination
+    for _ in range(15):
+        response = client.get('/auth/login', query_string={'next': destination})
+        assert response.status_code == 302 and response.location == destination
+    with localized_app.app_context():
+        assert IpBan.query.count() == 0
 
 
 @pytest.mark.parametrize('destination', [

@@ -11,7 +11,7 @@
 {% if config.get('WELCOME_POST_ID', 0) %}
 <p>
     <a class="btn btn-outline-primary"
-       href="{{ url_for('auth.login', next=url_for('boards.view_post', post_id=config.WELCOME_POST_ID)) }}">
+       href="{{ url_for('boards.view_post', post_id=config.WELCOME_POST_ID) if current_user.is_authenticated else url_for('auth.login', next=url_for('boards.view_post', post_id=config.WELCOME_POST_ID)) }}">
         {{ t('home.index.introduce_yourself', 'Introduce yourself here') }}
     </a>
 </p>
