@@ -15,9 +15,11 @@ thread or publication is created by this package.
 1. Review `minimal.patch`, `after.md` and `manifest.json`. The public
    read-only source capture is recorded in the manifest. Hashes are SHA-256
    of the exact body encoded as UTF-8, without whitespace or newline
-   normalization; the Markdown file has no UTF-8 BOM.
-2. Before any edit, retrieve the current page body through the normal wiki
-   editor and calculate its hash in the same way. It must equal
+   normalization; the Markdown file has no UTF-8 BOM. The scoped Git
+   attributes preserve its captured CRLF bytes and the patch bytes.
+2. Before any edit, retrieve the exact stored page body using the same
+   read-only projection as the capture and calculate its hash in the same
+   way. Do not hash a browser textarea: it normalizes line endings. It must equal
    `preimage_sha256`. If it already equals `postimage_sha256`, the change is
    present: stop without creating another revision. If it matches neither,
    stop and review the intervening edits; do not overwrite them.

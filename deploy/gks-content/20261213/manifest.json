@@ -12,7 +12,7 @@
   "hash_input": "Exact page.body text encoded as UTF-8; no whitespace or newline normalization",
   "preimage_sha256": "866f34dc52cc6e86ba93b0355f62f6d3ae45a34b327c92e66d87ac0210232b4c",
   "postimage_sha256": "e31724ebe0e2027bed382db7d50f06dd09e5f784cd7e329babada54dd46918e9",
-  "patch_sha256": "99b19b2ec2309fb7e362307a29ac369abadadb506f3f5b5f4dd2c1115391a9be",
+  "patch_sha256": "f7fbe7feb2cc9df59fa35f9ce8e46c7333fe3d79def32726110e58df51c2b441",
   "after_path": "after.md",
   "patch_path": "minimal.patch",
   "change": "Append one introduction link to step 4; all existing text preserved",
