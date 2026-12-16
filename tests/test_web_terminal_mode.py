@@ -104,6 +104,7 @@ def handlers_for(terminal, monkeypatch):
     handlers = {}
     class Socket:
         start_background_task = Mock()
+        server = SimpleNamespace(manager=SimpleNamespace(is_connected=Mock(return_value=True)))
         def on(self, name, namespace):
             def register(function):
                 handlers[name] = function
@@ -164,7 +165,7 @@ def test_explicit_close_notifies_once_and_late_reader_cannot_notify_again(termin
     app, _, terminal = terminal_app
     handlers = handlers_for(terminal, monkeypatch)
     session = terminal._TermSession('close-sid', '127.0.0.1', 2233, telnet=False)
-    socket = Mock()
+    socket = Mock(spec=['shutdown', 'close'])
     session.sock, session.connected = socket, True
     notification = Mock()
     monkeypatch.setattr(session, '_emit', notification)
