@@ -7,6 +7,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
+from .core.web_terminal_policy import web_terminal_mode
 
 # Base directory
 BASE_DIR = Path(__file__).parent.parent
@@ -109,6 +110,13 @@ class Config:
     TELNET_ENABLED = os.environ.get('TELNET_ENABLED', 'true').lower() == 'true'
     TELNET_HOST = os.environ.get('TELNET_HOST', '0.0.0.0')
     TELNET_PORT = int(os.environ.get('TELNET_PORT', '2233'))
+
+    # Read at web-process startup. Blank preserves legacy enabled/disabled
+    # installs when update.sh adds new keys from .env.example.
+    WEB_TERMINAL_MODE = os.environ.get('WEB_TERMINAL_MODE', '').strip().lower()
+    WEB_TERMINAL_ENABLED = web_terminal_mode(os.environ) != 'off'
+    WEB_TERMINAL_LOCAL_HOST = os.environ.get('WEB_TERMINAL_LOCAL_HOST') or '127.0.0.1'
+    WEB_TERMINAL_LOCAL_PORT = _env_int('WEB_TERMINAL_LOCAL_PORT', TELNET_PORT)
 
     # SSH Server
     SSH_ENABLED = os.environ.get('SSH_ENABLED', 'true').lower() == 'true'
@@ -307,7 +315,6 @@ class Config:
     PUBLIC_BASE_URL = os.environ.get('PUBLIC_BASE_URL', '')
     # Preserve GKS's explicit opt-outs; stock installs keep enabled defaults.
     PASSWORD_RECOVERY_ENABLED = os.environ.get('PASSWORD_RECOVERY_ENABLED', 'true').lower() == 'true'
-    WEB_TERMINAL_ENABLED = os.environ.get('WEB_TERMINAL_ENABLED', 'true').lower() == 'true'
     EBOOKS_ENABLED = os.environ.get('EBOOKS_ENABLED', 'true').lower() == 'true'
     RSS_ENABLED = os.environ.get('RSS_ENABLED', 'true').lower() == 'true'
     # Personal web-pages toggle. When true, the app serves the contents
