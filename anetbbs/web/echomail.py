@@ -135,9 +135,7 @@ def _unread_counts(area_ids):
 def index():
     """Network chooser — list networks that have accessible areas."""
     try:
-        # Network activation controls polling. Use the same area access rules
-        # as the network view so previously received mail stays discoverable.
-        networks = EchomailNetwork.query.all()
+        networks = EchomailNetwork.query.filter_by(is_active=True).all()
     except OperationalError:
         flash('Echomail is not configured yet.', 'info')
         return render_template('echomail/index.html', network_list=[])
