@@ -322,10 +322,6 @@ class _TermSession:
                 if _sessions.get(self.sid) is self:
                     self._emit('term_disconnected', {})
                     _sessions.pop(self.sid, None)
-                    # A replaced reader must not disconnect the newer UI
-                    # session. Explicit close/disconnect already relinquished
-                    # ownership. Queue this event before a new owner can enter.
-                    self._emit('term_disconnected', {})
 
     def _emit(self, event, payload):
         from ..web_app import socketio
