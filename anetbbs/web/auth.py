@@ -578,20 +578,20 @@ def _login_next_page():
     return None
 
 
-@auth_bp.route('/login', methods=['GET', 'POST'])
-def login():
-    """An identified reader can follow a local link without a login attempt."""
-    if current_user.is_authenticated:
-        return redirect(_login_next_page() or url_for('main.index'))
-    return _login_with_rate_limit()
-
-
 @rate_limit('login',
            limit=lambda: AutoBanConfig.get().attempt_limit,
            window=lambda: AutoBanConfig.get().window_seconds,
            on_exceed=_login_rate_exceeded)
-def _login_with_rate_limit():
+def _check_login_rate_limit():
+    """Charge the login quota only for a validated credential submission."""
+
+
+@auth_bp.route('/login', methods=['GET', 'POST'])
+def login():
     """Login page"""
+    if current_user.is_authenticated:
+        return redirect(_login_next_page() or url_for('main.index'))
+
     next_page = _login_next_page()
     login_url = url_for('auth.login', next=next_page) if next_page else url_for('auth.login')
 
@@ -599,14 +599,15 @@ def _login_with_rate_limit():
     # IP ban check — refuse the login attempt entirely.
     if _ip_is_banned(ip):
         flash(_t('auth.ip_banned', 'Your IP has been banned. Contact the sysop if you believe this is a mistake.'), 'danger')
-        return redirect(login_url)
+        abort(403)
     # Country block check.
     if _ip_country_blocked(ip):
         flash(_t('auth.region_blocked', 'Access from your region is not permitted.'), 'danger')
-        return redirect(login_url)
+        abort(403)
 
     form = LoginForm()
     if form.validate_on_submit():
+        _check_login_rate_limit()
         user = User.query.filter(
             db.func.lower(User.username) == form.username.data.lower()
         ).first()
