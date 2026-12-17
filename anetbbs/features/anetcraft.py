@@ -2117,7 +2117,8 @@ class ANetCraft:
                 leftover = self.player.add(fs['output_id'], fs['output_n'])
                 taken = fs['output_n'] - leftover
                 if taken > 0:
-                    self._msg(f"Collected {taken}x {self._item_name(fs['output_id'])}")
+                    self._msg(self._ui_text('terminal.anetcraft.collected', 'Collected {count}x {item}',
+                                            count=taken, item=self._item_name(fs['output_id'])))
                 fs['output_n'] = leftover
                 if fs['output_n'] == 0:
                     fs['output_id'] = 0
@@ -2136,19 +2137,20 @@ class ANetCraft:
         for r in range(1, h-1):
             box(r, 0, f'{border_bg}║{" "*(w-2)}║')
         box(h-1, 0, f'{border_bg}╚' + '═'*(w-2) + '╝')
+        controls = self._ui_text('terminal.anetcraft.furnace_controls', 'U=close  Left/Right=select  Enter=load/collect')
         box(1, 2, f'{_fg(255,200,140)}{BOLD}{self._ui_text("terminal.anetcraft.furnace_title", "FURNACE")}{RST}  '
-                  f'{_fg(150,120,100)}U=close  Left/Right=select  Enter=load/collect')
+                  f'{_fg(150,120,100)}{controls}')
 
         def slot(row, idx, label, iid, cnt):
             sel = idx == self.furnace_cur
             bg  = _bg(120,70,30) if sel else border_bg
             ch  = item_char(iid) if iid else ' '
             name = self._item_name(iid) if iid else self._ui_text('terminal.anetcraft.furnace_empty', '(empty)')
-            box(row, 2, f'{bg}{_fg(230,230,230)}{label:<8}{ch} {cnt:<3} {name}{RST}')
+            box(row, 2, f'{bg}{_fg(230,230,230)}{label:<12}{ch} {cnt:<3} {name}{RST}')
 
-        slot(3, 0, 'Input:',  fs['input_id'],  fs['input_n'])
-        slot(4, 1, 'Fuel:',   fs['fuel_id'],   fs['fuel_n'])
-        slot(5, 2, 'Output:', fs['output_id'], fs['output_n'])
+        slot(3, 0, self._ui_text('terminal.anetcraft.furnace_input', 'Input:'), fs['input_id'], fs['input_n'])
+        slot(4, 1, self._ui_text('terminal.anetcraft.furnace_fuel', 'Fuel:'), fs['fuel_id'], fs['fuel_n'])
+        slot(5, 2, self._ui_text('terminal.anetcraft.furnace_output', 'Output:'), fs['output_id'], fs['output_n'])
 
         recipe = SMELT.get(fs['input_id'])
         if fs['input_id'] > 0 and recipe:
@@ -2159,10 +2161,13 @@ class ANetCraft:
             bar  = '=' * fill + '-' * (barw - fill)
             box(7, 2, f'{_fg(255,140,60)}[{bar}] {pct:>3}%{RST}')
         else:
-            box(7, 2, f'{_fg(140,140,140)}Not smelting.{RST}')
+            inactive = self._ui_text('terminal.anetcraft.furnace_idle', 'Not smelting.')
+            box(7, 2, f'{_fg(140,140,140)}{inactive}{RST}')
 
-        fuel_status = (f"Burning ({fs['fuel_ticks_left']} ticks left)"
-                       if fs['fuel_ticks_left'] > 0 else self._ui_text('terminal.anetcraft.fuel_empty', 'No fuel burning'))
+        fuel_ticks = fs['fuel_ticks_left']
+        fuel_status = (
+            self._ui_text('terminal.anetcraft.furnace_burning', 'Burning ({ticks} ticks left)', ticks=fuel_ticks)
+            if fuel_ticks > 0 else self._ui_text('terminal.anetcraft.fuel_empty', 'No fuel burning'))
         box(8, 2, f'{_fg(200,120,60)}{fuel_status}{RST}')
 
         return ''.join(out)
@@ -2698,11 +2703,12 @@ class ANetCraft:
             box(r, 0, f'{border_bg}║{" "*(w-2)}║')
         box(h-1, 0, f'{border_bg}╚' + '═'*(w-2) + '╝')
 
+        controls = self._ui_text('terminal.anetcraft.inventory_controls', 'I=close  Arrows=move  Enter=grab/drop  R=wear armor')
         box(1, 2, f'{_fg(200,200,255)}{BOLD}{self._ui_text("terminal.anetcraft.inventory_title", "INVENTORY")}{RST}  '
-                  f'{_fg(150,150,150)}I=close  Arrows=move  Enter=grab/drop  R=wear armor')
+                  f'{_fg(150,150,150)}{controls}')
 
         # Hotbar row
-        box(3, 2, f'{_fg(200,200,150)}Hotbar:')
+        box(3, 2, _fg(200,200,150) + self._ui_text('terminal.anetcraft.inventory_hotbar', 'Hotbar:'))
         rc, cc = self.inv_cur
         for i, (iid, cnt) in enumerate(self.player.hot):
             sel = rc == -1 and cc == i
@@ -2712,7 +2718,7 @@ class ANetCraft:
             box(4, 2 + i*6, f'{bg}{_fg(230,230,230)}{ch}{cn}  {RST}')
 
         # Inventory grid
-        box(6, 2, f'{_fg(200,200,150)}Backpack:')
+        box(6, 2, _fg(200,200,150) + self._ui_text('terminal.anetcraft.inventory_backpack', 'Backpack:'))
         for r in range(INV_ROWS):
             for c in range(INV_COLS):
                 iid, cnt = self.player.inv[r][c]
@@ -2723,8 +2729,10 @@ class ANetCraft:
                 box(7+r, 2+c*6, f'{bg}{_fg(230,230,230)}{ch}{cn}  {RST}')
 
         # Armor slots
-        slot_lbl = ['Head', 'Chest', 'Legs', 'Boots']
-        box(11, 2, f'{_fg(200,200,150)}Armor (Def {self.player.total_defense()}):')
+        slot_lbl = [self._ui_text(f'terminal.anetcraft.armor.{label.lower()}', label)
+                    for label in ('Head', 'Chest', 'Legs', 'Boots')]
+        armor = self._ui_text('terminal.anetcraft.armor', 'Armor (Def {defense}):', defense=self.player.total_defense())
+        box(11, 2, _fg(200,200,150) + armor)
         for i, iid in enumerate(self.player.armor):
             ch = item_char(iid) if iid else ' '
             name = self._item_name(iid) if iid else '-'
@@ -2751,10 +2759,12 @@ class ANetCraft:
         for r in range(1, h-1):
             box(r, 0, f'{border_bg}║{" "*(w-2)}║')
         box(h-1, 0, f'{border_bg}╚' + '═'*(w-2) + '╝')
+        controls = self._ui_text('terminal.anetcraft.crafting_controls', 'C=close  Up/Down=select  Enter=craft')
         box(1, 2, f'{_fg(150,255,180)}{BOLD}{self._ui_text("terminal.anetcraft.crafting_title", "CRAFTING")}{RST}  '
-                  f'{_fg(120,120,120)}C=close  Up/Down=select  Enter=craft')
+                  f'{_fg(120,120,120)}{controls}')
 
         near_b = self._near_bench()
+        bench = self._ui_text('terminal.anetcraft.crafting_bench', '[bench]')
         visible = h - 5
         start   = max(0, self.cft_cur - visible // 2)
         for di, i in enumerate(range(start, min(len(RECIPES), start + visible))):
@@ -2766,7 +2776,7 @@ class ANetCraft:
             name_c = _fg(100,255,120) if can else _fg(130,130,130)
             ingr_s = '  +  '.join(
                 f'{need}x {self._item_name(iid)}' for iid, need in ingr)
-            bench_tag = _fg(200,140,50)+'[bench]'+name_c if needs_bench else '       '
+            bench_tag = _fg(200,140,50)+bench+name_c if needs_bench else ' ' * len(bench)
             line   = f' {cnt}x {self._item_name(res):<17} {bench_tag} <- {ingr_s}'
             line   = line[:w-4]
             box(3+di, 2, f'{bg}{name_c}{line:<{w-4}}{RST}')
@@ -2981,7 +2991,8 @@ class ANetCraft:
         idx = armor_def[0]
         slot[0], self.player.armor[idx] = self.player.armor[idx], slot[0]
         slot[1] = 1 if slot[0] else 0
-        self._msg(f'Equipped {self._item_name(self.player.armor[idx])}. Defense: {self.player.total_defense()}')
+        self._msg(self._ui_text('terminal.anetcraft.equipped', 'Equipped {item}. Defense: {defense}',
+                                item=self._item_name(self.player.armor[idx]), defense=self.player.total_defense()))
 
     # ── lobby ────────────────────────────────────────────────────────────────
 
@@ -2994,7 +3005,8 @@ class ANetCraft:
                 d = json.loads(self._save_path().read_text())
                 sm = d.get('game_mode', 'survival').upper()
                 sd = d.get('tick', 0) // DAY_TICK + 1
-                saved_info = f'{sm}  Day {sd}'
+                saved_info = self._ui_text('terminal.anetcraft.lobby_saved_day', '{mode}  Day {day}',
+                                           mode=self._ui_text(f'terminal.anetcraft.save_mode.{sm.lower()}', sm), day=sd)
             except Exception:
                 saved_info = self._ui_text('terminal.anetcraft.lobby_saved', 'SAVED GAME')
 

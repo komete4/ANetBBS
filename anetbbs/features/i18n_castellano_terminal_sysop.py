@@ -1,6 +1,22 @@
 """Castilian labels for the native SysOp tools."""
 
 ES = {
+    'terminal.sysop.anetdraw.launch_error': 'No se pudo iniciar ANetDRAW: {error}',
+    'terminal.sysop.anetdraw.missing': (
+        'ANetDRAW no está configurado. Añádelo en Juegos como juego door_native '
+        'con el identificador anetdraw (consulta docs/14-door-games.md).'),
+    'terminal.sysop.bulletins.pin': 'FIJ',
+    'terminal.sysop.callers.sysop_hidden': 'El SysOp se oculta en el registro de conexiones.',
+    'terminal.sysop.callers.sysop_shown': 'El SysOp se muestra en el registro de conexiones.',
+    'terminal.sysop.config.launch_error': 'No se pudo iniciar la herramienta de configuración: {error}',
+    'terminal.sysop.config.missing': (
+        'La herramienta de configuración no está disponible. Comprueba que el entorno '
+        'virtual esté actualizado y que contenga anetbbs-cfg.'),
+    'terminal.sysop.echomail.message_count': 'mens.',
+    'terminal.sysop.games.node': 'nodo',
+    'terminal.sysop.games.since': 'desde',
+    'terminal.sysop.pages.answered': 'Respondido',
+    'terminal.sysop.pages.new': 'Nuevo',
     'terminal.sysop.approved': 'Aprobado.',
     'terminal.sysop.back': 'Volver',
     'terminal.sysop.boards.active_action': 'cambiar estado',

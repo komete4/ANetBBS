@@ -763,14 +763,17 @@ class BBSMenuUI:
         correct here rather than something to avoid."""
         from . import file_bulletins as _fb
         from .anedit import launch_aneview
+        text = partial(terminal_label, self.session)
         try:
             body = _fb.read_bulletin_body(full_path)
         except OSError:
-            await self.session.write(
-                '\r\n\x1b[31mCould not read that file (it may have been removed).\x1b[0m\r\n')
+            error = text('terminal.member.bulletin.read_error',
+                         'Could not read that file (it may have been removed).')
+            await self.session.write(f'\r\n\x1b[31m{error}\x1b[0m\r\n')
             await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
-        await launch_aneview(self.session, body, subject=title or '(untitled)')
+        await launch_aneview(
+            self.session, body, subject=title or text('terminal.member.bulletin.untitled', '(untitled)'))
 
     async def _page_text(self, body, title='', subtitle='', page_size=22):
         """Page through `body` one screenful at a time with a [MORE] prompt.
@@ -4881,7 +4884,7 @@ class BBSMenuUI:
             await self.session.write(banner(terminal_label(self.session, 'terminal.screen.chapters', 'Chapters'), ui_width(self.session)))
 
         def render_row(idx, row, selected):
-            t = BBSMenuUI._sanitize_cp437(row['title'])[:70]
+            t = BBSMenuUI._sanitize_cp437(row.get('display_title', row['title']))[:70]
             return f"  {FG['grn']}{idx+1:>3}{RESET}  {t}"
 
         def render_hint(sel, total):
@@ -4910,11 +4913,12 @@ class BBSMenuUI:
             entry.last_read_at = datetime.utcnow()
             db.session.commit()
 
-    async def _ebook_add_bookmark(self, uid, source_id, title, author, position, chapter_title):
+    async def _ebook_add_bookmark(self, uid, source_id, title, author, position, chapter_title,
+                                 display_title=None):
         from anetbbs.models import EbookBookmark, db
         prompt = terminal_label(
             self.session, 'terminal.member.books.bookmark_name', 'Bookmark name [{chapter}]:',
-            chapter=chapter_title[:40])
+            chapter=(display_title or chapter_title)[:40])
         name = (await self.session.read_line(
             f"\r\n  {prompt} ") or '').strip()
         if not name:
@@ -4995,6 +4999,11 @@ class BBSMenuUI:
                 chapters = _json.loads(book.chapters_json or '[]')
                 for _ch in chapters:
                     _ch['title'] = BBSMenuUI._sanitize_cp437(_ch.get('title') or '')
+                if chapters and chapters[0]['start_offset'] == 0:
+                    first = chapters[0]
+                    generated = {'Full Text': 'full_text', 'Front Matter': 'front_matter'}
+                    if label := generated.get(first['title']):
+                        first['display_title'] = text(f'terminal.member.books.{label}', first['title'])
         except Exception as exc:
             error = text('terminal.member.books.fetch_error', 'Could not fetch book: {error}', error=exc)
             await self.session.write(f"  {FG['red']}{error}{RESET}\r\n")
@@ -5011,7 +5020,8 @@ class BBSMenuUI:
         uid = (self.session.user or {}).get('id')
 
         while True:
-            bounds_start = chapters[chapter_idx]['start_offset']
+            chapter = chapters[chapter_idx]
+            bounds_start = chapter['start_offset']
             bounds_end = (chapters[chapter_idx + 1]['start_offset']
                           if chapter_idx + 1 < len(chapters) else len(content))
             chapter_text = content[bounds_start:bounds_end]
@@ -5027,7 +5037,7 @@ class BBSMenuUI:
 
             hdr = [
                 f"  {FG['cyan']}{book_title[:60]}{RESET} - {FG['gry']}{(book_author or '')[:40]}{RESET}",
-                f"  {chapters[chapter_idx]['title'][:70]}",
+                f"  {chapter.get('display_title', chapter['title'])[:70]}",
                 f"  {FG['gry']}{'─' * _w}{RESET}",
             ]
             hint = '  ' + _list_hotkeys(
@@ -5059,7 +5069,7 @@ class BBSMenuUI:
             elif act == 'K':
                 await self._ebook_add_bookmark(
                     uid, source_id, book_title, book_author, bounds_start,
-                    chapters[chapter_idx]['title'])
+                    chapter['title'], chapter.get('display_title'))
             elif act == 'D':
                 await self._ebook_download(book_title, content)
             # any other/empty input just redraws the same chapter
@@ -6270,6 +6280,7 @@ async def _sysop_cfg_tool(self):
     function independently re-checks the same thing, so a direct call
     (a future refactor, a bug in the menu gating) still can't bypass it.
     """
+    tr = partial(terminal_label, self.session)
     if not _session_is_ssh(self.session):
         await self.session.write(
             '\r\n' + terminal_label(self.session, 'terminal.screen.the_config_tool_is_only_available_over_ssh_not_telnet_for_security', 'The config tool is only available over SSH (not telnet), for security.') + '\r\n')
@@ -6289,9 +6300,10 @@ async def _sysop_cfg_tool(self):
     with transient_app_context(app):
         g = Game.query.filter_by(slug='anetbbs-cfg').first()
         if g is None:
-            await self.session.write(
-                "\r\nConfig tool isn't available on this install "
-                "(anetbbs-cfg not found -- check the venv is up to date).\r\n")
+            message = tr(
+                'terminal.sysop.config.missing',
+                "Config tool isn't available on this install (anetbbs-cfg not found -- check the venv is up to date).")
+            await self.session.write(f"\r\n{message}\r\n")
             await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
 
@@ -6303,7 +6315,8 @@ async def _sysop_cfg_tool(self):
         )
     except Exception as exc:
         logger.exception('anetbbs-cfg launch error: %s', exc)
-        await self.session.write(f"\r\nError launching config tool: {exc}\r\n")
+        message = tr('terminal.sysop.config.launch_error', 'Error launching config tool: {error}', error=exc)
+        await self.session.write(f"\r\n{message}\r\n")
         await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
 BBSMenuUI.sysop_cfg_tool = _sysop_cfg_tool
 
@@ -6327,6 +6340,7 @@ async def _sysop_anetdraw(self):
     from anetbbs.models import db, Game
     from ..games.door_runner import play_door_game_telnet
     from .db_scope import transient_app_context
+    tr = partial(terminal_label, self.session)
 
     app = Flask(__name__)
     app.config.from_object(get_config(os.environ.get('FLASK_ENV', 'production')))
@@ -6335,10 +6349,11 @@ async def _sysop_anetdraw(self):
     with transient_app_context(app):
         g = Game.query.filter_by(slug='anetdraw', is_active=True).first()
         if g is None:
-            await self.session.write(
-                "\r\nANetDRAW isn't set up on this install -- add it "
-                "under Games as a door_native game with slug "
-                "'anetdraw' (see docs/14-door-games.md).\r\n")
+            message = tr(
+                'terminal.sysop.anetdraw.missing',
+                "ANetDRAW isn't set up on this install -- add it under Games as a door_native game with slug "
+                "'anetdraw' (see docs/14-door-games.md).")
+            await self.session.write(f"\r\n{message}\r\n")
             await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
 
@@ -6350,7 +6365,8 @@ async def _sysop_anetdraw(self):
         )
     except Exception as exc:
         logger.exception('ANetDRAW launch error: %s', exc)
-        await self.session.write(f"\r\nError launching ANetDRAW: {exc}\r\n")
+        message = tr('terminal.sysop.anetdraw.launch_error', 'Error launching ANetDRAW: {error}', error=exc)
+        await self.session.write(f"\r\n{message}\r\n")
         await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
 BBSMenuUI.sysop_anetdraw = _sysop_anetdraw
 
@@ -6577,7 +6593,8 @@ async def _sysop_bulletins(self):
 
     def render_row(idx, row, selected):
         bid, title, pinned, created, expires = row
-        pin = f"{FG['yel']}PIN{RESET}" if pinned else '   '
+        pinned_label = tr('terminal.sysop.bulletins.pin', 'PIN')
+        pin = f"{FG['yel']}{pinned_label[:3]:<3}{RESET}" if pinned else '   '
         ts = fmt_eastern(created, '%Y-%m-%d', '?')
         return f"  {pin} {FG['wht']}{bid:>4}{RESET}  {ts}  {FG['grn']}{title[:50]}{RESET}"
 
@@ -6665,6 +6682,7 @@ BBSMenuUI.sysop_echomail_networks = _sysop_echomail_networks
 async def _sysop_echomail_areas(self, network_id, network_name):
     from anetbbs.models import db, EchoArea
     from .ansi_ui import FG, RESET
+    messages = terminal_label(self.session, 'terminal.sysop.echomail.message_count', 'msgs')
 
     def _fetch_rows():
         with _app().app_context():
@@ -6678,7 +6696,7 @@ async def _sysop_echomail_areas(self, network_id, network_name):
         a_mark = f"{FG['grn']}*{RESET}" if active else f"{FG['red']}X{RESET}"
         s_mark = f"{FG['cyan']}S{RESET}" if subbed else f"{FG['gry']}-{RESET}"
         return (f"  [{a_mark}{s_mark}] {FG['wht']}{aid:>4}{RESET}  "
-                f"{FG['grn']}{tag[:35]:<35}{RESET} {FG['dim']}{total:>6} msgs{RESET}")
+                f"{FG['grn']}{tag[:35]:<35}{RESET} {FG['dim']}{total:>6} {messages}{RESET}")
 
     def render_hint_extra(sel, total):
         return _list_hotkeys(self.session,
@@ -6892,8 +6910,10 @@ async def _sysop_games(self):
     def render_row(idx, row, selected):
         sid, gname, uid, node, started = row
         ts = fmt_eastern(started, '%H:%M', '?')
+        node_label = tr('terminal.sysop.games.node', 'node')
+        since = tr('terminal.sysop.games.since', 'since')
         return (f"  {FG['wht']}{sid:>4}{RESET}  {FG['grn']}{gname[:24]:<24}{RESET} "
-                f"node {FG['cyan']}{node}{RESET}  since {FG['dim']}{ts}{RESET}")
+                f"{node_label} {FG['cyan']}{node}{RESET}  {since} {FG['dim']}{ts}{RESET}")
 
     def render_hint_extra(sel, total):
         return _list_hotkeys(self.session,
@@ -6952,7 +6972,8 @@ async def _sysop_games(self):
     # Offer it as its own prompt every time this screen is entered.
     resp = (await self.session.read_line(
         f"\r\n{FG['cyan']}R{RESET}={tr('terminal.sysop.games.reset_action', 'reset TW2002 universe')}, "
-        f"{FG['cyan']}Enter{RESET}={tr('terminal.sysop.games.active_action', 'view active sessions')}: ") or '').strip().upper()
+        f"{FG['cyan']}{tr('terminal.list.key.enter', 'Enter')}{RESET}="
+        f"{tr('terminal.sysop.games.active_action', 'view active sessions')}: ") or '').strip().upper()
     if resp == 'R':
         await _reset_tw2(self, None)
         return
@@ -7671,7 +7692,8 @@ async def _sysop_pages(self):
 
     def render_row(idx, row, selected):
         pid, uid, service, msg, answered, created = row
-        mark = f"{FG['dim']}done{RESET}" if answered else f"{FG['yel']}NEW{RESET}"
+        mark = (f"{FG['dim']}{tr('terminal.sysop.pages.answered', 'done')}{RESET}" if answered else
+                f"{FG['yel']}{tr('terminal.sysop.pages.new', 'NEW')}{RESET}")
         ts = fmt_eastern(created, '%m-%d %H:%M', '?')
         clean = (msg or '').replace('\n', ' ')
         return f"  [{mark}] {FG['wht']}{pid:>4}{RESET}  {ts}  {FG['grn']}{clean[:40]}{RESET}"
@@ -7879,6 +7901,7 @@ async def _sysop_callers(self):
     more than a single terminal toggle should silently trigger."""
     from anetbbs.models import CallerLog
     from .ansi_ui import FG, RESET
+    tr = partial(terminal_label, self.session)
 
     def _fetch_rows():
         with _app().app_context():
@@ -7913,8 +7936,9 @@ async def _sysop_callers(self):
                     'LASTCALLERS_HIDE_SYSOP': 'true' if not cur else 'false'})
             except Exception:
                 pass
-        await ui.session.write(
-            f"\r\n{FG['grn']}Hide-sysop is now {'ON' if not cur else 'OFF'}.{RESET}\r\n")
+        status = (tr('terminal.sysop.callers.sysop_shown', 'Hide-sysop is now OFF.') if cur else
+                  tr('terminal.sysop.callers.sysop_hidden', 'Hide-sysop is now ON.'))
+        await ui.session.write(f"\r\n{FG['grn']}{status}{RESET}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(

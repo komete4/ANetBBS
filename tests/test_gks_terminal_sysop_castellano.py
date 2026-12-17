@@ -1,12 +1,14 @@
 import asyncio
 import re
+import sys
+from types import ModuleType
 
 import pytest
 from flask import Flask
 
 from anetbbs.core.session import BBSSession
 from anetbbs.features.bbs_ui import BBSMenuUI
-from anetbbs.models import Board, LoginModule, RssFeed, ScheduledEvent, User, Webhook, db
+from anetbbs.models import Board, CallerLog, Game, GameSession, LoginModule, RssFeed, ScheduledEvent, User, Webhook, db
 
 
 class Terminal:
@@ -116,3 +118,37 @@ def test_sysop_crud_empty_populated_errors_and_cancel(lab, model, screen, fields
     assert 'Escribe DELETE' in text and fields['name'] in text
     with app.app_context():
         assert model.query.count() == 1
+
+
+@pytest.mark.parametrize(('language', 'node', 'since', 'enter'), [
+    ('en', 'node', 'since', 'Enter=view active sessions'),
+    ('es', 'nodo', 'desde', 'Intro=ver sesiones activas'),
+])
+def test_sysop_active_game_labels_keep_session_metadata(lab, language, node, since, enter):
+    app, account, member_id, _ = lab
+    with app.app_context():
+        game = Game(name='Original Game', slug='fixture', game_type='door_native')
+        db.session.add(game)
+        db.session.flush()
+        db.session.add(GameSession(game_id=game.id, user_id=member_id, node_number=7))
+        db.session.commit()
+    output = play(account, language, BBSMenuUI.sysop_games, ('',), (('quit',),))
+    assert enter in output
+    assert f'Original Game ' in output
+    assert f'{node} 7  {since}' in output
+
+
+def test_sysop_caller_toggle_translates_feedback_and_keeps_setting(lab, monkeypatch):
+    app, account, member_id, _ = lab
+    writes = []
+    admin = ModuleType('anetbbs.web.admin')
+    admin._write_env_keys = lambda path, values: writes.append(values)
+    monkeypatch.setitem(sys.modules, admin.__name__, admin)
+    with app.app_context():
+        db.session.add(CallerLog(user_id=member_id, username='Muñoz', service='ssh'))
+        db.session.commit()
+    choices = (('key', 'H', 0), ('key', 'H', 0), ('quit',))
+    output = play(account, 'es', BBSMenuUI.sysop_callers, ('', ''), choices)
+    assert 'El SysOp se oculta' in output and 'El SysOp se muestra' in output
+    assert 'Muñoz' in output
+    assert writes == [{'LASTCALLERS_HIDE_SYSOP': 'true'}, {'LASTCALLERS_HIDE_SYSOP': 'false'}]

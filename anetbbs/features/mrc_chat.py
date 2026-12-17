@@ -2020,8 +2020,9 @@ class MRCChat(BaseChatSystem):
                 return
 
         if evt == 'error':
-            await self._emit(
-                f'\x1b[31m*** Error: {data.get("message", "")}\x1b[0m')
+            await self._emit(self._ui_text('terminal.mrc.native.bridge_error',
+                                           '\x1b[31m*** Error: {detail}\x1b[0m',
+                                           detail=data.get('message', '')))
             return
 
         if evt == 'joined':
@@ -3260,14 +3261,17 @@ class MRCChat(BaseChatSystem):
                     # it's driven by its own periodic loop, not touched
                     # by that cascade.
                     await self._draw_ticker_line()
-                await self._emit(f'\x1b[1;36mPalette:\x1b[0m {name}')
+                await self._emit(self._ui_text('terminal.mrc.native.palette_current',
+                                               '\x1b[1;36mPalette:\x1b[0m {name}', name=name))
                 return True
 
             if field == 'pin':
                 if not value:
-                    cur = f'-> {self._pin_target}' if self._pin_target else 'off'
-                    await self._emit(
-                        f'Usage: /set pin <user>  (or: /set pin off)  -- currently: {cur}')
+                    cur = (f'-> {self._pin_target}' if self._pin_target
+                           else self._ui_text('terminal.mrc.native.pin_off', 'off'))
+                    await self._emit(self._ui_text('terminal.mrc.native.pin_usage',
+                                                   'Usage: /set pin <user>  (or: /set pin off)  -- currently: {current}',
+                                                   current=cur))
                     return True
                 if value.lower() == 'off':
                     if not self._pin_target:
@@ -3275,7 +3279,8 @@ class MRCChat(BaseChatSystem):
                         return True
                     old = self._pin_target
                     self._pin_target = ''
-                    await self._emit(f'\x1b[1;36mPin DM off\x1b[0m (was -> {old})')
+                    await self._emit(self._ui_text('terminal.mrc.native.pin_disabled',
+                                                   '\x1b[1;36mPin DM off\x1b[0m (was -> {target})', target=old))
                     await self._draw_status_line()
                     return True
                 target = value.strip()
@@ -3284,9 +3289,10 @@ class MRCChat(BaseChatSystem):
                 # for "[DM -> target]" -- a pin is conceptually the same
                 # "this is going privately to them" state, just lasting
                 # across multiple messages instead of one.
-                await self._emit(
-                    f'\x1b[1;35mPin DM on \x1b[0m\x1b[1;95m-> {target}\x1b[0m'
-                    '\x1b[2m  (plain messages go to them until /set pin off)\x1b[0m')
+                await self._emit(self._ui_text('terminal.mrc.native.pin_enabled',
+                                               '\x1b[1;35mPin DM on \x1b[0m\x1b[1;95m-> {target}\x1b[0m'
+                                               '\x1b[2m  (plain messages go to them until /set pin off)\x1b[0m',
+                                               target=target))
                 await self._draw_status_line()
                 return True
 
@@ -3412,9 +3418,9 @@ class MRCChat(BaseChatSystem):
 
         if cmd == 'termsize':
             if not rest:
-                await self._emit(
-                    f'Usage: /termsize w,h  '
-                    f'(currently {self._term_columns},{self._term_lines})')
+                await self._emit(self._ui_text('terminal.mrc.native.termsize_usage',
+                                               'Usage: /termsize w,h  (currently {columns},{rows})',
+                                               columns=self._term_columns, rows=self._term_lines))
                 return True
             await self._send_json({
                 'type': 'server_cmd', 'command': f'TERMSIZE {rest}'})

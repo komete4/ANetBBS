@@ -118,6 +118,20 @@ def test_local_posts_keep_unicode_and_label_the_reply(bbs):
     terminal.output.encode('cp437')
 
 
+def test_file_bulletin_keeps_cp437_body_and_localizes_read_error(tmp_path):
+    phrase = '¡Qué tal, niña!'
+    file = tmp_path / 'fixture.asc'
+    file.write_bytes(phrase.encode('cp437'))
+    terminal = Terminal(raw=(b'Q',), lines=('',))
+    ui = BBSMenuUI(terminal)
+    asyncio.run(ui._view_file_bulletin('', str(file)))
+    asyncio.run(ui._view_file_bulletin('', str(tmp_path / 'missing.asc')))
+    assert phrase in terminal.output
+    assert '(sin título)' in terminal.output
+    assert 'No se pudo leer el archivo.' in terminal.output
+    terminal.output.encode('cp437')
+
+
 def test_file_search_and_details_keep_file_name_and_access(bbs):
     app, uid = bbs
     with app.app_context():
@@ -246,6 +260,30 @@ def test_ebook_resume_pager_and_bookmark_keep_display_content(bbs, monkeypatch):
         bookmark = EbookBookmark.query.filter_by(user_id=uid).one()
         assert (bookmark.name, bookmark.source_id, bookmark.position) == ('Mi capítulo', '11', 0)
     terminal.output.encode('cp437')
+
+
+@pytest.mark.parametrize(('language', 'source', 'display'), [
+    ('es', 'Full Text', 'Texto completo'),
+    ('es', 'Front Matter', 'Preliminares'),
+    ('es', 'Chapter I', 'Chapter I'),
+    ('en', 'Full Text', 'Full Text'),
+])
+def test_generated_ebook_headings_use_display_labels_only(bbs, monkeypatch, language, source, display):
+    app, uid = bbs
+    book = SimpleNamespace(
+        title='Original title', author='Lee', content='Original book.',
+        chapters_json=json.dumps([{'title': source, 'start_offset': 0}]))
+    monkeypatch.setattr('anetbbs.web.ebooks._fetch_and_cache_book', lambda source_id: book)
+    terminal = Terminal(language, user_id=uid, keys=('C', 'K', 'Q'),
+                        arrows=('Q', 'ENTER', 'Q', 'Q'), lines=('',))
+    asyncio.run(BBSMenuUI(terminal)._ebook_open_and_read('11'))
+    assert f'[{display}]' in terminal.output
+    assert terminal.output.count(display) >= 3
+    assert 'Original title' in terminal.output and 'Original book.' in terminal.output
+    with app.app_context():
+        bookmark = EbookBookmark.query.filter_by(user_id=uid).one()
+        assert (bookmark.name, bookmark.position) == (source, 0)
+    assert json.loads(book.chapters_json) == [{'title': source, 'start_offset': 0}]
 
 
 def test_member_catalogue_labels_are_cp437():
