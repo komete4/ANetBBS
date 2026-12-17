@@ -49,7 +49,11 @@
                     {% else %}
                         <span class="small text-muted">{{ t('transfer.ui.upload_none', 'none') }}</span>
                     {% endif %}
-                    <div class="form-text">For bots and service accounts. Set per account with <em>{{ t('gks.admin.copy.hide_from_last_callers_f46f049', "Hide from Last Callers") }}</em> on the user's Manage page (Admin &rarr; {{ t('ui.users', 'Users') }} &rarr; Manage). Their logins never appear in any Last Callers list or widget and are never relayed to InterBBS Last Callers or fsxNet IBLC, but they still appear in this admin list and in the caller log.</div>
+                    <div class="form-text">
+                        {{ t('gks.admin.aux.callers.hidden_intro', 'For bots and service accounts. Set per account with') }}
+                        <em>{{ t('gks.admin.copy.hide_from_last_callers_f46f049', 'Hide from Last Callers') }}</em>
+                        {{ t('gks.admin.aux.callers.hidden_help', "on the user's Manage page (Admin → {users} → Manage). Their logins never appear in any Last Callers list or widget and are never relayed to InterBBS Last Callers or fsxNet IBLC, but they still appear in this admin list and in the caller log.", users=t('ui.users', 'Users')) }}
+                    </div>
                 </div>
 
                 <div class="d-flex align-items-center gap-2 mb-1">

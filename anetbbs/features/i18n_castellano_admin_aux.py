@@ -1,6 +1,20 @@
 """Castilian Spanish copy for auxiliary administration screens."""
 
 ES = {
+    'gks.admin.aux.callers.hidden_intro': 'Para bots y cuentas de servicio. Activa en cada cuenta la opción',
+    'gks.admin.aux.callers.hidden_help': (
+        'desde la ficha de gestión del usuario (Administración → {users} → Gestionar). '
+        'Sus conexiones se excluyen de todas las listas y paneles de últimas conexiones. '
+        'También se excluyen del envío a InterBBS Last Callers y a fsxNet IBLC. '
+        'Siguen apareciendo en esta lista de administración y en el registro de conexiones.'),
+    'gks.admin.aux.fields.text': 'texto de una línea',
+    'gks.admin.aux.fields.textarea': 'texto de varias líneas',
+    'gks.admin.aux.fields.url': 'URL con enlace',
+    'gks.admin.aux.fields.number': 'valor numérico',
+    'gks.admin.aux.areas.slug_article': 'El',
+    'gks.admin.aux.areas.example_games': 'Archivos de juegos',
+    'gks.admin.aux.areas.example_tqw': 'Área de archivos TQW',
+    'gks.admin.aux.areas.example_backbone': 'formato de la red troncal FidoNet',
     'gks.admin.aux.pulse.age': 'hace {duration}',
     'gks.admin.aux.pulse.online': 'En línea',
     'gks.admin.aux.pulse.no_callers': 'No hay usuarios en línea',

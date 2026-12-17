@@ -114,6 +114,37 @@ def test_modules_and_import_forms_preserve_values(localized_app, client, make_us
     assert 'Archivos de juegos' in areas.select_one('textarea[name=echolist]')['placeholder']
 
 
+@pytest.mark.parametrize(('language', 'caller_help', 'menu_path', 'field_glosses', 'slug_help', 'examples'), [
+    ('es', 'Para bots y cuentas de servicio.', 'Administración → Usuarios → Gestionar',
+     ('texto de una línea', 'texto de varias líneas', 'URL con enlace', 'valor numérico'),
+     'El slug se guarda', ('Archivos de juegos', 'Área de archivos TQW', 'formato de la red troncal FidoNet')),
+    ('en', 'For bots and service accounts.', 'Admin → Users → Manage',
+     ('single-line text', 'multi-line text', 'URL with link', 'numeric value'),
+     'The slug is stored', ('Game files', 'TQW File Echo', 'FidoNet backbone style')),
+])
+def test_admin_help_and_examples_preserve_technical_values(
+        client, make_user, language, caller_help, menu_path, field_glosses, slug_help, examples):
+    user_id, _, _ = make_user(language, is_admin=True)
+    _authenticate(client, user_id)
+    callers = _soup(client.get('/admin/lastcallers/'))
+    assert caller_help in _text(callers) and menu_path in _text(callers)
+    assert 'fsxNet IBLC' in _text(callers)
+
+    fields = _soup(client.get('/admin/custom-fields'))
+    assert all(gloss in _text(fields) for gloss in field_glosses)
+    assert {'text', 'textarea', 'url', 'number', 'select'} <= {
+        code.get_text(strip=True) for code in fields.select('code')}
+
+    categories = _soup(client.get('/admin/file-areas/categories'))
+    assert slug_help in _text(categories)
+
+    areas = _soup(client.get('/admin/file-areas/bulk_import'))
+    example = areas.select_one('pre').get_text()
+    assert example.splitlines()[0].startswith('FILES_GAMES     ')
+    assert example.splitlines()[1].startswith('TQW_FILES       - ')
+    assert all(description in example for description in examples)
+
+
 def test_fsxnet_peers_and_social_with_and_without_rows(localized_app, client, make_user, monkeypatch):
     user_id, _, _ = make_user('es', is_admin=True)
     _authenticate(client, user_id)

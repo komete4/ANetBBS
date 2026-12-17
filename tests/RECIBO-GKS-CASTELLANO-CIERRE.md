@@ -12,6 +12,7 @@ Rama `codex/gks-castellano`, sobre `a838b4a6`. Los datos, las cuentas y las peti
 | Ahorcado, Galaga y lector web | Categorías y resultados del Ahorcado, fase superada, puntuación, fin de partida y reinicio de Galaga. Lector con catálogo vacío y poblado, validación, error de búsqueda, texto no disponible, paginación, guardado de progreso y marcadores. Las palabras del Ahorcado y los libros de origen conservan su texto. |
 | Control, Pulse, Seguridad, preflight, instalación y módulos | Estados sintéticos y botones, errores, listas y confirmaciones. Seguridad con y sin informe, y comprobación SQLite. Las salidas de procesos y el resumen diagnóstico de la tarea se muestran como llegaron. |
 | Importación de áreas y nodos, fsxNet, directorio y publicación social | Candidatos de importación presentes y ausentes, error de configuración, datos recibidos, estado de sondeo y borrador con confirmación. |
+| Últimas conexiones, campos personalizados y categorías de archivo | Ayuda del ajuste de cuentas de servicio, tipos de campo y reasignación de categorías. El ejemplo de importación conserva las etiquetas de protocolo. Las cuatro ayudas se verifican en ambos idiomas. |
 | Correo y TIC | Buzón y fila con datos, etiqueta de borrado, TIC vacío, estados de registro y detalle con archivo pendiente. Se conservan el mensaje, su autor y los campos de los protocolos. |
 
 ## Límites de la revisión
