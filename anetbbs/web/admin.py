@@ -1958,8 +1958,9 @@ def tic_clear_processed():
 
     if deleted:
         freed_mb = freed_bytes / (1024 * 1024)
-        flash(f'Deleted {deleted} file(s) older than {days} day(s), '
-              f'freeing {freed_mb:.1f} MB.', 'success')
+        flash(translate('gks.admin.aux.tic.files_removed',
+                        'Deleted {count} file(s) older than {days} day(s), freeing {mb:.1f} MB.',
+                        count=deleted, days=days, mb=freed_mb), 'success')
     else:
         (flash(translate('admin.notice.tic_no_old_files', 'No files older than {days} day(s) found in {processed_dir}.', days=days, processed_dir=processed_dir),
               'info'))
@@ -2561,12 +2562,16 @@ def file_areas_bulk_import():
             db.session.add(fa)
             imported += 1
         db.session.commit()
-        msg = f'Imported {imported} file areas, skipped {skipped} duplicates.'
+        msg = translate('gks.admin.aux.areas.imported',
+                        'Imported {imported} file areas, skipped {skipped} duplicates.',
+                        imported=imported, skipped=skipped)
         if dir_failures:
-            msg += (f' {len(dir_failures)} area(s) imported WITHOUT a storage '
-                    f'path (directory could not be created/didn\'t exist): '
-                    f'{", ".join(dir_failures[:10])}'
-                    f'{"…" if len(dir_failures) > 10 else ""}')
+            tags = ', '.join(dir_failures[:10]) + ('…' if len(dir_failures) > 10 else '')
+            msg += ' ' + translate(
+                'gks.admin.aux.areas.missing_storage',
+                "{count} area(s) imported WITHOUT a storage path (directory could not be created/didn't exist): {tags}",
+                count=len(dir_failures), tags=tags,
+            )
         flash(msg, 'success' if not dir_failures else 'warning')
         return redirect(url_for('admin.file_areas_admin'))
 
@@ -2615,9 +2620,10 @@ def _checklist_impl():
             return False
         return True
     items.append((
-        "Default admin password changed",
+        translate('gks.admin.aux.checklist.admin_password', 'Default admin password changed'),
         _safe(_pw_check, True),
-        'Edit the admin user (Admin → Users) and set a strong password.'))
+        translate('gks.admin.aux.checklist.admin_password_hint',
+                  'Edit the admin user (Admin → Users) and set a strong password.')))
 
     # 2. At least one non-default board exists.
     def _custom_board():
@@ -2626,31 +2632,34 @@ def _checklist_impl():
         return Board.query.filter(
             ~Board.name.in_(default_names)).first() is not None
     items.append((
-        "At least one custom board",
+        translate('gks.admin.aux.checklist.board', 'At least one custom board'),
         _safe(_custom_board, False),
-        'Admin → Boards → Add Board, name something specific to your community.'))
+        translate('gks.admin.aux.checklist.board_hint',
+                  'Admin → Boards → Add Board, name something specific to your community.')))
 
     # 3. At least one bulletin posted.
     items.append((
-        "At least one bulletin posted",
+        translate('gks.admin.aux.checklist.bulletin', 'At least one bulletin posted'),
         _safe(lambda: Message.query.first() is not None, False),
-        'Admin → Bulletins → Add Bulletin to welcome new users.'))
+        translate('gks.admin.aux.checklist.bulletin_hint',
+                  'Admin → Bulletins → Add Bulletin to welcome new users.')))
 
     # 4. BBS_NAME is not the default.
     bbs_name = current_app.config.get('BBS_NAME', '')
     items.append((
-        "BBS_NAME customized",
+        translate('gks.admin.aux.checklist.bbs_name', 'BBS_NAME customized'),
         bool(bbs_name) and bbs_name.lower() not in ('ANetBBS',
                                                     'my bbs', 'bbs'),
-        'Edit .env and set BBS_NAME / BBS_DESCRIPTION.'))
+        translate('gks.admin.aux.checklist.bbs_name_hint', 'Edit .env and set BBS_NAME / BBS_DESCRIPTION.')))
 
     # 5. SECRET_KEY isn't the dev default.
     secret = current_app.config.get('SECRET_KEY', '')
     items.append((
-        "SECRET_KEY set (production-ready)",
+        translate('gks.admin.aux.checklist.secret', 'SECRET_KEY set (production-ready)'),
         bool(secret) and secret not in ('dev-secret', 'change-me',
                                         'secret', 'changeme'),
-        'install.sh generates one. If you bypassed it, set SECRET_KEY in .env.'))
+        translate('gks.admin.aux.checklist.secret_hint',
+                  'install.sh generates one. If you bypassed it, set SECRET_KEY in .env.')))
 
     # 6. At least one MOTD entry seeded.
     motd_count = 0
@@ -2660,16 +2669,16 @@ def _checklist_impl():
     except Exception:
         db.session.rollback()
     items.append((
-        "MOTD pool populated",
+        translate('gks.admin.copy.motd_pool_populated_18d972b', 'MOTD pool populated'),
         motd_count > 0,
-        'Admin → MOTD entries (or seed via DB).'))
+        translate('gks.admin.aux.checklist.motd_hint', 'Admin → MOTD entries (or seed via DB).')))
 
     # 7. At least one theme is marked default.
     items.append((
-        "Default theme picked",
+        translate('gks.admin.aux.checklist.theme', 'Default theme picked'),
         _safe(lambda: Theme.query.filter_by(is_default=True).first()
               is not None, False),
-        'Admin → Themes; mark one as default.'))
+        translate('gks.admin.aux.checklist.theme_hint', 'Admin → Themes; mark one as default.')))
 
     # 8. At least one file area exists.
     fa_count = 0
@@ -2679,9 +2688,9 @@ def _checklist_impl():
     except Exception:
         db.session.rollback()
     items.append((
-        "At least one file area",
+        translate('gks.admin.aux.checklist.file_area', 'At least one file area'),
         fa_count > 0,
-        'Admin → File Areas → Add Area.'))
+        translate('gks.admin.aux.checklist.file_area_hint', 'Admin → File Areas → Add Area.')))
 
     completed = sum(1 for _, ok, _ in items if ok)
     return render_template('admin/checklist.html',
@@ -3685,14 +3694,17 @@ def setup_wizard_check_hub():
     import requests
     hub = (current_app.config.get('REGISTRY_URL') or '').rstrip('/')
     if not hub:
-        return jsonify({'hub': '', 'ok': False, 'detail': 'REGISTRY_URL not configured'})
+        return jsonify({'hub': '', 'ok': False, 'detail':
+                        translate('gks.admin.aux.setup.no_hub', 'REGISTRY_URL not configured')})
     out = {'hub': hub, 'ok': False, 'detail': ''}
     try:
         r = requests.get(hub + '/anetbbs.lst', timeout=8,
                          headers={'User-Agent': 'ANetBBS/setup-wizard'})
         out['ok'] = (r.status_code == 200 and 'ANetBBS' in r.text[:512])
-        out['detail'] = (f'HTTP {r.status_code}, {len(r.text)} bytes'
-                         + ('' if out['ok'] else ' — body did not contain "ANetBBS"'))
+        out['detail'] = f'HTTP {r.status_code}, {len(r.text)} bytes'
+        if not out['ok']:
+            out['detail'] += ' — ' + translate('gks.admin.aux.setup.bad_hub',
+                                              'body did not contain "ANetBBS"')
     except Exception as exc:  # noqa: BLE001
         out['detail'] = f'{exc.__class__.__name__}: {exc}'
     return jsonify(out)
@@ -3780,11 +3792,12 @@ def _setup_wizard_impl():
                     # regardless of what _tick() actually did -- including
                     # when REGISTRY_URL was blank and nothing was sent
                     # anywhere at all. Show the real reason instead.
-                    flash(f'Saved sysop details, but federation registration '
-                          f'did not go through: {result.get("reason", "unknown error")}. '
-                          f'Resolve the reported problem, then retry from '
-                          f'Admin → Network → Register with Hub.',
-                          'warning')
+                    flash(translate(
+                        'gks.admin.aux.setup.federation_failed',
+                        'Saved sysop details, but federation registration did not go through: {reason}. '
+                        'Resolve the reported problem, then retry from Admin → Network → Register with Hub.',
+                        reason=result.get('reason') or translate('errors.unknown', 'unknown error'),
+                    ), 'warning')
             except Exception as exc:
                 (flash(translate('admin.notice.federation_tick_recovery', 'Saved sysop details, but the immediate registration tick failed: {exc}. Resolve the reported problem, then retry from Admin → Network → Register with Hub.', exc=exc),
                       'info'))

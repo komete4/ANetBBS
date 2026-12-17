@@ -127,15 +127,18 @@ def admin_bulk_import():
             # filename, and confirm the resolved path is still really
             # inside scan_dir as defense in depth.
             if filename != os.path.basename(filename) or filename in ('', '.', '..'):
-                errors.append(f'{filename!r}: invalid filename')
+                errors.append(translate('gks.admin.aux.nodelist.bad_name',
+                                        '{filename!r}: invalid filename', filename=filename))
                 continue
             scan_dir_real = os.path.realpath(scan_dir)
             path = os.path.realpath(os.path.join(scan_dir, filename))
             if os.path.dirname(path) != scan_dir_real:
-                errors.append(f'{filename!r}: invalid filename')
+                errors.append(translate('gks.admin.aux.nodelist.bad_name',
+                                        '{filename!r}: invalid filename', filename=filename))
                 continue
             if not os.path.isfile(path):
-                errors.append(f'{filename}: file not found')
+                errors.append(translate('gks.admin.aux.nodelist.file_missing',
+                                        '{filename}: file not found', filename=filename))
                 continue
             try:
                 nl = import_from_path(path, domain=domain)

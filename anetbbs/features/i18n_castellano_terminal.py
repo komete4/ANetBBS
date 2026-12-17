@@ -1,11 +1,21 @@
 """Castilian Spanish labels shared by the native and browser terminals."""
 
+from .i18n_castellano_terminal_member import ES as _ES_MEMBER
+
+from .i18n_castellano_terminal_sysop import ES as _SYSOP_ES
+
+
+from .i18n_castellano_terminal_services import ES as _SERVICES_ES
+
+
 PREVIOUS_ES = {
     'terminal.menu.last_ten': '\r\n\x1b[1;36m=== Últimas diez conexiones ===\x1b[0m\r\n',
     'terminal.qwk.pending': 'Estado: PENDIENTE DE REVISIÓN',
 }
 
 ES = {
+    **_SYSOP_ES,
+    **_SERVICES_ES,
     'files.quota.exceeded': (
         'Has agotado la cuota diaria de descargas. Te quedan {remaining} de {quota} bytes. '
         'La cuota se restablece a medianoche, hora del este de EE. UU.'),
@@ -350,3 +360,5 @@ ES = {
     'terminal.screen.file_library_areas': 'Biblioteca de archivos: áreas',
     'terminal.ui.last_login': 'Inicio más reciente',
 }
+
+ES.update(_ES_MEMBER)

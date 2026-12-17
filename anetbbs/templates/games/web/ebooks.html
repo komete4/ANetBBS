@@ -34,6 +34,7 @@
 
 /* ---- Reading view: styled to look like an actual book page ---- */
 #eb-reader { display: none; }
+#eb-reader-status:empty { display: none; }
 .eb-reader-toolbar {
     display: flex; justify-content: space-between; align-items: center;
     flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
@@ -101,10 +102,11 @@
 
         <div id="eb-pane-search" class="eb-pane" style="display:none;">
             <div class="eb-search-row">
-                <input id="eb-search-input" type="text" placeholder="{{ t("gks.web.search_project_gutenberg_by_title_or_author", "Search Project Gutenberg by title or author...") }}">
+                <input id="eb-search-input" type="text" aria-label="{{ t('games.ebooks.search_label', 'Book title or author') }}"
+                       placeholder="{{ t("gks.web.search_project_gutenberg_by_title_or_author", "Search Project Gutenberg by title or author...") }}">
                 <button class="btn btn-primary" id="eb-search-btn"><i class="bi bi-search"></i> {{ t('ui.search', 'Search') }}</button>
             </div>
-            <div id="eb-search-results" class="eb-grid"></div>
+            <div id="eb-search-results" class="eb-grid" aria-live="polite"></div>
         </div>
 
         <div id="eb-pane-classics" class="eb-pane">
@@ -129,12 +131,13 @@
                 <div class="eb-book-author" id="eb-r-author"></div>
             </div>
             <div class="eb-toolbar-btns">
-                <select id="eb-chapter-select"></select>
+                <select id="eb-chapter-select" aria-label="{{ t('games.ebooks.chapter', 'Chapter') }}"></select>
                 <button id="eb-bookmark-btn" title="{{ t("gks.web.add_bookmark_here", "Add bookmark here") }}"><i class="bi bi-bookmark-plus"></i></button>
                 <button id="eb-download-btn" title="{{ t("gks.web.download_as_txt", "Download as .txt") }}"><i class="bi bi-download"></i></button>
                 <button id="eb-close-btn" title="{{ t("gks.web.back_to_shelf", "Back to shelf") }}"><i class="bi bi-x-lg"></i> {{ t('ui.close', 'Close') }}</button>
             </div>
         </div>
+        <p id="eb-reader-status" role="status"></p>
 
         <div class="eb-page-frame">
             <div id="eb-chapter-heading" class="eb-chapter-heading"></div>
@@ -152,6 +155,8 @@
 <script>
 (function() {
     var API = '/games/ebooks';
+    const loading = {{ t('ui.loading', 'Loading…') | tojson }};
+    const genericError = {{ t('games.ebooks.request_failed', 'The request could not be completed. Try again.') | tojson }};
 
     // ---- state ----
     var book = null;          // {source, source_id, title, author, content, chapters}
@@ -172,9 +177,12 @@
     function api(path, opts) {
         opts = opts || {};
         opts.headers = Object.assign({'X-CSRFToken': getCsrf()}, opts.headers || {});
-        return fetch(API + path, opts).then(function(r) {
-            if (!r.ok) return r.json().then(function(j){ throw new Error(j.error || r.statusText); });
-            return r.json();
+        return fetch(API + path, opts).then(async function(r) {
+            const data = await r.json().catch(() => null);
+            if (!r.ok || !data) throw new Error(data?.message || genericError);
+            return data;
+        }, function() {
+            throw new Error(genericError);
         });
     }
 
@@ -195,10 +203,14 @@
     function bookCard(b) {
         var div = document.createElement('div');
         div.className = 'eb-card';
+        const downloadLabel = {{ t('games.ebooks.downloads', '{count} downloads') | tojson }};
+        const locale = document.documentElement.lang || undefined;
+        const downloadText = b.download_count
+            ? downloadLabel.replace('{count}', b.download_count.toLocaleString(locale)) : '';
         div.innerHTML =
             '<div class="eb-card-title">' + escapeHtml(b.title) + '</div>' +
             '<div class="eb-card-author">' + escapeHtml(b.author) + '</div>' +
-            (b.download_count ? '<div class="eb-card-meta">' + b.download_count.toLocaleString() + ' downloads</div>' : '');
+            (downloadText ? '<div class="eb-card-meta">' + escapeHtml(downloadText) + '</div>' : '');
         div.addEventListener('click', function() { openBook(b.source_id, b.title, b.author); });
         return div;
     }
@@ -209,18 +221,34 @@
         return d.innerHTML;
     }
 
+    function shelfStatus(container, message) {
+        const status = document.createElement('div');
+        status.className = 'eb-empty';
+        status.textContent = message;
+        container.replaceChildren(status);
+    }
+
+    function readerMessage(message) {
+        const status = document.createElement('p');
+        status.textContent = message;
+        document.getElementById('eb-page-text').replaceChildren(status);
+    }
+
+    function chapterLabel(chapter) {
+        return chapter.display_title || chapter.title;
+    }
+
     function loadClassics() {
+        var grid = document.getElementById('eb-classics-grid');
         api('/classics').then(function(data) {
-            var grid = document.getElementById('eb-classics-grid');
             grid.innerHTML = '';
             if (!data.books.length) {
-                grid.innerHTML = '<div class="eb-empty">No classics available right now.</div>';
+                shelfStatus(grid, {{ t('games.ebooks.no_classics', 'No classics available right now.') | tojson }});
                 return;
             }
             data.books.forEach(function(b) { grid.appendChild(bookCard(b)); });
         }).catch(function() {
-            document.getElementById('eb-classics-grid').innerHTML =
-                '<div class="eb-empty">Could not load classics — check your connection.</div>';
+            shelfStatus(grid, {{ t('games.ebooks.classics_failed', 'Could not load classics — check your connection.') | tojson }});
         });
     }
 
@@ -232,27 +260,31 @@
     function doSearch() {
         var q = document.getElementById('eb-search-input').value.trim();
         var results = document.getElementById('eb-search-results');
-        if (!q) return;
-        results.innerHTML = '<div class="eb-empty">Searching…</div>';
+        if (!q) {
+            shelfStatus(results, {{ t('games.ebooks.empty_query', 'Enter a book title or author.') | tojson }});
+            return;
+        }
+        shelfStatus(results, {{ t('games.ebooks.searching', 'Searching…') | tojson }});
         api('/search?q=' + encodeURIComponent(q)).then(function(data) {
             results.innerHTML = '';
             if (!data.books.length) {
-                results.innerHTML = '<div class="eb-empty">No books found.</div>';
+                shelfStatus(results, {{ t('games.ebooks.no_books', 'No books found.') | tojson }});
                 return;
             }
             data.books.forEach(function(b) { results.appendChild(bookCard(b)); });
         }).catch(function(err) {
-            results.innerHTML = '<div class="eb-empty">Search failed: ' + escapeHtml(err.message) + '</div>';
+            shelfStatus(results, {{ t('games.ebooks.search_failed', 'Search failed: {error}') | tojson }}
+                .replace('{error}', () => err.message));
         });
     }
 
     function loadHistory() {
         var list = document.getElementById('eb-history-list');
-        list.innerHTML = '<div class="eb-empty">Loading…</div>';
+        shelfStatus(list, loading);
         api('/history').then(function(data) {
             list.innerHTML = '';
             if (!data.history.length) {
-                list.innerHTML = '<div class="eb-empty">You haven\'t started reading anything yet.</div>';
+                shelfStatus(list, {{ t('games.ebooks.empty_history', "You haven't started reading anything yet.") | tojson }});
                 return;
             }
             data.history.forEach(function(h) {
@@ -266,16 +298,18 @@
                 });
                 list.appendChild(row);
             });
+        }).catch(function() {
+            shelfStatus(list, {{ t('games.ebooks.history_failed', 'Could not load your reading history.') | tojson }});
         });
     }
 
     function loadBookmarks() {
         var list = document.getElementById('eb-bookmarks-list');
-        list.innerHTML = '<div class="eb-empty">Loading…</div>';
+        shelfStatus(list, loading);
         api('/bookmarks').then(function(data) {
             list.innerHTML = '';
             if (!data.bookmarks.length) {
-                list.innerHTML = '<div class="eb-empty">No bookmarks yet — open a book and click the bookmark icon.</div>';
+                shelfStatus(list, {{ t('games.ebooks.empty_bookmarks', 'No bookmarks yet — open a book and click the bookmark icon.') | tojson }});
                 return;
             }
             data.bookmarks.forEach(function(bm) {
@@ -284,16 +318,29 @@
                 row.innerHTML =
                     '<div class="eb-bm-info"><strong>' + escapeHtml(bm.name) + '</strong> — ' +
                     escapeHtml(bm.title) + '</div>' +
-                    '<button class="eb-bm-del" title="Delete"><i class="bi bi-trash"></i></button>';
+                    '<button class="eb-bm-del" type="button"><i class="bi bi-trash" aria-hidden="true"></i></button>';
                 row.querySelector('.eb-bm-info').addEventListener('click', function() {
                     openBook(bm.source_id, bm.title, bm.author, bm.position);
                 });
-                row.querySelector('.eb-bm-del').addEventListener('click', function(e) {
+                const deleteButton = row.querySelector('.eb-bm-del');
+                const deleteLabel = {{ t('games.ebooks.delete_bookmark', 'Delete bookmark {name}') | tojson }}
+                    .replace('{name}', () => bm.name);
+                deleteButton.title = deleteLabel;
+                deleteButton.setAttribute('aria-label', deleteLabel);
+                const error = document.createElement('span');
+                error.setAttribute('role', 'status');
+                error.textContent = {{ t('games.ebooks.delete_failed', 'Could not delete the bookmark.') | tojson }};
+                deleteButton.addEventListener('click', function(e) {
                     e.stopPropagation();
-                    api('/bookmarks/' + bm.id, {method: 'DELETE'}).then(loadBookmarks);
+                    error.remove();
+                    api('/bookmarks/' + bm.id, {method: 'DELETE'}).then(loadBookmarks).catch(function() {
+                        row.appendChild(error);
+                    });
                 });
                 list.appendChild(row);
             });
+        }).catch(function() {
+            shelfStatus(list, {{ t('games.ebooks.bookmarks_failed', 'Could not load your bookmarks.') | tojson }});
         });
     }
 
@@ -305,9 +352,10 @@
         // stylesheet rule, it does NOT reset to the element's normal
         // default. Needs an explicit non-none value to actually show.
         document.getElementById('eb-reader').style.display = 'block';
-        document.getElementById('eb-r-title').textContent = title || 'Loading…';
+        document.getElementById('eb-r-title').textContent = title || loading;
         document.getElementById('eb-r-author').textContent = author || '';
-        document.getElementById('eb-page-text').innerHTML = '<p>Fetching book text — larger books can take a few seconds on first read…</p>';
+        document.getElementById('eb-reader-status').textContent = '';
+        readerMessage({{ t('games.ebooks.fetching', 'Fetching book text — larger books can take a few seconds on first read…') | tojson }});
 
         api('/book/' + sourceId).then(function(data) {
             book = data;
@@ -316,7 +364,7 @@
             book.chapters.forEach(function(ch, i) {
                 var opt = document.createElement('option');
                 opt.value = i;
-                opt.textContent = ch.title;
+                opt.textContent = chapterLabel(ch);
                 select.appendChild(opt);
             });
             document.getElementById('eb-r-title').textContent = book.title;
@@ -335,8 +383,8 @@
             select.value = startChapter;
             goToChapter(startChapter, startOffsetInChapter);
         }).catch(function(err) {
-            document.getElementById('eb-page-text').innerHTML =
-                '<p>Could not open this book: ' + escapeHtml(err.message) + '</p>';
+            readerMessage({{ t('games.ebooks.open_failed', 'Could not open this book: {error}') | tojson }}
+                .replace('{error}', () => err.message));
         });
     }
 
@@ -359,7 +407,7 @@
 
     function goToChapter(idx, offsetInChapter) {
         chapterIdx = idx;
-        document.getElementById('eb-chapter-heading').textContent = book.chapters[idx].title;
+        document.getElementById('eb-chapter-heading').textContent = chapterLabel(book.chapters[idx]);
         var bounds = chapterBounds(idx);
         var text = book.content.slice(bounds[0], bounds[1]);
         pages = paginate(text, bounds[0]);
@@ -421,7 +469,8 @@
             result.push({startOffset: pageStartOffset, html: currentHtml});
         }
         if (!result.length) {
-            result.push({html: '<p><em>(No readable text in this chapter.)</em></p>', startOffset: chapterStartOffset});
+            const empty = {{ t('games.ebooks.empty_chapter', '(No readable text in this chapter.)') | tojson }};
+            result.push({html: '<p><em>' + escapeHtml(empty) + '</em></p>', startOffset: chapterStartOffset});
         }
         return result;
     }
@@ -435,7 +484,8 @@
             el.classList.remove('eb-fading');
         }, 90);
         document.getElementById('eb-page-indicator').textContent =
-            'Page ' + (pageIdx + 1) + ' of ' + pages.length;
+            {{ t('games.ebooks.pagination', 'Page {page} of {total}') | tojson }}
+                .replace('{page}', pageIdx + 1).replace('{total}', pages.length);
         document.getElementById('eb-prev-btn').disabled = (pageIdx === 0 && chapterIdx === 0);
         document.getElementById('eb-next-btn').disabled =
             (pageIdx === pages.length - 1 && chapterIdx === book.chapters.length - 1);
@@ -495,20 +545,25 @@
 
     document.getElementById('eb-bookmark-btn').addEventListener('click', function() {
         if (!book) return;
-        var name = prompt({{ t('gks.stock.books.bookmark_name', "Bookmark name:") | tojson }}, book.chapters[chapterIdx].title);
+        var name = prompt({{ t('gks.stock.books.bookmark_name', "Bookmark name:") | tojson }},
+                          chapterLabel(book.chapters[chapterIdx]));
         if (name === null) return;
+        const status = document.getElementById('eb-reader-status');
+        status.textContent = '';
         api('/bookmarks', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
                 source_id: book.source_id, title: book.title, author: book.author,
-                name: name || 'Bookmark', position: currentAbsoluteOffset(),
+                name: name, position: currentAbsoluteOffset(),
             }),
         }).then(function() {
             var btn = document.getElementById('eb-bookmark-btn');
             var orig = btn.innerHTML;
             btn.innerHTML = '<i class="bi bi-bookmark-check-fill"></i>';
             setTimeout(function() { btn.innerHTML = orig; }, 1200);
+        }).catch(function() {
+            status.textContent = {{ t('games.ebooks.bookmark_failed', 'Could not save the bookmark.') | tojson }};
         });
     });
 

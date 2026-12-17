@@ -60,6 +60,31 @@ def _security_event_id() -> Optional[int]:
         return None
 
 
+def _report_error_label(message):
+    # Keep the report on disk unchanged, including errors from older scans.
+    if not isinstance(message, str):
+        return message
+    static = {
+        'apt not installed — skipping OS-level scan': 'apt_missing',
+        'apt list --upgradable timed out': 'apt_timeout',
+        'pip list --outdated timed out': 'pip_timeout',
+    }
+    key = static.get(message)
+    if key:
+        return translate(f'gks.admin.aux.security.{key}', message)
+    prefixes = {
+        'apt scan failed: ': 'apt_failed',
+        'pip scan failed: ': 'pip_failed',
+        'venv pip not found at ': 'pip_missing',
+        'write report failed: ': 'report_failed',
+    }
+    for prefix, key in prefixes.items():
+        if message.startswith(prefix):
+            return translate(f'gks.admin.aux.security.{key}', prefix + '{detail}',
+                             detail=message[len(prefix):])
+    return message
+
+
 @security_bp.route('/', methods=['GET'])
 @login_required
 def index():
@@ -68,6 +93,7 @@ def index():
     event_id = _security_event_id()
     return render_template('admin/security.html',
                            report=report,
+                           report_error_label=_report_error_label,
                            event_id=event_id)
 
 
@@ -90,7 +116,7 @@ def run_now():
         else:
             from ..events.handlers import security_check
             ok, summary = security_check(current_app._get_current_object(), {})
-        flash(('Security scan: ' + summary)[:400],
+        flash(translate('gks.admin.aux.security.scan', 'Security scan: {summary}', summary=summary)[:400],
               'success' if ok else 'warning')
     except Exception as exc:  # noqa: BLE001
         logger.exception('security scan failed')

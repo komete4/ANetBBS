@@ -72,7 +72,7 @@
             btn?.addEventListener('click', async () => {
                 btn.disabled = true;
                 out.className = 'ms-2 small text-muted';
-                out.textContent = 'probing…';
+                out.textContent = {{ t('gks.admin.aux.setup.probing', 'probing…') | tojson }};
                 try {
                     const r = await fetch('{{ url_for("admin.setup_wizard_check_hub") }}',
                                           {method: 'POST',
@@ -81,12 +81,12 @@
                     const t = await r.text();
                     let j;
                     try { j = JSON.parse(t); }
-                    catch (_) { j = {ok: false, detail: 'non-JSON: ' + t.slice(0,120)}; }
+                    catch (_) { j = {ok: false, detail: {{ t('gks.admin.aux.setup.invalid_response', 'non-JSON:') | tojson }} + ' ' + t.slice(0,120)}; }
                     out.className = 'ms-2 small ' + (j.ok ? 'text-success' : 'text-danger');
                     out.textContent = (j.ok ? '✓ ' : '✗ ') + j.hub + ' — ' + j.detail;
                 } catch (e) {
                     out.className = 'ms-2 small text-danger';
-                    out.textContent = '✗ probe failed: ' + e.message;
+                    out.textContent = {{ t('gks.admin.aux.setup.probe_failed', '✗ probe failed:') | tojson }} + ' ' + e.message;
                 } finally {
                     btn.disabled = false;
                 }
@@ -96,10 +96,10 @@
 
         <h6>{{ t('gks.admin.copy.seed_some_motds_welcome_messages_shown_at_random_ef49738', "Seed some MOTDs (welcome messages shown at random)") }}</h6>
         <div class="mb-3">
-            <input type="text" name="motd" class="form-control mb-1" value="Welcome back to {{ config.BBS_NAME or 'the BBS' }}!">
-            <input type="text" name="motd" class="form-control mb-1" value="Did you know we have door games? Press G from the main menu.">
-            <input type="text" name="motd" class="form-control mb-1" value="Bulletins keep you up to date — check Tools → Bulletins.">
-            <input type="text" name="motd" class="form-control mb-1" value="Want to chat in real time? IRC and MRC are both available under Chat.">
+            <input type="text" name="motd" class="form-control mb-1" value="{{ t('gks.admin.aux.setup.motd_welcome', 'Welcome back to {bbs}!', bbs=config.BBS_NAME or t('gks.admin.aux.setup.motd_bbs', 'the BBS')) }}">
+            <input type="text" name="motd" class="form-control mb-1" value="{{ t('gks.admin.aux.setup.motd_doors', 'Did you know we have door games? Press G from the main menu.') }}">
+            <input type="text" name="motd" class="form-control mb-1" value="{{ t('gks.admin.aux.setup.motd_bulletins', 'Bulletins keep you up to date — check Tools → Bulletins.') }}">
+            <input type="text" name="motd" class="form-control mb-1" value="{{ t('gks.admin.aux.setup.motd_chat', 'Want to chat in real time? IRC and MRC are both available under Chat.') }}">
             <input type="text" name="motd" class="form-control mb-1" placeholder="{{ t('admin.advanced.custom_motd', '(custom MOTD)') }}">
         </div>
 

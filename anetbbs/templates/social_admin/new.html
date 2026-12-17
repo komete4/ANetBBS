@@ -5,7 +5,7 @@
 <div class="container py-3" style="max-width: 720px;">
   <h1><i class="bi bi-pencil-square"></i> {{ t('ui.heading.new_social_post', 'New Social Post') }}</h1>
   <div class="text-muted mb-3">
-    {{ t('gks.stock.social.manual_queue', "For anything the automatic queue doesn't catch — a version bump, a new feature, an event. Queues exactly like an automatic post: you still approve it from the") }} <a href="{{ url_for('social_admin.index') }}">queue</a>
+    {{ t('gks.stock.social.manual_queue', "For anything the automatic queue doesn't catch — a version bump, a new feature, an event. Queues exactly like an automatic post: you still approve it from the") }} <a href="{{ url_for('social_admin.index') }}">{{ t('gks.admin.aux.social.queue', 'queue') }}</a>
     {{ t('gks.stock.social.approval_tail', "before anything goes out.") }}
   </div>
 

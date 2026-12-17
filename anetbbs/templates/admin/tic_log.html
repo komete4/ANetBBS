@@ -39,7 +39,7 @@
         <table class="table table-sm table-hover mb-0">
             <thead><tr>
                 <th>{{ t('ui.received', 'Received') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.area', 'Area') }}</th><th>{{ t('ui.file', 'File') }}</th>
-                <th>{{ t('ui.size', 'Size') }}</th><th>{{ t('ui.from', 'From') }}</th><th>Error</th>
+                <th>{{ t('ui.size', 'Size') }}</th><th>{{ t('ui.from', 'From') }}</th><th>{{ t('gks.admin.aux.copy.error_54a0e8c', "Error") }}</th>
             </tr></thead>
             <tbody>
             {% for tic_entry in pagination.items %}
@@ -49,7 +49,7 @@
                         {% if tic_entry.status == 'filed' %}<span class="badge bg-success">{{ t('transfer.ui.filed', 'filed') }}</span>
                         {% elif tic_entry.status == 'error' %}<span class="badge bg-danger">{{ t('gks.admin.copy.error_ca00fcc', "error") }}</span>
                         {% elif tic_entry.status == 'pending' %}<span class="badge bg-secondary">{{ t('transfer.ui.pending', 'pending') }}</span>
-                        {% else %}<span class="badge bg-warning text-dark">{{ tic_entry.status }}</span>{% endif %}
+                        {% else %}<span class="badge bg-warning text-dark">{{ t('gks.admin.aux.tic.status.' ~ tic_entry.status, tic_entry.status) }}</span>{% endif %}
                     </td>
                     <td><code>{{ tic_entry.area_tag or '?' }}</code></td>
                     <td><a href="{{ url_for('admin.tic_detail', tic_id=tic_entry.id) }}">{{ tic_entry.filename or '?' }}</a></td>

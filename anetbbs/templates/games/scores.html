@@ -11,7 +11,7 @@
     <select name="game_id" class="form-control" style="max-width:220px;">
         <option value="">{{ t('ui.all_games', 'All Games') }}</option>
         {% for g in all_games %}
-        <option value="{{ g.id }}" {% if game_id == g.id %}selected{% endif %}>{{ g.name }}</option>
+        <option value="{{ g.id }}" {% if game_id == g.id %}selected{% endif %}>{{ stock_game_text(g, 'name') }}</option>
         {% endfor %}
     </select>
     <select name="period" class="form-control" style="max-width:160px;">
@@ -46,7 +46,7 @@
             </td>
             <td>
                 <a href="{{ url_for('games.detail', slug=score.game.slug) }}">
-                    {{ score.game.name }}
+                    {{ stock_game_text(score.game, 'name') }}
                 </a>
             </td>
             <td>

@@ -19,7 +19,7 @@
         <p><strong>{{ t('mrc.web.status', 'Status:') }}</strong>
             {% if message.status == 'sent' %}<span class="badge bg-success">{{ t("gks.web.accepted_by_relay", "Accepted by relay") }}</span>
             {% elif message.status == 'failed' %}<span class="badge bg-danger">{{ t('ui.failed', 'Failed') }}</span>
-            {% else %}<span class="badge bg-secondary">{{ message.status }}</span>{% endif %}
+            {% else %}<span class="badge bg-secondary">{{ t('gks.admin.aux.mail.status.' ~ message.status, message.status) }}</span>{% endif %}
         </p>
         {% endif %}
         <p><strong>{{ t('messages.date_label', 'Date:') }}</strong> {{ message.created_at|eastern('%Y-%m-%d %H:%M') }}</p>

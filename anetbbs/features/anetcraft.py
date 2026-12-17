@@ -25,6 +25,8 @@ import time
 from pathlib import Path
 from urllib.parse import quote as _urlquote
 
+from .i18n import terminal_label
+
 # ─── ANSI helpers ─────────────────────────────────────────────────────────────
 
 _E = '\x1b'
@@ -1519,11 +1521,11 @@ class ANetCraft:
             try:
                 g = json.loads(line)
                 self.player.add(g['item'], g['count'])
-                got.append(f"+{g['count']} {item_name(g['item'])}")
+                got.append(f"+{g['count']} {self._item_name(g['item'])}")
             except (ValueError, KeyError):
                 continue
         if got:
-            self._msg('Loot: ' + ' '.join(got))
+            self._msg(self._ui_text('terminal.anetcraft.loot', 'Loot: ') + ' '.join(got))
 
     def _mp_publish_presence(self):
         p = self.player
@@ -1634,7 +1636,7 @@ class ANetCraft:
             self._fill_creative_inv()
         else:
             self._spawn_initial_mobs()
-        self._msg('Welcome to ANetCRAFT!  (Q=quit, C=craft, I=inv)')
+        self._msg(self._ui_text('terminal.anetcraft.welcome', 'Welcome to ANetCRAFT!  (Q=quit, C=craft, I=inv)'))
 
     def _fill_creative_inv(self):
         # Fills all 36 slots: every placeable block (1-27, skipping the
@@ -1654,6 +1656,12 @@ class ANetCraft:
             slot += 1
 
     # ── helpers ──────────────────────────────────────────────────────────────
+
+    def _ui_text(self, key, source, **values):
+        return terminal_label(self.session, key, source, **values)
+
+    def _item_name(self, item_id):
+        return self._ui_text(f'terminal.anetcraft.item.{item_id}', item_name(item_id))
 
     def _msg(self, text: str):
         self.msgs.append([text, self.tick + 60])
@@ -1758,7 +1766,7 @@ class ANetCraft:
         if bid == 0: return
         needed = self._mine_ticks(bx, by)
         if needed >= 9999:
-            self._msg("Can't mine that."); return
+            self._msg(self._ui_text('terminal.anetcraft.mine_denied', "Can't mine that.")); return
         if self.game_mode == 'creative':
             self.world.set(bx, by, 0)
             return
@@ -1768,11 +1776,11 @@ class ANetCraft:
             self.world.set(bx, by, 0)
             if drop:
                 self.player.add(drop)
-                self._msg(f'+1 {item_name(drop)}')
+                self._msg(f'+1 {self._item_name(drop)}')
             # Leaves have a chance to drop an apple
             if bid == 6 and random.random() < 0.15:
                 self.player.add(62, 1)
-                self._msg('+1 Apple!')
+                self._msg(self._ui_text('terminal.anetcraft.apple', '+1 Apple!'))
 
     # ── placing ──────────────────────────────────────────────────────────────
 
@@ -1802,14 +1810,14 @@ class ANetCraft:
         if idx >= len(RECIPES): return
         res, cnt, ingredients, needs_bench = RECIPES[idx]
         if needs_bench and not self._near_bench():
-            self._msg('Need a Crafting Table nearby!'); return
+            self._msg(self._ui_text('terminal.anetcraft.bench_required', 'Need a Crafting Table nearby!')); return
         for iid, need in ingredients:
             if self.player.count(iid) < need:
-                self._msg('Not enough materials!'); return
+                self._msg(self._ui_text('terminal.anetcraft.missing_materials', 'Not enough materials!')); return
         for iid, need in ingredients:
             self.player.remove(iid, need)
         self.player.add(res, cnt)
-        self._msg(f'Crafted {cnt}x {item_name(res)}!')
+        self._msg(self._ui_text('terminal.anetcraft.crafted', 'Crafted {count}x {item}!', count=cnt, item=self._item_name(res)))
 
     def _eat(self):
         if self.game_mode == 'creative':
@@ -1817,12 +1825,12 @@ class ANetCraft:
         iid = self.player.held()
         heal = FOOD_HEAL.get(iid)
         if heal is None:
-            self._msg("Can't eat that!"); return
+            self._msg(self._ui_text('terminal.anetcraft.cannot_eat', "Can't eat that!")); return
         if self.player.hunger >= MAX_HUNGER:
-            self._msg('Not hungry.'); return
+            self._msg(self._ui_text('terminal.anetcraft.not_hungry', 'Not hungry.')); return
         self.player.remove(iid, 1)
         self.player.hunger = min(MAX_HUNGER, self.player.hunger + heal)
-        self._msg(f'Ate {item_name(iid)}. ({self.player.hunger}/{MAX_HUNGER} hunger)')
+        self._msg(self._ui_text('terminal.anetcraft.ate', 'Ate {item}. ({hunger}/{maximum} hunger)', item=self._item_name(iid), hunger=self.player.hunger, maximum=MAX_HUNGER))
 
     # ── damage / death / respawn ────────────────────────────────────────────
 
@@ -1836,7 +1844,7 @@ class ANetCraft:
             self._respawn_player()
 
     def _respawn_player(self):
-        self._msg('You died! Respawning...')
+        self._msg(self._ui_text('terminal.anetcraft.respawn', 'You died! Respawning...'))
         # Always respawn in the Overworld — guarantees the player is never
         # stranded in a dimension they can't escape.
         if self.dimension != 'overworld':
@@ -1881,7 +1889,7 @@ class ANetCraft:
         enclosed, fill it with Nether portal blocks."""
         w = self.world
         if w.get(bx, by) != 0:
-            self._msg('Target a hollow space to ignite.'); return
+            self._msg(self._ui_text('terminal.anetcraft.ignite_gap', 'Target a hollow space to ignite.')); return
 
         region: set = set()
         queue = [(bx, by)]
@@ -1904,7 +1912,7 @@ class ANetCraft:
                     queue.append((nx, ny))
 
         if not valid or len(region) < 2:
-            self._msg('Not a valid portal frame — surround a gap with Obsidian.')
+            self._msg(self._ui_text('terminal.anetcraft.invalid_portal', 'Not a valid portal frame — surround a gap with Obsidian.'))
             return
 
         for x, y in region:
@@ -1912,26 +1920,26 @@ class ANetCraft:
                 if (nx, ny) in region:
                     continue
                 if w.get(nx, ny) != 21:
-                    self._msg("Portal frame isn't fully enclosed by Obsidian.")
+                    self._msg(self._ui_text('terminal.anetcraft.incomplete_obsidian', "Portal frame isn't fully enclosed by Obsidian."))
                     return
 
         for x, y in region:
             w.set(x, y, 29)
         self.player.remove(70, 1)
-        self._msg('The portal roars to life!')
+        self._msg(self._ui_text('terminal.anetcraft.portal_active', 'The portal roars to life!'))
         self._rend.full_redraw()
 
     def _try_activate_end_portal(self, cx: int, cy: int):
         w = self.world
         if w.get(cx, cy) != 0:
-            self._msg('Center must be empty.'); return
+            self._msg(self._ui_text('terminal.anetcraft.portal_center', 'Center must be empty.')); return
         frame_count = sum(
             1 for dx, dy in ((-1,-1),(0,-1),(1,-1),(-1,0),(1,0),(-1,1),(0,1),(1,1))
             if w.get(cx + dx, cy + dy) == 22)
         if frame_count < 8:
-            self._msg(f'Portal frame incomplete ({frame_count}/8 placed).'); return
+            self._msg(self._ui_text('terminal.anetcraft.incomplete_frame', 'Portal frame incomplete ({count}/8 placed).', count=frame_count)); return
         w.set(cx, cy, 28)
-        self._msg('The End Portal opens...')
+        self._msg(self._ui_text('terminal.anetcraft.end_open', 'The End Portal opens...'))
         self._rend.full_redraw()
 
     def _check_portal_teleport(self):
@@ -1976,7 +1984,7 @@ class ANetCraft:
         if any(m.type == 'ender_dragon' for m in self._mobs):
             return
         self._mobs.append(Mob('ender_dragon', float(WORLD_W // 2), float(WORLD_H // 2 - 15)))
-        self._msg('The Ender Dragon awakens!')
+        self._msg(self._ui_text('terminal.anetcraft.dragon_awake', 'The Ender Dragon awakens!'))
 
     def _teleport_via_nether_portal(self):
         if self.dimension == 'overworld':
@@ -1987,14 +1995,14 @@ class ANetCraft:
             self.dimension = 'nether'
             self.player.x, self.player.y = self._find_safe_spawn(nether)
             self._place_portal_pad(nether, self.player.bx(), self.player.by())
-            self._msg('You entered the Nether!')
+            self._msg(self._ui_text('terminal.anetcraft.nether_enter', 'You entered the Nether!'))
         elif self.dimension == 'nether':
             self._dim_cache['nether'] = (self.world, self._mobs)
             ow, mobs = self._dim_cache.get('overworld', (self._ensure_dim('overworld'), []))
             self.world, self._mobs = ow, mobs
             self.dimension = 'overworld'
             self.player.x, self.player.y = self._return_x, self._return_y
-            self._msg('Back in the Overworld.')
+            self._msg(self._ui_text('terminal.anetcraft.overworld', 'Back in the Overworld.'))
         self._portal_cd = 30
         self._rend.full_redraw()
 
@@ -2009,14 +2017,14 @@ class ANetCraft:
                 self._spawn_dragon_if_absent()
             self.dimension = 'end'
             self.player.x, self.player.y = self._find_safe_spawn(end)
-            self._msg('You have entered the End...')
+            self._msg(self._ui_text('terminal.anetcraft.end_enter', 'You have entered the End...'))
         else:
             self._dim_cache['end'] = (self.world, self._mobs)
             back_w, back_m = self._dim_cache.get(self._return_dim, (self._ensure_dim(self._return_dim), []))
             self.world, self._mobs = back_w, back_m
             self.dimension = self._return_dim
             self.player.x, self.player.y = self._return_x, self._return_y
-            self._msg('You return from the End.')
+            self._msg(self._ui_text('terminal.anetcraft.end_exit', 'You return from the End.'))
         self._portal_cd = 30
         self._rend.full_redraw()
 
@@ -2025,14 +2033,14 @@ class ANetCraft:
         ignite a Nether portal (holding Flint and Steel on a hollow cell),
         or activate a completed End portal frame ring."""
         if not self._in_reach():
-            self._msg('Too far!'); return
+            self._msg(self._ui_text('terminal.anetcraft.distance', 'Too far!')); return
         bid = self.world.get(self.cur_x, self.cur_y)
         if bid == 20:
             self._open_furnace(self.cur_x, self.cur_y); return
         if bid != 0:
-            self._msg('Nothing to interact with.'); return
+            self._msg(self._ui_text('terminal.anetcraft.cannot_interact', 'Nothing to interact with.')); return
         if self._mp_mode:
-            self._msg("Dimension travel isn't available in multiplayer yet.")
+            self._msg(self._ui_text('terminal.anetcraft.mp_travel', "Dimension travel isn't available in multiplayer yet."))
             return
         if self.player.held() == 70:
             self._try_ignite_portal(self.cur_x, self.cur_y)
@@ -2098,18 +2106,18 @@ class ANetCraft:
                     if self.player.remove(held, held_n):
                         fs['input_id'] = held; fs['input_n'] += held_n
                 else:
-                    self._msg("Held item can't be smelted.")
+                    self._msg(self._ui_text('terminal.anetcraft.cannot_smelt', "Held item can't be smelted."))
             elif self.furnace_cur == 1:
                 if held in FUEL and fs['fuel_id'] in (held, 0):
                     if self.player.remove(held, held_n):
                         fs['fuel_id'] = held; fs['fuel_n'] += held_n
                 else:
-                    self._msg("Held item isn't valid fuel.")
+                    self._msg(self._ui_text('terminal.anetcraft.invalid_fuel', "Held item isn't valid fuel."))
             elif self.furnace_cur == 2 and fs['output_id'] > 0:
                 leftover = self.player.add(fs['output_id'], fs['output_n'])
                 taken = fs['output_n'] - leftover
                 if taken > 0:
-                    self._msg(f"Collected {taken}x {item_name(fs['output_id'])}")
+                    self._msg(f"Collected {taken}x {self._item_name(fs['output_id'])}")
                 fs['output_n'] = leftover
                 if fs['output_n'] == 0:
                     fs['output_id'] = 0
@@ -2128,14 +2136,14 @@ class ANetCraft:
         for r in range(1, h-1):
             box(r, 0, f'{border_bg}║{" "*(w-2)}║')
         box(h-1, 0, f'{border_bg}╚' + '═'*(w-2) + '╝')
-        box(1, 2, f'{_fg(255,200,140)}{BOLD}FURNACE{RST}  '
+        box(1, 2, f'{_fg(255,200,140)}{BOLD}{self._ui_text("terminal.anetcraft.furnace_title", "FURNACE")}{RST}  '
                   f'{_fg(150,120,100)}U=close  Left/Right=select  Enter=load/collect')
 
         def slot(row, idx, label, iid, cnt):
             sel = idx == self.furnace_cur
             bg  = _bg(120,70,30) if sel else border_bg
             ch  = item_char(iid) if iid else ' '
-            name = item_name(iid) if iid else '(empty)'
+            name = self._item_name(iid) if iid else self._ui_text('terminal.anetcraft.furnace_empty', '(empty)')
             box(row, 2, f'{bg}{_fg(230,230,230)}{label:<8}{ch} {cnt:<3} {name}{RST}')
 
         slot(3, 0, 'Input:',  fs['input_id'],  fs['input_n'])
@@ -2154,7 +2162,7 @@ class ANetCraft:
             box(7, 2, f'{_fg(140,140,140)}Not smelting.{RST}')
 
         fuel_status = (f"Burning ({fs['fuel_ticks_left']} ticks left)"
-                       if fs['fuel_ticks_left'] > 0 else 'No fuel burning')
+                       if fs['fuel_ticks_left'] > 0 else self._ui_text('terminal.anetcraft.fuel_empty', 'No fuel burning'))
         box(8, 2, f'{_fg(200,120,60)}{fuel_status}{RST}')
 
         return ''.join(out)
@@ -2264,7 +2272,7 @@ class ANetCraft:
                 if mob.on_ground and self.world.solid(mob.bx() + mob.facing, mob.by()):
                     mob.vy = JUMP_V * 0.8
                 if mob.dmg_cd == 0 and abs(dx) <= 1.5 and abs(dy) <= 2:
-                    self._damage_player(MOB_DATA['zombie']['dmg'], 'Zombie hit you!')
+                    self._damage_player(MOB_DATA['zombie']['dmg'], self._ui_text('terminal.anetcraft.damage_zombie', 'Zombie hit you!'))
                     mob.dmg_cd = 25
             else:
                 mob.vx *= 0.3
@@ -2282,7 +2290,7 @@ class ANetCraft:
                 else:
                     mob.vx *= 0.3
                 if mob.dmg_cd == 0 and dist <= 12:
-                    self._damage_player(MOB_DATA['skeleton']['dmg'], 'Skeleton arrow!')
+                    self._damage_player(MOB_DATA['skeleton']['dmg'], self._ui_text('terminal.anetcraft.damage_arrow', 'Skeleton arrow!'))
                     mob.dmg_cd = 40
             else:
                 mob.vx *= 0.3
@@ -2316,7 +2324,7 @@ class ANetCraft:
             mob.vx = bx / blen * speed
             mob.vy = by / blen * speed
             if mob.dmg_cd == 0 and dist <= 14:
-                self._damage_player(MOB_DATA['blaze']['dmg'], 'Blaze fireball!')
+                self._damage_player(MOB_DATA['blaze']['dmg'], self._ui_text('terminal.anetcraft.damage_blaze', 'Blaze fireball!'))
                 mob.dmg_cd = 45
 
         elif mob.type == 'ghast':
@@ -2331,7 +2339,7 @@ class ANetCraft:
             mob.vx = gx / glen * speed
             mob.vy = gy / glen * speed
             if mob.dmg_cd == 0 and 4 < dist <= 20:
-                self._damage_player(MOB_DATA['ghast']['dmg'], 'Ghast fireball!')
+                self._damage_player(MOB_DATA['ghast']['dmg'], self._ui_text('terminal.anetcraft.damage_ghast', 'Ghast fireball!'))
                 mob.dmg_cd = 60
 
         elif mob.type == 'enderman':
@@ -2349,7 +2357,7 @@ class ANetCraft:
             elif random.random() < 0.1:
                 mob.vx = (random.random() - 0.5) * speed
             if mob.dmg_cd == 0 and abs(dx) <= 1.5 and abs(dy) <= 2:
-                self._damage_player(MOB_DATA['enderman']['dmg'], 'Enderman strikes!')
+                self._damage_player(MOB_DATA['enderman']['dmg'], self._ui_text('terminal.anetcraft.damage_enderman', 'Enderman strikes!'))
                 mob.dmg_cd = 30
 
     def _explode(self, mob: Mob):
@@ -2363,9 +2371,9 @@ class ANetCraft:
                         self.world.set(wx, wy, 0)
         px, py = self.player.bx(), self.player.by()
         if abs(px - bx) + abs(py - by) <= r + 2:
-            self._damage_player(10, 'CREEPER BOOM!')
+            self._damage_player(10, self._ui_text('terminal.anetcraft.damage_creeper', 'CREEPER BOOM!'))
         else:
-            self._msg('Creeper exploded nearby!')
+            self._msg(self._ui_text('terminal.anetcraft.creeper_explosion', 'Creeper exploded nearby!'))
         mob.dead = True
         self._rend.full_redraw()
 
@@ -2384,7 +2392,7 @@ class ANetCraft:
             # themselves the kill drop.
             self._mp_send_event({'type': 'attack', 'mob_id': mob.id,
                                   'dmg': dmg, 'by': self.username})
-            self._msg(f'Hit {mob.type}!')
+            self._msg(self._ui_text('terminal.anetcraft.hit', 'Hit {mob}!', mob=mob.type))
             return
         mob.hp -= dmg
         if mob.hp <= 0:
@@ -2394,14 +2402,14 @@ class ANetCraft:
                 names = []
                 for drop_id, drop_cnt in drops:
                     self.player.add(drop_id, drop_cnt)
-                    names.append(f'+{drop_cnt} {item_name(drop_id)}')
+                    names.append(f'+{drop_cnt} {self._item_name(drop_id)}')
                 self._msg(f'Killed {mob.type}! {" ".join(names)}')
             else:
-                self._msg(f'Killed {mob.type}!')
+                self._msg(self._ui_text('terminal.anetcraft.killed', 'Killed {mob}!', mob=mob.type))
             if mob.type == 'ender_dragon':
                 self._on_dragon_defeated(mob)
         else:
-            self._msg(f'Hit {mob.type}! ({mob.hp} HP)')
+            self._msg(self._ui_text('terminal.anetcraft.mob_health', 'Hit {mob}! ({health} HP)', mob=mob.type, health=mob.hp))
 
     def _tick_mobs(self):
         for mob in self._mobs:
@@ -2430,7 +2438,7 @@ class ANetCraft:
 
         if mob.phase == 0 and dist < 30:
             mob.phase = 1
-            self._msg('The dragon turns towards you!')
+            self._msg(self._ui_text('terminal.anetcraft.dragon_turn', 'The dragon turns towards you!'))
 
         if mob.phase == 0 or dist > 45:
             ang = self.tick * 0.02
@@ -2449,13 +2457,13 @@ class ANetCraft:
         if mob.dmg_cd > 0:
             mob.dmg_cd -= 1
         if mob.dmg_cd == 0 and dist < 3:
-            self._damage_player(spec['dmg'], 'The dragon strikes!')
+            self._damage_player(spec['dmg'], self._ui_text('terminal.anetcraft.damage_dragon', 'The dragon strikes!'))
             mob.dmg_cd = 30
 
     def _on_dragon_defeated(self, dragon: Mob):
         self.player.has_won = True
         self.world.set(dragon.bx(), dragon.by(), 28)   # exit portal appears where it fell
-        self._msg('THE ENDER DRAGON HAS BEEN SLAIN!')
+        self._msg(self._ui_text('terminal.anetcraft.dragon_defeated', 'THE ENDER DRAGON HAS BEEN SLAIN!'))
         if not self._victory_shown:
             self._victory_shown = True
             self.mode = 'victory'
@@ -2475,7 +2483,7 @@ class ANetCraft:
 
         lines = [
             '',
-            f'{_fg(255,230,120)}{BOLD}          V   I   C   T   O   R   Y{RST}',
+            f'{_fg(255,230,120)}{BOLD}{self._ui_text("terminal.anetcraft.victory", "          V   I   C   T   O   R   Y")}{RST}',
             '',
             f'{_fg(200,200,255)}      You have slain the Ender Dragon and{RST}',
             f'{_fg(200,200,255)}         completed your ANetCRAFT journey!{RST}',
@@ -2489,7 +2497,7 @@ class ANetCraft:
             '',
             f'{_fg(255,255,255)}   Thank you for playing ANetCRAFT!{RST}',
             '',
-            f'{_fg(120,120,120)}                Press Enter to continue{RST}',
+            f'{_fg(120,120,120)}{self._ui_text("terminal.anetcraft.victory_continue", "                Press Enter to continue")}{RST}',
         ]
         for i, line in enumerate(lines):
             if i >= h - 3:
@@ -2590,7 +2598,7 @@ class ANetCraft:
         p      = self.player
         day    = self.tick // DAY_TICK + 1
         tod    = self._day_t()
-        tod_s  = 'Day' if tod < 0.5 else 'Night'
+        tod_s  = self._ui_text('terminal.anetcraft.day', 'Day') if tod < 0.5 else self._ui_text('terminal.anetcraft.night', 'Night')
         if self.dimension == 'overworld':
             depth  = p.by() - self.world._height(p.bx())
             coords = f'X:{p.bx():<4} Y:{p.by():<3} Depth:{depth:+d}'
@@ -2600,10 +2608,10 @@ class ANetCraft:
             online = len(self._mp_other_players)
             mode_s = f'[MULTI {online}P]'
         elif self.game_mode == 'creative':
-            mode_s = '[CREATIVE]'
+            mode_s = self._ui_text('terminal.anetcraft.mode_creative', '[CREATIVE]')
         else:
-            mode_s = '[SURVIVAL]'
-        dim_s = {'nether': '  [NETHER]', 'end': '  [THE END]'}.get(self.dimension, '')
+            mode_s = self._ui_text('terminal.anetcraft.mode_survival', '[SURVIVAL]')
+        dim_s = {'nether': self._ui_text('terminal.anetcraft.dimension_nether', '  [NETHER]'), 'end': self._ui_text('terminal.anetcraft.dimension_end', '  [THE END]')}.get(self.dimension, '')
         title  = f' █ ANetCRAFT █  {tod_s} {day}  {coords}  {mode_s}{dim_s} '
         pad    = max(0, VP_W + 2 - len(title))
         if self.dimension == 'nether':
@@ -2662,18 +2670,18 @@ class ANetCraft:
         hb_s = ' '.join(hotbar)
 
         mode_hint = ''
-        if   self.mode == 'inv':     mode_hint = f' {_fg(255,200,50)}[INVENTORY]{RST}'
-        elif self.mode == 'craft':   mode_hint = f' {_fg(100,255,150)}[CRAFTING]{RST}'
-        elif self.mode == 'furnace': mode_hint = f' {_fg(255,160,80)}[FURNACE]{RST}'
+        if   self.mode == 'inv':     mode_hint = f' {_fg(255,200,50)}[{self._ui_text("terminal.anetcraft.inventory_title", "INVENTORY")}]{RST}'
+        elif self.mode == 'craft':   mode_hint = f' {_fg(100,255,150)}[{self._ui_text("terminal.anetcraft.crafting_title", "CRAFTING")}]{RST}'
+        elif self.mode == 'furnace': mode_hint = f' {_fg(255,160,80)}[{self._ui_text("terminal.anetcraft.furnace_title", "FURNACE")}]{RST}'
         out.append(f'{_at(23,1)}{hp_s}{hg_s} {hb_s}{mode_hint}')
 
         # Row 24: controls hint
         if self.game_mode == 'creative':
-            ctrl = ' A/D=move W=fly-up S=fly-dn F=mine P=place U=use 1-9=slot I=inv Q=quit'
+            ctrl = self._ui_text('terminal.anetcraft.controls_creative', ' A/D=move W=fly-up S=fly-dn F=mine P=place U=use 1-9=slot I=inv Q=quit')
         elif self._mp_mode:
-            ctrl = ' A/D=move W=jump F=mine/attack P=place E=eat U=use 1-9=slot I=inv T=chat Q=quit'
+            ctrl = self._ui_text('terminal.anetcraft.controls_multi', ' A/D=move W=jump F=mine/attack P=place E=eat U=use 1-9=slot I=inv T=chat Q=quit')
         else:
-            ctrl = ' A/D=move W=jump F=mine/attack P=place E=eat U=use 1-9=slot I=inv C=craft Q=quit'
+            ctrl = self._ui_text('terminal.anetcraft.controls_survival', ' A/D=move W=jump F=mine/attack P=place E=eat U=use 1-9=slot I=inv C=craft Q=quit')
         out.append(f'{_at(24,1)}{_fg(70,70,70)}{ctrl[:VP_W+2]}{RST}')
 
         return ''.join(out)
@@ -2690,7 +2698,7 @@ class ANetCraft:
             box(r, 0, f'{border_bg}║{" "*(w-2)}║')
         box(h-1, 0, f'{border_bg}╚' + '═'*(w-2) + '╝')
 
-        box(1, 2, f'{_fg(200,200,255)}{BOLD}INVENTORY{RST}  '
+        box(1, 2, f'{_fg(200,200,255)}{BOLD}{self._ui_text("terminal.anetcraft.inventory_title", "INVENTORY")}{RST}  '
                   f'{_fg(150,150,150)}I=close  Arrows=move  Enter=grab/drop  R=wear armor')
 
         # Hotbar row
@@ -2719,7 +2727,7 @@ class ANetCraft:
         box(11, 2, f'{_fg(200,200,150)}Armor (Def {self.player.total_defense()}):')
         for i, iid in enumerate(self.player.armor):
             ch = item_char(iid) if iid else ' '
-            name = item_name(iid) if iid else '-'
+            name = self._item_name(iid) if iid else '-'
             box(12, 2 + i*14, f'{_bg(60,60,80)}{_fg(230,230,230)}{slot_lbl[i]:<6}{ch} {name:<6}{RST}')
 
         # Selected item name
@@ -2728,7 +2736,7 @@ class ANetCraft:
         else:
             iid, cnt = self.player.inv[rc][cc]
         if iid:
-            box(h-2, 2, f'{_fg(255,220,100)}{cnt}x {item_name(iid)}{" "*20}{RST}')
+            box(h-2, 2, f'{_fg(255,220,100)}{cnt}x {self._item_name(iid)}{" "*20}{RST}')
 
         return ''.join(out)
 
@@ -2743,7 +2751,7 @@ class ANetCraft:
         for r in range(1, h-1):
             box(r, 0, f'{border_bg}║{" "*(w-2)}║')
         box(h-1, 0, f'{border_bg}╚' + '═'*(w-2) + '╝')
-        box(1, 2, f'{_fg(150,255,180)}{BOLD}CRAFTING{RST}  '
+        box(1, 2, f'{_fg(150,255,180)}{BOLD}{self._ui_text("terminal.anetcraft.crafting_title", "CRAFTING")}{RST}  '
                   f'{_fg(120,120,120)}C=close  Up/Down=select  Enter=craft')
 
         near_b = self._near_bench()
@@ -2757,9 +2765,9 @@ class ANetCraft:
             bg    = _bg(40,90,60) if sel else border_bg
             name_c = _fg(100,255,120) if can else _fg(130,130,130)
             ingr_s = '  +  '.join(
-                f'{need}x {item_name(iid)}' for iid, need in ingr)
+                f'{need}x {self._item_name(iid)}' for iid, need in ingr)
             bench_tag = _fg(200,140,50)+'[bench]'+name_c if needs_bench else '       '
-            line   = f' {cnt}x {item_name(res):<17} {bench_tag} <- {ingr_s}'
+            line   = f' {cnt}x {self._item_name(res):<17} {bench_tag} <- {ingr_s}'
             line   = line[:w-4]
             box(3+di, 2, f'{bg}{name_c}{line:<{w-4}}{RST}')
 
@@ -2778,9 +2786,12 @@ class ANetCraft:
         box(h-1, 0, f'{border_bg}╚' + '═'*(w-2) + '╝')
 
         title, lines = HELP_PAGES[self.help_page]
-        box(1, 2, f'{_fg(220,220,255)}{BOLD}HELP -- {title}{RST}')
-        box(2, 2, f'{_fg(120,120,150)}Page {self.help_page+1}/{len(HELP_PAGES)}  --  '
-                  f'Left/Right or Space to page, ?  to close{RST}')
+        title = self._ui_text(f'terminal.anetcraft.help.{self.help_page}.title', title)
+        lines = self._ui_text(f'terminal.anetcraft.help.{self.help_page}.body', '\n'.join(lines)).split('\n')
+        heading = self._ui_text('terminal.anetcraft.help_heading', 'HELP -- {title}', title=title)
+        page = self._ui_text('terminal.anetcraft.help_navigation', 'Page {page}/{total}  --  Left/Right or Space to page, ?  to close', page=self.help_page + 1, total=len(HELP_PAGES))
+        box(1, 2, f'{_fg(220,220,255)}{BOLD}{heading}{RST}')
+        box(2, 2, f'{_fg(120,120,150)}{page}{RST}')
         box(3, 2, f'{_fg(90,90,120)}' + '─'*(w-4) + RST)
         for i, line in enumerate(lines):
             box(4+i, 2, f'{border_bg}{_fg(210,210,220)}{line:<{w-4}}{RST}')
@@ -2799,10 +2810,14 @@ class ANetCraft:
             box(r, 0, f'{border_bg}║{" "*(w-2)}║')
         box(h-1, 0, f'{border_bg}╚' + '═'*(w-2) + '╝')
 
-        box(2, 3, f'{border_bg}{_fg(255,220,120)}{BOLD}Quit to the main menu?{RST}')
-        box(4, 3, f'{border_bg}{_fg(180,220,180)}Your progress will be saved.{RST}')
-        box(5, 3, f'{border_bg}{_fg(150,255,150)}Y{_fg(200,200,200)}es'
-                  f'{" "*6}{_fg(255,150,150)}N{_fg(200,200,200)}o{RST}')
+        question = self._ui_text('terminal.anetcraft.quit_question', 'Quit to the main menu?')
+        reminder = self._ui_text('terminal.anetcraft.quit_save', 'Your progress will be saved.')
+        yes = self._ui_text('terminal.anetcraft.quit_yes', 'es')
+        no = self._ui_text('terminal.anetcraft.quit_no', 'o')
+        box(2, 3, f'{border_bg}{_fg(255,220,120)}{BOLD}{question}{RST}')
+        box(4, 3, f'{border_bg}{_fg(180,220,180)}{reminder}{RST}')
+        box(5, 3, f'{border_bg}{_fg(150,255,150)}Y{_fg(200,200,200)}{yes}'
+                  f'{" "*6}{_fg(255,150,150)}N{_fg(200,200,200)}{no}{RST}')
 
         return ''.join(out)
 
@@ -2913,10 +2928,10 @@ class ANetCraft:
                 else:
                     self._mine_step(self.cur_x, self.cur_y)
             else:
-                self._msg('Too far!')
+                self._msg(self._ui_text('terminal.anetcraft.distance', 'Too far!'))
         elif key in ('p', 'P'):
             if self._in_reach(): self._place(self.cur_x, self.cur_y)
-            else: self._msg('Too far!')
+            else: self._msg(self._ui_text('terminal.anetcraft.distance', 'Too far!'))
         elif key in ('e', 'E'):
             self._eat()
         elif key in ('u', 'U'):
@@ -2952,7 +2967,7 @@ class ANetCraft:
                 h = self.player.hot[self.player.hsel]
                 i = self.player.inv[rc][cc]
                 h[:], i[:] = i[:], h[:]
-                self._msg('Swapped with hotbar slot.')
+                self._msg(self._ui_text('terminal.anetcraft.swap', 'Swapped with hotbar slot.'))
         elif key in ('r', 'R'):
             self._equip_selected(rc, cc)
 
@@ -2962,11 +2977,11 @@ class ANetCraft:
         slot = self.player.hot[cc] if rc == -1 else self.player.inv[rc][cc]
         armor_def = ARMOR.get(slot[0])
         if slot[0] == 0 or armor_def is None:
-            self._msg('Not wearable.'); return
+            self._msg(self._ui_text('terminal.anetcraft.cannot_wear', 'Not wearable.')); return
         idx = armor_def[0]
         slot[0], self.player.armor[idx] = self.player.armor[idx], slot[0]
         slot[1] = 1 if slot[0] else 0
-        self._msg(f'Equipped {item_name(self.player.armor[idx])}. Defense: {self.player.total_defense()}')
+        self._msg(f'Equipped {self._item_name(self.player.armor[idx])}. Defense: {self.player.total_defense()}')
 
     # ── lobby ────────────────────────────────────────────────────────────────
 
@@ -2981,7 +2996,7 @@ class ANetCraft:
                 sd = d.get('tick', 0) // DAY_TICK + 1
                 saved_info = f'{sm}  Day {sd}'
             except Exception:
-                saved_info = 'SAVED GAME'
+                saved_info = self._ui_text('terminal.anetcraft.lobby_saved', 'SAVED GAME')
 
         kp = _Keys()
         BW = 50          # box width
@@ -2999,7 +3014,7 @@ class ANetCraft:
             out = [CLS, HIDE]
             out.append(_at(3, lx) + G + '╔' + '═'*(BW-2) + '╗' + RST)
             out.append(bline(4, '  █ ANetCRAFT █', _fg(255,255,100)+BOLD))
-            out.append(bline(5, '  A BBS Minecraft Adventure', _fg(180,230,180)))
+            out.append(bline(5, self._ui_text('terminal.anetcraft.lobby_title', '  A BBS Minecraft Adventure'), _fg(180,230,180)))
             out.append(bline(6))
             out.append(_at(7, lx) + G + '╚' + '═'*(BW-2) + '╝' + RST)
 
@@ -3007,30 +3022,30 @@ class ANetCraft:
             W2  = _fg(200,200,200)
             if has_save:
                 out.append(_at(row, lx+2) + _fg(100,200,255) + BOLD + 'L' + RST +
-                           W2 + f'  Load Game  [{saved_info}]' + RST)
+                           W2 + self._ui_text('terminal.anetcraft.lobby_load', '  Load Game  [{info}]', info=saved_info) + RST)
                 row += 2
             out.append(_at(row, lx+2) + _fg(100,255,100) + BOLD + 'N' + RST +
-                       W2 + '  New Game - Survival Mode' + RST)
+                       W2 + self._ui_text('terminal.anetcraft.lobby_survival', '  New Game - Survival Mode') + RST)
             row += 2
             out.append(_at(row, lx+2) + _fg(255,200,100) + BOLD + 'C' + RST +
-                       W2 + '  New Game - Creative Mode' + RST)
+                       W2 + self._ui_text('terminal.anetcraft.lobby_creative', '  New Game - Creative Mode') + RST)
             row += 2
             online = len(_mp_list_players())
-            mp_tag = f'  Multiplayer  ({online} online)' if online else '  Multiplayer'
+            mp_tag = self._ui_text('terminal.anetcraft.lobby_online', '  Multiplayer  ({online} online)', online=online) if online else self._ui_text('terminal.anetcraft.lobby_multi', '  Multiplayer')
             out.append(_at(row, lx+2) + _fg(100,220,255) + BOLD + 'M' + RST +
                        W2 + mp_tag + RST)
             row += 2
             out.append(_at(row, lx+2) + _fg(255,100,100) + BOLD + 'Q' + RST +
-                       W2 + '  Quit' + RST)
+                       W2 + self._ui_text('terminal.anetcraft.lobby_quit', '  Quit') + RST)
             row += 3
             out.append(_at(row, lx+2) + _fg(80,80,80) +
-                       'Survival: health bar, resources, mobs' + RST)
+                       self._ui_text('terminal.anetcraft.lobby_survival_hint', 'Survival: health bar, resources, mobs') + RST)
             row += 1
             out.append(_at(row, lx+2) + _fg(80,80,80) +
-                       'Creative: fly freely, instant break, all blocks free' + RST)
+                       self._ui_text('terminal.anetcraft.lobby_creative_hint', 'Creative: fly freely, instant break, all blocks free') + RST)
             row += 1
             out.append(_at(row, lx+2) + _fg(80,80,80) +
-                       'Multi: shared world, see other players, T=chat' + RST)
+                       self._ui_text('terminal.anetcraft.lobby_multi_hint', 'Multi: shared world, see other players, T=chat') + RST)
 
             await self.session.write(''.join(out))
 
@@ -3068,7 +3083,7 @@ class ANetCraft:
             elif action == 'load':
                 if not self.load():
                     self._new_world('survival')
-                    self._msg('Save corrupted — new world started.')
+                    self._msg(self._ui_text('terminal.anetcraft.world_replaced', 'Save corrupted — new world started.'))
             else:
                 self._new_world(mode)
 
@@ -3154,7 +3169,7 @@ class ANetCraft:
                         p.hunger -= 1
                     elif p.hp > 1:
                         p.hp -= 1
-                        self._msg(f'Starving! ({p.hp}/{MAX_HP} HP)')
+                        self._msg(self._ui_text('terminal.anetcraft.starving', 'Starving! ({health}/{maximum} HP)', health=p.hp, maximum=MAX_HP))
                     elif p.hp <= 1:
                         self._respawn_player()
 

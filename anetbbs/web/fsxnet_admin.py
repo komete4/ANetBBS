@@ -14,6 +14,7 @@ from flask import (Blueprint, current_app, flash, redirect,
                    render_template, request, url_for)
 from flask_login import login_required
 
+from ..features.i18n import translate
 from ..models import db, EchomailNetwork, FsxnetOneliner, FsxnetLastCaller
 from .access_control import require_admin_or_403 as _admin_required
 from .admin import _write_env_keys
@@ -71,16 +72,18 @@ def settings():
     hide_sysop = request.form.get('hide_sysop') == 'on'
 
     if (ibol_enabled or iblc_enabled) and not network_id:
-        flash('Pick a network before enabling fsxNet IBOL/IBLC sharing.', 'danger')
+        flash(translate('gks.admin.aux.fsxnet.network_required',
+                        'Pick a network before enabling fsxNet IBOL/IBLC sharing.'), 'danger')
         return redirect(url_for('.index'))
 
     network = None
     if network_id:
         network = EchomailNetwork.query.get(int(network_id))
         if network is None or network.network_type != 'binkp':
-            flash('fsxNet IBOL/IBLC only works over a BinkP network -- QWK '
-                  'areas are identified by conference number, not by name, '
-                  'so this area could never actually receive QWK traffic.', 'danger')
+            flash(translate('gks.stock.fsxnet.binkp_only',
+                            'fsxNet IBOL/IBLC only works over a BinkP network -- QWK '
+                            'areas are identified by conference number, not by name, '
+                            'so this area could never actually receive QWK traffic.'), 'danger')
             return redirect(url_for('.index'))
 
     if telnet_port:
@@ -89,7 +92,8 @@ def settings():
             if not (1 <= port_num <= 65535):
                 raise ValueError
         except ValueError:
-            flash('Telnet port must be a number between 1 and 65535.', 'danger')
+            flash(translate('gks.admin.aux.fsxnet.bad_port',
+                            'Telnet port must be a number between 1 and 65535.'), 'danger')
             return redirect(url_for('.index'))
 
     current_app.config['FSXNET_IBOL_ENABLED'] = ibol_enabled
@@ -111,7 +115,8 @@ def settings():
             'FSXNET_HIDE_SYSOP': 'true' if hide_sysop else 'false',
         })
     except Exception as e:
-        flash(f'Settings updated in memory but could not save to .env: {e}', 'warning')
+        flash(translate('gks.admin.aux.fsxnet.env_failed',
+                        'Settings updated in memory but could not save to .env: {error}', error=e), 'warning')
         return redirect(url_for('.index'))
 
     if (ibol_enabled or iblc_enabled) and network is not None:
@@ -124,12 +129,16 @@ def settings():
             from ..echomail.interbbs_sync import ensure_special_area
             ensure_special_area(network, area_tag)
         except Exception as e:
-            flash(f'Settings saved, but could not create the {area_tag} area yet: {e}', 'warning')
+            flash(translate('gks.admin.aux.fsxnet.area_failed',
+                            'Settings saved, but could not create the {tag} area yet: {error}',
+                            tag=area_tag, error=e), 'warning')
             return redirect(url_for('.index'))
         _ensure_fsxnet_sync_event()
 
-    flash(f'fsxNet settings saved (IBOL: {"on" if ibol_enabled else "off"}, '
-          f'IBLC: {"on" if iblc_enabled else "off"}).', 'success')
+    on = translate('gks.admin.aux.copy.on_b8d31e8', 'on')
+    off = translate('gks.admin.aux.copy.off_b4dc66d', 'off')
+    flash(translate('gks.admin.aux.fsxnet.saved', 'fsxNet settings saved (IBOL: {ibol}, IBLC: {iblc}).',
+                    ibol=on if ibol_enabled else off, iblc=on if iblc_enabled else off), 'success')
     return redirect(url_for('.index'))
 
 
@@ -158,7 +167,8 @@ def delete_oneliner(oneliner_id):
     row = FsxnetOneliner.query.get_or_404(oneliner_id)
     db.session.delete(row)
     db.session.commit()
-    flash(f'Oneliner #{oneliner_id} deleted.', 'success')
+    flash(translate('gks.admin.aux.fsxnet.oneliner_deleted',
+                    'Oneliner #{id} deleted.', id=oneliner_id), 'success')
     return redirect(url_for('.index'))
 
 
@@ -169,5 +179,6 @@ def delete_lastcaller(lastcaller_id):
     row = FsxnetLastCaller.query.get_or_404(lastcaller_id)
     db.session.delete(row)
     db.session.commit()
-    flash(f'Last-caller entry #{lastcaller_id} deleted.', 'success')
+    flash(translate('gks.admin.aux.fsxnet.lastcaller_deleted',
+                    'Last-caller entry #{id} deleted.', id=lastcaller_id), 'success')
     return redirect(url_for('.index'))

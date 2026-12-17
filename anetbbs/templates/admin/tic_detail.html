@@ -11,7 +11,7 @@
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">{{ t('ui.status', 'Status') }}</dt>
-            <dd class="col-sm-9">{{ tic.status }}</dd>
+            <dd class="col-sm-9">{{ t('gks.admin.aux.tic.status.' ~ tic.status, tic.status) }}</dd>
             <dt class="col-sm-3">{{ t('ui.area', 'Area') }}</dt>
             <dd class="col-sm-9"><code>{{ tic.area_tag or '?' }}</code></dd>
             <dt class="col-sm-3">{{ t('ui.file', 'File') }}</dt>
@@ -25,7 +25,7 @@
             <dt class="col-sm-3">{{ t('transfer.ui.origin', 'Origin') }}</dt>
             <dd class="col-sm-9"><code>{{ tic.origin or '?' }}</code></dd>
             <dt class="col-sm-3">{{ t('transfer.ui.stored_at', 'Stored at') }}</dt>
-            <dd class="col-sm-9"><code>{{ tic.stored_path or '(not filed)' }}</code></dd>
+            <dd class="col-sm-9"><code>{{ tic.stored_path or t('gks.admin.aux.tic.not_filed', '(not filed)') }}</code></dd>
             <dt class="col-sm-3">{{ t('ui.received', 'Received') }}</dt>
             <dd class="col-sm-9">{{ tic.received_at|eastern('%Y-%m-%d %H:%M:%S') }}</dd>
             {% if tic.processed_at %}
@@ -45,7 +45,7 @@
 
 {% if tic.error_message %}
 <div class="card mb-3 border-danger">
-    <div class="card-header text-danger">Error</div>
+    <div class="card-header text-danger">{{ t('gks.admin.aux.copy.error_54a0e8c', "Error") }}</div>
     <div class="card-body"><pre class="text-danger">{{ tic.error_message }}</pre></div>
 </div>
 {% endif %}

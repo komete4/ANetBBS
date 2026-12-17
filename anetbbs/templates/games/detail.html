@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ game.name }} — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ stock_game_text(game, 'name') }} — {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="mb-3">
@@ -13,11 +13,11 @@
         <div class="card mb-4">
             <div class="card-header">
                 <h3 class="mb-0">
-                    <i class="bi {{ game.icon or 'bi-controller' }}"></i> {{ game.name }}
+                    <i class="bi {{ game.icon or 'bi-controller' }}"></i> {{ stock_game_text(game, 'name') }}
                 </h3>
             </div>
             <div class="card-body">
-                <p>{{ game_description or t('games.no_description', 'No description available.') }}</p>
+                <p>{{ stock_game_text(game, 'description') or t('games.no_description', 'No description available.') }}</p>
                 <dl class="row small">
                     <dt class="col-sm-4">{{ t('ui.category', 'Category') }}</dt>
                     <dd class="col-sm-8">{{ category_name }}</dd>

@@ -357,7 +357,8 @@ def test_listing_templates_render_pending_and_ready_states(web_app):
     web_app.jinja_loader = ChoiceLoader([
         DictLoader({'base.html': '{% block content %}{% endblock %}'}),
         FileSystemLoader(str(templates))])
-    web_app.jinja_env.globals.update(csrf_token=lambda: '', t=lambda key, fallback: fallback)
+    from anetbbs.features.i18n import translate
+    web_app.jinja_env.globals.update(csrf_token=lambda: '', t=translate)
     web_app.jinja_env.filters.update(eastern=lambda date, fmt: date.strftime(fmt),
                                     strip_ansi=lambda s: s, ansi_art=lambda s: s)
     web_app.add_url_rule('/admin/file-areas', endpoint='admin.file_areas_admin',

@@ -27,13 +27,13 @@
                         {% elif msg.status == 'failed' %}
                         <span class="badge bg-danger">{{ t('ui.failed', 'Failed') }}</span>
                         {% else %}
-                        <span class="badge bg-secondary">{{ msg.status }}</span>
+                        <span class="badge bg-secondary">{{ t('gks.admin.aux.mail.status.' ~ msg.status, msg.status) }}</span>
                         {% endif %}
                     </td>
                     <td>
                         <form method="post" action="{{ url_for('mail.delete', message_id=msg.id) }}" class="d-inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                            <button type="submit" class="btn btn-sm btn-danger" aria-label="{{ t('ui.delete', 'Delete') }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
                         </form>
                     </td>
                 </tr>
@@ -68,7 +68,7 @@
         <li class="page-item disabled"><span class="page-link">{{ t('files.next', 'Next ›') }}</span></li>
         {% endif %}
     </ul>
-    <p class="text-center text-muted small">{{ t("gks.web.page", "Page") }} {{ pagination.page }} {{ t("gks.web.of", "of") }} {{ pagination.pages }} — {{ pagination.total }} {{ t("gks.web.message", "message") }}{{ '' if pagination.total == 1 else 's' }} {{ t("gks.web.total", "total") }}</p>
+    <p class="text-center text-muted small">{{ t('gks.admin.aux.mail.pagination', 'Page {page} of {pages} · Messages: {count}', page=pagination.page, pages=pagination.pages, count=pagination.total) }}</p>
 </nav>
 {% endif %}
 {% endblock %}

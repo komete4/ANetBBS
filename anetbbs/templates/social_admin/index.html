@@ -39,13 +39,14 @@
 
   {% if not configured.bluesky and not configured.mastodon %}
   <div class="alert alert-warning">
-    Neither platform has credentials configured — set
-    <code>BLUESKY_HANDLE</code>/<code>BLUESKY_APP_PASSWORD</code> and/or
-    <code>MASTODON_INSTANCE_URL</code>/<code>MASTODON_ACCESS_TOKEN</code> {{ t('admin.file_queue.env_location', 'in\n    your') }} <code>.env</code> before approving anything here.
+    {{ t('gks.admin.aux.social.credentials_missing', 'Neither platform has credentials configured. Before approving a post, set in') }}
+    <code>.env</code> {{ t('gks.admin.aux.social.credentials_for', 'the variables') }}
+    <code>BLUESKY_HANDLE</code>/<code>BLUESKY_APP_PASSWORD</code>
+    {{ t('gks.admin.aux.social.credentials_either', 'or') }} <code>MASTODON_INSTANCE_URL</code>/<code>MASTODON_ACCESS_TOKEN</code>.
   </div>
   {% endif %}
 
-  <h5 class="mt-3">Pending ({{ pending|length }})</h5>
+  <h5 class="mt-3">{{ t('gks.admin.aux.social.pending_count', 'Pending ({count})', count=pending|length) }}</h5>
   {% if not pending %}
     <div class="alert alert-secondary">{{ t('gks.stock.social.empty', "Nothing waiting for review right now.") }}</div>
   {% else %}

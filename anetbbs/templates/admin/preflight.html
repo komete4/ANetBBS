@@ -33,8 +33,7 @@
       {% if overall=='ok' %}{{ t('gks.admin.copy.ready_to_go_public_148f011', "ready to go public") }}{% elif overall=='warn' %}{{ t('gks.admin.copy.ready_with_caveats_0c59978', "ready with caveats") }}{% else %}{{ t('gks.admin.copy.not_ready_6b76aeb', "not ready") }}{% endif %}
     </h1>
     <div class="text-white-50 mt-1">
-      {{ counts.ok }} ok &middot; {{ counts.warn }} warn &middot; {{ counts.fail }} fail
-      &middot; ran in {{ elapsed_ms }} ms
+      {{ t('gks.admin.aux.preflight.summary', '{ok} ok · {warn} warn · {fail} fail · ran in {ms} ms', ok=counts.ok, warn=counts.warn, fail=counts.fail, ms=elapsed_ms) }}
     </div>
   </div>
 
@@ -43,7 +42,7 @@
       {% for c in checks %}
         <div class="pf-row d-flex align-items-start">
           <div class="me-3">
-            <span class="pf-status {{ c.status }}">{{ c.status | upper }}</span>
+            <span class="pf-status {{ c.status }}">{{ t('gks.admin.aux.preflight.status.' ~ c.status, c.status | upper) }}</span>
           </div>
           <div class="flex-grow-1">
             <div><strong>{{ c.name }}</strong></div>

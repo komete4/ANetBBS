@@ -3,7 +3,7 @@
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-envelope-at"></i> {{ t('gks.admin.copy.internet_mail_settings_14f4391', "Internet Mail Settings") }}</h1>
-    <p class="small text-muted">{{ t('gks.stock.mail.account_address', "Users get a real email address at") }} <code>&lt;name&gt;@&lt;your domain&gt;</code>{{ t('gks.stock.mail.inbound_listener', ". ANetBBS binds its own SMTP listener on port 25 to receive mail directly -- no external mail server needed.") }} <strong>{{ t('admin.smtp.disabled_by_default', 'Disabled by default.') }}</strong></p>
+    <p class="small text-muted">{{ t('gks.stock.mail.account_address', "Users get a real email address at") }} <code>{{ t('gks.admin.aux.mail.address_example', '<name>@<your domain>') }}</code>{{ t('gks.stock.mail.inbound_listener', ". ANetBBS binds its own SMTP listener on port 25 to receive mail directly -- no external mail server needed.") }} <strong>{{ t('admin.smtp.disabled_by_default', 'Disabled by default.') }}</strong></p>
 </div>
 
 <div class="row">
@@ -61,9 +61,7 @@
                 <label class="form-label small" for="mailbox_quota_bytes">{{ t('gks.admin.copy.mailbox_quota_per_user_bytes_842757f', "Mailbox quota per user (bytes)") }}</label>
                 <input name="mailbox_quota_bytes" id="mailbox_quota_bytes" type="number" class="form-control"
                        value="{{ cfg.mailbox_quota_bytes }}" min="1" max="{{ quota_max }}">
-                <div class="form-text">All of the user's stored Internet Mail: received message source + decoded text, plus sent copies.
-                    Default {{ quota_default }} ({{ '%.0f'|format(quota_default / 1024 / 1024) }} MiB).
-                    Full mailboxes get SMTP 452 (sender retries later).</div>
+                <div class="form-text">{{ t('gks.admin.aux.copy.all_of_the_user_s_stored_internet_mail_received_message_c3cc297', "All of the user's stored Internet Mail: received message source + decoded text, plus sent copies. Default") }} {{ quota_default }} ({{ '%.0f'|format(quota_default / 1024 / 1024) }} {{ t('gks.admin.aux.copy.mib_full_mailboxes_get_smtp_452_sender_retries_later_4b42276', "MiB). Full mailboxes get SMTP 452 (sender retries later).") }}</div>
             </div>
             <div class="col-md-4">
                 <label class="form-label small" for="max_attachments">{{ t('gks.admin.copy.max_attachments_per_message_4dcb91c', "Max attachments per message") }}</label>
@@ -108,7 +106,7 @@
 {% elif cfg.enabled %}
 <div class="alert alert-success">
     <i class="bi bi-check-circle"></i>
-    {{ t('gks.admin.copy.internet_mail_is_9c63ae2', "Internet Mail is") }} <strong>{{ t('admin.smtp.enabled', 'enabled') }}</strong> for <code>{{ cfg.domain or '(no domain set)' }}</code>.
+    {{ t('gks.admin.copy.internet_mail_is_9c63ae2', "Internet Mail is") }} <strong>{{ t('admin.smtp.enabled', 'enabled') }}</strong> {{ t('gks.admin.aux.copy.for_10c22bc', "for") }} <code>{{ cfg.domain or t('gks.admin.aux.mail.no_domain', '(no domain set)') }}</code>.
 </div>
 {% else %}
 <div class="alert alert-secondary">

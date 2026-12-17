@@ -23,6 +23,7 @@ from flask import (Blueprint, abort, current_app, flash,
                    redirect, render_template, request, send_file, url_for)
 from flask_login import login_required
 
+from ..features.i18n import translate
 from ..models import SocialPost, db
 from .access_control import require_admin_or_403
 
@@ -67,7 +68,7 @@ def new_post():
 
     text = (request.form.get('text') or '').strip()
     if not text:
-        flash('Post text cannot be empty.', 'danger')
+        flash(translate('gks.admin.aux.social.text_required', 'Post text cannot be empty.'), 'danger')
         return render_template('social_admin/new.html',
                                text=text), 400
 
@@ -78,8 +79,9 @@ def new_post():
         size = f.tell()
         f.seek(0)
         if size > MANUAL_POST_IMAGE_MAX_SIZE:
-            flash(f'Image too large. Maximum size is '
-                 f'{MANUAL_POST_IMAGE_MAX_SIZE // (1024 * 1024)}MB.', 'danger')
+            flash(translate('gks.admin.aux.social.image_too_large',
+                            'Image too large. Maximum size is {max_size}MB.',
+                            max_size=MANUAL_POST_IMAGE_MAX_SIZE // (1024 * 1024)), 'danger')
             return render_template('social_admin/new.html', text=text), 400
         try:
             from io import BytesIO
@@ -92,16 +94,16 @@ def new_post():
             img.save(out, format='PNG')
             png_bytes = out.getvalue()
         except Exception:
-            flash('That file is not a readable image.', 'danger')
+            flash(translate('gks.admin.aux.social.invalid_image', 'That file is not a readable image.'), 'danger')
             return render_template('social_admin/new.html', text=text), 400
 
     from ..features.social_queue import queue_manual_post
     post = queue_manual_post(text, png_bytes, label='Manual post')
     if post is None:
-        flash('Failed to queue post — please try again.', 'danger')
+        flash(translate('gks.admin.aux.social.enqueue_failed', 'Failed to queue post — please try again.'), 'danger')
         return render_template('social_admin/new.html', text=text), 400
 
-    flash('Queued for review below.', 'success')
+    flash(translate('gks.admin.aux.social.enqueued', 'Queued for review below.'), 'success')
     return redirect(url_for('social_admin.index'))
 
 
@@ -124,11 +126,11 @@ def save(post_id):
         abort(400)
     text = (request.form.get('text') or '').strip()
     if not text:
-        flash('Post text cannot be empty.', 'danger')
+        flash(translate('gks.admin.aux.social.text_required', 'Post text cannot be empty.'), 'danger')
         return redirect(url_for('social_admin.index'))
     post.text = text
     db.session.commit()
-    flash('Saved.', 'success')
+    flash(translate('gks.admin.aux.social.saved', 'Saved.'), 'success')
     return redirect(url_for('social_admin.index'))
 
 
@@ -201,8 +203,8 @@ def approve(post_id):
         any_success = any_success or ok
 
     if not any_attempted:
-        flash('No platform is configured — set Bluesky and/or Mastodon '
-             'credentials first.', 'danger')
+        flash(translate('gks.admin.aux.social.no_platform',
+                        'No platform is configured — set Bluesky and/or Mastodon credentials first.'), 'danger')
         return redirect(url_for('social_admin.index'))
 
     import datetime as _dt
@@ -212,9 +214,10 @@ def approve(post_id):
     db.session.commit()
     _remove_post_image(post)
 
+    detail = ', '.join(f'{k}: {v}' for k, v in results.items())
     if any_success:
-        flash('Posted: ' + ', '.join(f'{k}: {v}' for k, v in results.items()), 'success')
+        flash(translate('gks.admin.aux.social.posted', 'Posted: {results}', results=detail), 'success')
     else:
-        flash('All platforms failed: ' + ', '.join(f'{k}: {v}' for k, v in results.items()),
-             'danger')
+        flash(translate('gks.admin.aux.social.post_failed',
+                        'All platforms failed: {results}', results=detail), 'danger')
     return redirect(url_for('social_admin.index'))

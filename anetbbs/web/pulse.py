@@ -134,10 +134,12 @@ def _activity_snapshot(now):
 def _service_snapshot():
     # Reuse the Service Control Center's runtime-aware systemd/Docker and
     # listener probes. Pulse never imports or calls any state-changing helper.
+    from ..features.i18n import translate
     from .control import KNOWN_UNITS, _enrich_unit
     services = [_enrich_unit(current_app.config, item)
                 for item in KNOWN_UNITS]
     for service in services:
+        service['label'] = translate(f"gks.admin.aux.control.unit.{service['unit']}.label", service['label'])
         # Keep the phone payload compact and omit descriptive/control metadata.
         service.pop('desc', None)
         service.pop('icon', None)

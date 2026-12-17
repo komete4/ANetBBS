@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Import Nodelist - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.aux.copy.import_nodelist_admin_2c4b27a', "Import Nodelist - Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -28,7 +28,7 @@
                        pattern="[a-z0-9_-]+"
                        title="{{ t('network_ui.domain_pattern', 'Lowercase letters, digits, underscore, hyphen') }}">
                 <div class="form-text">
-                    Network identifier (e.g. <code>fidonet</code>, <code>fsxnet</code>,
+                    {{ t('gks.admin.aux.copy.network_identifier_e_g_257294d', "Network identifier (e.g.") }} <code>fidonet</code>, <code>fsxnet</code>,
                     <code>retronet</code>{{ t('gks.stock.nodelist.search_scope', "). Determines which entries the search shows.") }}
                 </div>
             </div>

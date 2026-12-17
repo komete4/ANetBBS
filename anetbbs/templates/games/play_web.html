@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{{ t("gks.web.playing", "Playing") }} {{ game.name }} — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.playing", "Playing") }} {{ stock_game_text(game, 'name') }} — {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="mb-2 d-flex justify-content-between align-items-center">
     <span><i class="bi {{ game.icon or 'bi-controller' }}"></i>
-        <strong>{{ game.name }}</strong>
+        <strong>{{ stock_game_text(game, 'name') }}</strong>
     </span>
     <a href="{{ url_for('games.lobby') }}" class="btn btn-sm btn-primary">
         <i class="bi bi-arrow-left"></i> {{ t('ui.back_to_game_center', 'Back to Game Center') }}

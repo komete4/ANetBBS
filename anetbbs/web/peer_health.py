@@ -22,6 +22,7 @@ from flask import (Blueprint, current_app, jsonify, render_template)
 from flask_login import login_required
 
 from ..core.net_safety import resolve_safe_destination
+from ..features.i18n import translate
 from ..models import db, RegistryEntry
 from .access_control import require_admin_or_403 as _require_admin
 
@@ -33,15 +34,17 @@ peers_health_bp = Blueprint('peers_health', __name__,
 
 def _relative_age(dt):
     if not dt:
-        return 'never'
+        return translate('gks.admin.aux.peers.never', 'never')
     delta = datetime.utcnow() - dt
     if delta < timedelta(minutes=2):
-        return 'just now'
+        return translate('gks.admin.aux.peers.just_now', 'just now')
     if delta < timedelta(hours=1):
-        return f'{int(delta.total_seconds() // 60)}m ago'
+        return translate('gks.admin.aux.peers.minutes_ago', '{minutes}m ago',
+                         minutes=int(delta.total_seconds() // 60))
     if delta < timedelta(days=1):
-        return f'{int(delta.total_seconds() // 3600)}h ago'
-    return f'{delta.days}d ago'
+        return translate('gks.admin.aux.peers.hours_ago', '{hours}h ago',
+                         hours=int(delta.total_seconds() // 3600))
+    return translate('gks.admin.aux.peers.days_ago', '{days}d ago', days=delta.days)
 
 
 def _systat_probe(host, port, timeout=3.0):

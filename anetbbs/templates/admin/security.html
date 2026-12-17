@@ -42,9 +42,7 @@
 
   {% if not report %}
     <div class="alert alert-info">
-      Click <strong>{{ t('admin.security.run', 'Run scan now') }}</strong> to take a snapshot — or wait
-      for the daily <code>04:00 UTC</code> tick (the event is seeded
-      automatically; manage it under
+      {{ t('gks.admin.aux.copy.click_95ba4ed', "Click") }} <strong>{{ t('admin.security.run', 'Run scan now') }}</strong> {{ t('gks.admin.aux.copy.to_take_a_snapshot_or_wait_for_the_daily_f6f5d9a', "to take a snapshot — or wait for the daily") }} <code>04:00 UTC</code> {{ t('gks.admin.aux.copy.tick_the_event_is_seeded_automatically_manage_it_under_0bae6ce', "tick (the event is seeded automatically; manage it under") }}
       <a href="{{ url_for('events_admin.index') }}">{{ t('ui.heading.scheduled_events', 'Scheduled Events') }}</a>).
     </div>
   {% else %}
@@ -53,7 +51,7 @@
       <div class="alert alert-warning">
         {{ t('admin.security.errors', 'Scan errors:') }}
         <ul class="mb-0">
-          {% for e in report.errors %}<li><code>{{ e }}</code></li>{% endfor %}
+          {% for e in report.errors %}<li><code title="{{ e }}">{{ report_error_label(e) }}</code></li>{% endfor %}
         </ul>
       </div>
     {% endif %}
@@ -133,9 +131,7 @@
       {% if report.pip %}
         <div class="card-footer sec-meta">
           {{ t('gks.admin.copy.to_upgrade_everything_inside_the_install_venv_53dd8ac', "To upgrade everything inside the install venv:") }}
-          <code>sudo -u anetbbs venv/bin/pip install -U &lt;package&gt;</code>.
-          Pip doesn't expose CVE data — none of these are flagged as
-          security by default. Install <code>pip-audit</code> for that.
+          <code>sudo -u anetbbs venv/bin/pip install -U &lt;package&gt;</code>{{ t('gks.admin.aux.copy.pip_doesn_t_expose_cve_data_none_of_these_are_flagged_a_e60cf71', ". Pip doesn't expose CVE data — none of these are flagged as security by default. Install") }} <code>pip-audit</code> {{ t('gks.admin.aux.copy.for_that_2f7c4bb', "for that.") }}
         </div>
       {% endif %}
     </div>
@@ -158,7 +154,7 @@
               <td><code>{{ u.name }}</code></td>
               <td class="sec-meta">{{ u.current }}</td>
               <td class="sec-meta text-decoration-line-through">{{ u.latest }}</td>
-              <td class="sec-meta"><small>{{ u.pinned }}</small></td>
+              <td class="sec-meta"><small>{{ t('gks.admin.aux.security.pin.' ~ u.name|lower, u.pinned) }}</small></td>
             </tr>
             {% endfor %}
           </tbody>
@@ -168,8 +164,7 @@
     {% endif %}
 
     <div class="text-end mt-3 sec-meta">
-      {{ t('gks.admin.copy.report_file_4dec015', "Report file:") }} <code>logs/security-report.json</code>.
-      Driven by the
+      {{ t('gks.admin.copy.report_file_4dec015', "Report file:") }} <code>logs/security-report.json</code>{{ t('gks.admin.aux.copy.driven_by_the_c388900', ". Driven by the") }}
       {% if event_id %}<a href="{{ url_for('events_admin.edit', eid=event_id) }}">{{ t('gks.admin.copy.scheduled_event_19c40f8', "scheduled event") }}</a>{% else %}<code>security_check</code> {{ t('gks.admin.copy.handler_3128389', "handler") }}{% endif %}.
     </div>
   {% endif %}

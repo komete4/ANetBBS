@@ -589,6 +589,9 @@ class MRCChat(BaseChatSystem):
 
     # ── Menu entry point ────────────────────────────────────────────────────
 
+    def _ui_text(self, key, source, **values):
+        return terminal_label(self.session, key, source, **values)
+
     async def show_menu(self):
         # Called from ChatManager.show_menu() with no Flask app context
         # active (unlike _chat_flags() a few lines above it in chat.py,
@@ -641,7 +644,7 @@ class MRCChat(BaseChatSystem):
         self._room   = (room or self.DEFAULT_ROOM).strip().lstrip('#').lower()
 
         await self.session.write(
-            f'\r\n\x1b[36mConnecting to MRC bridge at {bridge_url} ...\x1b[0m\r\n')
+            self._ui_text('terminal.mrc.native.connecting', '\r\n\x1b[36mConnecting to MRC bridge at {bridge_url} ...\x1b[0m\r\n', bridge_url=bridge_url))
 
         self._aiohttp_session = aiohttp.ClientSession()
         # Set before the try below so the finally: block can always check
@@ -672,8 +675,8 @@ class MRCChat(BaseChatSystem):
                 logger.warning('MRC terminal: bridge connect to %s failed: %s',
                                bridge_url, exc)
                 await self.session.write(
-                    f'\x1b[31mBridge connect failed: {exc}\x1b[0m\r\n'
-                    'Is the anetbbs-mrc-bridge service running?\r\n')
+                    self._ui_text('terminal.mrc.native.connect_failed', '\x1b[31mBridge connect failed: {exc}\x1b[0m\r\n', exc=exc) +
+                    self._ui_text('terminal.mrc.native.bridge_running', 'Is the anetbbs-mrc-bridge service running?\r\n'))
                 return
 
             self._connected = True
@@ -695,10 +698,10 @@ class MRCChat(BaseChatSystem):
             # Cleared in finally: below on the way out.
             self.session._mrc_chat_notice_sink = self._show_transient_notice
             await self._emit(
-                f'\x1b[32mJoined #{self._room} as {self._handle}.\x1b[0m  '
-                'Type /helpserver for commands, /quit to leave.')
+                self._ui_text('terminal.mrc.native.joined', '\x1b[32mJoined #{room} as {handle}.\x1b[0m  ', room=self._room, handle=self._handle) +
+                self._ui_text('terminal.mrc.native.quit_tip', 'Type /helpserver for commands, /quit to leave.'))
             await self._emit(
-                '\x1b[33mTip:\x1b[0m use [<] [>] arrow keys to change outgoing text color.')
+                self._ui_text('terminal.mrc.native.outgoing_colour_tip', '\x1b[33mTip:\x1b[0m use [<] [>] arrow keys to change outgoing text color.'))
             # Matches the reference client's own permanent, non-blocking
             # connect notice ("Use /identify password for MRC Trust",
             # helper_protocol.c) -- purely informational; a registered
@@ -706,7 +709,7 @@ class MRCChat(BaseChatSystem):
             # the real network, so it's worth surfacing even though
             # chat is never gated on it.
             await self._emit(
-                '\x1b[33mTip:\x1b[0m /identify <pass> if your handle is registered (MRC Trust).')
+                self._ui_text('terminal.mrc.native.identify_tip', '\x1b[33mTip:\x1b[0m /identify <pass> if your handle is registered (MRC Trust).'))
 
             # "Who's on" detail: chat is a long-running activity
             # menu_engine.py's dispatch point can't describe beyond "in
@@ -784,7 +787,7 @@ class MRCChat(BaseChatSystem):
                     self._is_away = True
                     await self._send_json({
                         'type': 'server_cmd', 'command': 'STATUS AFK'})
-                    await self._emit('\x1b[2;37m(you are now marked away)\x1b[0m')
+                    await self._emit(self._ui_text('terminal.mrc.native.away', '\x1b[2;37m(you are now marked away)\x1b[0m'))
                 elif idle < AWAY_AFTER and self._is_away:
                     self._is_away = False
                     await self._send_json({
@@ -1835,7 +1838,7 @@ class MRCChat(BaseChatSystem):
                 'command': f'JOIN {new_room}',
             })
             self._room = new_room
-            await self._emit(f'\x1b[1;36mJoining your default room #{new_room}...\x1b[0m')
+            await self._emit(self._ui_text('terminal.mrc.native.joining_default', '\x1b[1;36mJoining your default room #{new_room}...\x1b[0m', new_room=new_room))
 
     async def _handle_event(self, data: dict):
         evt  = data.get('type', '')
@@ -1903,7 +1906,7 @@ class MRCChat(BaseChatSystem):
                 room = _strip_pipe(body_raw.split(':', 1)[1].strip())
                 if room and room.lower() != self._room.lower():
                     self._room = room
-                    await self._emit(f'\x1b[1;36m*** Now in #{room}\x1b[0m')
+                    await self._emit(self._ui_text('terminal.mrc.native.room', '\x1b[1;36m*** Now in #{room}\x1b[0m', room=room))
                 return
 
             if head.startswith('USERIN:'):
@@ -2048,12 +2051,12 @@ class MRCChat(BaseChatSystem):
 
         if evt == 'style_updated':
             self._apply_style(data.get('style'))
-            await self._emit('\x1b[1;36m(style updated)\x1b[0m')
+            await self._emit(self._ui_text('terminal.mrc.native.style_updated', '\x1b[1;36m(style updated)\x1b[0m'))
             return
 
         if evt == 'prefs_updated':
             await self._apply_prefs(data.get('prefs'))
-            await self._emit('\x1b[1;36m(preferences updated)\x1b[0m')
+            await self._emit(self._ui_text('terminal.mrc.native.preferences_updated', '\x1b[1;36m(preferences updated)\x1b[0m'))
             return
 
         if evt == 'system':
@@ -2868,8 +2871,7 @@ class MRCChat(BaseChatSystem):
         protocols = available_protocols()
         if not protocols:
             await self._emit(
-                '\x1b[33mNo file-transfer protocol available on this server '
-                '(sysop needs to install lrzsz).\x1b[0m')
+                self._ui_text('terminal.mrc.native.no_transfer_protocol', '\x1b[33mNo file-transfer protocol available on this server (sysop needs to install lrzsz).\x1b[0m'))
             return
 
         lines = [_strip_pipe(_ANSI_SEQ_RE.sub('', ln)) for ln in self._scrollback]
@@ -2981,7 +2983,7 @@ class MRCChat(BaseChatSystem):
         if cmd in ('msg', 't', 'tell', 'dm', 'pm', 'whisper', 'w'):
             parts2 = rest.split(' ', 1)
             if len(parts2) < 2 or not parts2[0]:
-                await self._emit(f'Usage: /{cmd} user text')
+                await self._emit(self._ui_text('terminal.mrc.native.message_usage', 'Usage: /{cmd} user text', cmd=cmd))
                 return True
             target, body = parts2
             await self._send_dm(target, body)
@@ -2989,7 +2991,7 @@ class MRCChat(BaseChatSystem):
 
         if cmd == 'r':
             if not rest:
-                await self._emit('Usage: /r <text>  (reply to last DM)')
+                await self._emit(self._ui_text('terminal.mrc.native.reply_usage', 'Usage: /r <text>  (reply to last DM)'))
                 return True
             if not self._last_dm_from:
                 await self._emit('\x1b[33m' + terminal_label(self.session, 'terminal.daily.mrc_empty_dm', 'No DM to reply to yet.') + '\x1b[0m')
@@ -2999,14 +3001,14 @@ class MRCChat(BaseChatSystem):
 
         if cmd in ('dlchatlog', 'dlchat', 'transcript'):
             if not self._scrollback:
-                await self._emit('\x1b[33mNothing to download yet.\x1b[0m')
+                await self._emit(self._ui_text('terminal.mrc.native.download_empty', '\x1b[33mNothing to download yet.\x1b[0m'))
                 return True
             await self._download_chat_log()
             return True
 
         if cmd == 'me':
             if not rest:
-                await self._emit('Usage: /me <action>')
+                await self._emit(self._ui_text('terminal.mrc.native.emote_usage', 'Usage: /me <action>'))
                 return True
             # The bridge replaces this "* " marker with its own
             # fixed-color wrapper ("|15* |13{nick} ...|07"), which it
@@ -3024,11 +3026,11 @@ class MRCChat(BaseChatSystem):
 
         if cmd in ('broadcast', 'b'):
             if not rest:
-                await self._emit('Usage: /broadcast text  (sysop only)')
+                await self._emit(self._ui_text('terminal.mrc.native.broadcast_usage', 'Usage: /broadcast text  (sysop only)'))
                 return True
             if self._broadcast_shield:
                 await self._emit(
-                    '\x1b[33mBroadcast shield is on -- /shield off to send one.\x1b[0m')
+                    self._ui_text('terminal.mrc.native.shield_enabled', '\x1b[33mBroadcast shield is on -- /shield off to send one.\x1b[0m'))
                 return True
             # cap accounts for the literal "BROADCAST " prefix the bridge
             # sends verbatim as part of Field7 -- same silent-truncation
@@ -3052,7 +3054,7 @@ class MRCChat(BaseChatSystem):
                 users = sorted(self._twit_list)
                 await self._emit(
                     f'\x1b[1;36mTwit list ({len(users)}):\x1b[0m '
-                    + (', '.join(users) if users else '(empty)')
+                    + (', '.join(users) if users else self._ui_text('terminal.mrc.native.empty_list', '(empty)'))
                     + f'  \x1b[2m[{self._twit_blocked_count} blocked this session]\x1b[0m')
                 return True
 
@@ -3063,7 +3065,7 @@ class MRCChat(BaseChatSystem):
             if sub in ('add', 'del', 'remove') and arg:
                 target = arg.strip().lower()
                 if target.upper() in ('SERVER', 'CLIENT', 'NOTME'):
-                    await self._emit('\x1b[33mCannot twit a reserved name.\x1b[0m')
+                    await self._emit(self._ui_text('terminal.mrc.native.reserved_name', '\x1b[33mCannot twit a reserved name.\x1b[0m'))
                     return True
                 new_list = set(self._twit_list)
                 if sub == 'add':
@@ -3074,7 +3076,7 @@ class MRCChat(BaseChatSystem):
                     'type': 'set_prefs', 'twit_list': sorted(new_list)})
                 return True
 
-            await self._emit('Usage: /twit add|del|list|clear [user]')
+            await self._emit(self._ui_text('terminal.mrc.native.ignore_usage', 'Usage: /twit add|del|list|clear [user]'))
             return True
 
         if cmd == 'shield':
@@ -3110,22 +3112,21 @@ class MRCChat(BaseChatSystem):
             if field in ('', 'help'):
                 for ln in (
                     '',
-                    '\x1b[1m/set <field> <value>\x1b[0m   (also: /set list)',
-                    '  prefix <text>       nick prefix decoration (max 16 chars)',
-                    '  suffix <text>       nick suffix decoration (max 32 chars)',
-                    '  color <00-15>       nick color (pipe code)',
-                    '  entermsg <text>     shown on chat entry; {handle} placeholder',
-                    '  leavemsg <text>     shown on chat leave; {handle} placeholder',
-                    '  quitmsg <text>      appended to your leave message on /quit',
-                    '  ticker <on|off>     scrolling ticker/banner (saved)',
-                    '  clockformat <12|24> clock/timestamp hour format (saved)',
-                    '  tz <zone|offset>    timestamp timezone: EST/CDT/PST/UTC/etc, or -5, +5:30',
-                    '  twitfilter <on|off> master twit-list enforcement (saved)',
-                    '  defaultroom <room>  room to auto-join on your next connect (saved)',
-                    '  palette <name>      chrome color scheme (saved): '
+                    self._ui_text('terminal.mrc.native.set_intro', '\x1b[1m/set <field> <value>\x1b[0m   (also: /set list)'),
+                    self._ui_text('terminal.mrc.native.set_prefix', '  prefix <text>       nick prefix decoration (max 16 chars)'),
+                    self._ui_text('terminal.mrc.native.set_suffix', '  suffix <text>       nick suffix decoration (max 32 chars)'),
+                    self._ui_text('terminal.mrc.native.set_colour', '  color <00-15>       nick color (pipe code)'),
+                    self._ui_text('terminal.mrc.native.set_enter', '  entermsg <text>     shown on chat entry; {handle} placeholder'),
+                    self._ui_text('terminal.mrc.native.set_leave', '  leavemsg <text>     shown on chat leave; {handle} placeholder'),
+                    self._ui_text('terminal.mrc.native.set_quit', '  quitmsg <text>      appended to your leave message on /quit'),
+                    self._ui_text('terminal.mrc.native.set_ticker', '  ticker <on|off>     scrolling ticker/banner (saved)'),
+                    self._ui_text('terminal.mrc.native.set_clock', '  clockformat <12|24> clock/timestamp hour format (saved)'),
+                    self._ui_text('terminal.mrc.native.set_timezone', '  tz <zone|offset>    timestamp timezone: EST/CDT/PST/UTC/etc, or -5, +5:30'),
+                    self._ui_text('terminal.mrc.native.set_ignore', '  twitfilter <on|off> master twit-list enforcement (saved)'),
+                    self._ui_text('terminal.mrc.native.set_default_room', '  defaultroom <room>  room to auto-join on your next connect (saved)'),
+                    self._ui_text('terminal.mrc.native.set_palette', '  palette <name>      chrome color scheme (saved): ')
                         + ', '.join(sorted(_TERM_PALETTES)),
-                    '  pin <user>|off      sticky DM -- plain messages go to <user> '
-                        'until turned off (NOT saved)',
+                    self._ui_text('terminal.mrc.native.set_pin', '  pin <user>|off      sticky DM -- plain messages go to <user> until turned off (NOT saved)'),
                     '',
                 ):
                     await self._emit(ln)
@@ -3153,7 +3154,7 @@ class MRCChat(BaseChatSystem):
 
             if field in ('prefix', 'suffix'):
                 if not value:
-                    await self._emit(f'Usage: /set {field} <text>')
+                    await self._emit(self._ui_text('terminal.mrc.native.set_usage', 'Usage: /set {field} <text>', field=field))
                     return True
                 # Suffix matches umrc-client's 32-char chatterNameSuffix;
                 # prefix stays at 16 (see the bridge's
@@ -3164,7 +3165,7 @@ class MRCChat(BaseChatSystem):
 
             if field == 'color':
                 if not value.isdigit() or not (0 <= int(value) <= 15):
-                    await self._emit('Usage: /set color 00-15')
+                    await self._emit(self._ui_text('terminal.mrc.native.colour_usage', 'Usage: /set color 00-15'))
                     return True
                 cc = value.zfill(2)
                 await self._send_json(self._style_payload(
@@ -3180,7 +3181,7 @@ class MRCChat(BaseChatSystem):
 
             if field == 'ticker':
                 if value.lower() not in ('on', 'off'):
-                    await self._emit('Usage: /set ticker on|off')
+                    await self._emit(self._ui_text('terminal.mrc.native.ticker_usage', 'Usage: /set ticker on|off'))
                     return True
                 await self._send_json({
                     'type': 'set_prefs', 'ticker_enabled': value.lower() == 'on'})
@@ -3188,7 +3189,7 @@ class MRCChat(BaseChatSystem):
 
             if field == 'clockformat':
                 if value not in ('12', '24'):
-                    await self._emit('Usage: /set clockformat 12|24')
+                    await self._emit(self._ui_text('terminal.mrc.native.clock_usage', 'Usage: /set clockformat 12|24'))
                     return True
                 await self._send_json({'type': 'set_prefs', 'clock_format': value})
                 return True
@@ -3197,14 +3198,14 @@ class MRCChat(BaseChatSystem):
                 offset = _parse_tz_offset(value)
                 if offset is None:
                     await self._emit(
-                        'Usage: /set tz <zone|offset>  e.g. EST, CDT, PST, UTC, or -5, +5:30')
+                        self._ui_text('terminal.mrc.native.timezone_usage', 'Usage: /set tz <zone|offset>  e.g. EST, CDT, PST, UTC, or -5, +5:30'))
                     return True
                 await self._send_json({'type': 'set_prefs', 'tz_offset': offset})
                 return True
 
             if field == 'twitfilter':
                 if value.lower() not in ('on', 'off'):
-                    await self._emit('Usage: /set twitfilter on|off')
+                    await self._emit(self._ui_text('terminal.mrc.native.ignore_filter_usage', 'Usage: /set twitfilter on|off'))
                     return True
                 await self._send_json({
                     'type': 'set_prefs', 'twit_filter_enabled': value.lower() == 'on'})
@@ -3212,7 +3213,7 @@ class MRCChat(BaseChatSystem):
 
             if field == 'defaultroom':
                 if not value:
-                    await self._emit('Usage: /set defaultroom <room>  (takes effect on your next connect)')
+                    await self._emit(self._ui_text('terminal.mrc.native.default_room_usage', 'Usage: /set defaultroom <room>  (takes effect on your next connect)'))
                     return True
                 new_default = value.strip().lstrip('#').lower()
                 await self._send_json({'type': 'set_prefs', 'default_room': new_default})
@@ -3222,7 +3223,7 @@ class MRCChat(BaseChatSystem):
                 name = value.lower()
                 if not name:
                     names = ', '.join(sorted(_TERM_PALETTES))
-                    await self._emit(f'Usage: /set palette <name>  ({names})')
+                    await self._emit(self._ui_text('terminal.mrc.native.palette_usage', 'Usage: /set palette <name>  ({names})', names=names))
                     await self._emit(
                         '\x1b[2m(original/minimal/bitchx/2leet4u/least are '
                         "inspired by StackFault's Mystic MRC themes, "
@@ -3270,7 +3271,7 @@ class MRCChat(BaseChatSystem):
                     return True
                 if value.lower() == 'off':
                     if not self._pin_target:
-                        await self._emit('\x1b[33mPin DM is already off.\x1b[0m')
+                        await self._emit(self._ui_text('terminal.mrc.native.pin_already_off', '\x1b[33mPin DM is already off.\x1b[0m'))
                         return True
                     old = self._pin_target
                     self._pin_target = ''
@@ -3289,7 +3290,7 @@ class MRCChat(BaseChatSystem):
                 await self._draw_status_line()
                 return True
 
-            await self._emit(f'\x1b[33mUnknown /set field:\x1b[0m {field}. Try /set help.')
+            await self._emit(self._ui_text('terminal.mrc.native.unknown_field', '\x1b[33mUnknown /set field:\x1b[0m {field}. Try /set help.', field=field))
             return True
 
         if cmd == 'join':
@@ -3302,7 +3303,7 @@ class MRCChat(BaseChatSystem):
                 'command': f'JOIN {new_room}',
             })
             self._room = new_room
-            await self._emit(f'\x1b[1;36mJoining #{new_room}...\x1b[0m')
+            await self._emit(self._ui_text('terminal.mrc.native.joining', '\x1b[1;36mJoining #{new_room}...\x1b[0m', new_room=new_room))
             return True
 
         if cmd in ('list', 'rooms'):
@@ -3376,13 +3377,13 @@ class MRCChat(BaseChatSystem):
             await self._send_json({'type': 'server_cmd', 'command': 'BACK'})
             self._is_away = False
             self._last_input_time = time.time()
-            await self._emit('\x1b[1;36m(back)\x1b[0m')
+            await self._emit(self._ui_text('terminal.mrc.native.back', '\x1b[1;36m(back)\x1b[0m'))
             return True
 
         if cmd == 'status':
             if not rest:
                 await self._emit(
-                    'Usage: /status <param> [value]   e.g. /status AFK gone fishing')
+                    self._ui_text('terminal.mrc.native.status_usage', 'Usage: /status <param> [value]   e.g. /status AFK gone fishing'))
                 return True
             await self._send_json({'type': 'server_cmd', 'command': f'STATUS {rest}'})
             return True
@@ -3396,7 +3397,7 @@ class MRCChat(BaseChatSystem):
 
         if cmd == 'roompass':
             if not rest:
-                await self._emit('Usage: /roompass <password>')
+                await self._emit(self._ui_text('terminal.mrc.native.room_password_usage', 'Usage: /roompass <password>'))
                 return True
             await self._send_json({
                 'type': 'server_cmd', 'command': f'ROOMPASS {rest}'})
@@ -3438,12 +3439,12 @@ class MRCChat(BaseChatSystem):
                 return True
             await self._send_json({
                 'type': 'server_cmd', 'command': f'IDENTIFY {password}'})
-            await self._emit('\x1b[1;36m(identify sent)\x1b[0m')
+            await self._emit(self._ui_text('terminal.mrc.native.identify_sent', '\x1b[1;36m(identify sent)\x1b[0m'))
             return True
 
         if cmd == 'register':
             if not rest:
-                await self._emit('Usage: /register <password> [email]')
+                await self._emit(self._ui_text('terminal.mrc.native.register_usage', 'Usage: /register <password> [email]'))
                 return True
             parts = rest.split(None, 1)
             pw    = parts[0][:20]
@@ -3454,7 +3455,7 @@ class MRCChat(BaseChatSystem):
 
         if cmd == 'update':
             if not rest:
-                await self._emit('Usage: /update <param> <value>')
+                await self._emit(self._ui_text('terminal.mrc.native.update_usage', 'Usage: /update <param> <value>'))
                 return True
             await self._send_json({
                 'type': 'server_cmd', 'command': f'UPDATE {rest}'})
@@ -3470,7 +3471,7 @@ class MRCChat(BaseChatSystem):
             parts2 = rest.split(None, 1)
             if len(parts2) < 2:
                 await self._emit(
-                    'Usage: /ctcp <target> <cmd>   (VERSION/TIME/PING/CLIENTINFO)')
+                    self._ui_text('terminal.mrc.native.ctcp_usage', 'Usage: /ctcp <target> <cmd>   (VERSION/TIME/PING/CLIENTINFO)'))
                 return True
             await self._send_json({
                 'type': 'server_cmd',
@@ -3489,7 +3490,7 @@ class MRCChat(BaseChatSystem):
             n   = self._mention_count
             log = list(self._mention_log)
             if not log:
-                await self._emit('\x1b[1;36mMentions:\x1b[0m 0')
+                await self._emit(self._ui_text('terminal.mrc.native.no_mentions', '\x1b[1;36mMentions:\x1b[0m 0'))
                 self._mention_count = 0
                 return True
             await self._emit(
@@ -3512,7 +3513,7 @@ class MRCChat(BaseChatSystem):
                 if len(body) > 300:
                     body = body[:297] + '...'
                 await self._emit(body, extra_indent='    ')
-            await self._emit('\x1b[2m(cleared)\x1b[0m')
+            await self._emit(self._ui_text('terminal.mrc.native.mentions_cleared', '\x1b[2m(cleared)\x1b[0m'))
             self._mention_count = 0
             self._mention_log.clear()
             return True
@@ -3522,9 +3523,9 @@ class MRCChat(BaseChatSystem):
             await self._emit(
                 f'\x1b[32mYou are {self._handle} in #{self._room}.\x1b[0m')
             await self._emit(
-                '\x1b[33mTip:\x1b[0m use [<] [>] arrow keys to change outgoing text color.')
+                self._ui_text('terminal.mrc.native.outgoing_colour_tip', '\x1b[33mTip:\x1b[0m use [<] [>] arrow keys to change outgoing text color.'))
             await self._emit(
-                '\x1b[33mTip:\x1b[0m /identify <pass> if your handle is registered (MRC Trust).')
+                self._ui_text('terminal.mrc.native.identify_tip', '\x1b[33mTip:\x1b[0m /identify <pass> if your handle is registered (MRC Trust).'))
             await self._emit(
                 '\x1b[33mTip:\x1b[0m /helpserver lists every command; /set help lists preferences.')
             if not self._twit_filter_enabled:
@@ -3592,9 +3593,9 @@ class MRCChat(BaseChatSystem):
             users = sorted(self._known_users, key=str.lower)
             await self._emit(
                 f'\x1b[1;36mTab pool ({len(users)}):\x1b[0m '
-                + (', '.join(users) if users else '(empty)'))
+                + (', '.join(users) if users else self._ui_text('terminal.mrc.native.empty_list', '(empty)')))
             return True
 
         await self._emit(
-            f'\x1b[33mUnknown command:\x1b[0m /{cmd}. Try /helpserver.')
+            self._ui_text('terminal.mrc.native.unknown_command', '\x1b[33mUnknown command:\x1b[0m /{cmd}. Try /helpserver.', cmd=cmd))
         return True

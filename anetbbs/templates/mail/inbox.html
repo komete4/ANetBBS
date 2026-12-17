@@ -17,14 +17,14 @@
             <tbody>
                 {% for msg in messages %}
                 <tr {% if not msg.read_at %}style="font-weight:bold;"{% endif %}>
-                    <td>{% if not msg.read_at %}<i class="bi bi-circle-fill text-primary" style="font-size:0.5rem;"></i>{% endif %}</td>
+                    <td>{% if not msg.read_at %}<i class="bi bi-circle-fill text-primary" style="font-size:0.5rem;" aria-hidden="true"></i><span class="visually-hidden">{{ t('gks.admin.aux.mail.unread', 'Unread') }}</span>{% endif %}</td>
                     <td>{% if msg.status == 'quarantine' %}<span class="badge bg-danger" title="{{ t("gks.web.claims_to_be_from_this_bbs_but_could", "Claims to be from this BBS but could not be verified") }}">{{ t("gks.web.unverified", "Unverified") }}</span> {% endif %}{{ msg.from_name or msg.from_addr }}</td>
                     <td><a href="{{ url_for('mail.read', message_id=msg.id) }}">{{ msg.subject }}</a></td>
                     <td>{{ msg.created_at|eastern('%Y-%m-%d %H:%M') }}</td>
                     <td>
                         <form method="post" action="{{ url_for('mail.delete', message_id=msg.id) }}" class="d-inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                            <button type="submit" class="btn btn-sm btn-danger" aria-label="{{ t('ui.delete', 'Delete') }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
                         </form>
                     </td>
                 </tr>
@@ -59,7 +59,7 @@
         <li class="page-item disabled"><span class="page-link">{{ t('files.next', 'Next ›') }}</span></li>
         {% endif %}
     </ul>
-    <p class="text-center text-muted small">{{ t("gks.web.page", "Page") }} {{ pagination.page }} {{ t("gks.web.of", "of") }} {{ pagination.pages }} — {{ pagination.total }} {{ t("gks.web.message", "message") }}{{ '' if pagination.total == 1 else 's' }} {{ t("gks.web.total", "total") }}</p>
+    <p class="text-center text-muted small">{{ t('gks.admin.aux.mail.pagination', 'Page {page} of {pages} · Messages: {count}', page=pagination.page, pages=pagination.pages, count=pagination.total) }}</p>
 </nav>
 {% endif %}
 {% endblock %}

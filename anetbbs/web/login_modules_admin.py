@@ -62,7 +62,7 @@ def _params_help(module_type: str) -> str:
                        '-- the login-event POST to FSX_DAT always happens regardless of '
                        'this module or fast-logon, same as the local Last Callers feed.',
     }
-    return helps.get(module_type, '{}')
+    return translate(f'gks.admin.aux.modules.help.{module_type}', helps.get(module_type, '{}'))
 
 
 def _env_path():
@@ -120,8 +120,8 @@ def fast_logon_toggle():
     except Exception as e:
         (flash(translate('login_modules_admin.notice.env_failed', 'Fast logon updated in memory but .env write failed: {e}', e=e), 'warning'))
         return redirect(url_for('.index'))
-    state = 'enabled' if new_val else 'disabled'
-    flash(f'Fast logon {state}.', 'success')
+    flash(translate('gks.admin.aux.modules.fast_enabled', 'Fast logon enabled.') if new_val else
+          translate('gks.admin.aux.modules.fast_disabled', 'Fast logon disabled.'), 'success')
     return redirect(url_for('.index'))
 
 
@@ -208,6 +208,8 @@ def toggle(mod_id):
     mod = LoginModule.query.get_or_404(mod_id)
     mod.is_active = not mod.is_active
     db.session.commit()
-    state = 'enabled' if mod.is_active else 'disabled'
-    flash(f'Module "{mod.name}" {state}.', 'success')
+    flash(translate('gks.admin.aux.modules.enabled', 'Module "{name}" enabled.', name=mod.name)
+          if mod.is_active else
+          translate('gks.admin.aux.modules.disabled', 'Module "{name}" disabled.', name=mod.name),
+          'success')
     return redirect(url_for('.index'))

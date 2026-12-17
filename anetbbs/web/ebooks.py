@@ -51,6 +51,7 @@ from flask import Blueprint, jsonify, request, Response, abort, current_app
 from flask_login import login_required, current_user
 
 from ..core.net_safety import resolve_safe_destination
+from ..features.i18n import translate
 from ..models import db, EbookCache, EbookBookmark, EbookReadingHistory
 
 logger = logging.getLogger(__name__)
@@ -285,12 +286,18 @@ def classics():
 def search():
     query = (request.args.get('q') or '').strip()
     if not query:
-        return jsonify({'books': [], 'error': 'empty query'}), 400
+        return jsonify({
+            'books': [], 'error': 'empty query',
+            'message': translate('games.ebooks.empty_query', 'Enter a book title or author.'),
+        }), 400
     try:
         books = search_books(query)
     except Exception as exc:
         logger.warning('Gutendex search failed for %r: %s', query, exc)
-        return jsonify({'books': [], 'error': 'search service unavailable'}), 502
+        return jsonify({
+            'books': [], 'error': 'search service unavailable',
+            'message': translate('games.ebooks.search_unavailable', 'The search service is unavailable. Try again shortly.'),
+        }), 502
     return jsonify({'books': books})
 
 
@@ -334,10 +341,22 @@ def get_book(source_id):
         book = _fetch_and_cache_book(source_id)
     except requests.RequestException as exc:
         logger.warning('Failed to fetch Gutenberg book %s: %s', source_id, exc)
-        return jsonify({'error': 'Could not download this book right now. Try again shortly.'}), 502
+        error = 'Could not download this book right now. Try again shortly.'
+        return jsonify({'error': error, 'message': translate('games.ebooks.download_failed', error)}), 502
 
     if book is None:
-        return jsonify({'error': 'No readable text format available for this book.'}), 404
+        error = 'No readable text format available for this book.'
+        return jsonify({'error': error, 'message': translate('games.ebooks.no_text_format', error)}), 404
+
+    chapters = json.loads(book.chapters_json or '[]')
+    if chapters:
+        # A book heading parsed by _split_chapters starts with Chapter,
+        # Part or Book. These two headings at offset zero come from us.
+        generated = {'Full Text': 'full_text', 'Front Matter': 'front_matter'}
+        first = chapters[0]
+        label = generated.get(first['title'])
+        if label and first['start_offset'] == 0:
+            first['display_title'] = translate(f'games.ebooks.{label}', first['title'])
 
     return jsonify({
         'source': book.source,
@@ -346,7 +365,7 @@ def get_book(source_id):
         'author': book.author,
         'language': book.language,
         'content': book.content,
-        'chapters': json.loads(book.chapters_json or '[]'),
+        'chapters': chapters,
     })
 
 
@@ -387,14 +406,17 @@ def add_bookmark():
     data = request.get_json(silent=True) or {}
     source_id = (data.get('source_id') or '').strip()
     if not source_id:
-        return jsonify({'error': 'source_id required'}), 400
+        return jsonify({
+            'error': 'source_id required',
+            'message': translate('games.ebooks.book_required', 'Select a book first.'),
+        }), 400
     mark = EbookBookmark(
         user_id=current_user.id,
         source='gutenberg',
         source_id=source_id,
         title=(data.get('title') or '')[:300],
         author=(data.get('author') or '')[:300],
-        name=(data.get('name') or 'Bookmark')[:100],
+        name=(data.get('name') or translate('games.ebooks.bookmark', 'Bookmark'))[:100],
         position=int(data.get('position') or 0),
         created_at=datetime.utcnow(),
     )
@@ -435,7 +457,10 @@ def update_history():
     data = request.get_json(silent=True) or {}
     source_id = (data.get('source_id') or '').strip()
     if not source_id:
-        return jsonify({'error': 'source_id required'}), 400
+        return jsonify({
+            'error': 'source_id required',
+            'message': translate('games.ebooks.book_required', 'Select a book first.'),
+        }), 400
 
     entry = EbookReadingHistory.query.filter_by(
         user_id=current_user.id, source='gutenberg', source_id=source_id).first()

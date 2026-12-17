@@ -160,6 +160,17 @@
 {% endblock %}
 
 {% block content %}
+{% set state_labels = {
+    'active': t('gks.admin.aux.control.state.active', 'active'),
+    'inactive': t('gks.admin.aux.control.state.inactive', 'inactive'),
+    'failed': t('gks.admin.aux.control.state.failed', 'failed'),
+    'activating': t('gks.admin.aux.control.state.activating', 'activating'),
+    'deactivating': t('gks.admin.aux.control.state.deactivating', 'deactivating'),
+    'running': t('gks.admin.aux.control.state.running', 'running'),
+    'exited': t('gks.admin.aux.control.state.exited', 'exited'),
+    'dead': t('gks.admin.aux.control.state.dead', 'dead'),
+    'unknown': t('gks.admin.control.unknown', 'unknown'),
+} %}
 <!-- ====== Aggregate banner ====== -->
 <div class="scc-banner">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
@@ -213,10 +224,8 @@
 
 <div id="scc-no-psutil" class="scc-na-banner" style="display:none;">
     <i class="bi bi-info-circle"></i>
-    <strong>{{ t('admin.daily.graphs_unavailable', 'Live graphs unavailable') }}</strong> — <code>psutil</code> isn't
-    installed in the gunicorn venv. Run <code>sudo bash update.sh</code>
-    on this host (the v1.0a2.26+ tarball adds it to requirements.txt) or
-    install manually:
+    <strong>{{ t('admin.daily.graphs_unavailable', 'Live graphs unavailable') }}</strong> — <code>psutil</code> {{ t('gks.admin.aux.copy.isn_t_installed_in_the_gunicorn_venv_run_3af47b8', "isn't installed in the gunicorn venv. Run") }} <code>sudo bash update.sh</code>
+    {{ t('gks.admin.aux.copy.on_this_host_the_v1_0a2_26_tarball_adds_it_to_requireme_71d2c45', "on this host (the v1.0a2.26+ tarball adds it to requirements.txt) or install manually:") }}
     <code>venv/bin/pip install psutil&gt;=5.9.0 && systemctl restart anetbbs-web</code>.
 </div>
 
@@ -226,16 +235,16 @@
     <div class="scc-card" data-unit="{{ s.unit }}">
         <div class="d-flex justify-content-between align-items-start">
             <div>
-                <h5><i class="bi {{ s.icon }}"></i> {{ s.label }}</h5>
+                <h5><i class="bi {{ s.icon }}"></i> {{ t('gks.admin.aux.control.unit.' ~ s.unit ~ '.label', s.label) }}</h5>
                 <div class="scc-unit">{{ s.unit }}.service</div>
             </div>
             <span class="scc-pill {{ 'up' if s.is_running else ('down' if s.active in ['failed','inactive'] else 'partial') }}"
                   data-role="state-pill">
                 <span class="scc-dot"></span>
-                <span data-role="state-text">{{ s.active }}{% if s.sub %}/{{ s.sub }}{% endif %}</span>
+                <span data-role="state-text" title="{{ s.active }}{% if s.sub %}/{{ s.sub }}{% endif %}">{{ state_labels.get(s.active, s.active) }}{% if s.sub %}/{{ state_labels.get(s.sub, s.sub) }}{% endif %}</span>
             </span>
         </div>
-        <p class="scc-desc">{{ s.desc }}</p>
+        <p class="scc-desc">{{ t('gks.admin.aux.control.unit.' ~ s.unit ~ '.description', s.desc) }}</p>
         <div class="scc-meta">
             PID <code data-role="pid">{{ s.pid if s.pid != '0' else '—' }}</code>
             {% if s.since %}
@@ -321,11 +330,9 @@
 
 <div class="alert alert-info small">
     <i class="bi bi-info-circle"></i>
-    <strong>Note:</strong> Start / Stop / Restart calls
-    <code>sudo -n systemctl</code> and requires the NOPASSWD entries in
-    <code>/etc/sudoers.d/anetbbs</code>. The installer + update script
-    refresh that file automatically — if a button reports "permission
-    denied," re-run <code>sudo bash update.sh</code> on this host.
+    <strong>{{ t('gks.admin.aux.copy.note_1150f05', "Note:") }}</strong> {{ t('gks.admin.aux.copy.start_stop_restart_calls_f1d06fb', "Start / Stop / Restart calls") }}
+    <code>sudo -n systemctl</code> {{ t('gks.admin.aux.copy.and_requires_the_nopasswd_entries_in_6a54daf', "and requires the NOPASSWD entries in") }}
+    <code>/etc/sudoers.d/anetbbs</code>{{ t('gks.admin.aux.copy.the_installer_update_script_refresh_that_file_automatic_71cb007', ". The installer + update script refresh that file automatically — if a button reports \"permission denied,\" re-run") }} <code>sudo bash update.sh</code> {{ t('gks.admin.aux.copy.on_this_host_aafade4', "on this host.") }}
 </div>
 
 <!-- ====== Journal modal ====== -->
@@ -403,6 +410,7 @@ const SCC_METRICS_URL = '{{ url_for("control.metrics_json") }}';
 const SCC_CONNS_URL = '{{ url_for("control.connections_json") }}';
 const SCC_JOURNAL_URL = '{{ url_for("control.service_journal", unit="UNIT") }}';
 const SCC_JOURNAL_DL = '{{ url_for("control.service_journal_download", unit="UNIT") }}';
+const SCC_STATE_LABELS = {{ state_labels | tojson }};
 
 // Color per known unit — kept in sync between sparkline + aggregate charts.
 const SCC_UNIT_COLORS = {
@@ -457,7 +465,12 @@ async function refreshServices() {
                 pill.className = `scc-pill ${pillClass(s)}`;
                 pill.dataset.role = 'state-pill';
             }
-            if (txt) txt.textContent = s.sub ? `${s.active}/${s.sub}` : (s.active || 'unknown');
+            if (txt) {
+                const active = s.active || 'unknown';
+                const label = state => Object.prototype.hasOwnProperty.call(SCC_STATE_LABELS, state) ? SCC_STATE_LABELS[state] : state;
+                txt.textContent = s.sub ? `${label(active)}/${label(s.sub)}` : label(active);
+                txt.title = s.sub ? `${active}/${s.sub}` : active;
+            }
 
             // PID + since
             const pid = card.querySelector('[data-role="pid"]');

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}BBS Directory Admin — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.aux.copy.bbs_directory_admin_3d753d6', "BBS Directory Admin —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container my-4">
@@ -22,12 +22,12 @@
   {% if pending %}
   <div class="card border-warning mb-4 shadow-sm">
     <div class="card-header bg-warning text-dark fw-semibold">
-      <i class="bi bi-hourglass-split"></i> Pending Submissions ({{ pending|length }})
+      <i class="bi bi-hourglass-split"></i> {{ t('gks.admin.aux.copy.pending_submissions_796cd98', "Pending Submissions (") }}{{ pending|length }})
     </div>
     <div class="card-body p-0">
       <table class="table table-sm mb-0">
         <thead><tr>
-          <th>{{ t('ui.name', 'Name') }}</th><th>Telnet</th><th>Web</th><th>{{ t('ui.location', 'Location') }}</th><th>Software</th><th>{{ t('ui.description', 'Description') }}</th><th></th>
+          <th>{{ t('ui.name', 'Name') }}</th><th>Telnet</th><th>Web</th><th>{{ t('ui.location', 'Location') }}</th><th>{{ t('gks.admin.aux.copy.software_9b3289a', "Software") }}</th><th>{{ t('ui.description', 'Description') }}</th><th></th>
         </tr></thead>
         <tbody>
         {% for p in pending %}
@@ -65,27 +65,27 @@
   {% set approved = peers | selectattr('is_approved', 'equalto', True) | list %}
   <div class="card shadow-sm mb-4">
     <div class="card-header">
-      <span><i class="bi bi-hdd-network"></i> Local Entries ({{ approved|length }})</span>
+      <span><i class="bi bi-hdd-network"></i> {{ t('gks.admin.aux.copy.local_entries_4acc878', "Local Entries (") }}{{ approved|length }})</span>
     </div>
     <div class="card-body p-0">
     {% if approved %}
       <table class="table table-sm mb-0">
         <thead><tr>
           <th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.name', 'Name') }}</th><th>Telnet</th><th>Web</th>
-          <th>{{ t('ui.location', 'Location') }}</th><th>Software</th><th>FTN</th><th></th>
+          <th>{{ t('ui.location', 'Location') }}</th><th>{{ t('gks.admin.aux.copy.software_9b3289a', "Software") }}</th><th>FTN</th><th></th>
         </tr></thead>
         <tbody>
         {% for p in approved %}
         <tr {% if not p.is_active %}class="text-muted"{% endif %}>
           <td>
-            {% if p.is_active %}<span class="badge bg-success">on</span>
-            {% else %}<span class="badge bg-secondary">off</span>{% endif %}
+            {% if p.is_active %}<span class="badge bg-success">{{ t('gks.admin.aux.copy.on_b8d31e8', "on") }}</span>
+            {% else %}<span class="badge bg-secondary">{{ t('gks.admin.aux.copy.off_b4dc66d', "off") }}</span>{% endif %}
           </td>
           <td><strong>{{ p.name }}</strong>
             {% if p.description %}<br><small class="text-muted">{{ p.description[:60] }}</small>{% endif %}
           </td>
           <td><code>{{ p.hostname }}{% if p.telnet_port and p.telnet_port != 23 %}:{{ p.telnet_port }}{% endif %}</code></td>
-          <td>{% if p.web_url %}{% set _pw2 = p.web_url.strip() %}{% if _pw2.lower().startswith('http://') or _pw2.lower().startswith('https://') %}<a href="{{ _pw2 }}" target="_blank" rel="noopener" class="small">link</a>{% endif %}{% endif %}</td>
+          <td>{% if p.web_url %}{% set _pw2 = p.web_url.strip() %}{% if _pw2.lower().startswith('http://') or _pw2.lower().startswith('https://') %}<a href="{{ _pw2 }}" target="_blank" rel="noopener" class="small">{{ t('gks.admin.aux.copy.link_b1b1bdb', "link") }}</a>{% endif %}{% endif %}</td>
           <td><small>{{ p.location or '' }}</small></td>
           <td><small>{{ p.software or '' }}</small></td>
           <td><small class="text-muted">{{ p.ftn_address or '' }}</small></td>
@@ -129,10 +129,10 @@
 
   <!-- External source stats + manual refresh -->
   <div class="card shadow-sm">
-    <div class="card-header"><i class="bi bi-cloud-download"></i> External Sources</div>
+    <div class="card-header"><i class="bi bi-cloud-download"></i> {{ t('gks.admin.aux.copy.external_sources_90889fe', "External Sources") }}</div>
     <div class="card-body p-0">
       <table class="table table-sm mb-0">
-        <thead><tr><th>{{ t('ui.source', 'Source') }}</th><th>Entries</th><th>Last Refreshed</th><th></th></tr></thead>
+        <thead><tr><th>{{ t('ui.source', 'Source') }}</th><th>{{ t('gks.admin.aux.copy.entries_7cb76b4', "Entries") }}</th><th>{{ t('gks.admin.aux.copy.last_refreshed_c04c38e', "Last Refreshed") }}</th><th></th></tr></thead>
         <tbody>
         {% for src, s in ext_stats.items() %}
         <tr>
@@ -183,12 +183,12 @@
               <input type="text" name="hostname" id="editHostname" class="form-control" required maxlength="160">
             </div>
             <div class="col-4">
-              <label class="form-label">Telnet Port</label>
+              <label class="form-label">{{ t('gks.admin.aux.copy.telnet_port_31aa80c', "Telnet Port") }}</label>
               <input type="number" name="telnet_port" id="editTelnetPort" class="form-control" value="23" min="1" max="65535">
             </div>
           </div>
           <div class="mb-2">
-            <label class="form-label">Web URL</label>
+            <label class="form-label">{{ t('gks.admin.aux.copy.web_url_2baf9be', "Web URL") }}</label>
             <input type="url" name="web_url" id="editWebUrl" class="form-control" placeholder="https://...">
           </div>
           <div class="row g-2 mb-2">
@@ -197,7 +197,7 @@
               <input type="text" name="location" id="editLocation" class="form-control" maxlength="120">
             </div>
             <div class="col-6">
-              <label class="form-label">Software</label>
+              <label class="form-label">{{ t('gks.admin.aux.copy.software_9b3289a', "Software") }}</label>
               <input type="text" name="software" id="editSoftware" class="form-control" maxlength="80">
             </div>
           </div>

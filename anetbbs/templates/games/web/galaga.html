@@ -28,7 +28,7 @@ canvas#galaga-canvas { background:#000; display:block; margin:0 auto; border:1px
         </div>
     </div>
     <div id="galaga-canvas-wrap">
-        <canvas id="galaga-canvas" width="480" height="520"></canvas>
+        <canvas id="galaga-canvas" width="480" height="520" aria-label="Galaga" aria-describedby="galaga-controls-hint"></canvas>
         <div id="galaga-overlay">
             <h2>GALAGA</h2>
             <p style="color:#0ff;">{{ t("gks.web.defend_earth", "DEFEND EARTH") }}</p>
@@ -45,6 +45,7 @@ canvas#galaga-canvas { background:#000; display:block; margin:0 auto; border:1px
 const canvas=document.getElementById('galaga-canvas');
 const ctx=canvas.getContext('2d');
 const W=480, H=520;
+const scoreLabel={{ t('games.galaga.score', 'Score: {score}') | tojson }};
 let raf=null, gameState='idle';
 
 // Game state
@@ -416,10 +417,11 @@ function render(){
         ctx.fillStyle='#ffe000';
         ctx.font='bold 2rem Courier New';
         ctx.textAlign='center';
-        ctx.fillText(`STAGE ${level} CLEAR!`,W/2,H/2-10);
+        const cleared={{ t('games.galaga.stage_clear', 'STAGE {level} CLEAR!') | tojson }};
+        ctx.fillText(cleared.replace('{level}', level),W/2,H/2-10);
         ctx.font='1rem Courier New';
         ctx.fillStyle='#ccc';
-        ctx.fillText(`Score: ${score}`,W/2,H/2+30);
+        ctx.fillText(scoreLabel.replace('{score}', score),W/2,H/2+30);
     }
 
     // HUD lives icons (small ships)
@@ -452,9 +454,9 @@ function gameOver(){
     // Show overlay
     const ov=document.getElementById('galaga-overlay');
     ov.innerHTML='';
-    const h=document.createElement('h2'); h.textContent='GAME OVER';h.style.color='#ff4444';
-    const p1=document.createElement('p'); p1.textContent=`Score: ${score}`;
-    const p2=document.createElement('p'); p2.textContent=`Level ${level}`;p2.style.color='#aaa';
+    const h=document.createElement('h2'); h.textContent={{ t('games.galaga.game_over', 'GAME OVER') | tojson }};h.style.color='#ff4444';
+    const p1=document.createElement('p'); p1.textContent=scoreLabel.replace('{score}', score);
+    const p2=document.createElement('p'); p2.textContent={{ t('games.galaga.level', 'Level {level}') | tojson }}.replace('{level}', level);p2.style.color='#aaa';
     const btn=document.createElement('button'); btn.className='btn-start'; btn.textContent={{ t('gks.stock.games.play_again', "Play Again") | tojson }};
     btn.onclick=startGame;
     ov.append(h,p1,p2,btn);

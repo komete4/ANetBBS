@@ -15,6 +15,27 @@
 {% block content %}
 <main class="pulse" data-status-url="{{ url_for('pulse.status') }}"
       data-sw-url="{{ url_for('pulse.service_worker') }}">
+  <script type="application/json" id="pulse-labels">{{ {
+      'just_now': t('gks.admin.aux.peers.just_now', 'just now'),
+      'age': t('gks.admin.aux.pulse.age', '{duration} ago'),
+      'online': t('gks.admin.aux.pulse.online', 'Online'),
+      'no_callers': t('gks.admin.aux.pulse.no_callers', 'No callers online'),
+      'listeners': t('gks.admin.aux.pulse.listeners', '{up}/{total} listeners'),
+      'no_listeners': t('gks.admin.aux.pulse.no_listeners', 'no listeners'),
+      'attention': t('gks.admin.aux.pulse.attention', 'attention'),
+      'healthy': t('gks.admin.aux.pulse.healthy', 'healthy'),
+      'unknown': t('gks.admin.control.unknown', 'unknown'),
+      'no_recent': t('gks.admin.aux.pulse.no_recent', 'No recent callers logged'),
+      'all_healthy': t('gks.admin.aux.pulse.all_healthy', 'All monitored systems healthy'),
+      'issues_singular': t('gks.admin.aux.pulse.issues_singular', '{count} service issue detected'),
+      'issues_plural': t('gks.admin.aux.pulse.issues_plural', '{count} service issues detected'),
+      'updated': t('gks.admin.aux.pulse.updated', 'Updated {time}'),
+      'ratio': t('gks.admin.aux.pulse.ratio', 'of {total} healthy'),
+      'free': t('gks.admin.aux.pulse.free', '{size} free'),
+      'unavailable': t('gks.admin.aux.pulse.unavailable', 'unavailable'),
+      'status_unavailable': t('gks.admin.aux.pulse.status_unavailable', 'Status unavailable'),
+      'retry': t('gks.admin.aux.pulse.retry', 'tap refresh to retry'),
+  } | tojson }}</script>
   <header class="pulse-topbar">
     <div>
       <p class="pulse-eyebrow">{{ t('gks.admin.copy.sysop_status_d0c7ebe', "SYSOP STATUS") }}</p>

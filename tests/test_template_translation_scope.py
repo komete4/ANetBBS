@@ -17,7 +17,9 @@ def render(name, **context):
 
     def translate(key, source, **values):
         calls.append((key, source))
-        return 'translated-delete' if key == 'admin.daily.delete_lower' else source.format(**values)
+        if key == 'admin.daily.delete_lower':
+            return 'translated-delete'
+        return source.format(**values) if values else source
 
     environment = Environment(loader=ChoiceLoader([
         DictLoader({'base.html': '{% block content %}{% endblock %}'}),
@@ -49,6 +51,7 @@ def test_tic_log_translation_with_real_model_rows_and_empty_state(status):
     pagination = SimpleNamespace(items=[row] if row else [], pages=1)
     before = (row.id, row.status, row.filename) if row else None
     html, calls = render('admin/tic_log.html', pagination=pagination)
+    assert 'older than {days} day(s)?' in html
     if status:
         assert 'owned-fixture.txt' in html and '123' in html
         assert (row.id, row.status, row.filename) == before

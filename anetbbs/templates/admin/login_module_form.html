@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Edit' if mod else 'New' }} {{ t('gks.admin.copy.logon_module_admin_0ee7ca7', "Logon Module - Admin") }}{% endblock %}
+{% block title %}{{ t('gks.admin.aux.modules.edit_title', 'Edit Logon Module - Admin') if mod else t('gks.admin.aux.modules.new_title', 'New Logon Module - Admin') }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-lightning-charge-fill"></i> {{ 'Edit' if mod else 'New' }} {{ t('gks.admin.copy.logon_logoff_module_294102f', "Logon/Logoff Module") }}</h1>
+    <h1><i class="bi bi-lightning-charge-fill"></i> {{ t('gks.admin.aux.modules.edit', 'Edit Logon/Logoff Module') if mod else t('gks.admin.aux.modules.new', 'New Logon/Logoff Module') }}</h1>
 </div>
 
 <div class="row justify-content-center">
@@ -27,7 +27,7 @@
             <label class="form-label">{{ t('admin.ui.event_type', 'Event Type') }} <span class="text-danger">*</span></label>
             <select name="event_type" class="form-select" required>
                 {% for val, label in event_types %}
-                <option value="{{ val }}" {{ 'selected' if mod and mod.event_type == val }}>{{ label }}</option>
+                <option value="{{ val }}" {{ 'selected' if mod and mod.event_type == val }}>{{ t('gks.admin.aux.modules.type.' ~ val, label) }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -35,7 +35,7 @@
             <label class="form-label">{{ t('admin.appearance.module_type', 'Module Type') }} <span class="text-danger">*</span></label>
             <select name="module_type" class="form-select" id="module_type_sel" required>
                 {% for val, label in module_types %}
-                <option value="{{ val }}" {{ 'selected' if mod and mod.module_type == val }}>{{ label }}</option>
+                <option value="{{ val }}" {{ 'selected' if mod and mod.module_type == val }}>{{ t('gks.admin.aux.modules.type.' ~ val, label) }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -88,7 +88,7 @@
 const helps = {{ params_helps | tojson }};
 const sel = document.getElementById('module_type_sel');
 const helpEl = document.getElementById('params_help');
-function updateHelp() { helpEl.textContent = 'Example: ' + (helps[sel.value] || '{}'); }
+function updateHelp() { helpEl.textContent = {{ t('gks.admin.aux.modules.example', 'Example:') | tojson }} + ' ' + (helps[sel.value] || '{}'); }
 sel.addEventListener('change', updateHelp);
 updateHelp();
 </script>

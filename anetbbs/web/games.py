@@ -59,14 +59,20 @@ def _game_accessible(game):
     return _user_access() >= (game.min_access_level or 0)
 
 
-def _game_description(game):
-    """Translate the two stock descriptions while preserving SysOp edits."""
+def _stock_game_text(game, field):
+    """Translate bundled game metadata while preserving SysOp edits."""
+    source = getattr(game, field)
     module = game.web_game_module
-    if game.game_type == 'builtin_web' and module in GAME_TEXT:
+    if game.game_type == 'builtin_web' and (module in GAME_TEXT or module in ('hangman', 'galaga', 'ebooks')):
         info = get_web_game_info(module)
-        if info and game.description == info['description']:
-            return translate(f'games.{module}.description', game.description)
-    return game.description
+        if info and source == info[field]:
+            return translate(f'games.{module}.{field}', source)
+    return source
+
+
+@games_bp.context_processor
+def game_display_helpers():
+    return {'stock_game_text': _stock_game_text}
 
 
 # ---------------------------------------------------------------------------
@@ -158,7 +164,6 @@ def lobby():
         cat_as_submenu=cat_as_submenu,
         cat_names=cat_names,
         db_cats=db_cats,
-        game_description=_game_description,
         now_playing=now_playing,
         category_filter=category_filter,
         search=search,
@@ -179,7 +184,6 @@ def detail(slug):
     return render_template(
         'games/detail.html',
         game=game,
-        game_description=_game_description(game),
         category_name=category_label(game.category, (game.category or '').capitalize(), translate),
         top_scores=top_scores,
         active_sessions=active_sessions,

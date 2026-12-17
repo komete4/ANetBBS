@@ -106,6 +106,7 @@ async def _paginate(session, lines, header_title=None):
     Second real report: once past page 1, there was no way back to an
     earlier page short of re-opening the whole screen from scratch.
     """
+    text = partial(terminal_label, session)
     if not lines:
         if header_title is not None:
             await _header(session, header_title)
@@ -120,10 +121,10 @@ async def _paginate(session, lines, header_title=None):
             await session.write(line + '\r\n')
         if start + PAGE_LINES >= len(lines):
             return True
-        prompt = '-- More -- ENTER=continue'
+        prompt = text('terminal.member.petscii.more', '-- More -- ENTER=continue')
         if page > 0:
-            prompt += ', B=prev'
-        prompt += ', Q=stop: '
+            prompt += ', ' + text('terminal.member.petscii.prev', 'B=prev')
+        prompt += ', ' + text('terminal.member.petscii.stop', 'Q=stop') + ': '
         resp = (await session.read_line(prompt) or '').strip().upper()
         if resp == 'Q':
             return False
@@ -266,6 +267,7 @@ async def _paginated_pick(session, title, rows, render_row, prompt_label):
     Returns the same contract as _pick(): an int index (1-based into
     `rows`), an upper-cased command string, or None.
     """
+    text = partial(terminal_label, session)
     page = 0
     while True:
         start = page * PAGE_LINES
@@ -278,10 +280,10 @@ async def _paginated_pick(session, title, rows, render_row, prompt_label):
         has_more = start + PAGE_LINES < len(rows)
         prompt_text = f'#={prompt_label}'
         if has_more:
-            prompt_text += ', M=more'
+            prompt_text += ', ' + text('terminal.member.petscii.more_menu', 'M=more')
         if page > 0:
-            prompt_text += ', B=prev'
-        prompt_text += ', Q=back'
+            prompt_text += ', ' + text('terminal.member.petscii.prev', 'B=prev')
+        prompt_text += ', ' + text('terminal.member.petscii.back', 'Q=back')
         # Real report: a long prompt_label (e.g. file browsing's
         # 'download, E=extended info') combined with M=more/B=prev could
         # exceed 40 columns, hard-wrapping mid-word ("Q=back" -> "Q=b" /
@@ -1042,6 +1044,9 @@ async def _files_menu(session):
     area happens to fall in a flat walk. Same real bug and same fix as
     the ANSI lightbar's own list_files() -- see that function's own
     comment for the full writeup."""
+    text = partial(terminal_label, session)
+    title = text('terminal.petscii.file_areas', 'File Areas')
+    select = text('terminal.member.petscii.select', 'select')
     level = _access_level(session)
     while True:
         with _app_ctx():
@@ -1063,7 +1068,8 @@ async def _files_menu(session):
                         continue
                     seen_submenu_slugs.add(slug)
                     cat_areas = [x for x in areas if (x.category or 'other') == slug]
-                    label = f"{cat_names.get(slug, slug.capitalize())} -> ({len(cat_areas)} areas)"
+                    label = text('terminal.member.files.area_group', '{area} -> ({count} areas)',
+                                 area=cat_names.get(slug, slug.capitalize()), count=len(cat_areas))
                     _combined.append((cat_sort_order.get(slug, 0),
                                       (None, label, 'cat', slug, cat_areas)))
                 else:
@@ -1080,14 +1086,14 @@ async def _files_menu(session):
 
         name_w = max(10, _width(session) - 7)
         pick = await _paginated_pick(
-            session, 'File Areas', rows,
-            lambda i, row: f'{i:>3}. {_truncate_words(row[1], name_w)}', 'select')
+            session, title, rows,
+            lambda i, row: f'{i:>3}. {_truncate_words(row[1], name_w)}', select)
         if pick == 'Q':
             return
         if isinstance(pick, int):
             row = rows[pick - 1]
             if row[2] == 'cat':
-                await _files_category_browse(session, row[1].split(' -> ')[0], row[4])
+                await _files_category_browse(session, cat_names.get(row[3], row[3].capitalize()), row[4])
             else:
                 await _files_browse(session, row[0], row[1])
 
@@ -1099,12 +1105,15 @@ async def _files_category_browse(session, cat_label, cat_areas):
     area list for free (a plain call from _files_menu()'s own while
     loop, same convention _files_browse() already establishes for its
     own drill-down)."""
+    text = partial(terminal_label, session)
+    title = text('terminal.member.petscii.category', 'Area: {category}', category=cat_label)
+    select = text('terminal.member.petscii.select', 'select')
     while True:
         rows = [(a.id, a.name) for a in cat_areas]
         name_w = max(10, _width(session) - 7)
         pick = await _paginated_pick(
-            session, f'Area: {cat_label}', rows,
-            lambda i, row: f'{i:>3}. {_truncate_words(row[1], name_w)}', 'select')
+            session, title, rows,
+            lambda i, row: f'{i:>3}. {_truncate_words(row[1], name_w)}', select)
         if pick == 'Q':
             return
         if isinstance(pick, int):
@@ -1120,6 +1129,8 @@ async def _files_browse(session, area_id, area_name):
     -- More -- along the way exited the whole area instead of just
     skipping the descriptions ("there are numbers, but there is no way
     to download"). Extended/full description is now opt-in via E."""
+    text = partial(terminal_label, session)
+
     def _list_rows():
         # Runs in a worker thread: the disk scan takes the area's
         # publication lock and may extract archive descriptions.
@@ -1161,7 +1172,7 @@ async def _files_browse(session, area_id, area_name):
         if rows is None:
             return
 
-        title = f'Files: {area_name}'[:_width(session)]
+        title = text('terminal.member.petscii.files', 'Files: {area}', area=area_name)[:_width(session)]
         if not rows:
             await _header(session, title)
             await session.write(terminal_label(session, 'terminal.screen.no_files_available', 'No files available.') + '\r\n')
@@ -1185,7 +1196,8 @@ async def _files_browse(session, area_id, area_name):
         if pick == 'Q':
             return
         if pick == 'E':
-            num = await _pick(session, 'File # for extended info: ', len(rows))
+            prompt = text('terminal.member.petscii.info_prompt', 'File # for extended info:')
+            num = await _pick(session, prompt + ' ', len(rows))
             if isinstance(num, int):
                 await _files_show_description(session, rows[num - 1])
             continue
@@ -1197,11 +1209,14 @@ async def _files_show_description(session, row):
     """Full/extended description, on demand (E from _files_browse) --
     the brief listing shows name+size only."""
     name, size, desc, _path = row
+    text = partial(terminal_label, session)
     w = _width(session)
     size_kb = (size or 0) // 1024
-    lines = [f'{name}', f'Size: {size_kb}K', '']
-    lines.extend(_wrap_body(desc, w - 2) if desc else ['(no description)'])
-    await _paginate(session, lines, f'File Info: {name}'[:w])
+    lines = [name, f"{text('terminal.member.column.size', 'Size')}: {size_kb}K", '']
+    empty = text('terminal.member.petscii.description_empty', '(no description)')
+    lines.extend(_wrap_body(desc, w - 2) if desc else [empty])
+    title = text('terminal.member.petscii.file_info', 'File Info: {name}', name=name)
+    await _paginate(session, lines, title[:w])
     await session.read_line('\r\n' + terminal_label(session, 'terminal.screen.press_enter_ellipsis', 'Press ENTER...'))
 
 
@@ -1223,16 +1238,18 @@ async def _files_download(session, row):
     with no PETSCII-specific changes needed there."""
     import os
     name, size, _desc, path = row
+    text = partial(terminal_label, session)
     if not path or not os.path.isfile(path):
-        await _write_wrapped(session, f'{name}: file not found on server disk.')
+        missing = text('terminal.member.petscii.file_missing', '{name}: file not found on server disk.', name=name)
+        await _write_wrapped(session, missing)
         await session.read_line(terminal_label(session, 'terminal.screen.press_enter_ellipsis', 'Press ENTER...'))
         return
 
     from .xfer import available_protocols, send_file
     if 'xmodem' not in available_protocols():
         await _write_wrapped(
-            session, 'XMODEM is not available on this server (sysop must '
-                    'install lrzsz).')
+            session, text('terminal.member.petscii.no_xmodem',
+                          'XMODEM is not available on this server (sysop must install lrzsz).'))
         await session.read_line(terminal_label(session, 'terminal.screen.press_enter_ellipsis', 'Press ENTER...'))
         return
 
@@ -1250,8 +1267,8 @@ async def _files_download(session, row):
         return
 
     await _write_wrapped(
-        session, f'Starting XMODEM send of {name} -- start your '
-                f'terminal\'s receive now.')
+        session, text('terminal.member.petscii.start_xmodem',
+                      "Starting XMODEM send of {name} -- start your terminal's receive now.", name=name))
     import asyncio
     await asyncio.sleep(1)
     try:
@@ -1277,8 +1294,8 @@ async def _files_download(session, row):
         with _app_ctx():
             consume_quota(session.user, quota_size)
     await _write_wrapped(
-        session, f'{name}: transfer complete.' if ok else
-        f'{name}: transfer failed or was cancelled.')
+        session, text('terminal.member.petscii.transfer_ok', '{name}: transfer complete.', name=name) if ok else
+        text('terminal.member.petscii.transfer_failed', '{name}: transfer failed or was cancelled.', name=name))
     await session.read_line(terminal_label(session, 'terminal.screen.press_enter_ellipsis', 'Press ENTER...'))
 
 

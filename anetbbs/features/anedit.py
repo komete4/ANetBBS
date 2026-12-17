@@ -21,8 +21,10 @@ import asyncio
 import os
 import re
 import time
+from functools import partial
 from typing import Optional
 from urllib.parse import quote as _urlquote
+from .i18n import terminal_label
 
 # ── Layout ─────────────────────────────────────────────────────────────────────
 _W      = 79          # terminal width
@@ -326,8 +328,9 @@ class _UndoStack:
 
 # ── Screen renderer ────────────────────────────────────────────────────────────
 class _Screen:
-    def __init__(self, theme: dict):
+    def __init__(self, theme: dict, session=None):
         self.t = theme
+        self._text = partial(terminal_label, session)
 
     # ── Frame ──────────────────────────────────────────────────────────────────
     def draw_frame(self, subject: str, modified: bool) -> str:
@@ -362,7 +365,8 @@ class _Screen:
         o.append(_mv(21, 1) + b + "╠" + "═" * (W - 2) + "╣" + _reset())
 
         # Row 23: bottom border + hints
-        hints = (
+        hints = self._text(
+            'terminal.editor.footer',
             " /?:Help  ^W:Send  ^S:Draft  ^F:Find  "
             "/m:Mark  ^Z:Undo  ^R:Redo  /t:Theme "
         )
@@ -479,13 +483,13 @@ class _Screen:
                     overwrite: bool, modified: bool,
                     theme_name: str, flash: str) -> str:
         t     = self.t
-        mode  = "OVR" if overwrite else "INS"
+        mode  = self._text('terminal.editor.overwrite', 'OVR') if overwrite else 'INS'
         dirty = "■" if modified else " "
-        ln    = f"Ln:{cy+1}/{total}"
+        ln    = self._text('terminal.editor.line_count', 'Ln:{line}/{total}', line=cy + 1, total=total)
         col   = f"Col:{cx+1}"
-        wc    = f"W:{words}"
+        wc    = self._text('terminal.editor.word_count', 'W:{words}', words=words)
         cc    = f"C:{chars}"
-        th    = f"[{theme_name}]"
+        th    = f"[{self._text('terminal.editor.theme.' + theme_name.lower(), theme_name)}]"
 
         if flash:
             msg = flash.center(_TW)[:_TW]
@@ -536,11 +540,12 @@ class ANEdit:
                  draft_path: str = "", theme_idx: int = 0,
                  tagline_picker=None):
         self.session    = session
+        self._text      = partial(terminal_label, session)
         self.lines      = lines if lines else [""]
         self.subject    = subject
         self.draft_path = draft_path
         self._tidx      = theme_idx % len(_THEMES)
-        self._scr       = _Screen(_THEMES[self._tidx])
+        self._scr       = _Screen(_THEMES[self._tidx], session)
 
         # Tagline pool pick, deferred to SEND time (not asked up front,
         # before the user has even started typing -- reported live:
@@ -662,7 +667,7 @@ class ANEdit:
                 except Exception:
                     pass
         if draft_loaded:
-            self._flash("Draft recovered - Ctrl+S to keep, Ctrl+Q to discard")
+            self._flash(self._text('terminal.editor.draft_recovered', 'Draft recovered - Ctrl+S to keep, Ctrl+Q to discard'))
 
         self._df = self._dt = self._ds = self._dc = True
         try:
@@ -987,7 +992,7 @@ class ANEdit:
         self._mark_modified()
         self._dt = True
         self._ensure_visible()
-        self._flash("Line deleted")
+        self._flash(self._text('terminal.editor.line_deleted', 'Line deleted'))
 
     def _kill_to_eol(self):
         self._push_undo()
@@ -1031,9 +1036,9 @@ class ANEdit:
             self.cx    = min(self.cx, len(self.lines[self.cy]))
             self._dt = self._ds = True
             self._ensure_visible()
-            self._flash("Undo")
+            self._flash(self._text('terminal.editor.undo', 'Undo'))
         else:
-            self._flash("Nothing to undo")
+            self._flash(self._text('terminal.editor.nothing_undo', 'Nothing to undo'))
 
     def _redo_action(self):
         result = self._undo.redo()
@@ -1043,18 +1048,18 @@ class ANEdit:
             self.cx    = min(self.cx, len(self.lines[self.cy]))
             self._dt = self._ds = True
             self._ensure_visible()
-            self._flash("Redo")
+            self._flash(self._text('terminal.editor.redo', 'Redo'))
         else:
-            self._flash("Nothing to redo")
+            self._flash(self._text('terminal.editor.nothing_redo', 'Nothing to redo'))
 
     # ── Block mark / copy / cut / paste ────────────────────────────────────────
     def _toggle_mark(self):
         if self._mark is None:
             self._mark = (self.cy, self.cx)
-            self._flash("Mark set - move cursor, then Ctrl+C/X")
+            self._flash(self._text('terminal.editor.mark_set', 'Mark set - move cursor, then Ctrl+C/X'))
         else:
             self._mark = None
-            self._flash("Mark cleared")
+            self._flash(self._text('terminal.editor.mark_cleared', 'Mark cleared'))
         self._dt = True
 
     def _sel_bounds(self):
@@ -1067,18 +1072,18 @@ class ANEdit:
     def _copy_block(self):
         bounds = self._sel_bounds()
         if bounds is None:
-            self._flash("No selection - /m to mark, then Ctrl+C/X")
+            self._flash(self._text('terminal.editor.no_selection', 'No selection - /m to mark, then Ctrl+C/X'))
             return
         (sy, sx), (ey, ex) = bounds
         self._clip = self._extract(sy, sx, ey, ex)
         self._mark = None
         self._dt   = True
-        self._flash(f"Copied {len(self._clip)} line(s)")
+        self._flash(self._text('terminal.editor.copied', 'Copied {count} line(s)', count=len(self._clip)))
 
     def _cut_block(self):
         bounds = self._sel_bounds()
         if bounds is None:
-            self._flash("No selection - /m to mark, then Ctrl+C/X")
+            self._flash(self._text('terminal.editor.no_selection', 'No selection - /m to mark, then Ctrl+C/X'))
             return
         self._push_undo()
         (sy, sx), (ey, ex) = bounds
@@ -1087,11 +1092,11 @@ class ANEdit:
         self._mark = None
         self._mark_modified()
         self._dt = True
-        self._flash(f"Cut {len(self._clip)} line(s)")
+        self._flash(self._text('terminal.editor.cut', 'Cut {count} line(s)', count=len(self._clip)))
 
     def _paste_block(self):
         if not self._clip:
-            self._flash("Clipboard empty")
+            self._flash(self._text('terminal.editor.empty_clipboard', 'Clipboard empty'))
             return
         self._push_undo()
         clip = list(self._clip)
@@ -1114,7 +1119,7 @@ class ANEdit:
         self._mark_modified()
         self._dt = True
         self._ensure_visible()
-        self._flash("Pasted")
+        self._flash(self._text('terminal.editor.pasted', 'Pasted'))
 
     def _extract(self, sy: int, sx: int, ey: int, ex: int) -> list:
         if sy == ey:
@@ -1147,16 +1152,18 @@ class ANEdit:
             with open(self.draft_path, 'w', encoding='utf-8') as f:
                 f.write("\n".join(self.lines))
             self._last_save = time.time()
-            self._flash("Draft saved")
+            self._flash(self._text('terminal.editor.draft_saved', 'Draft saved'))
         except Exception:
-            self._flash("Draft save failed")
+            self._flash(self._text('terminal.editor.draft_failed', 'Draft save failed'))
 
     # ── Theme ──────────────────────────────────────────────────────────────────
     def _cycle_theme(self):
         self._tidx = (self._tidx + 1) % len(_THEMES)
-        self._scr  = _Screen(_THEMES[self._tidx])
+        self._scr  = _Screen(_THEMES[self._tidx], self.session)
         self._df = self._dt = self._ds = True
-        self._flash(f"Theme: {_THEMES[self._tidx]['name']}")
+        source = _THEMES[self._tidx]['name']
+        theme = self._text('terminal.editor.theme.' + source.lower(), source)
+        self._flash(self._text('terminal.editor.theme_selected', 'Theme: {theme}', theme=theme))
 
     # ── Dialogs ────────────────────────────────────────────────────────────────
     async def _confirm_abort(self) -> bool:
@@ -1166,13 +1173,13 @@ class ANEdit:
             return True
         lines = [
             "",
-            "  You have unsaved changes.",
-            "  Abort anyway?",
+            self._text('terminal.editor.unsaved', '  You have unsaved changes.'),
+            self._text('terminal.editor.abort_body', '  Abort anyway?'),
             "",
-            "  [Y] Yes - abandon message   [N] No - keep editing",
+            self._text('terminal.editor.abort_keys', '  [Y] Yes - abandon message   [N] No - keep editing'),
             "",
         ]
-        box = self._scr.box("Abort?", lines, 8, 10)
+        box = self._scr.box(self._text('terminal.editor.abort_title', 'Abort?'), lines, 8, 10)
         await self._wr(box)
         while True:
             key = await self._read_key()
@@ -1209,13 +1216,13 @@ class ANEdit:
                     + b + "║" + rst)
 
         def _lc(r, k, v):
-            return _mv(r, LC) + hk + f"{k:<17}" + rst + " " + t['hint_bg'] + v + rst
+            return _mv(r, LC) + hk + f"{k[:17]:<17}" + rst + " " + t['hint_bg'] + v[:20] + rst
 
         def _rc(r, k, v):
-            return _mv(r, RC) + hk + f"{k:<14}" + rst + " " + t['hint_bg'] + v + rst
+            return _mv(r, RC) + hk + f"{k[:14]:<14}" + rst + " " + t['hint_bg'] + v[:23] + rst
 
         # ── Frame ──────────────────────────────────────────────────────────────
-        ttl = " ANEdit v1 - Key Reference "
+        ttl = self._text('terminal.editor.help_title', ' ANEdit v1 - Key Reference ')
         lp  = "═" * ((inn - len(ttl)) // 2)
         rp  = "═" * (inn - len(ttl) - len(lp))
         o   = [rst, _hide(), _cls(),
@@ -1225,48 +1232,48 @@ class ANEdit:
         o.append(_mv(r1 + 22, BX) + b + "╚" + "═" * inn + "╝" + rst)
 
         # ── Section 1: MOVEMENT / EDITING (rows 2-10) ─────────────────────────
-        o.append(_head(r1 + 1, "MOVEMENT" + " " * 22 + "EDITING"))
+        o.append(_head(r1 + 1, self._text('terminal.editor.help_movement', 'MOVEMENT') + " " * 22 + self._text('terminal.editor.help_editing', 'EDITING')))
         mvmt = [
-            ("Arrow keys",     "Navigate",         "Enter",       "New line"),
-            ("Home / End",     "Line start/end",   "Backspace",   "Delete left"),
-            ("PgUp / PgDn",    "Scroll page",      "Del",         "Delete right"),
-            ("Ctrl+Home/End",  "Doc start/end",    "Ctrl+Y",      "Delete line"),
-            ("Ctrl+Left/Rt",   "Word jump",        "Ctrl+K",      "Kill to EOL"),
-            ("Ins",            "INS/OVR toggle",   "Ctrl+T",      "Delete word"),
-            ("Tab",            "Indent 4 spaces",  "Ctrl+N",      "New line below"),
+            (self._text('terminal.editor.help_arrows', 'Arrow keys'),     self._text('terminal.editor.help_navigate', 'Navigate'),         self._text('terminal.editor.help_enter', 'Enter'),       self._text('terminal.editor.help_new_line', 'New line')),
+            (self._text('terminal.editor.help_home_end', 'Home / End'),     self._text('terminal.editor.help_line_edges', 'Line start/end'),   self._text('terminal.editor.help_backspace', 'Backspace'),   self._text('terminal.editor.help_delete_left', 'Delete left')),
+            (self._text('terminal.editor.help_page_keys', 'PgUp / PgDn'),    self._text('terminal.editor.help_scroll_page', 'Scroll page'),      self._text('terminal.editor.help_delete_key', 'Del'),         self._text('terminal.editor.help_delete_right', 'Delete right')),
+            ("Ctrl+Home/End",  self._text('terminal.editor.help_document_edges', 'Doc start/end'),    "Ctrl+Y",      self._text('terminal.editor.help_delete_line', 'Delete line')),
+            ("Ctrl+Left/Rt",   self._text('terminal.editor.help_word_jump', 'Word jump'),        "Ctrl+K",      self._text('terminal.editor.help_delete_tail', 'Kill to EOL')),
+            ("Ins",            self._text('terminal.editor.help_toggle_insert', 'INS/OVR toggle'),   "Ctrl+T",      self._text('terminal.editor.help_delete_word', 'Delete word')),
+            ("Tab",            self._text('terminal.editor.help_indent', 'Indent 4 spaces'),  "Ctrl+N",      self._text('terminal.editor.help_new_line_below', 'New line below')),
         ]
         for i, (lk, lv, rk, rv) in enumerate(mvmt):
             o.append(_lc(r1 + 2 + i, lk, lv))
             o.append(_rc(r1 + 2 + i, rk, rv))
 
         # ── Section 2: CLIPBOARD / SLASH COMMANDS (rows 11-18) ────────────────
-        o.append(_head(r1 + 10, "CLIPBOARD" + " " * 20 + "SLASH COMMANDS"))
+        o.append(_head(r1 + 10, self._text('terminal.editor.help_clipboard', 'CLIPBOARD') + " " * 20 + self._text('terminal.editor.help_slash', 'SLASH COMMANDS')))
         clip = [
-            ("/m  Ctrl+B",   "Block mark on/off",  "/?  /help",    "This help"),
-            ("Ctrl+C",       "Copy selection",      "/t  /theme",   "Cycle theme"),
-            ("Ctrl+X",       "Cut selection",       "/find",        "Find"),
-            ("Ctrl+V",       "Paste",               "/replace",     "Find & replace"),
-            ("Ctrl+F",       "Find",                "/undo  /redo", "Undo / redo"),
-            ("Ctrl+H",       "Find & replace",      "/cc",          "Color codes"),
-            ("",             "",                    "/spell  /sp",  "Check spelling"),
+            ("/m  Ctrl+B",   self._text('terminal.editor.help_mark_toggle', 'Block mark on/off'),  "/?  /help",    self._text('terminal.editor.help_this', 'This help')),
+            ("Ctrl+C",       self._text('terminal.editor.help_copy', 'Copy selection'),      "/t  /theme",   self._text('terminal.editor.help_next_theme', 'Cycle theme')),
+            ("Ctrl+X",       self._text('terminal.editor.help_cut', 'Cut selection'),       "/find",        self._text('terminal.editor.help_find', 'Find')),
+            ("Ctrl+V",       self._text('terminal.editor.help_paste', 'Paste'),               "/replace",     self._text('terminal.editor.help_replace', 'Find & replace')),
+            ("Ctrl+F",       self._text('terminal.editor.help_find', 'Find'),                "/undo  /redo", self._text('terminal.editor.help_undo_redo', 'Undo / redo')),
+            ("Ctrl+H",       self._text('terminal.editor.help_replace', 'Find & replace'),      "/cc",          self._text('terminal.editor.help_colors', 'Color codes')),
+            ("",             "",                    "/spell  /sp",  self._text('terminal.editor.help_spelling', 'Check spelling')),
         ]
         for i, (lk, lv, rk, rv) in enumerate(clip):
             o.append(_lc(r1 + 11 + i, lk, lv))
             o.append(_rc(r1 + 11 + i, rk, rv))
 
         # ── Section 3: SEND / ABORT (rows 18-21) ──────────────────────────────
-        o.append(_head(r1 + 18, "SEND / ABORT"))
+        o.append(_head(r1 + 18, self._text('terminal.editor.help_send_abort', 'SEND / ABORT')))
         send = [
-            ("Ctrl+W  /send",  "Send/post message",   "Ctrl+Z  /undo", "Undo"),
-            ("Ctrl+S  /save",  "Save draft",           "Ctrl+R  /redo", "Redo"),
-            ("Esc  /q",        "Abort (with confirm)", "/send",         "Also sends"),
+            ("Ctrl+W  /send",  self._text('terminal.editor.help_send', 'Send/post message'),   "Ctrl+Z  /undo", self._text('terminal.editor.undo', 'Undo')),
+            ("Ctrl+S  /save",  self._text('terminal.editor.help_save', 'Save draft'),           "Ctrl+R  /redo", self._text('terminal.editor.redo', 'Redo')),
+            ("Esc  /q",        self._text('terminal.editor.help_abort', 'Abort (with confirm)'), "/send",         self._text('terminal.editor.help_also_send', 'Also sends')),
         ]
         for i, (lk, lv, rk, rv) in enumerate(send):
             o.append(_lc(r1 + 19 + i, lk, lv))
             o.append(_rc(r1 + 19 + i, rk, rv))
 
         # ── Tip / close hint (row 22) ──────────────────────────────────────────
-        pak = "  Type / at line start for commands (e.g. /?  /t  /m  /send)  --  Press any key to close"
+        pak = self._text('terminal.editor.help_close', '  Type / at line start for commands (e.g. /?  /t  /m  /send)  --  Press any key to close')
         pak = pak[:inn]
         o.append(_mv(r1 + 21, BX) + b + "║" + rst + t['info'] + pak.ljust(inn) + rst + b + "║" + rst)
 
@@ -1311,7 +1318,7 @@ class ANEdit:
             disp = f"/{cmd}"
             bar  = (t['stat_bg'] + t['stat_hi'] + " /"
                     + _reset() + t['stat_bg']
-                    + cmd.ljust(max_w)[:max_w] + "  (ESC=cancel) " + _reset())
+                    + cmd.ljust(max_w)[:max_w] + self._text('terminal.editor.cancel_hint', '  (ESC=cancel) ') + _reset())
             await self._wr(_mv(22, 2) + _hide() + bar
                            + _mv(22, len(disp) + 2) + _show())
             key = await self._read_key()
@@ -1361,7 +1368,7 @@ class ANEdit:
             await self._confirm_abort()
         else:
             # Not a command — insert the typed characters as text
-            self._flash(f"Unknown command '/{cmd}' - type /? for help")
+            self._flash(self._text('terminal.editor.unknown_command', "Unknown command '/{command}' - type /? for help", command=cmd))
             for ch in ('/' + cmd):
                 self._insert_char(ch)
 
@@ -1407,7 +1414,7 @@ class ANEdit:
                 cur  += 1
 
     async def _find_dialog(self):
-        q = await self._input_line("Find:", self._find_q)
+        q = await self._input_line(self._text('terminal.editor.find_prompt', 'Find:'), self._find_q)
         if q is None:
             return
         self._find_q = q
@@ -1442,17 +1449,17 @@ class ANEdit:
                 self.cy = ly
                 self.cx = idx
                 self._ensure_visible()
-                self._flash(f"Found at line {ly+1}")
+                self._flash(self._text('terminal.editor.found', 'Found at line {line}', line=ly + 1))
                 return
 
-        self._flash(f"'{q}' not found")
+        self._flash(self._text('terminal.editor.not_found', "'{word}' not found", word=q))
 
     async def _replace_dialog(self):
-        q = await self._input_line("Find:", self._find_q)
+        q = await self._input_line(self._text('terminal.editor.find_prompt', 'Find:'), self._find_q)
         if q is None:
             return
         self._find_q = q
-        r = await self._input_line("Replace with:", self._repl_q)
+        r = await self._input_line(self._text('terminal.editor.replace_prompt', 'Replace with:'), self._repl_q)
         if r is None:
             return
         self._repl_q = r
@@ -1472,16 +1479,16 @@ class ANEdit:
         if count:
             self._mark_modified()
             self._dt = True
-            self._flash(f"Replaced {count} occurrence(s)")
+            self._flash(self._text('terminal.editor.replaced', 'Replaced {count} occurrence(s)', count=count))
         else:
-            self._flash(f"'{q}' not found")
+            self._flash(self._text('terminal.editor.not_found', "'{word}' not found", word=q))
 
     async def _color_picker(self):
         """Insert a Mystic |XX color code at cursor."""
         t  = self._scr.t
-        names = ["Black","Blue","Green","Cyan","Red","Magenta",
-                 "Brown","White","Gray","Lt.Blue","Lt.Green","Lt.Cyan",
-                 "Lt.Red","Lt.Mag","Yellow","Br.White"]
+        names = [self._text('terminal.editor.color.black', 'Black'),self._text('terminal.editor.color.blue', 'Blue'),self._text('terminal.editor.color.green', 'Green'),self._text('terminal.editor.color.cyan', 'Cyan'),self._text('terminal.editor.color.red', 'Red'),self._text('terminal.editor.color.magenta', 'Magenta'),
+                 self._text('terminal.editor.color.brown', 'Brown'),self._text('terminal.editor.color.white', 'White'),self._text('terminal.editor.color.gray', 'Gray'),self._text('terminal.editor.color.light_blue', 'Lt.Blue'),self._text('terminal.editor.color.light_green', 'Lt.Green'),self._text('terminal.editor.color.light_cyan', 'Lt.Cyan'),
+                 self._text('terminal.editor.color.light_red', 'Lt.Red'),self._text('terminal.editor.color.light_magenta', 'Lt.Mag'),self._text('terminal.editor.color.yellow', 'Yellow'),self._text('terminal.editor.color.bright_white', 'Br.White')]
         cmap  = [0,4,2,6,1,5,3,7,8,12,10,14,9,13,11,15]
         w     = 72
         r1    = 8
@@ -1490,7 +1497,7 @@ class ANEdit:
             b  = t['border']
             o  = [_mv(r1, 4) + b + "╔" + "═"*(w-2) + "╗",
                   _mv(r1+1, 4) + b + "║" + t['title']
-                  + " Color Code Picker - 0-9,A-F=FG  Shift=BG  Esc=cancel ".center(w-2)
+                  + self._text('terminal.editor.color_picker', ' Color Code Picker - 0-9,A-F=FG  Shift=BG  Esc=cancel ').center(w-2)
                   + b + "║"]
             # FG row
             fg_row = ""
@@ -1513,7 +1520,7 @@ class ANEdit:
                 code  = f"|1{ch}" if shift else f"|0{ch}"
                 for c in code:
                     self._insert_char(c)
-                self._flash(f"Inserted {code}")
+                self._flash(self._text('terminal.editor.color_inserted', 'Inserted {code}', code=code))
                 break
         self._df = self._dt = self._ds = True
 
@@ -1544,7 +1551,7 @@ class ANEdit:
         (not recurses) on skip/replace so a document full of unrecognised
         words can't grow an unbounded call stack."""
         if _get_spellchecker() is None:
-            self._flash("Spell check unavailable")
+            self._flash(self._text('terminal.editor.spell_unavailable', 'Spell check unavailable'))
             return
         sp = _get_spellchecker()
         t  = self._scr.t
@@ -1554,7 +1561,7 @@ class ANEdit:
         while True:
             found = self._find_next_misspelling()
             if not found:
-                self._flash("No misspelled words found")
+                self._flash(self._text('terminal.editor.spell_all_correct', 'No misspelled words found'))
                 self._df = self._dt = self._ds = True
                 return
             ly, start, end, word = found
@@ -1575,12 +1582,12 @@ class ANEdit:
                 b = t['border']
                 o = [_mv(r1, 4) + b + "╔" + "═"*(w-2) + "╗",
                      _mv(r1+1, 4) + b + "║" + t['title']
-                     + f' Misspelled: "{word}"  0-5=Replace  N=Skip  Esc=Cancel '.center(w-2)
+                     + self._text('terminal.editor.spell_hint', ' Misspelled: "{word}"  0-5=Replace  N=Skip  Esc=Cancel ', word=word).center(w-2)
                      + b + "║"]
                 if cands:
                     row = "".join(f"{i}:{c[:10]:<10}" for i, c in enumerate(cands))
                 else:
-                    row = "(no suggestions)"
+                    row = self._text('terminal.editor.spell_no_suggestions', '(no suggestions)')
                 o.append(_mv(r1+2, 4) + b + "║ " + _reset() + row[:w-4].ljust(w-4) + b + " ║")
                 o.append(_mv(r1+3, 4) + b + "╚" + "═"*(w-2) + "╝" + _reset())
                 return "".join(o)
@@ -1610,7 +1617,7 @@ class ANEdit:
             self.cx = start + len(repl)
             self._mark_modified()
             self._dt = True
-            self._flash(f'Replaced "{word}" with "{repl}"')
+            self._flash(self._text('terminal.editor.spell_replaced', 'Replaced "{word}" with "{replacement}"', word=word, replacement=repl))
             self._df = self._dt = self._ds = True
             return
 
@@ -1833,8 +1840,8 @@ _VTEXT_H = _VTEXT_B - _VTEXT_T + 1  # 22 visible lines
 class _ViewerScreen(_Screen):
     """Borderless viewer frame — full-width content, no box-drawing."""
 
-    def __init__(self, theme: dict, width: int = 80):
-        super().__init__(theme)
+    def __init__(self, theme: dict, width: int = 80, session=None):
+        super().__init__(theme, session)
         self._vw = width
 
     def draw_frame(self, subject: str, modified: bool) -> str:
@@ -1856,8 +1863,10 @@ class _ViewerScreen(_Screen):
         if flash:
             return _mv(24, 1) + t['stat_bg'] + t['info'] + flash.ljust(self._vw)[:self._vw] + _reset()
         last_vis = min(cy + _VTEXT_H, total)
-        end_tag  = '  END' if last_vis >= total else ''
-        stat = f" Ln:{last_vis}/{total}{end_tag}  Up/Dn  R=Reply  N=New  Q=Back "
+        end_tag = self._text('terminal.editor.viewer_end', '  END') if last_vis >= total else ''
+        stat = self._text(
+            'terminal.editor.viewer_footer', ' Ln:{line}/{total}{end}  Up/Dn  R=Reply  N=New  Q=Back ',
+            line=last_vis, total=total, end=end_tag)
         return _mv(24, 1) + t['stat_bg'] + t['hint_key'] + stat.ljust(self._vw)[:self._vw] + _reset()
 
     def draw_text(self, lines: list, scroll: int,
@@ -1888,7 +1897,7 @@ class ANView(ANEdit):
     def __init__(self, session, lines: list, subject: str = ""):
         super().__init__(session, lines, subject=subject, draft_path="")
         from .ansi_ui import ui_width
-        self._scr        = _ViewerScreen(_THEMES[self._tidx], width=ui_width(session))
+        self._scr        = _ViewerScreen(_THEMES[self._tidx], width=ui_width(session), session=session)
         self.view_result = 'back'
 
     def _ensure_visible(self):
@@ -2061,20 +2070,21 @@ async def launch_aneview(session, body: str, subject: str = "",
     Returns 'reply', 'new', or 'back'.
     """
     display_lines = render_message_body_lines(body)
+    text = partial(terminal_label, session)
 
     # Build a short message header above the body.
     header = []
     if from_name:
-        header.append(f'\x1b[36mFrom:\x1b[0m {from_name}')
+        header.append(f"\x1b[36m{text('terminal.list.column.from', 'From')}:\x1b[0m {from_name}")
     if to_name:
-        header.append(f'\x1b[36mTo:  \x1b[0m {to_name}')
+        header.append(f"\x1b[36m{text('terminal.editor.to', 'To:  ')}\x1b[0m {to_name}")
     if date_str:
-        header.append(f'\x1b[36mDate:\x1b[0m {date_str}')
+        header.append(f"\x1b[36m{text('terminal.list.column.date', 'Date')}:\x1b[0m {date_str}")
     if header:
         from .ansi_ui import ui_width as _ui_width
         header.append('\x1b[36m' + '─' * _ui_width(session) + '\x1b[0m')
         header.append('')
 
     viewer = ANView(session, header + display_lines,
-                    subject=subject or "(no subject)")
+                    subject=subject or text('terminal.list.no_subject', '(no subject)'))
     return await viewer.run()

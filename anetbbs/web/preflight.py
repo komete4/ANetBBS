@@ -31,6 +31,7 @@ from flask import Blueprint, current_app, render_template
 from flask_login import login_required
 from sqlalchemy import text
 
+from ..features.i18n import translate
 from ..models import db
 from ..version import VERSION
 
@@ -53,27 +54,64 @@ def _check_disk(cfg):
     try:
         u = shutil.disk_usage(install_root)
     except OSError as exc:
-        return _check('Disk space', 'fail', str(exc),
-                      'Check the install volume is mounted.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.disk', 'Disk space'),
+            'fail',
+            str(exc),
+            translate('gks.admin.aux.preflight.disk.mount', 'Check the install volume is mounted.'),
+        )
     free_gb = u.free / (1024 ** 3)
     pct = (1 - u.free / u.total) * 100
-    detail = f'{free_gb:.1f} GB free ({pct:.1f}% used) on {install_root}'
+    detail = translate(
+        'gks.admin.aux.preflight.disk.free',
+        '{free:.1f} GB free ({pct:.1f}% used) on {path}',
+        free=free_gb, pct=pct, path=install_root,
+    )
     if free_gb < 0.5:
-        return _check('Disk space', 'fail', detail,
-                      'Free up space — under 500 MB is critical for SQLite + logs.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.disk', 'Disk space'),
+            'fail',
+            detail,
+            translate(
+                'gks.admin.aux.preflight.disk.critical',
+                'Free up space — under 500 MB is critical for SQLite + logs.',
+            ),
+        )
     if free_gb < 2:
-        return _check('Disk space', 'warn', detail,
-                      'Under 2 GB free is tight for echomail + uploads. Consider attaching more storage.')
-    return _check('Disk space', 'ok', detail)
+        return _check(
+            translate('gks.admin.aux.preflight.label.disk', 'Disk space'),
+            'warn',
+            detail,
+            translate(
+                'gks.admin.aux.preflight.disk.limited',
+                'Under 2 GB free is tight for echomail + uploads. Consider attaching more storage.',
+            ),
+        )
+    return _check(
+        translate('gks.admin.aux.preflight.label.disk', 'Disk space'),
+        'ok',
+        detail,
+    )
 
 
 def _check_db(cfg):
     try:
         db.session.execute(text('SELECT 1'))
     except Exception as exc:  # noqa: BLE001
-        return _check('Database reachable', 'fail', str(exc),
-                      'Check SQLALCHEMY_DATABASE_URI in .env and that the file is readable.')
-    return _check('Database reachable', 'ok', 'SELECT 1 returned')
+        return _check(
+            translate('gks.admin.aux.preflight.label.db', 'Database reachable'),
+            'fail',
+            str(exc),
+            translate(
+                'gks.admin.aux.preflight.db.config',
+                'Check SQLALCHEMY_DATABASE_URI in .env and that the file is readable.',
+            ),
+        )
+    return _check(
+        translate('gks.admin.aux.preflight.label.db', 'Database reachable'),
+        'ok',
+        translate('gks.admin.aux.preflight.db.passed', 'SELECT 1 returned'),
+    )
 
 
 def _check_data_owned_by_service_user(cfg):
@@ -81,8 +119,12 @@ def _check_data_owned_by_service_user(cfg):
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     data = os.path.join(install_root, 'data')
     if not os.path.isdir(data):
-        return _check('data/ directory exists', 'fail', f'{data} missing',
-                      'Re-run install.sh to create the runtime data tree.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.data_exists', 'data/ directory exists'),
+            'fail',
+            translate('gks.admin.aux.preflight.data.missing', '{path} missing', path=data),
+            translate('gks.admin.aux.preflight.data.install', 'Re-run install.sh to create the runtime data tree.'),
+        )
     st = os.stat(data)
     try:
         import pwd
@@ -97,12 +139,18 @@ def _check_data_owned_by_service_user(cfg):
         with open(test_path, 'w') as f:
             f.write('ok')
         os.remove(test_path)
-        return _check('data/ writable by service user', 'ok',
-                      f'owned by {owner}, write test passed')
+        return _check(
+            translate('gks.admin.aux.preflight.label.data_writable', 'data/ writable by service user'),
+            'ok',
+            translate('gks.admin.aux.preflight.data.write_passed', 'owned by {owner}, write test passed', owner=owner),
+        )
     except OSError as exc:
-        return _check('data/ writable by service user', 'fail',
-                      f'owned by {owner}: {exc}',
-                      f'sudo chown -R $(systemctl show anetbbs-web -p User --value):$(systemctl show anetbbs-web -p User --value) {data}')
+        return _check(
+            translate('gks.admin.aux.preflight.label.data_writable', 'data/ writable by service user'),
+            'fail',
+            translate('gks.admin.aux.preflight.data.write_error', 'owned by {owner}: {error}', owner=owner, error=exc),
+            f'sudo chown -R $(systemctl show anetbbs-web -p User --value):$(systemctl show anetbbs-web -p User --value) {data}',
+        )
 
 
 def _check_sudo_escalation(cfg):
@@ -190,20 +238,26 @@ def _check_sudo_escalation(cfg):
                                 ('cap_setuid', 'cap_setgid', 'cap_audit_write')):
                 bad_directives.append(s)
     if bad_directives:
-        return _check('sudo escalation from web service', 'fail',
-                      'unit hardening blocks sudo: ' + '; '.join(bad_directives),
-                      'Re-run sudo bash update.sh over SSH -- it removes the '
-                      'seccomp-backed directives that force this on this '
-                      'unit and restarts the service. Manually adding '
-                      'NoNewPrivileges=no via systemctl edit alone will NOT '
-                      'fix this if a seccomp-backed directive '
-                      '(SystemCallFilter=, RestrictNamespaces=, etc.) is '
-                      'still present elsewhere on the unit -- that forces '
-                      'the flag back on regardless of an explicit override. '
-                      'If a CapabilityBoundingSet= is also listed above, '
-                      'add CAP_SETUID CAP_SETGID CAP_AUDIT_WRITE to it too, '
-                      'then sudo systemctl daemon-reload && systemctl '
-                      'restart anetbbs-web.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.sudo', 'sudo escalation from web service'),
+            'fail',
+            translate(
+                'gks.admin.aux.preflight.sudo.hardening',
+                'unit hardening blocks sudo: {directives}',
+                directives='; '.join(bad_directives),
+            ),
+            translate(
+                'gks.admin.aux.preflight.sudo.hardening_fix',
+                'Re-run sudo bash update.sh over SSH -- it removes the seccomp-backed directives '
+                'that force this on this unit and restarts the service. Manually adding '
+                'NoNewPrivileges=no via systemctl edit alone will NOT fix this if a seccomp-backed '
+                'directive (SystemCallFilter=, RestrictNamespaces=, etc.) is still present '
+                'elsewhere on the unit -- that forces the flag back on regardless of an explicit '
+                'override. If a CapabilityBoundingSet= is also listed above, add CAP_SETUID '
+                'CAP_SETGID CAP_AUDIT_WRITE to it too, then sudo systemctl daemon-reload && '
+                'systemctl restart anetbbs-web.',
+            ),
+        )
 
     # Unit looks fine — now check that sudoers actually grants the
     # EXACT command the auto-update button will run. Built via the
@@ -214,9 +268,15 @@ def _check_sudo_escalation(cfg):
     # while the real path stayed broken (the exact failure shape this
     # whole preflight page exists to catch).
     if not os.path.isfile(wrapper):
-        return _check('sudo escalation from web service', 'warn',
-                      f'upgrade wrapper not at {wrapper}',
-                      'Re-run sudo bash update.sh to install the wrapper.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.sudo', 'sudo escalation from web service'),
+            'warn',
+            translate('gks.admin.aux.preflight.sudo.wrapper_missing', 'upgrade wrapper not at {path}', path=wrapper),
+            translate(
+                'gks.admin.aux.preflight.sudo.wrapper_install',
+                'Re-run sudo bash update.sh to install the wrapper.',
+            ),
+        )
     from .upgrades import build_upgrade_cmd  # local import: upgrades.py imports from this module
     probe_cmd = build_upgrade_cmd(wrapper, 'v0.0.0-preflight-probe',
                                   'https://example.invalid/preflight-probe.tar.gz',
@@ -225,21 +285,40 @@ def _check_sudo_escalation(cfg):
         r = subprocess.run(['sudo', '-n', '-l'] + probe_cmd,
                            capture_output=True, text=True, timeout=5)
         if r.returncode == 0:
-            return _check('sudo escalation from web service', 'ok',
-                          f'sudoers permits {wrapper}')
+            return _check(
+                translate('gks.admin.aux.preflight.label.sudo', 'sudo escalation from web service'),
+                'ok',
+                translate('gks.admin.aux.preflight.sudo.wrapper_allowed', 'sudoers permits {path}', path=wrapper),
+            )
         stderr = (r.stderr or '').strip()[:200]
-        return _check('sudo escalation from web service', 'fail',
-                      f'sudo -n -l rejected the real upgrade command: {stderr}',
-                      'Re-run sudo bash update.sh — it rewrites /etc/sudoers.d/anetbbs '
-                      'with the grant for the current service user + install path.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.sudo', 'sudo escalation from web service'),
+            'fail',
+            translate(
+                'gks.admin.aux.preflight.sudo.command_denied',
+                'sudo -n -l rejected the real upgrade command: {error}',
+                error=stderr,
+            ),
+            translate(
+                'gks.admin.aux.preflight.sudo.grant_fix',
+                'Re-run sudo bash update.sh — it rewrites /etc/sudoers.d/anetbbs with the grant for '
+                'the current service user + install path.',
+            ),
+        )
     except FileNotFoundError:
-        return _check('sudo escalation from web service', 'fail',
-                      'sudo binary not found',
-                      'apt install sudo, then re-run update.sh.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.sudo', 'sudo escalation from web service'),
+            'fail',
+            translate('gks.admin.aux.preflight.sudo.missing', 'sudo binary not found'),
+            translate('gks.admin.aux.preflight.sudo.install', 'apt install sudo, then re-run update.sh.'),
+        )
     except subprocess.TimeoutExpired:
-        return _check('sudo escalation from web service', 'warn',
-                      'sudo -n -l timed out after 5s',
-                      'Unusual — check whether sudo itself is hanging.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.sudo', 'sudo escalation from web service'),
+            'warn',
+            translate('gks.admin.aux.preflight.sudo.timeout', 'sudo -n -l timed out after 5s'),
+            translate('gks.admin.aux.preflight.sudo.check_timeout', 'Unusual — check whether sudo itself is hanging.'),
+        )
 
 
 def _check_port_consistency(cfg):
@@ -272,10 +351,21 @@ def _check_port_consistency(cfg):
     except OSError:
         pass
     if actual and actual != expected:
-        return _check('WEB_PORT consistency', 'fail',
-                      f'.env WEB_PORT={expected} but unit binds :{actual}',
-                      f'Either fix .env (WEB_PORT={actual}) or rewrite the unit '
-                      f'to -b 0.0.0.0:{expected} and restart anetbbs-web.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.port', 'WEB_PORT consistency'),
+            'fail',
+            translate(
+                'gks.admin.aux.preflight.port.mismatch',
+                '.env WEB_PORT={expected} but unit binds :{actual}',
+                expected=expected, actual=actual,
+            ),
+            translate(
+                'gks.admin.aux.preflight.port.fix_mismatch',
+                'Either fix .env (WEB_PORT={actual}) or rewrite the unit to -b 0.0.0.0:{expected} '
+                'and restart anetbbs-web.',
+                actual=actual, expected=expected,
+            ),
+        )
     # Cross-check: is MRC on whatever port WEB_PORT used to be?
     # The bridge's own ExecStart is just `python -m mrc.bridge.main` --
     # no port ever appears on that line, it reads web_listen_port from
@@ -290,38 +380,82 @@ def _check_port_consistency(cfg):
     except (OSError, ValueError, _json.JSONDecodeError):
         pass
     if mrc_bind and mrc_bind == expected:
-        return _check('WEB_PORT consistency', 'warn',
-                      f'WEB_PORT and MRC bridge both want :{expected}',
-                      'Move MRC_BRIDGE_PORT in .env (e.g., 8081) or move WEB_PORT.')
-    return _check('WEB_PORT consistency', 'ok',
-                  f'.env says {expected}, unit binds {actual or "?"}'
-                  + (f', mrc on {mrc_bind}' if mrc_bind else ''))
+        return _check(
+            translate('gks.admin.aux.preflight.label.port', 'WEB_PORT consistency'),
+            'warn',
+            translate(
+                'gks.admin.aux.preflight.port.mrc_conflict',
+                'WEB_PORT and MRC bridge both want :{port}',
+                port=expected,
+            ),
+            translate(
+                'gks.admin.aux.preflight.port.fix_mrc',
+                'Move MRC_BRIDGE_PORT in .env (e.g., 8081) or move WEB_PORT.',
+            ),
+        )
+    return _check(
+        translate('gks.admin.aux.preflight.label.port', 'WEB_PORT consistency'),
+        'ok',
+        translate(
+            'gks.admin.aux.preflight.port.agreement',
+            '.env says {expected}, unit binds {actual}',
+            expected=expected, actual=actual or '?',
+        )
+        + (translate('gks.admin.aux.preflight.port.mrc', ', mrc on {port}', port=mrc_bind) if mrc_bind else ''),
+    )
 
 
 def _check_listener(name, port, cfg, *, required=False):
     p = int(port or 0)
     if not p:
-        return _check(f'{name} port configured', 'warn', 'disabled',
-                      f'Set {name.upper()}_PORT in .env if you want this protocol.')
+        return _check(
+            translate('gks.admin.aux.preflight.listener.configuration', '{name} port configured', name=name),
+            'warn',
+            translate('gks.admin.aux.preflight.listener.disabled', 'disabled'),
+            translate(
+                'gks.admin.aux.preflight.listener.enable',
+                'Set {name}_PORT in .env if you want this protocol.',
+                name=name.upper(),
+            ),
+        )
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.settimeout(0.5)
             s.connect(('127.0.0.1', p))
-        return _check(f'{name} listener (:{p})', 'ok',
-                      f'TCP connect to 127.0.0.1:{p} succeeded')
+        return _check(
+            translate('gks.admin.aux.preflight.listener.open', '{name} listener (:{port})', name=name, port=p),
+            'ok',
+            translate('gks.admin.aux.preflight.listener.connected', 'TCP connect to 127.0.0.1:{port} succeeded', port=p),
+        )
     except (socket.timeout, ConnectionRefusedError, OSError) as exc:
         st = 'fail' if required else 'warn'
-        return _check(f'{name} listener (:{p})', st,
-                      f'no listener on 127.0.0.1:{p} ({exc.__class__.__name__})',
-                      'systemctl status anetbbs* and check logs for bind failures.')
+        return _check(
+            translate('gks.admin.aux.preflight.listener.open', '{name} listener (:{port})', name=name, port=p),
+            st,
+            translate(
+                'gks.admin.aux.preflight.listener.unreachable',
+                'no listener on 127.0.0.1:{port} ({error})',
+                port=p, error=exc.__class__.__name__,
+            ),
+            translate(
+                'gks.admin.aux.preflight.listener.logs',
+                'systemctl status anetbbs* and check logs for bind failures.',
+            ),
+        )
 
 
 def _check_sudoers():
     path = '/etc/sudoers.d/anetbbs'
     if not os.path.exists(path):
-        return _check('sudoers grant present', 'warn',
-                      f'{path} not found',
-                      'Re-run update.sh — SCC restart buttons + auto-update wrapper need it.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.sudoers', 'sudoers grant present'),
+            'warn',
+            translate('gks.admin.aux.preflight.sudoers.missing', '{path} not found', path=path),
+            translate(
+                'gks.admin.aux.preflight.sudoers.update',
+                'Re-run update.sh — SCC restart buttons + auto-update wrapper need it.',
+            ),
+        )
     try:
         st = os.stat(path)
         # Real finding (live, 2026-10-28): install.sh/update.sh always
@@ -336,35 +470,81 @@ def _check_sudoers():
         # expected) since only root and root's own group can reach
         # this file in the first place.
         if st.st_mode & 0o037:
-            return _check('sudoers grant present', 'warn',
-                          f'permissions {oct(st.st_mode & 0o777)} are too open',
-                          'sudo chmod 0440 /etc/sudoers.d/anetbbs')
+            return _check(
+                translate('gks.admin.aux.preflight.label.sudoers', 'sudoers grant present'),
+                'warn',
+                translate(
+                    'gks.admin.aux.preflight.sudoers.permissions',
+                    'permissions {mode} are too open',
+                    mode=oct(st.st_mode & 511),
+                ),
+                'sudo chmod 0440 /etc/sudoers.d/anetbbs',
+            )
     except OSError as exc:
-        return _check('sudoers grant present', 'warn', str(exc), '')
-    return _check('sudoers grant present', 'ok', path)
+        return _check(
+            translate('gks.admin.aux.preflight.label.sudoers', 'sudoers grant present'),
+            'warn',
+            str(exc),
+            '',
+        )
+    return _check(
+        translate('gks.admin.aux.preflight.label.sudoers', 'sudoers grant present'),
+        'ok',
+        path,
+    )
 
 
 
 def _check_federation_reachable(cfg):
     reg_url = cfg.get('REGISTRY_URL') or ''
     if not reg_url:
-        return _check('Federation hub reachable', 'warn', 'REGISTRY_URL not configured',
-                      'Set REGISTRY_URL in Admin → Settings to enable federation.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.federation', 'Federation hub reachable'),
+            'warn',
+            translate('gks.admin.aux.preflight.federation.not_configured', 'REGISTRY_URL not configured'),
+            translate(
+                'gks.admin.aux.preflight.federation.configure',
+                'Set REGISTRY_URL in Admin → Settings to enable federation.',
+            ),
+        )
     try:
         import requests
         r = requests.get(reg_url.rstrip('/') + '/anetbbs.lst',
                          timeout=8,
                          headers={'User-Agent': 'ANetBBS/preflight'})
         if r.status_code == 200:
-            return _check('Federation hub reachable', 'ok',
-                          f'{reg_url} returned 200 ({len(r.text)} bytes)')
-        return _check('Federation hub reachable', 'warn',
-                      f'{reg_url} returned {r.status_code}',
-                      'Hub may be down — your peer list won\'t refresh until it returns.')
+            return _check(
+                translate('gks.admin.aux.preflight.label.federation', 'Federation hub reachable'),
+                'ok',
+                translate(
+                    'gks.admin.aux.preflight.federation.connected',
+                    '{hub} returned 200 ({size} bytes)',
+                    hub=reg_url, size=len(r.text),
+                ),
+            )
+        return _check(
+            translate('gks.admin.aux.preflight.label.federation', 'Federation hub reachable'),
+            'warn',
+            translate(
+                'gks.admin.aux.preflight.federation.http_error',
+                '{hub} returned {status}',
+                hub=reg_url, status=r.status_code,
+            ),
+            translate(
+                'gks.admin.aux.preflight.federation.check_hub',
+                "Hub may be down — your peer list won't refresh until it returns.",
+            ),
+        )
     except Exception as exc:  # noqa: BLE001
-        return _check('Federation hub reachable', 'warn',
-                      f'{reg_url}: {exc.__class__.__name__}',
-                      'Outbound HTTPS to the hub is blocked. Federation directory will be stale.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.federation', 'Federation hub reachable'),
+            'warn',
+            f'{reg_url}: {exc.__class__.__name__}',
+            translate(
+                'gks.admin.aux.preflight.federation.https_error',
+                'Outbound HTTPS to the hub is blocked. Federation directory will be stale.',
+            ),
+        )
 
 
 # Real Medium finding from a security/performance audit (2026-09-02):
@@ -387,23 +567,48 @@ _KNOWN_BAD_SECRET_KEYS = {
 def _check_secret_key(cfg):
     key = cfg.get('SECRET_KEY') or ''
     if key in _KNOWN_BAD_SECRET_KEYS or 'insecure' in key.lower() or len(key) < 32:
-        return _check('Strong SECRET_KEY', 'fail', 'using a known-weak default',
-                      'Set SECRET_KEY in .env to a 32+ character random string before exposing publicly.')
-    return _check('Strong SECRET_KEY', 'ok', f'set ({len(key)} chars)')
+        return _check(
+            translate('gks.admin.aux.preflight.label.secret', 'Strong SECRET_KEY'),
+            'fail',
+            translate('gks.admin.aux.preflight.secret.weak', 'using a known-weak default'),
+            translate(
+                'gks.admin.aux.preflight.secret.replace',
+                'Set SECRET_KEY in .env to a 32+ character random string before exposing publicly.',
+            ),
+        )
+    return _check(
+        translate('gks.admin.aux.preflight.label.secret', 'Strong SECRET_KEY'),
+        'ok',
+        translate('gks.admin.aux.preflight.secret.configured', 'set ({size} chars)', size=len(key)),
+    )
 
 
 def _check_version(cfg):
-    return _check('Running version', 'ok', VERSION,
-                  'Check /admin/upgrades/ to see if newer is available.')
+    return _check(
+        translate('gks.admin.aux.preflight.label.version', 'Running version'),
+        'ok',
+        VERSION,
+        translate('gks.admin.aux.preflight.version.upgrade', 'Check /admin/upgrades/ to see if newer is available.'),
+    )
 
 
 def _check_anetbbs_install_sentinel():
     p = '/etc/anetbbs.install'
     if os.path.exists(p):
-        return _check('/etc/anetbbs.install written', 'ok', p)
-    return _check('/etc/anetbbs.install written', 'warn',
-                  'missing — privileged upgrade wrapper may not find INSTALL_DIR',
-                  'Re-run update.sh, which writes this sentinel.')
+        return _check(
+            translate('gks.admin.aux.preflight.label.sentinel', '/etc/anetbbs.install written'),
+            'ok',
+            p,
+        )
+    return _check(
+        translate('gks.admin.aux.preflight.label.sentinel', '/etc/anetbbs.install written'),
+        'warn',
+        translate(
+            'gks.admin.aux.preflight.sentinel.missing',
+            'missing — privileged upgrade wrapper may not find INSTALL_DIR',
+        ),
+        translate('gks.admin.aux.preflight.sentinel.fix', 'Re-run update.sh, which writes this sentinel.'),
+    )
 
 
 def _run_all(cfg):

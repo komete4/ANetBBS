@@ -18,6 +18,7 @@ import re
 
 from ..models import MenuTranslation
 from .i18n_castellano_admin import ES as _ES_ADMIN
+from .i18n_castellano_admin_aux import ES as _ES_ADMIN_AUX
 from .i18n_castellano_common import ES as _ES_COMMON
 from .i18n_castellano_terminal import ES as _ES_TERMINAL
 from .i18n_castellano_terminal import PREVIOUS_ES as _ES_TERMINAL_PREVIOUS
@@ -4602,7 +4603,7 @@ DEFAULT_TRANSLATIONS['es'].update({
 
 # Remember the exact shipped values before replacing them. Existing databases
 # may already contain those rows, or a SysOp's own wording for the same keys.
-_ES_REVISED = {**_ES_WEB, **_ES_ADMIN, **_ES_TERMINAL, **_ES_COMMON}
+_ES_REVISED = {**_ES_WEB, **_ES_ADMIN, **_ES_ADMIN_AUX, **_ES_TERMINAL, **_ES_COMMON}
 _SPANISH_STOCK_REFRESH = {
     key: DEFAULT_TRANSLATIONS['es'][key]
     for key, text in _ES_REVISED.items()

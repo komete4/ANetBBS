@@ -19,7 +19,7 @@
     <p style="color:#007700;">{{ t("gks.web.guess_the_word_before_the_man_is_hanged", "Guess the word before the man is hanged!") }}</p>
     <div id="hangman-category" style="color:#007700; font-size:.85rem; margin-bottom:4px;"></div>
 
-    <svg id="hangman-svg" width="200" height="220" viewBox="0 0 200 220">
+    <svg id="hangman-svg" width="200" height="220" viewBox="0 0 200 220" aria-hidden="true">
         <!-- Gallows -->
         <line x1="20" y1="210" x2="180" y2="210" stroke="#00ff00" stroke-width="3"/>
         <line x1="60" y1="210" x2="60" y2="10" stroke="#00ff00" stroke-width="3"/>
@@ -36,7 +36,7 @@
 
     <div class="word-display" id="word-display"></div>
     <div class="wrong-letters" id="wrong-letters"></div>
-    <div class="hangman-msg" id="hangman-msg"></div>
+    <div class="hangman-msg" id="hangman-msg" role="status"></div>
     <div class="keyboard" id="keyboard"></div>
     <button id="hm-new-game" class="btn btn-primary mt-3" style="display:none;">
         <i class="bi bi-arrow-clockwise"></i> {{ t("gks.web.new_game", "New Game") }}
@@ -45,6 +45,13 @@
 
 <script>
 (function() {
+    var categories = {
+        Technology: {{ t('games.hangman.technology', 'Technology') | tojson }},
+        Programming: {{ t('games.hangman.programming', 'Programming') | tojson }},
+        Fantasy: {{ t('games.hangman.fantasy', 'Fantasy') | tojson }},
+        Space: {{ t('games.hangman.space', 'Space') | tojson }},
+        BBS: 'BBS',
+    };
     var WORDS = [
         {w:'COMPUTER',c:'Technology'},{w:'KEYBOARD',c:'Technology'},{w:'TERMINAL',c:'Technology'},
         {w:'PYTHON',c:'Programming'},{w:'JAVASCRIPT',c:'Programming'},{w:'FUNCTION',c:'Programming'},
@@ -63,7 +70,9 @@
         wrong = [];
         gameOver = false;
 
-        document.getElementById('hangman-category').textContent = 'Category: ' + entry.c;
+        document.getElementById('hangman-category').textContent =
+            {{ t('games.hangman.category', 'Category: {category}') | tojson }}
+                .replace('{category}', () => categories[entry.c]);
         document.getElementById('hangman-msg').textContent = '';
         document.getElementById('hm-new-game').style.display = 'none';
         bodyParts.forEach(function(id){ document.getElementById(id).style.display='none'; });
@@ -99,18 +108,20 @@
     function render() {
         var display = word.split('').map(function(c){ return guessed.has(c) ? c : '_'; });
         document.getElementById('word-display').textContent = display.join(' ');
-        document.getElementById('wrong-letters').textContent =
-            wrong.length ? 'Wrong: ' + wrong.join(', ') : '';
+        document.getElementById('wrong-letters').textContent = wrong.length
+            ? {{ t('games.hangman.wrong', 'Wrong: {letters}') | tojson }}.replace('{letters}', () => wrong.join(', '))
+            : '';
     }
 
     function checkEnd() {
         var won = word.split('').every(function(c){ return guessed.has(c); });
         if (won) {
-            document.getElementById('hangman-msg').textContent = '🎉 YOU WIN!';
+            document.getElementById('hangman-msg').textContent = {{ t('games.hangman.win', '🎉 YOU WIN!') | tojson }};
             document.getElementById('hangman-msg').style.color = '#00ff00';
             endGame(word.length * 10 - wrong.length * 2);
         } else if (wrong.length >= 6) {
-            document.getElementById('hangman-msg').textContent = '💀 GAME OVER — Word was: ' + word;
+            document.getElementById('hangman-msg').textContent =
+                {{ t('games.hangman.loss', '💀 GAME OVER — Word was: {word}') | tojson }}.replace('{word}', () => word);
             document.getElementById('hangman-msg').style.color = '#ff4444';
             document.getElementById('word-display').textContent = word.split('').join(' ');
             endGame(0);

@@ -13,14 +13,14 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn {{ 'btn-success' if fast_logon_enabled else 'btn-outline-secondary' }}">
             <i class="bi bi-lightning-fill"></i>
-            {{ t('admin.appearance.fast_logon_label', 'Fast Logon:') }} <strong>{{ 'ON' if fast_logon_enabled else 'OFF' }}</strong>
+            {{ t('admin.appearance.fast_logon_label', 'Fast Logon:') }} <strong>{{ t('gks.admin.aux.modules.on', 'ON') if fast_logon_enabled else t('gks.admin.aux.modules.off', 'OFF') }}</strong>
         </button>
     </form>
     <small class="text-muted">{{ t('admin.appearance.when_on_users_are_prompted_at_login_to_skip_intro_modules', 'When ON, users are prompted at login to skip intro modules.') }}</small>
 </div>
 
-{% for event_label, mods in [('Logon', logon_mods), ('Logoff', logoff_mods)] %}
-<h5 class="mt-4">{{ event_label }} {{ t('gks.admin.copy.modules_76c86c4', "Modules") }}</h5>
+{% for event, mods in [('logon', logon_mods), ('logoff', logoff_mods)] %}
+<h5 class="mt-4">{{ t('gks.admin.aux.modules.logon_heading', 'Logon Modules') if event == 'logon' else t('gks.admin.aux.modules.logoff_heading', 'Logoff Modules') }}</h5>
 {% if mods %}
 <div class="table-responsive">
 <table class="table table-sm table-hover align-middle">
@@ -50,7 +50,7 @@
                 <form method="post" action="{{ url_for('login_modules_admin.toggle', mod_id=mod.id) }}" style="display:inline">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-sm {{ 'btn-success' if mod.is_active else 'btn-outline-secondary' }}">
-                        {{ 'On' if mod.is_active else 'Off' }}
+                        {{ t('gks.admin.aux.modules.on', 'On') if mod.is_active else t('gks.admin.aux.modules.off', 'Off') }}
                     </button>
                 </form>
             </td>
@@ -68,7 +68,7 @@
 </table>
 </div>
 {% else %}
-<p class="text-muted">No {{ event_label.lower() }} {{ t('gks.admin.copy.modules_configured_cebe503', "modules configured.") }}</p>
+<p class="text-muted">{{ t('gks.admin.aux.modules.logon_empty', 'No logon modules configured.') if event == 'logon' else t('gks.admin.aux.modules.logoff_empty', 'No logoff modules configured.') }}</p>
 {% endif %}
 {% endfor %}
 
@@ -80,8 +80,8 @@
         <li><code>file_bulletin</code> {{ t('admin.appearance.browse_file_bulletins_txt_asc_ans_manage_which_files_show_at_dash_section', '— Browse file bulletins (.txt/.asc/.ans) — manage which files show at') }}
             <a href="{{ url_for('file_bulletins_admin.index') }}">{{ t('ui.bulletins', 'Bulletins') }} &rarr; {{ t('ui.files', 'Files') }}</a></li>
         <li><code>shell</code> {{ t('admin.appearance.run_a_shell_command_params_dash_label', '— Run a shell command (params:') }} <code>{"command":"/path/script.sh"}</code>)</li>
-        <li><code>door_game</code> — Launch a door from the Games list (params: <code>{"slug":"lord"}</code>). Uses the Game's own drop file type, working directory, node and time limit, exactly like launching it from a menu.</li>
-        <li><code>door_native</code> — Run a native program and show its output (params: <code>{"path":"/path/program","args":"--node $BBS_NODE"}</code>). Output only: no drop file, no caller input, 30-second limit. For an interactive door use <code>door_game</code>.</li>
+        <li><code>door_game</code> {{ t('gks.admin.aux.copy.launch_a_door_from_the_games_list_params_9889c86', "— Launch a door from the Games list (params:") }} <code>{"slug":"lord"}</code>{{ t('gks.admin.aux.copy.uses_the_game_s_own_drop_file_type_working_directory_no_5000dea', "). Uses the Game's own drop file type, working directory, node and time limit, exactly like launching it from a menu.") }}</li>
+        <li><code>door_native</code> {{ t('gks.admin.aux.copy.run_a_native_program_and_show_its_output_params_3c02c09', "— Run a native program and show its output (params:") }} <code>{"path":"/path/program","args":"--node $BBS_NODE"}</code>{{ t('gks.admin.aux.copy.output_only_no_drop_file_no_caller_input_30_second_limi_b2e2c99', "). Output only: no drop file, no caller input, 30-second limit. For an interactive door use") }} <code>door_game</code>.</li>
         <li><code>door_python</code> {{ t('admin.appearance.python_door_module_params_dash_label', '— Python door module (params:') }} <code>{"module":"anetbbs.doors.mything","func":"run"}</code>)</li>
     </ul>
 </div>

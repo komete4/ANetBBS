@@ -208,7 +208,9 @@ def _list_hotkeys(session, *entries):
     key_labels = {
         'Up/Dn': text('terminal.list.key.arrow', 'Up/Dn'),
         'Up/Dn PgUp/PgDn': text('terminal.list.key.scroll', 'Up/Dn PgUp/PgDn'),
+        'Home/End': text('terminal.member.key.home_end', 'Home/End'),
         'Enter': text('terminal.list.key.enter', 'Enter'),
+        'Q/Enter': text('terminal.member.key.quit_enter', 'Q/Enter'),
     }
     labels = []
     for key, action in entries:
@@ -226,30 +228,29 @@ class BBSMenuUI:
 
     async def show_main(self):
         """Top-level 'Main BBS' menu — wired into BBSSession.show_main_menu()."""
+        text = partial(terminal_label, self.session)
+        title = text('terminal.member.menu.title', 'Main BBS Menu')
+        items = (
+            ('M', text('terminal.ui.message_boards', 'Message Boards')),
+            ('B', text('terminal.ui.bulletins', 'Bulletins')),
+            ('P', text('terminal.member.menu.private_messages', 'Private Messages')),
+            ('E', 'Echomail'),
+            ('F', text('terminal.member.menu.library', 'File Library')),
+            ('R', text('terminal.screen.rss_reader', 'RSS News Reader')),
+            ('U', text('terminal.ui.who_s_online', "Who's Online")),
+            ('Y', text('terminal.member.menu.profile', 'Your Profile')),
+            ('Q', text('terminal.member.menu.return', 'Return')),
+        )
+        rule = '═' * 42
+        rows = ''.join(f'║  {key}. {label[:37]:<37}║\r\n' for key, label in items)
+        choice_label = text('terminal.login.choice', 'Choice: ')
+        menu = f'\r\n╔{rule}╗\r\n║{title[:42]:^42}║\r\n╠{rule}╣\r\n{rows}╚{rule}╝\r\n\r\n{choice_label}'
         while True:
             try:
                 from .notify import check_new_notifications
                 await check_new_notifications(self.session)
             except Exception:
                 pass
-            menu = (
-                "\r\n"
-                "╔══════════════════════════════════════════╗\r\n"
-                "║              Main BBS Menu               ║\r\n"
-                "╠══════════════════════════════════════════╣\r\n"
-                "║  M. Message Boards                       ║\r\n"
-                "║  B. Bulletins                            ║\r\n"
-                "║  P. Private Messages                     ║\r\n"
-                "║  E. Echomail                             ║\r\n"
-                "║  F. File Library                         ║\r\n"
-                "║  R. RSS News Reader                      ║\r\n"
-                "║  U. Who's Online                         ║\r\n"
-                "║  Y. Your Profile                         ║\r\n"
-                "║  Q. Return                               ║\r\n"
-                "╚══════════════════════════════════════════╝\r\n"
-                "\r\n"
-                "Choice: "
-            )
             choice = (await self.session.read_line(menu) or '').strip().upper()
             if choice == 'Q':
                 return
@@ -465,6 +466,7 @@ class BBSMenuUI:
             '\r\n' + terminal_label(self.session, 'terminal.screen.search_messages_for_prompt', 'Search messages for:') + ' ') or '').strip()
         if not term:
             return
+        no_subject = label('terminal.list.no_subject', '(no subject)')
 
         with _app().app_context():
             _user_level = int((self.session.user or {}).get('access_level', 10))
@@ -492,7 +494,7 @@ class BBSMenuUI:
                     # single-post "thread" missing the real original
                     # post and every sibling reply.
                     results.append({
-                        'kind': 'board', 'subject': p.subject or '(no subject)',
+                        'kind': 'board', 'subject': p.subject or no_subject,
                         'source': board_names[p.board_id],
                         'who': author.username if author else '?',
                         'when': p.created_at,
@@ -523,7 +525,7 @@ class BBSMenuUI:
                     # render path for the same untrusted data.
                     results.append({
                         'kind': 'echo',
-                        'subject': _strip_untrusted_raw_cp437(m.subject) or '(no subject)',
+                        'subject': _strip_untrusted_raw_cp437(m.subject) or no_subject,
                         'source': echo_tags[m.area_id],
                         'who': _strip_untrusted_raw_cp437(m.from_name) or '?',
                         'when': m.created_at,
@@ -798,7 +800,8 @@ class BBSMenuUI:
         # Word-wrap plain-text lines to the terminal width; pass ANSI lines
         # through unchanged (their visible width is hard to compute).
         col_w = max(40, (getattr(self.session, 'window_size', (80, 24))[0] or 80) - 2)
-        raw_lines = (body or '').splitlines() or ['(empty)']
+        raw_lines = (body or '').splitlines() or [
+            terminal_label(self.session, 'terminal.list.bulletin.empty_body', '(empty)')]
         lines = []
         for _ln in raw_lines:
             if '\x1b' in _ln:
@@ -807,7 +810,7 @@ class BBSMenuUI:
                 lines.extend(self._wrap_text(_ln, col_w) or [''])
         await self._page_lines(lines, page_size=page_size)
 
-    async def _page_lines(self, lines, page_size=22, end_message='--- end ---'):
+    async def _page_lines(self, lines, page_size=22, end_message=None):
         """Write a pre-built list of terminal lines, pausing with a
         [MORE] prompt every `page_size` lines. Shared by any reader that
         needs to paginate wrapped text (bulletins, threads, PMs, IMs).
@@ -816,6 +819,10 @@ class BBSMenuUI:
         # function, and bare aixterm 93 isn't recognized by MagiTerm/
         # NetRunner/PuTTY.
         YEL = '\x1b[1;33m'; DIM = '\x1b[37m'; RESET = '\x1b[0m'
+        text = partial(terminal_label, self.session)
+        if end_message is None:
+            end_message = text('terminal.member.pager.end', '--- end ---')
+        footer = text('terminal.member.pager.continue', 'Press Enter to continue:')
         total = len(lines)
         if not total:
             return
@@ -827,12 +834,13 @@ class BBSMenuUI:
             page += 1
             if page * page_size >= total:
                 await self.session.read_line(
-                    f'{YEL}{end_message}{RESET}  Press Enter to continue: ')
+                    f'{YEL}{end_message}{RESET}  {footer} ')
                 return
             shown = min(page * page_size, total)
-            prompt = (f'{YEL}--MORE--{RESET}  '
-                      f'({shown}/{total} lines)  '
-                      f'{DIM}[Enter]=more  [Q]=quit:{RESET} ')
+            more = text('terminal.member.pager.more', '--MORE--')
+            progress = text('terminal.member.pager.lines', '({shown}/{total} lines)', shown=shown, total=total)
+            keys = text('terminal.member.pager.keys', '[Enter]=more  [Q]=quit:')
+            prompt = f'{YEL}{more}{RESET}  {progress}  {DIM}{keys}{RESET} '
             ans = (await self.session.read_line(prompt) or '').strip().upper()
             if ans == 'Q':
                 return
@@ -1610,19 +1618,21 @@ class BBSMenuUI:
 
     async def _show_bbs_directory_detail(self, row):
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
+        text = partial(terminal_label, self.session)
+        unknown = text('terminal.member.directory.unknown', '(unknown)')
         _w = ui_width(self.session)
         await self.session.write('\x1b[2J\x1b[H')
         await self.session.write(banner(row['name'], _w))
         fields = [
-            ('Hostname', row['hostname']),
-            ('Sysop', row['sysop'] or '(unknown)'),
-            ('Location', row['location'] or '(unknown)'),
+            (text('terminal.member.directory.host', 'Hostname'), row['hostname']),
+            ('Sysop', row['sysop'] or unknown),
+            (text('terminal.list.column.location', 'Location'), row['location'] or unknown),
             ('Software', (f"{row['software']} {row['software_version']}".strip()
-                         or '(unknown)')),
-            ('MSP Port', str(row['msp_port'])),
-            ('SYSTAT Port', str(row['systat_port'])),
-            ('Last Seen', row['last_seen']),
-            ('Source', row['source'] or '(unknown)'),
+                         or unknown)),
+            (text('terminal.member.directory.msp', 'MSP Port'), str(row['msp_port'])),
+            (text('terminal.member.directory.systat', 'SYSTAT Port'), str(row['systat_port'])),
+            (text('terminal.list.column.last_seen', 'Last Seen'), row['last_seen']),
+            (text('terminal.member.column.source', 'Source'), row['source'] or unknown),
         ]
         for label, value in fields:
             await self.session.write(
@@ -2371,7 +2381,7 @@ class BBSMenuUI:
                 from .anedit import launch_aneview, launch_anedit
                 view_result = await launch_aneview(
                     self.session, body_fixed,
-                    subject=subj or '(no subject)',
+                    subject=subj or label('terminal.list.no_subject', '(no subject)'),
                     from_name=frm or '?',
                     to_name=to or '?',
                     date_str=ts,
@@ -2472,6 +2482,8 @@ class BBSMenuUI:
         from anetbbs.models import db, User, FileUpload, FileArea, FileAreaCategory, TicFile
         from .xfer import available_protocols
         from .ansi_ui import FG, RESET, BOLD
+        text = partial(terminal_label, self.session)
+        top_name = text('terminal.member.files.general', 'General / Top-level')
         app = _app()
 
         while True:
@@ -2597,7 +2609,7 @@ class BBSMenuUI:
             lb_rows = []
             if top_cnt or is_sysop:
                 lb_rows.append({
-                    'id': None, 'name': 'General / Top-level', 'tag': '',
+                    'id': None, 'name': top_name, 'tag': '',
                     'cnt': top_cnt, 'inactive': False, 'sysop_only': False,
                     'can_upload': True, 'storage_path': '', 'is_top': True,
                 })
@@ -2620,19 +2632,21 @@ class BBSMenuUI:
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.file_library_areas', 'File Library - Areas'), _w))
                 await self.session.write(
                     f"  {FG['cyan']}{BOLD}"
-                    f"{'#':>3}  {'Name':<{_name_w}} {'Files':>7}{RESET}\r\n"
+                    f"{'#':>3}  {text('terminal.list.column.name', 'Name'):<{_name_w}} "
+                    f"{text('terminal.member.column.files', 'Files'):>7}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(50, _w - 4)}{RESET}\r\n")
 
             def render_row_files(idx, row, selected):
                 if row.get('is_cat_group'):
-                    label = f"{row['name']} -> ({len(row['cat_areas'])} areas)"
+                    label = text('terminal.member.files.area_group', '{area} -> ({count} areas)',
+                                 area=row['name'], count=len(row['cat_areas']))
                     n_col = FG['wht'] if not selected else ''
                     return (f"  {FG['yel']}{idx+1:>3}{RESET}  "
                             f"{n_col}{label[:_name_w]:<{_name_w}}{RESET} "
                             f"{FG['grn']}{row['cnt']:>7}{RESET}")
                 flags = ''
                 if row.get('inactive'):
-                    flags += f" {FG['red']}[inactive]{RESET}"
+                    flags += f" {FG['red']}{text('terminal.member.files.inactive', '[inactive]')}{RESET}"
                 if row.get('sysop_only'):
                     flags += f" {FG['mag']}[sysop]{RESET}"
                 n_col = FG['wht'] if not selected else ''
@@ -2641,11 +2655,10 @@ class BBSMenuUI:
                         f"{FG['grn']}{row['cnt']:>7}{RESET}{flags}")
 
             def render_hint_files(sel, total):
-                return (f"  {FG['cyan']}{sel+1}/{total}{RESET}  "
-                        f"{FG['cyan']}Up/Dn PgUp/PgDn{RESET}=scroll  "
-                        f"{FG['cyan']}Enter{RESET}=open  "
-                        f"{FG['cyan']}A{RESET}=all files  "
-                        f"{FG['cyan']}Q{RESET}=back")
+                keys = _list_hotkeys(
+                    self.session, ('Up/Dn PgUp/PgDn', 'scroll'),
+                    ('Enter', 'open'), ('A', 'all files'), ('Q', 'back'))
+                return f"  {FG['cyan']}{sel+1}/{total}{RESET}  {keys}"
 
             result = await self._rss_lightbar(
                 lb_rows, render_header_files, render_row_files, render_hint_files)
@@ -2661,13 +2674,13 @@ class BBSMenuUI:
                     continue
                 if row.get('is_top'):
                     area_filter, area_name, area_id, can_up, stor = \
-                        'top', 'General / Top-level', None, True, ''
+                        'top', top_name, None, True, ''
                 else:
                     area_filter, area_name, area_id, can_up, stor = \
                         'area', row['name'], row['id'], row['can_upload'], row['storage_path']
             elif result[0] == 'key' and result[1] == 'A':
                 area_filter, area_name, area_id, can_up, stor = \
-                    'all', 'All Files', None, False, ''
+                    'all', text('terminal.member.files.all', 'All Files'), None, False, ''
             else:
                 continue
 
@@ -2685,22 +2698,25 @@ class BBSMenuUI:
         loop redraw the top-level list again, same convention
         _file_area_browse() already uses for its own drill-down)."""
         from .ansi_ui import FG, RESET, BOLD, ui_width as _ui_width, banner
+        text = partial(terminal_label, self.session)
+        title = text('terminal.member.files.category', 'File Library - {category}', category=cat_label)
 
         while True:
             _w = _ui_width(self.session)
             _name_w = max(30, _w - 26)
 
             async def render_header_cat():
-                await self.session.write(banner(f'File Library - {cat_label}', _w))
+                await self.session.write(banner(title, _w))
                 await self.session.write(
                     f"  {FG['cyan']}{BOLD}"
-                    f"{'#':>3}  {'Name':<{_name_w}} {'Files':>7}{RESET}\r\n"
+                    f"{'#':>3}  {text('terminal.list.column.name', 'Name'):<{_name_w}} "
+                    f"{text('terminal.member.column.files', 'Files'):>7}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(50, _w - 4)}{RESET}\r\n")
 
             def render_row_cat(idx, row, selected):
                 flags = ''
                 if row.get('inactive'):
-                    flags += f" {FG['red']}[inactive]{RESET}"
+                    flags += f" {FG['red']}{text('terminal.member.files.inactive', '[inactive]')}{RESET}"
                 if row.get('sysop_only'):
                     flags += f" {FG['mag']}[sysop]{RESET}"
                 n_col = FG['wht'] if not selected else ''
@@ -2709,10 +2725,9 @@ class BBSMenuUI:
                         f"{FG['grn']}{row['cnt']:>7}{RESET}{flags}")
 
             def render_hint_cat(sel, total):
-                return (f"  {FG['cyan']}{sel+1}/{total}{RESET}  "
-                        f"{FG['cyan']}Up/Dn PgUp/PgDn{RESET}=scroll  "
-                        f"{FG['cyan']}Enter{RESET}=open  "
-                        f"{FG['cyan']}Q{RESET}=back")
+                keys = _list_hotkeys(
+                    self.session, ('Up/Dn PgUp/PgDn', 'scroll'), ('Enter', 'open'), ('Q', 'back'))
+                return f"  {FG['cyan']}{sel+1}/{total}{RESET}  {keys}"
 
             result = await self._rss_lightbar(
                 cat_areas, render_header_cat, render_row_cat, render_hint_cat)
@@ -2748,6 +2763,7 @@ class BBSMenuUI:
         """
         from anetbbs.models import db, FileUpload, TicFile, User, FileArea
         from .ansi_ui import FG, RESET, BOLD, ui_width, banner
+        text = partial(terminal_label, self.session)
         app = _app()
         batch_set = set()
         sel = 0
@@ -2771,8 +2787,9 @@ class BBSMenuUI:
                     from .file_ingest import UploadError
                     if not isinstance(error, UploadError):
                         raise
+                    message = text(error.key, error.message)
                     await self.session.write(
-                        f"\r\n{FG['red']}{_strip_untrusted(error.message)}{RESET}\r\n")
+                        f"\r\n{FG['red']}{_strip_untrusted(message)}{RESET}\r\n")
                     await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                     return
             with app.app_context():
@@ -2882,12 +2899,11 @@ class BBSMenuUI:
                 await self.session.write('\x1b[2J\x1b[H')
                 await self.session.write(banner(area_name, _w))
                 if search_term:
-                    await self.session.write(
-                        f"  {FG['gry']}No files match \"{search_term}\".{RESET}\r\n\r\n")
-                    ans = (await self.session.read_line(
-                        f"  {FG['cyan']}F{RESET}=New search  "
-                        f"{FG['cyan']}C{RESET}=Clear search  "
-                        f"{FG['cyan']}Q{RESET}={terminal_label(self.session, 'terminal.daily.back', 'Back')}: ") or '').strip().upper()
+                    empty = text('terminal.member.files.no_matches', 'No files match "{query}".', query=search_term)
+                    await self.session.write(f"  {FG['gry']}{empty}{RESET}\r\n\r\n")
+                    keys = _list_hotkeys(
+                        self.session, ('F', 'New search'), ('C', 'Clear search'), ('Q', 'Back'))
+                    ans = (await self.session.read_line(f"  {keys}: ") or '').strip().upper()
                     if ans == 'F':
                         search_term = (await self.session.read_line(
                             '  ' + terminal_label(self.session, 'terminal.screen.search_filename_description_prompt', 'Search filename/description:') + ' ') or '').strip() or None
@@ -2899,9 +2915,8 @@ class BBSMenuUI:
                 await self.session.write(
                     f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.files_empty', '(no files here yet)')}{RESET}\r\n\r\n")
                 if can_upload and protos:
-                    ans = (await self.session.read_line(
-                        f"  {FG['cyan']}U{RESET}=Upload  "
-                        f"{FG['cyan']}Q{RESET}={terminal_label(self.session, 'terminal.daily.back', 'Back')}: ") or '').strip().upper()
+                    keys = _list_hotkeys(self.session, ('U', 'Upload'), ('Q', 'Back'))
+                    ans = (await self.session.read_line(f"  {keys}: ") or '').strip().upper()
                     if ans == 'U':
                         await self._upload_terminal_file(
                             area_id, uploads_dir, protos, storage_path)
@@ -2915,13 +2930,17 @@ class BBSMenuUI:
                 await self.session.write(banner(area_name, _w))
                 if search_term:
                     _n = len(f_list)
+                    match = 'match' if _n == 1 else 'matches'
+                    status = text(
+                        'terminal.member.files.matches',
+                        'Search: "{query}" ({shown} of {total} {match}, C=clear)',
+                        query=search_term, shown=_n, total=total, match=match)
                     await self.session.write(
-                        f"  {FG['gry']}Search: \"{search_term}\" "
-                        f"({_n} of {total} match{'es' if _n != 1 else ''}, "
-                        f"C=clear){RESET}\r\n")
+                        f"  {FG['gry']}{status}{RESET}\r\n")
                 await self.session.write(
-                    f"  {FG['cyan']}{BOLD}{'':4}{'Name':<{_name_w}}  "
-                    f"{'Size':>10}  {'Source':<12}{RESET}\r\n"
+                    f"  {FG['cyan']}{BOLD}{'':4}{text('terminal.list.column.name', 'Name'):<{_name_w}}  "
+                    f"{text('terminal.member.column.size', 'Size'):>10}  "
+                    f"{text('terminal.member.column.source', 'Source'):<12}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
             def render_row(idx, f, selected):
@@ -2956,18 +2975,22 @@ class BBSMenuUI:
                 # buys back the room this hint line was overflowing 80
                 # cols by (Jerry, live 80x24 test: "U=Uplo"/"ad" split
                 # mid-word by the terminal's own auto-wrap).
-                parts = [f"{s+1}/{tot}", "Up/Dn=Move", "Enter=DL",
-                         "V=Info", "Space=Mark", "F=Search"]
+                move = text('terminal.member.files.hint.move', 'Up/Dn=Move')
+                download = text('terminal.member.files.hint.download', 'Enter=DL')
+                info = text('terminal.member.files.hint.info', 'V=Info')
+                parts = [f"{s+1}/{tot}", move, download, info,
+                         text('terminal.member.files.hint.mark', 'Space=Mark'),
+                         text('terminal.member.files.hint.search', 'F=Search')]
                 if batch_set:
-                    parts.append(f"B=Batch({len(batch_set)})")
+                    parts.append(text('terminal.member.files.hint.batch', 'B=Batch({count})', count=len(batch_set)))
                 if can_upload and protos:
-                    parts.append("U=Upload")
-                parts.append("Q=Back")
+                    parts.append(text('terminal.member.files.hint.upload', 'U=Upload'))
+                parts.append(text('terminal.member.files.hint.back', 'Q=Back'))
                 # Fit explicitly to the real terminal width instead of
                 # trusting its own auto-wrap, which breaks wherever it
                 # lands rather than at a word boundary. Drop the least-
                 # essential hints first if still too wide.
-                for label in ("Up/Dn=Move", "V=Info", "Enter=DL"):
+                for label in (move, info, download):
                     if len('  '.join(parts)) <= _w:
                         break
                     if label in parts:
@@ -2999,9 +3022,11 @@ class BBSMenuUI:
                         await self._batch_download(batch, web_base, protos)
                         batch_set.clear()
                     else:
+                        empty = text(
+                            'terminal.member.files.unmarked',
+                            'No files marked -- press Space to mark files first.')
                         await self.session.write(
-                            f"\r\n{FG['red']}No files marked -- press "
-                            f"Space to mark files first.{RESET}\r\n")
+                            f"\r\n{FG['red']}{empty}{RESET}\r\n")
                         await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                 elif key == 'U' and can_upload and protos:
                     await self._upload_terminal_file(
@@ -3017,6 +3042,7 @@ class BBSMenuUI:
     async def _view_file_desc(self, f):
         """Show extended description for a file, with word-wrap."""
         from .ansi_ui import FG, RESET, BOLD, ui_width
+        text = partial(terminal_label, self.session)
         name  = f['name']
         size  = f['size']
         desc  = f.get('desc_full') or f.get('desc') or ''
@@ -3032,10 +3058,11 @@ class BBSMenuUI:
 
         sz_str = f"{size:,}" if isinstance(size, int) else str(size)
         await self.session.write(
-            f"  {FG['yel']}Size:{RESET} {FG['wht']}{sz_str} bytes{RESET}\r\n")
+            f"  {FG['yel']}{text('terminal.member.column.size', 'Size')}:{RESET} "
+            f"{FG['wht']}{sz_str} bytes{RESET}\r\n")
         if date and hasattr(date, 'strftime'):
             await self.session.write(
-                f"  {FG['yel']}Date:{RESET} "
+                f"  {FG['yel']}{text('terminal.list.column.date', 'Date')}:{RESET} "
                 f"{FG['wht']}{fmt_eastern(date, '%Y-%m-%d')}{RESET}\r\n")
 
         if desc:
@@ -4260,8 +4287,8 @@ class BBSMenuUI:
                 if not all_items:
                     await self.session.write('\x1b[2J\x1b[H')
                     await self.session.write(banner(feed_name[:36], ui_width(self.session)))
-                    await self.session.write(
-                        f"  {FG['gry']}No items yet. Poller runs every ~30 min.{RESET}\r\n")
+                    empty = label('terminal.member.rss.feed_empty', 'No items yet. Poller runs every ~30 min.')
+                    await self.session.write(f"  {FG['gry']}{empty}{RESET}\r\n")
                     await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
                     return
                 read_ids = set()
@@ -4342,6 +4369,8 @@ class BBSMenuUI:
         """Display a single article in a scrollable pager. Marks as read."""
         from anetbbs.models import db, RssItem, RssReadStatus
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
+        text = partial(terminal_label, self.session)
+        by = text('terminal.list.bulletin.by', 'by')
 
         uid = (self.session.user or {}).get('id')
 
@@ -4350,7 +4379,7 @@ class BBSMenuUI:
             item = RssItem.query.get(item_id)
             if not item:
                 return
-            title     = self._sanitize_cp437(item.title or '(no title)')
+            title     = self._sanitize_cp437(item.title or text('terminal.list.no_title', '(no title)'))
             link      = item.link or ''
             author    = self._sanitize_cp437(item.author or '')
             pub_str   = (fmt_eastern(item.published_at, '%Y-%m-%d %H:%M %Z', ''))
@@ -4368,7 +4397,8 @@ class BBSMenuUI:
             elif item.summary:
                 raw_body = self._sanitize_cp437(item.summary)
             else:
-                raw_body = '(no content — open the link to read on the source site)'
+                raw_body = text('terminal.member.rss.article_empty',
+                                '(no content — open the link to read on the source site)')
 
             # Mark as read
             if uid and not RssReadStatus.query.filter_by(
@@ -4395,7 +4425,7 @@ class BBSMenuUI:
         for tl in self._wrap_text(title, _art_w):
             hdr_lines.append(f"  {FG['cyan']}{BOLD}{tl}{RESET}")
         if author:
-            hdr_lines.append(f"  {FG['gry']}by {author}{RESET}")
+            hdr_lines.append(f"  {FG['gry']}{by} {author}{RESET}")
         if short_url:
             hdr_lines.append(f"  {FG['gry']}web:{RESET} {short_url}")
         hdr_lines.append(f"  {FG['gry']}{'─' * _art_w}{RESET}")
@@ -4406,12 +4436,13 @@ class BBSMenuUI:
             await self.session.write(banner(feed_name[:36], _w))
             for hl in hdr_lines[:-1]:   # all but the separator
                 await self.session.write(hl + '\r\n')
-            await self.session.write(f"  {FG['gry']}(loading image…){RESET}\r\n")
+            loading = text('terminal.member.rss.image_loading', '(loading image…)')
+            await self.session.write(f"  {FG['gry']}{loading}{RESET}\r\n")
             shown = await self._rss_render_sixel(image_url, width_px=300)
             if not shown:
                 await self.session.write(f"\r\n  {FG['gry']}{terminal_label(self.session, 'terminal.copy.image_unavailable', '(image unavailable)')}{RESET}\r\n")
-            await self.session.read_line(
-                f"\r\n  {FG['cyan']}Press Enter for article…{RESET}")
+            article = text('terminal.member.rss.open_article', 'Press Enter for article…')
+            await self.session.read_line(f"\r\n  {FG['cyan']}{article}{RESET}")
 
         # Word-wrap body into lines
         body_lines = []
@@ -4421,9 +4452,9 @@ class BBSMenuUI:
             else:
                 body_lines.extend(self._wrap_text(para, _art_w))
 
-        hint_str = (f"  {FG['cyan']}Up/Dn PgUp/PgDn{RESET}=scroll  "
-                    f"{FG['cyan']}Home/End{RESET}=jump  "
-                    f"{FG['cyan']}Q/Enter{RESET}=back")
+        hint_str = '  ' + _list_hotkeys(
+            self.session, ('Up/Dn PgUp/PgDn', 'scroll'),
+            ('Home/End', 'jump'), ('Q/Enter', 'back'))
 
         # Build the pager header (banner + article header)
         async def _show_pager():
@@ -4439,7 +4470,7 @@ class BBSMenuUI:
             for tl in self._wrap_text(title, max(72, _pw - 4)):
                 full_hdr.append(f"  {FG['cyan']}{BOLD}{tl}{RESET}")
             if author:
-                full_hdr.append(f"  {FG['gry']}by {author}{RESET}")
+                full_hdr.append(f"  {FG['gry']}{by} {author}{RESET}")
             if short_url:
                 full_hdr.append(f"  {FG['gry']}web:{RESET} {short_url}")
             full_hdr.append(f"  {FG['gry']}{'─' * max(72, _pw - 4)}{RESET}")
@@ -4656,16 +4687,17 @@ class BBSMenuUI:
     async def show_ebooks(self):
         """Ebook reader top menu."""
         from .ansi_ui import banner, FG, RESET, ui_width
+        text = partial(terminal_label, self.session)
         while True:
             _w = ui_width(self.session)
             menu = (
                 '\x1b[2J\x1b[H' + banner(terminal_label(self.session, 'terminal.screen.ebook_reader', 'Ebook Reader'), _w) +
-                f"\r\n  {FG['cyan']}C{RESET}. Classics\r\n"
-                f"  {FG['cyan']}S{RESET}. Search\r\n"
-                f"  {FG['cyan']}H{RESET}. Continue Reading\r\n"
-                f"  {FG['cyan']}B{RESET}. Bookmarks\r\n"
-                f"  {FG['cyan']}Q{RESET}. Back\r\n\r\n"
-                "Choice: "
+                f"\r\n  {FG['cyan']}C{RESET}. {text('terminal.member.books.classics', 'Classics')}\r\n"
+                f"  {FG['cyan']}S{RESET}. {text('terminal.member.books.search', 'Search')}\r\n"
+                f"  {FG['cyan']}H{RESET}. {text('terminal.member.books.continue', 'Continue Reading')}\r\n"
+                f"  {FG['cyan']}B{RESET}. {text('terminal.screen.bookmarks', 'Bookmarks')}\r\n"
+                f"  {FG['cyan']}Q{RESET}. {text('terminal.daily.back', 'Back')}\r\n\r\n"
+                + text('terminal.login.choice', 'Choice: ')
             )
             # Single-key hotkey, no Enter -- matches the main menu's own
             # convention. Using read_line() here was a real bug: the main
@@ -4694,6 +4726,7 @@ class BBSMenuUI:
         at least source_id/title/author. Returns the picked dict or None.
         """
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
+        text = partial(terminal_label, self.session)
 
         if not rows:
             await self.session.write('\x1b[2J\x1b[H')
@@ -4707,7 +4740,8 @@ class BBSMenuUI:
             _tw = max(30, _w - 34)
             await self.session.write(banner(title, _w))
             await self.session.write(
-                f"  {FG['cyan']}{BOLD}{'#':>2}  {'Title':<{_tw}}  {'Author':<24}{RESET}\r\n"
+                f"  {FG['cyan']}{BOLD}{'#':>2}  {text('terminal.list.column.title', 'Title'):<{_tw}}  "
+                f"{text('terminal.list.column.author', 'Author'):<24}{RESET}\r\n"
                 f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
         def render_row(idx, row, selected):
@@ -4718,9 +4752,8 @@ class BBSMenuUI:
                     f"{t:<{_tw}}  {a:<24}")
 
         def render_hint(sel, total):
-            return (f"  {FG['cyan']}{sel+1}/{total}{RESET} "
-                    f"{FG['cyan']}Up/Dn{RESET}=move  {FG['cyan']}Enter{RESET}=open  "
-                    f"{FG['cyan']}Q{RESET}=back")
+            keys = _list_hotkeys(self.session, ('Up/Dn', 'move'), ('Enter', 'open'), ('Q', 'back'))
+            return f"  {FG['cyan']}{sel+1}/{total}{RESET} {keys}"
 
         result = await self._rss_lightbar(rows, render_header, render_row, render_hint)
         if result[0] == 'enter':
@@ -4729,21 +4762,24 @@ class BBSMenuUI:
 
     async def _ebook_classics(self):
         from anetbbs.web.ebooks import get_classics_list
-        await self.session.write('\x1b[2J\x1b[H\r\n  Loading classics...\r\n')
+        text = partial(terminal_label, self.session)
+        loading = text('terminal.member.books.classics_loading', 'Loading classics...')
+        await self.session.write(f'\x1b[2J\x1b[H\r\n  {loading}\r\n')
         try:
             with _app().app_context():
                 rows = get_classics_list()
         except Exception:
             rows = []
         picked = await self._ebook_pick_from_list(
-            'Ebook Classics', rows,
-            'Could not load classics - check your connection.')
+            text('terminal.member.books.classics_title', 'Ebook Classics'), rows,
+            text('terminal.member.books.classics_error', 'Could not load classics - check your connection.'))
         if picked:
             await self._ebook_open_and_read(
                 picked['source_id'], picked['title'], picked['author'])
 
     async def _ebook_search(self):
         from anetbbs.web.ebooks import search_books
+        text = partial(terminal_label, self.session)
         query = (await self.session.read_line(
             '\r\n  ' + terminal_label(self.session, 'terminal.screen.search_project_gutenberg_title_author_prompt', 'Search Project Gutenberg (title/author):') + ' ') or '').strip()
         if not query:
@@ -4755,13 +4791,15 @@ class BBSMenuUI:
         except Exception:
             rows = []
         picked = await self._ebook_pick_from_list(
-            f'Search: {query[:30]}', rows, 'No books found.')
+            text('terminal.list.search.title', 'Search: {term}', term=query[:30]), rows,
+            text('terminal.member.books.search_empty', 'No books found.'))
         if picked:
             await self._ebook_open_and_read(
                 picked['source_id'], picked['title'], picked['author'])
 
     async def _ebook_history(self):
         from anetbbs.models import EbookReadingHistory
+        text = partial(terminal_label, self.session)
         uid = (self.session.user or {}).get('id')
         with _app().app_context():
             entries = (EbookReadingHistory.query.filter_by(user_id=uid)
@@ -4771,8 +4809,8 @@ class BBSMenuUI:
                      'author': e.author, 'position': e.last_position}
                     for e in entries]
         picked = await self._ebook_pick_from_list(
-            'Continue Reading', rows,
-            "You haven't started reading anything yet.")
+            text('terminal.member.books.continue', 'Continue Reading'), rows,
+            text('terminal.member.books.history_empty', "You haven't started reading anything yet."))
         if picked:
             await self._ebook_open_and_read(
                 picked['source_id'], picked['title'], picked['author'],
@@ -4781,6 +4819,7 @@ class BBSMenuUI:
     async def _ebook_bookmarks(self):
         from anetbbs.models import EbookBookmark, db
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
+        text = partial(terminal_label, self.session)
 
         uid = (self.session.user or {}).get('id')
         last_sel = 0
@@ -4803,7 +4842,8 @@ class BBSMenuUI:
                 _w = ui_width(self.session)
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.bookmarks', 'Bookmarks'), _w))
                 await self.session.write(
-                    f"  {FG['cyan']}{BOLD}{'#':>2}  {'Name':<24}  {'Book':<40}{RESET}\r\n"
+                    f"  {FG['cyan']}{BOLD}{'#':>2}  {text('terminal.list.column.name', 'Name'):<24}  "
+                    f"{text('terminal.member.column.book', 'Book'):<40}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
             def render_row(idx, row, selected):
@@ -4813,9 +4853,9 @@ class BBSMenuUI:
                         f"{n:<24}  {t:<40}")
 
             def render_hint(sel, total):
-                return (f"  {FG['cyan']}{sel+1}/{total}{RESET} "
-                        f"{FG['cyan']}Up/Dn{RESET}=move  {FG['cyan']}Enter{RESET}=open  "
-                        f"{FG['cyan']}D{RESET}=delete  {FG['cyan']}Q{RESET}=back")
+                keys = _list_hotkeys(
+                    self.session, ('Up/Dn', 'move'), ('Enter', 'open'), ('D', 'delete'), ('Q', 'back'))
+                return f"  {FG['cyan']}{sel+1}/{total}{RESET} {keys}"
 
             result = await self._rss_lightbar(
                 rows, render_header, render_row, render_hint, initial_sel=last_sel)
@@ -4845,8 +4885,8 @@ class BBSMenuUI:
             return f"  {FG['grn']}{idx+1:>3}{RESET}  {t}"
 
         def render_hint(sel, total):
-            return (f"  {FG['cyan']}{sel+1}/{total}{RESET}  "
-                    f"{FG['cyan']}Enter{RESET}=go  {FG['cyan']}Q{RESET}=cancel")
+            keys = _list_hotkeys(self.session, ('Enter', 'go'), ('Q', 'cancel'))
+            return f"  {FG['cyan']}{sel+1}/{total}{RESET}  {keys}"
 
         result = await self._rss_lightbar(chapters, render_header, render_row, render_hint)
         if result[0] == 'enter':
@@ -4872,8 +4912,11 @@ class BBSMenuUI:
 
     async def _ebook_add_bookmark(self, uid, source_id, title, author, position, chapter_title):
         from anetbbs.models import EbookBookmark, db
+        prompt = terminal_label(
+            self.session, 'terminal.member.books.bookmark_name', 'Bookmark name [{chapter}]:',
+            chapter=chapter_title[:40])
         name = (await self.session.read_line(
-            f"\r\n  Bookmark name [{chapter_title[:40]}]: ") or '').strip()
+            f"\r\n  {prompt} ") or '').strip()
         if not name:
             name = chapter_title[:100]
         with _app().app_context():
@@ -4901,8 +4944,10 @@ class BBSMenuUI:
         try:
             with os.fdopen(fd, 'w', encoding='utf-8') as f:
                 f.write(content)
-            await self.session.write(
-                f"\r\n  Starting {protocols[0]} download: {safe_title}.txt\r\n")
+            starting = terminal_label(
+                self.session, 'terminal.member.books.download_start', 'Starting {protocol} download: {name}.txt',
+                protocol=protocols[0], name=safe_title)
+            await self.session.write(f"\r\n  {starting}\r\n")
             await send_file(self.session, path, protocol=protocols[0])
         finally:
             try:
@@ -4917,10 +4962,13 @@ class BBSMenuUI:
         import json as _json
         from anetbbs.web.ebooks import _fetch_and_cache_book
         from .ansi_ui import FG, RESET, ui_width
+        text = partial(terminal_label, self.session)
 
-        await self.session.write(
-            f"\r\n  Fetching \"{title or source_id}\"... "
-            f"(larger books can take a few seconds on first read)\r\n")
+        fetching = text(
+            'terminal.member.books.fetching',
+            'Fetching "{title}"... (larger books can take a few seconds on first read)',
+            title=title or source_id)
+        await self.session.write(f"\r\n  {fetching}\r\n")
         try:
             with _app().app_context():
                 book = _fetch_and_cache_book(str(source_id))
@@ -4948,7 +4996,8 @@ class BBSMenuUI:
                 for _ch in chapters:
                     _ch['title'] = BBSMenuUI._sanitize_cp437(_ch.get('title') or '')
         except Exception as exc:
-            await self.session.write(f"  {FG['red']}Could not fetch book: {exc}{RESET}\r\n")
+            error = text('terminal.member.books.fetch_error', 'Could not fetch book: {error}', error=exc)
+            await self.session.write(f"  {FG['red']}{error}{RESET}\r\n")
             await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
@@ -4981,19 +5030,19 @@ class BBSMenuUI:
                 f"  {chapters[chapter_idx]['title'][:70]}",
                 f"  {FG['gry']}{'─' * _w}{RESET}",
             ]
-            hint = (f"  {FG['cyan']}Up/Dn PgUp/PgDn{RESET}=scroll  "
-                    f"{FG['cyan']}Q/Enter{RESET}=menu")
+            hint = '  ' + _list_hotkeys(
+                self.session, ('Up/Dn PgUp/PgDn', 'scroll'), ('Q/Enter', 'menu'))
 
             self._ebook_save_history(uid, source_id, book_title, book_author, bounds_start)
 
             await self._rss_pager(body_lines, hdr, hint)
 
-            action_menu = (
-                f"\r\n  {FG['cyan']}N{RESET}ext chapter  {FG['cyan']}P{RESET}rev chapter  "
-                f"{FG['cyan']}C{RESET}hapters  {FG['cyan']}K{RESET}=bookmark here  "
-                f"{FG['cyan']}D{RESET}ownload  {FG['cyan']}Q{RESET}uit to menu\r\n"
-                "Choice: "
-            )
+            reading = _list_hotkeys(
+                self.session, ('N', 'next chapter'), ('P', 'prev chapter'), ('C', 'chapters'))
+            options = _list_hotkeys(
+                self.session, ('K', 'bookmark here'), ('D', 'download'), ('Q', 'back to menu'))
+            choice = text('terminal.login.choice', 'Choice: ')
+            action_menu = f"\r\n  {reading}\r\n  {options}\r\n{choice}"
             act = (await self.session.read_key(action_menu) or '').strip().upper()
             if act == 'Q':
                 return
@@ -5166,6 +5215,7 @@ async def _post_compose(self, board_id, board_name, parent_id=None):
     from anetbbs.models import db, Post, Board
     from .ansi_ui import banner, FG, RESET, BOLD, ui_width
     from .anedit import launch_anedit
+    text = partial(terminal_label, self.session)
 
     # Access control: web/boards.py's new_post() enforces Board.
     # min_write_level and reply_post() enforces Post.is_locked -- this
@@ -5185,8 +5235,8 @@ async def _post_compose(self, board_id, board_name, parent_id=None):
                         if board.min_write_level is not None
                         else board.min_access_level)
             if int(user.get('access_level', 0) or 0) < write_lvl:
-                await self.session.write(
-                    f"\r\n  {FG['red']}You don't have permission to post here.{RESET}\r\n")
+                denied = text('terminal.member.board.post_denied', "You don't have permission to post here.")
+                await self.session.write(f"\r\n  {FG['red']}{denied}{RESET}\r\n")
                 await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
                 return
         if parent_id and not is_admin:
@@ -5261,8 +5311,8 @@ async def _post_compose(self, board_id, board_name, parent_id=None):
                           'subject': p.subject, 'content': body})
         except Exception:
             pass
-    await self.session.write(
-        f"\r\n  {FG['grn']}{BOLD}[OK]{RESET} Posted (#{p.id}).\r\n")
+    posted = text('terminal.member.board.posted', 'Posted (#{number}).', number=p.id)
+    await self.session.write(f"\r\n  {FG['grn']}{BOLD}[OK]{RESET} {posted}\r\n")
     await self.session.read_line(('\r\n  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
 BBSMenuUI._post_compose = _post_compose
 
@@ -6016,6 +6066,8 @@ async def _read_thread_v2(self, post_id, board_id, board_name):
     from anetbbs.models import Post, User
     from .anedit import ANView, render_message_body_lines
     from .ansi_ui import ui_width
+    text = partial(terminal_label, self.session)
+    no_subject = text('terminal.list.no_subject', '(no subject)')
     with _app().app_context():
         root = Post.query.get(post_id)
         # Defense in depth: the only current caller (_list_threads_v2)
@@ -6042,13 +6094,16 @@ async def _read_thread_v2(self, post_id, board_id, board_name):
     lines = []
     for i, p in enumerate(rendered):
         ts = fmt_eastern(p['when'], '%Y-%m-%d %H:%M', '?')
-        tag = '[OP]' if i == 0 else f'[Reply {i}]'
-        lines.append(f'\x1b[36m{tag} \x1b[0m{p["subject"] or "(no subject)"}')
-        lines.append(f'\x1b[36mFrom:\x1b[0m {p["author"]}    \x1b[36mDate:\x1b[0m {ts}')
+        tag = (text('terminal.member.board.original', '[OP]') if i == 0 else
+               text('terminal.member.board.reply', '[Reply {number}]', number=i))
+        lines.append(f"\x1b[36m{tag} \x1b[0m{p['subject'] or no_subject}")
+        from_label = text('terminal.list.column.from', 'From')
+        date_label = text('terminal.list.column.date', 'Date')
+        lines.append(f"\x1b[36m{from_label}:\x1b[0m {p['author']}    \x1b[36m{date_label}:\x1b[0m {ts}")
         lines.append('\x1b[36m' + '─' * col_w + '\x1b[0m')
         lines.extend(render_message_body_lines(p['content'] or '', decode_cp437=False))
         lines.append('')
-    subject = rendered[0]['subject'] or '(no subject)' if rendered else '(no subject)'
+    subject = (rendered[0]['subject'] if rendered else None) or no_subject
     viewer = ANView(self.session, lines, subject=subject)
     view_result = await viewer.run()
 
@@ -6131,6 +6186,7 @@ async def _stock_sysop_menu(self):
     applicant-approval flow (multi-node-type creation + email) -- those
     stay web-only.
     """
+    tr = partial(terminal_label, self.session)
     if not self.session.user.get('is_admin'):
         await self.session.write('\r\n' + terminal_label(self.session, 'terminal.screen.sysop_access_required', 'Sysop access required.') + '\r\n')
         await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
@@ -6138,20 +6194,20 @@ async def _stock_sysop_menu(self):
     from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
     categories = [
-        ('U', 'Users',            self.sysop_users),
-        ('B', 'Boards/Bulletins', self.sysop_boards),
-        ('E', 'Echomail/Hub',     self.sysop_echomail),
-        ('G', 'Games',            self.sysop_games),
-        ('W', 'Wall',             self.sysop_wall),
-        ('F', 'File Queue',       self.sysop_file_queue),
-        ('V', 'Events',           self.sysop_events),
-        ('R', 'RSS Feeds',        self.sysop_rss_admin),
-        ('L', 'Login Modules',    self.sysop_login_modules),
-        ('N', 'Notifications',    self.sysop_notifications),
-        ('P', 'Registry/Peers',   self.sysop_registry),
-        ('C', 'Caller Log',       self.sysop_callers),
-        ('M', 'Node Monitor',     self.sysop_node_monitor),
-        ('S', 'Server Status',    self.sysop_status),
+        ('U', tr('terminal.sysop.menu.users', 'Users'), self.sysop_users),
+        ('B', tr('terminal.sysop.menu.boards', 'Boards/Bulletins'), self.sysop_boards),
+        ('E', tr('terminal.sysop.menu.echomail', 'Echomail/Hub'), self.sysop_echomail),
+        ('G', tr('terminal.sysop.menu.games', 'Games'), self.sysop_games),
+        ('W', tr('terminal.sysop.menu.wall', 'Wall'), self.sysop_wall),
+        ('F', tr('terminal.sysop.menu.file_queue', 'File Queue'), self.sysop_file_queue),
+        ('V', tr('terminal.sysop.menu.events', 'Events'), self.sysop_events),
+        ('R', tr('terminal.sysop.menu.rss', 'RSS Feeds'), self.sysop_rss_admin),
+        ('L', tr('terminal.sysop.menu.modules', 'Login Modules'), self.sysop_login_modules),
+        ('N', tr('terminal.sysop.menu.notifications', 'Notifications'), self.sysop_notifications),
+        ('P', tr('terminal.sysop.menu.peers', 'Registry/Peers'), self.sysop_registry),
+        ('C', tr('terminal.sysop.menu.callers', 'Caller Log'), self.sysop_callers),
+        ('M', tr('terminal.sysop.menu.nodes', 'Node Monitor'), self.sysop_node_monitor),
+        ('S', tr('terminal.sysop.menu.status', 'Server Status'), self.sysop_status),
     ]
     # Full-screen anetbbs-cfg tool: SSH only, per Jerry's explicit
     # security call (it edits user security levels, echomail/hub
@@ -6160,7 +6216,7 @@ async def _stock_sysop_menu(self):
     # that could ever dispatch to it from telnet -- see
     # _sysop_cfg_tool()'s own docstring for the second, defensive check.
     if _session_is_ssh(self.session):
-        categories.append(('X', 'Config Tool (SSH)', self.sysop_cfg_tool))
+        categories.append(('X', tr('terminal.sysop.menu.config', 'Config Tool (SSH)'), self.sysop_cfg_tool))
 
     # ANetDRAW (github.com/anetonline/ANetDRAW) is bundled -- see
     # web_app.py's BUNDLED_DOORS and docs/14-door-games.md. Any
@@ -6180,8 +6236,7 @@ async def _stock_sysop_menu(self):
 
     def render_hint(sel, total):
         return (f"  {FG['cyan']}{sel+1}/{total}{RESET} "
-                f"{FG['cyan']}Up/Dn{RESET}=move  {FG['cyan']}Enter{RESET}=open  "
-                f"{FG['cyan']}Q{RESET}=exit")
+                f"{_list_hotkeys(self.session, ('Up/Dn', 'move'), ('Enter', 'open'), ('Q', 'back'))}")
 
     while True:
         result = await self._rss_lightbar(categories, render_header, render_row,
@@ -6301,25 +6356,26 @@ BBSMenuUI.sysop_anetdraw = _sysop_anetdraw
 
 
 async def _sysop_users(self):
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import User
     from .ansi_ui import write_menu_art, banner, footer, FG, RESET, BOLD, prompt as _p, ui_width
     while True:
         with _app().app_context():
             users = User.query.order_by(User.id).all()
             u_list = [(u.id, u.username, u.email or '-', u.is_active, u.is_admin,
-                       fmt_eastern(u.last_login, '%Y-%m-%d', 'never'),
+                       fmt_eastern(u.last_login, '%Y-%m-%d', tr('terminal.sysop.users.never', 'never')),
                        u.login_count or 0) for u in users]
         _w = ui_width(self.session)
         if not await write_menu_art(self.session, 'sysop_users'):
             await self.session.write('\x1b[2J\x1b[H')
             await self.session.write(banner(terminal_label(self.session, 'terminal.screen.manage_users', 'Manage Users'), _w))
         await self.session.write(
-            f"  {FG['cyan']}{BOLD}{'ID':<4}{'Username':<18}{'Active':<8}"
-            f"{'Admin':<8}{'Last login':<14}Logins{RESET}\r\n"
+            f"  {FG['cyan']}{BOLD}{'ID':<4}{tr('terminal.sysop.users.user', 'Username'):<18}{tr('terminal.sysop.users.active', 'Active'):<8}"
+            f"{tr('terminal.sysop.users.admin', 'Admin'):<8}{tr('terminal.sysop.users.last_login', 'Last login'):<14}{tr('terminal.sysop.users.logins', 'Logins')}{RESET}\r\n"
             f"  {FG['gry']}{'─' * max(60, _w - 4)}{RESET}\r\n")
         for uid, name, _, active, admin, lastl, n in u_list:
-            active_s = f"{FG['grn']}yes{RESET}" if active else f"{FG['red']} no{RESET}"
-            admin_s  = f"{FG['yel']}yes{RESET}" if admin  else f"{FG['dim']} no{RESET}"
+            active_s = f"{FG['grn']}{tr('terminal.sysop.yes', 'yes')}{RESET}" if active else f"{FG['red']} no{RESET}"
+            admin_s  = f"{FG['yel']}{tr('terminal.sysop.yes', 'yes')}{RESET}" if admin  else f"{FG['dim']} no{RESET}"
             await self.session.write(
                 f"  {FG['wht']}{uid:<4}{RESET}"
                 f"{FG['grn']}{name[:18]:<18}{RESET}"
@@ -6339,31 +6395,32 @@ BBSMenuUI.sysop_users = _sysop_users
 
 
 async def _sysop_edit_user(self, uid):
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, User
     from .ansi_ui import banner, menu_item, footer, FG, RESET, prompt as _p, ui_width
     with _app().app_context():
         u = User.query.get(uid)
         if not u:
-            await self.session.write(f"\r\n{FG['red']}No such user.{RESET}\r\n")
+            await self.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.users.missing', 'No such user.')}{RESET}\r\n")
             await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         info = (u.username, u.email, u.is_active, u.is_admin)
     while True:
         _w = ui_width(self.session)
         await self.session.write('\x1b[2J\x1b[H')
-        await self.session.write(banner(f'Edit User #{uid}', _w))
-        active_s = f"{FG['grn']}yes{RESET}" if info[2] else f"{FG['red']}no{RESET}"
-        admin_s  = f"{FG['yel']}yes{RESET}" if info[3] else f"{FG['dim']}no{RESET}"
+        await self.session.write(banner(tr('terminal.sysop.users.edit_title', 'Edit User #{id}', id=uid), _w))
+        active_s = f"{FG['grn']}{tr('terminal.sysop.yes', 'yes')}{RESET}" if info[2] else f"{FG['red']}no{RESET}"
+        admin_s  = f"{FG['yel']}{tr('terminal.sysop.yes', 'yes')}{RESET}" if info[3] else f"{FG['dim']}no{RESET}"
         await self.session.write(
-            f"  {FG['cyan']}User:{RESET}   {FG['wht']}{info[0]}{RESET}\r\n"
-            f"  {FG['cyan']}Email:{RESET}  {FG['dim']}{info[1]}{RESET}\r\n"
-            f"  {FG['cyan']}Active:{RESET} {active_s}    "
-            f"{FG['cyan']}Admin:{RESET} {admin_s}\r\n\r\n")
-        for hk, lbl in (('T', 'Toggle active'),
-                        ('A', 'Toggle admin'),
-                        ('P', 'Reset password'),
-                        ('D', 'Delete user (PERMANENT)'),
-                        ('Q', 'Back')):
+            f"  {FG['cyan']}{tr('terminal.sysop.users.user_detail', 'User:')}{RESET}   {FG['wht']}{info[0]}{RESET}\r\n"
+            f"  {FG['cyan']}{tr('terminal.sysop.users.email', 'Email:')}{RESET}  {FG['dim']}{info[1]}{RESET}\r\n"
+            f"  {FG['cyan']}{tr('terminal.sysop.users.active_detail', 'Active:')}{RESET} {active_s}    "
+            f"{FG['cyan']}{tr('terminal.sysop.users.admin_detail', 'Admin:')}{RESET} {admin_s}\r\n\r\n")
+        for hk, lbl in (('T', tr('terminal.sysop.users.toggle_active', 'Toggle active')),
+                        ('A', tr('terminal.sysop.users.toggle_admin', 'Toggle admin')),
+                        ('P', tr('terminal.sysop.users.reset_password', 'Reset password')),
+                        ('D', tr('terminal.sysop.users.delete', 'Delete user (PERMANENT)')),
+                        ('Q', tr('terminal.sysop.back', 'Back'))):
             await self.session.write(menu_item(hk, lbl, _w) + '\r\n')
         await self.session.write('\r\n' + footer(_w) + '\r\n')
         choice = (await self.session.read_line(_p((terminal_label(self.session, 'terminal.ui.choice_label', 'Choice:') + ' '))) or '').strip().upper()
@@ -6387,21 +6444,21 @@ async def _sysop_edit_user(self, uid):
             if choice == 'T':
                 if is_self:
                     await self.session.write(
-                        f"\r\n{FG['red']}You cannot deactivate your own account.{RESET}\r\n")
+                        f"\r\n{FG['red']}{tr('terminal.sysop.users.self_deactivate', 'You cannot deactivate your own account.')}{RESET}\r\n")
                 else:
                     u.is_active = not u.is_active
                     info = (u.username, u.email, u.is_active, u.is_admin)
                     await self.session.write(
-                        f"\r\n{FG['grn']}Active toggled to {u.is_active}.{RESET}\r\n")
+                        f"\r\n{FG['grn']}{tr('terminal.sysop.users.active_yes', 'Active toggled to True.') if u.is_active else tr('terminal.sysop.users.active_no', 'Active toggled to False.')}{RESET}\r\n")
             elif choice == 'A':
                 if is_self:
                     await self.session.write(
-                        f"\r\n{FG['red']}You cannot change your own admin status.{RESET}\r\n")
+                        f"\r\n{FG['red']}{tr('terminal.sysop.users.self_demote', 'You cannot change your own admin status.')}{RESET}\r\n")
                 else:
                     u.is_admin = not u.is_admin
                     info = (u.username, u.email, u.is_active, u.is_admin)
                     await self.session.write(
-                        f"\r\n{FG['grn']}Admin toggled to {u.is_admin}.{RESET}\r\n")
+                        f"\r\n{FG['grn']}{tr('terminal.sysop.users.admin_yes', 'Admin toggled to True.') if u.is_admin else tr('terminal.sysop.users.admin_no', 'Admin toggled to False.')}{RESET}\r\n")
             elif choice == 'P':
                 new = await self.session.read_line(terminal_label(self.session, 'terminal.screen.new_password_prompt', 'New password:') + ' ')
                 if new:
@@ -6413,7 +6470,7 @@ async def _sysop_edit_user(self, uid):
                         f"\r\n{FG['red']}{terminal_label(self.session, 'terminal.copy.delete_own_user', 'You cannot delete your own account.')}{RESET}\r\n")
                 else:
                     confirm = await self.session.read_line(
-                        f"\r\n{FG['red']}Type DELETE to confirm: {RESET}")
+                        f"\r\n{FG['red']}{tr('terminal.sysop.confirm.delete', 'Type DELETE to confirm: ')}{RESET}")
                     if confirm == 'DELETE':
                         # Unlink private messages first (kept for sysop
                         # review) so a reused id can't inherit them.
@@ -6422,7 +6479,7 @@ async def _sysop_edit_user(self, uid):
                         detach_user_from_messages(db.session.connection(), u.id)
                         db.session.delete(u)
                         db.session.commit()
-                        await self.session.write(f"\r\n{FG['red']}User deleted.{RESET}\r\n")
+                        await self.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.users.deleted', 'User deleted.')}{RESET}\r\n")
                         await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                         return
             db.session.commit()
@@ -6430,6 +6487,7 @@ BBSMenuUI._sysop_edit_user = _sysop_edit_user
 
 
 async def _sysop_boards(self):
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, Board
     from .ansi_ui import write_menu_art, banner, menu_item, footer, FG, RESET, prompt as _p, ui_width
     while True:
@@ -6447,14 +6505,14 @@ async def _sysop_boards(self):
             await self.session.write(
                 f"  [{mark}] {FG['wht']}{bid:<3}{RESET} "
                 f"{FG['grn']}{name[:_name_w]:<{_name_w}}{RESET} "
-                f"{FG['cyan']}({count:4d} threads){RESET}\r\n")
+                f"{FG['cyan']}{tr('terminal.sysop.boards.threads', '({count:4d} threads)', count=count)}{RESET}\r\n")
             if desc:
                 await self.session.write(f"          {FG['dim']}{desc[:_desc_w]}{RESET}\r\n")
         await self.session.write('\r\n')
         await self.session.write(menu_item('N', terminal_label(self.session, 'terminal.screen.new_board', 'New board'), _w) + '\r\n')
         await self.session.write(menu_item('M', terminal_label(self.session, 'terminal.ui.bulletins', 'Bulletins'), _w) + '\r\n')
         await self.session.write(menu_item('Q', terminal_label(self.session, 'terminal.ui.back', 'Back'), _w) + '\r\n')
-        await self.session.write(f"  {FG['dim']}Or enter a board ID to edit{RESET}\r\n")
+        await self.session.write(f"  {FG['dim']}{tr('terminal.sysop.boards.edit_hint', 'Or enter a board ID to edit')}{RESET}\r\n")
         await self.session.write('\r\n' + footer(_w) + '\r\n')
         choice = (await self.session.read_line(_p((terminal_label(self.session, 'terminal.ui.choice_label', 'Choice:') + ' '))) or '').strip()
         u = choice.upper()
@@ -6483,31 +6541,32 @@ async def _sysop_boards(self):
                 await self.session.write(f"\r\n{FG['red']}{terminal_label(self.session, 'terminal.copy.board_missing', 'Board not found.')}{RESET}\r\n")
                 continue
             await self.session.write(
-                f"\r\n{FG['cyan']}Editing board #{bid}: {FG['wht']}{b.name}{RESET}\r\n"
-                f"  {FG['yel']}[T]{RESET} toggle active  "
-                f"{FG['yel']}[R]{RESET} rename  "
-                f"{FG['yel']}[X]{RESET} delete  "
-                f"{FG['yel']}[Q]{RESET} back\r\n")
+                f"\r\n{FG['cyan']}{tr('terminal.sysop.boards.edit', 'Editing board #{id}: ', id=bid)}{FG['wht']}{b.name}{RESET}\r\n"
+                f"  {FG['yel']}[T]{RESET} {tr('terminal.sysop.boards.active_action', 'toggle active')}  "
+                f"{FG['yel']}[R]{RESET} {tr('terminal.sysop.boards.rename_action', 'rename')}  "
+                f"{FG['yel']}[X]{RESET} {tr('terminal.sysop.boards.delete_action', 'delete')}  "
+                f"{FG['yel']}[Q]{RESET} {tr('terminal.sysop.boards.back_action', 'back')}\r\n")
             sub = (await self.session.read_line(_p((terminal_label(self.session, 'terminal.ui.choice_label', 'Choice:') + ' '))) or '').strip().upper()
             if sub == 'T':
                 b.is_active = not b.is_active
-                await self.session.write(f"\r\n{FG['grn']}Active toggled.{RESET}\r\n")
+                await self.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.boards.toggled', 'Active toggled.')}{RESET}\r\n")
             elif sub == 'R':
                 new = (await self.session.read_line(terminal_label(self.session, 'terminal.screen.new_name_prompt', 'New name:') + ' ') or '').strip()
                 if new:
                     b.name = new[:100]
-                    await self.session.write(f"\r\n{FG['grn']}Renamed.{RESET}\r\n")
+                    await self.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.boards.renamed', 'Renamed.')}{RESET}\r\n")
             elif sub == 'X':
                 confirm = await self.session.read_line(
-                    f"\r\n{FG['red']}Type DELETE to confirm: {RESET}")
+                    f"\r\n{FG['red']}{tr('terminal.sysop.confirm.delete', 'Type DELETE to confirm: ')}{RESET}")
                 if confirm == 'DELETE':
                     db.session.delete(b)
-                    await self.session.write(f"\r\n{FG['red']}Deleted.{RESET}\r\n")
+                    await self.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.deleted', 'Deleted.')}{RESET}\r\n")
             db.session.commit()
 BBSMenuUI.sysop_boards = _sysop_boards
 
 
 async def _sysop_bulletins(self):
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, Message as Bulletin
     from .ansi_ui import FG, RESET
 
@@ -6541,13 +6600,13 @@ async def _sysop_bulletins(self):
                 Bulletin.expires_at.isnot(None),
                 Bulletin.expires_at < datetime.utcnow()).delete()
             db.session.commit()
-        await ui.session.write(f"\r\n{FG['grn']}Purged {n} expired bulletin(s).{RESET}\r\n")
+        await ui.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.bulletins.purged', 'Purged {count} expired bulletin(s).', count=n)}{RESET}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _delete(ui, row):
         bid, title = row[0], row[1]
         confirm = await ui.session.read_line(
-            f"\r\n{FG['red']}Type DELETE to remove '{title[:40]}': {RESET}")
+            f"\r\n{FG['red']}" + tr('terminal.sysop.confirm.delete_named', "Type DELETE to remove '{name}': ", name=title[:40]) + RESET)
         if confirm == 'DELETE':
             with _app().app_context():
                 b = Bulletin.query.get(bid)
@@ -6650,6 +6709,7 @@ BBSMenuUI._sysop_echomail_areas = _sysop_echomail_areas
 
 
 async def _sysop_qwk_requests(self):
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, QWKNodeRequest, QWKNode
     from .ansi_ui import FG, RESET
 
@@ -6678,7 +6738,7 @@ async def _sysop_qwk_requests(self):
             pid = req.packet_id.upper()
             if QWKNode.query.filter_by(packet_id=pid).first():
                 await ui.session.write(
-                    f"\r\n{FG['red']}Packet ID {pid} already taken.{RESET}\r\n")
+                    f"\r\n{FG['red']}{tr('terminal.sysop.qwk.in_use', 'Packet ID {packet} already taken.', packet=pid)}{RESET}\r\n")
                 await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                 return
             alphabet = string.ascii_letters + string.digits
@@ -6696,12 +6756,12 @@ async def _sysop_qwk_requests(self):
             req.generated_password = password
             req.node_id = node.id
             db.session.commit()
-        await ui.session.write(f"\r\n{FG['grn']}Approved. QWK node {pid} created.{RESET}\r\n")
+        await ui.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.qwk.approved', 'Approved. QWK node {packet} created.', packet=pid)}{RESET}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _deny(ui, row):
         rid, bbs = row[0], row[1]
-        reason = (await ui.session.read_line(f"\r\nDeny reason for {bbs}: ") or '').strip()
+        reason = (await ui.session.read_line(f"\r\n{tr('terminal.sysop.qwk.deny', 'Deny reason for {bbs}: ', bbs=bbs)}") or '').strip()
         with _app().app_context():
             req = QWKNodeRequest.query.get(rid)
             if req and req.status == 'pending':
@@ -6814,6 +6874,7 @@ async def _sysop_games(self):
     Door executable-path CRUD (Game.add/edit) is left web-only -- many
     fields, low sysop-facing value from a terminal.
     """
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, GameSession, Game
     from .ansi_ui import FG, RESET
 
@@ -6849,12 +6910,12 @@ async def _sysop_games(self):
                 gs.status = 'completed'
                 gs.ended_at = datetime.utcnow()
                 db.session.commit()
-        await ui.session.write(f"\r\n{FG['grn']}Session terminated.{RESET}\r\n")
+        await ui.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.games.disconnected', 'Session terminated.')}{RESET}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _reset_tw2(ui, row):
         confirm = await ui.session.read_line(
-            f"\r\n{FG['red']}Type DELETE to wipe the TW2002 universe: {RESET}")
+            f"\r\n{FG['red']}{tr('terminal.sysop.games.confirm_reset', 'Type DELETE to wipe the TW2002 universe: ')}{RESET}")
         if confirm != 'DELETE':
             return
         import os as _os
@@ -6879,8 +6940,8 @@ async def _sysop_games(self):
                 except OSError:
                     pass
         await ui.session.write(
-            f"\r\n{FG['grn']}Universe reset -- {len(wiped)} file(s) removed.{RESET}\r\n"
-            if wiped else f"\r\n{FG['dim']}Nothing to reset.{RESET}\r\n")
+            f"\r\n{FG['grn']}{tr('terminal.sysop.games.reset_done', 'Universe reset -- {count} file(s) removed.', count=len(wiped))}{RESET}\r\n"
+            if wiped else f"\r\n{FG['dim']}{tr('terminal.sysop.games.reset_empty', 'Nothing to reset.')}{RESET}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     # TW2002 reset doesn't depend on any session being selected (or even
@@ -6890,8 +6951,8 @@ async def _sysop_games(self):
     # make reset unreachable on an install with nobody currently playing.
     # Offer it as its own prompt every time this screen is entered.
     resp = (await self.session.read_line(
-        f"\r\n{FG['cyan']}R{RESET}=reset TW2002 universe, "
-        f"{FG['cyan']}Enter{RESET}=view active sessions: ") or '').strip().upper()
+        f"\r\n{FG['cyan']}R{RESET}={tr('terminal.sysop.games.reset_action', 'reset TW2002 universe')}, "
+        f"{FG['cyan']}Enter{RESET}={tr('terminal.sysop.games.active_action', 'view active sessions')}: ") or '').strip().upper()
     if resp == 'R':
         await _reset_tw2(self, None)
         return
@@ -6939,6 +7000,7 @@ BBSMenuUI.sysop_wall = _sysop_wall
 
 
 async def _sysop_file_queue(self):
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, User, FileQueueEntry
     from .file_ingest import UploadError, approve_entry, reject_entry
     from .ansi_ui import FG, RESET
@@ -6946,10 +7008,9 @@ async def _sysop_file_queue(self):
     from .file_queue_schema import queue_schema_ready
     if (_app().config.get('FILE_QUEUE_MIGRATION_FAILED', False)
             or not await asyncio.to_thread(queue_schema_ready, _app())):
-        message = _app().config.get('FILE_QUEUE_MIGRATION_WARNING') or (
-            'File uploads are disabled: file queue upgrade needs administrator attention.')
+        message = _app().config.get('FILE_QUEUE_MIGRATION_WARNING') or tr('terminal.sysop.file_queue.upgrade_required', 'File uploads are disabled: file queue upgrade needs administrator attention.')
         await self.session.write(f"\r\n{FG['red']}{_strip_untrusted(message)}{RESET}\r\n")
-        await self.session.read_line('Press Enter...')
+        await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
         return
 
     def _fetch_rows():
@@ -6984,10 +7045,10 @@ async def _sysop_file_queue(self):
             if not await asyncio.to_thread(approve):
                 return
         except UploadError as error:
-            message = error.message
+            message = terminal_label(ui.session, error.key, error.message)
             await ui.session.write(f"\r\n{FG['red']}{_strip_untrusted(message)}{RESET}\r\n")
         else:
-            await ui.session.write(f"\r\n{FG['grn']}Approved.{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.approved', 'Approved.')}{RESET}\r\n")
         await ui.session.read_line(terminal_label(
             ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
@@ -7005,7 +7066,7 @@ async def _sysop_file_queue(self):
             if not await asyncio.to_thread(reject):
                 return
         except UploadError as error:
-            message = error.message
+            message = terminal_label(ui.session, error.key, error.message)
             await ui.session.write(f"\r\n{FG['red']}{_strip_untrusted(message)}{RESET}\r\n")
             await ui.session.read_line(terminal_label(
                 ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
@@ -7054,9 +7115,20 @@ def _parse_schedule_text(text):
     return None, "format: 'daily HH:MM' / 'hourly MM' / 'weekly D HH:MM' / 'interval N'"
 
 
+_SCHEDULE_ERRORS = {
+    'empty': 'terminal.sysop.events.error_empty',
+    'minute must be 0..59': 'terminal.sysop.events.error_minute',
+    'day must be 0..6 (0=Mon)': 'terminal.sysop.events.error_day',
+    'minutes must be >= 1': 'terminal.sysop.events.error_minutes',
+    'bad number': 'terminal.sysop.events.error_number',
+    "format: 'daily HH:MM' / 'hourly MM' / 'weekly D HH:MM' / 'interval N'": 'terminal.sysop.events.error_format',
+}
+
+
 async def _sysop_events(self):
     """ScheduledEvent CRUD -- cron-style maintenance jobs (ScheduledEvent),
     not the user-facing CalendarEvent (that stays web-only)."""
+    tr = partial(terminal_label, self.session)
     import json as _json
     from anetbbs.models import db, ScheduledEvent
     from anetbbs.events.handlers import REGISTRY, HANDLER_META
@@ -7073,9 +7145,10 @@ async def _sysop_events(self):
         eid, name, hkey, enabled, status, _sched = row
         mark = f"{FG['grn']}*{RESET}" if enabled else f"{FG['red']}X{RESET}"
         st_color = FG['grn'] if status == 'ok' else (FG['red'] if status == 'fail' else FG['dim'])
-        label = HANDLER_META.get(hkey, (hkey, ''))[0]
+        label = tr(f'terminal.sysop.events.handler.{hkey}.name', HANDLER_META.get(hkey, (hkey, ''))[0])
+        status_label = tr(f'terminal.sysop.events.status.{status}', status)
         return (f"  [{mark}] {FG['wht']}{eid:>3}{RESET}  {FG['grn']}{name[:26]:<26}{RESET} "
-                f"{FG['cyan']}{label[:22]:<22}{RESET} {st_color}{status}{RESET}")
+                f"{FG['cyan']}{label[:22]:<22}{RESET} {st_color}{status_label}{RESET}")
 
     def render_hint_extra(sel, total):
         return _list_hotkeys(self.session,
@@ -7096,14 +7169,14 @@ async def _sysop_events(self):
         with app.app_context():
             ok, out = fire(app, eid)
         await ui.session.write(
-            f"\r\n{FG['grn'] if ok else FG['red']}{'OK' if ok else 'FAILED'}{RESET}: "
+            f"\r\n{FG['grn'] if ok else FG['red']}{'OK' if ok else tr('terminal.sysop.failed', 'FAILED')}{RESET}: "
             f"{(out or '')[:300]}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _delete(ui, row):
         eid, name = row[0], row[1]
         confirm = await ui.session.read_line(
-            f"\r\n{FG['red']}Type DELETE to remove '{name[:30]}': {RESET}")
+            f"\r\n{FG['red']}" + tr('terminal.sysop.confirm.delete_named', "Type DELETE to remove '{name}': ", name=name[:30]) + RESET)
         if confirm == 'DELETE':
             with _app().app_context():
                 e = ScheduledEvent.query.get(eid)
@@ -7112,8 +7185,11 @@ async def _sysop_events(self):
                     db.session.commit()
 
     async def _pick_handler(ui):
-        keys = list(HANDLER_META.keys())
-        rows = [(k, HANDLER_META[k][0], HANDLER_META[k][1]) for k in keys]
+        rows = [
+            (key, tr(f'terminal.sysop.events.handler.{key}.name', name),
+             tr(f'terminal.sysop.events.handler.{key}.help', description))
+            for key, (name, description) in HANDLER_META.items()
+        ]
 
         async def render_header():
             from .ansi_ui import banner, ui_width
@@ -7124,7 +7200,8 @@ async def _sysop_events(self):
             return f"  {FG['grn']}{label[:28]:<28}{RESET} {FG['dim']}{desc[:40]}{RESET}"
 
         def render_hint2(sel, total):
-            return f"  {FG['cyan']}{sel+1}/{total}{RESET} {FG['cyan']}Enter{RESET}=pick  {FG['cyan']}Q{RESET}=cancel"
+            navigation = _list_hotkeys(ui.session, ('Enter', 'pick'), ('Q', 'cancel'))
+            return f"  {FG['cyan']}{sel+1}/{total}{RESET} {navigation}"
 
         result = await ui._rss_lightbar(rows, render_header, render_row2, render_hint2)
         if result[0] == 'enter':
@@ -7141,31 +7218,33 @@ async def _sysop_events(self):
             cur_params = e.params_json if e else '{}'
 
         name = (await ui.session.read_line(
-            f"Name [{cur_name}]: ") or '').strip() or cur_name
+            tr('terminal.sysop.form.name', 'Name [{current}]: ', current=cur_name)) or '').strip() or cur_name
         if not name:
             return
         handler_key = await _pick_handler(ui)
         if not handler_key:
             handler_key = cur_hkey
         if not handler_key or handler_key not in REGISTRY:
-            await ui.session.write(f"\r\n{FG['red']}A handler is required.{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.events.handler_required', 'A handler is required.')}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         sched_text = (await ui.session.read_line(
-            f"Schedule [{_schedule_to_text(cur_sched)}]: ") or '').strip()
+            tr('terminal.sysop.events.schedule', 'Schedule [{current}]: ', current=_schedule_to_text(cur_sched))) or '').strip()
         sched, err = _parse_schedule_text(sched_text) if sched_text else (cur_sched, None)
         if err:
-            await ui.session.write(f"\r\n{FG['red']}{err}{RESET}\r\n")
+            local_error = _SCHEDULE_ERRORS.get(err)
+            message = terminal_label(ui.session, local_error, err) if local_error else err
+            await ui.session.write(f"\r\n{FG['red']}{message}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         params_text = (await ui.session.read_line(
-            f"Params JSON [{cur_params}]: ") or '').strip() or cur_params
+            tr('terminal.sysop.form.parameters', 'Params JSON [{current}]: ', current=cur_params)) or '').strip() or cur_params
         try:
             parsed = _json.loads(params_text or '{}')
             if not isinstance(parsed, dict):
                 raise ValueError
         except (ValueError, _json.JSONDecodeError):
-            await ui.session.write(f"\r\n{FG['red']}Params must be a JSON object.{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.json_object_required', 'Params must be a JSON object.')}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         with _app().app_context():
@@ -7179,7 +7258,7 @@ async def _sysop_events(self):
             e.schedule_json = _json.dumps(sched)
             e.params_json = _json.dumps(parsed)
             db.session.commit()
-        await ui.session.write(f"\r\n{FG['grn']}Saved.{RESET}\r\n")
+        await ui.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.saved', 'Saved.')}{RESET}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
@@ -7192,6 +7271,7 @@ BBSMenuUI.sysop_events = _sysop_events
 
 
 async def _sysop_rss_admin(self):
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, RssFeed
     from .ansi_ui import FG, RESET
 
@@ -7226,16 +7306,16 @@ async def _sysop_rss_admin(self):
         try:
             n = _import_one_feed(_app(), fid)
         except Exception as exc:
-            await ui.session.write(f"\r\n{FG['red']}Refresh failed: {exc}{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.rss.refresh_failed', 'Refresh failed: {detail}', detail=exc)}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
-        await ui.session.write(f"\r\n{FG['grn']}{n} new item(s) fetched.{RESET}\r\n")
+        await ui.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.rss.refreshed', '{count} new item(s) fetched.', count=n)}{RESET}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _delete(ui, row):
         fid, name = row[0], row[1]
         confirm = await ui.session.read_line(
-            f"\r\n{FG['red']}Type DELETE to remove '{name[:30]}': {RESET}")
+            f"\r\n{FG['red']}" + tr('terminal.sysop.confirm.delete_named', "Type DELETE to remove '{name}': ", name=name[:30]) + RESET)
         if confirm == 'DELETE':
             with _app().app_context():
                 f = RssFeed.query.get(fid)
@@ -7250,16 +7330,16 @@ async def _sysop_rss_admin(self):
             cur_name, cur_url = (f.name, f.url) if f else ('', '')
             cur_cat = f.category if f else 'general'
 
-        name = (await ui.session.read_line(f"Name [{cur_name}]: ") or '').strip() or cur_name
-        url = (await ui.session.read_line(f"Feed URL [{cur_url}]: ") or '').strip() or cur_url
+        name = (await ui.session.read_line(tr('terminal.sysop.form.name', 'Name [{current}]: ', current=cur_name)) or '').strip() or cur_name
+        url = (await ui.session.read_line(tr('terminal.sysop.rss.url', 'Feed URL [{current}]: ', current=cur_url)) or '').strip() or cur_url
         if not name or not url:
-            await ui.session.write(f"\r\n{FG['red']}Name and URL are required.{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.name_and_url_required', 'Name and URL are required.')}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
-        cat = (await ui.session.read_line(f"Category [{cur_cat}]: ") or '').strip() or cur_cat
+        cat = (await ui.session.read_line(tr('terminal.sysop.rss.category', 'Category [{current}]: ', current=cur_cat)) or '').strip() or cur_cat
         with _app().app_context():
             if not fid and RssFeed.query.filter_by(url=url).first():
-                await ui.session.write(f"\r\n{FG['red']}That URL is already subscribed.{RESET}\r\n")
+                await ui.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.rss.duplicate', 'That URL is already subscribed.')}{RESET}\r\n")
                 await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                 return
             if fid:
@@ -7272,7 +7352,7 @@ async def _sysop_rss_admin(self):
             f.category = cat[:60]
             db.session.commit()
             new_id = f.id
-        await ui.session.write(f"\r\n{FG['grn']}Saved.{RESET}\r\n")
+        await ui.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.saved', 'Saved.')}{RESET}\r\n")
         try:
             from anetbbs.rss.poller import _import_one_feed
             _import_one_feed(_app(), new_id)
@@ -7290,6 +7370,7 @@ BBSMenuUI.sysop_rss_admin = _sysop_rss_admin
 
 
 async def _sysop_login_modules(self):
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, LoginModule
     from .ansi_ui import FG, RESET
 
@@ -7323,7 +7404,7 @@ async def _sysop_login_modules(self):
     async def _delete(ui, row):
         mid, name = row[0], row[1]
         confirm = await ui.session.read_line(
-            f"\r\n{FG['red']}Type DELETE to remove '{name[:30]}': {RESET}")
+            f"\r\n{FG['red']}" + tr('terminal.sysop.confirm.delete_named', "Type DELETE to remove '{name}': ", name=name[:30]) + RESET)
         if confirm == 'DELETE':
             with _app().app_context():
                 m = LoginModule.query.get(mid)
@@ -7340,31 +7421,31 @@ async def _sysop_login_modules(self):
             cur_mtype = m.module_type if m else 'wall'
             cur_params = m.params_json if m else '{}'
 
-        name = (await ui.session.read_line(f"Name [{cur_name}]: ") or '').strip() or cur_name
+        name = (await ui.session.read_line(tr('terminal.sysop.form.name', 'Name [{current}]: ', current=cur_name)) or '').strip() or cur_name
         if not name:
             return
         ev = (await ui.session.read_line(
-            f"Event type [logon/logoff] [{cur_ev}]: ") or '').strip().lower() or cur_ev
+            tr('terminal.sysop.modules.phase', 'Event type [logon/logoff] [{current}]: ', current=cur_ev)) or '').strip().lower() or cur_ev
         if ev not in ('logon', 'logoff'):
-            await ui.session.write(f"\r\n{FG['red']}Must be logon or logoff.{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.modules.invalid_phase', 'Must be logon or logoff.')}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         mtype = (await ui.session.read_line(
-            f"Module type [{'/'.join(_MODULE_TYPES)}] [{cur_mtype}]: ")
+            tr('terminal.sysop.modules.type', 'Module type [{options}] [{current}]: ', options='/'.join(_MODULE_TYPES), current=cur_mtype))
             or '').strip().lower() or cur_mtype
         if mtype not in _MODULE_TYPES:
-            await ui.session.write(f"\r\n{FG['red']}Unknown module type.{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.modules.invalid_type', 'Unknown module type.')}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         params = (await ui.session.read_line(
-            f"Params JSON [{cur_params}]: ") or '').strip() or cur_params
+            tr('terminal.sysop.form.parameters', 'Params JSON [{current}]: ', current=cur_params)) or '').strip() or cur_params
         import json as _json
         try:
             parsed = _json.loads(params or '{}')
             if not isinstance(parsed, dict):
                 raise ValueError
         except (ValueError, _json.JSONDecodeError):
-            await ui.session.write(f"\r\n{FG['red']}Params must be a JSON object.{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.json_object_required', 'Params must be a JSON object.')}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         with _app().app_context():
@@ -7378,7 +7459,7 @@ async def _sysop_login_modules(self):
             m.module_type = mtype
             m.params_json = _json.dumps(parsed)
             db.session.commit()
-        await ui.session.write(f"\r\n{FG['grn']}Saved.{RESET}\r\n")
+        await ui.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.saved', 'Saved.')}{RESET}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
@@ -7395,6 +7476,7 @@ _WEBHOOK_EVENTS = ('shout', 'post', 'bulletin', 'login', 'achievement',
 
 
 async def _sysop_webhooks(self):
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, Webhook
     from .ansi_ui import FG, RESET
 
@@ -7427,7 +7509,7 @@ async def _sysop_webhooks(self):
     async def _delete(ui, row):
         wid, name = row[0], row[1]
         confirm = await ui.session.read_line(
-            f"\r\n{FG['red']}Type DELETE to remove '{name[:30]}': {RESET}")
+            f"\r\n{FG['red']}" + tr('terminal.sysop.confirm.delete_named', "Type DELETE to remove '{name}': ", name=name[:30]) + RESET)
         if confirm == 'DELETE':
             with _app().app_context():
                 w = Webhook.query.get(wid)
@@ -7444,17 +7526,17 @@ async def _sysop_webhooks(self):
             cur_event = w.event if w else 'shout'
             cur_secret = w.secret if w else ''
 
-        name = (await ui.session.read_line(f"Name [{cur_name}]: ") or '').strip() or cur_name
-        url = (await ui.session.read_line(f"POST URL [{cur_url}]: ") or '').strip() or cur_url
+        name = (await ui.session.read_line(tr('terminal.sysop.form.name', 'Name [{current}]: ', current=cur_name)) or '').strip() or cur_name
+        url = (await ui.session.read_line(tr('terminal.sysop.webhooks.url', 'POST URL [{current}]: ', current=cur_url)) or '').strip() or cur_url
         if not name or not url:
-            await ui.session.write(f"\r\n{FG['red']}Name and URL are required.{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.name_and_url_required', 'Name and URL are required.')}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         event = (await ui.session.read_line(
-            f"Event [{'/'.join(_WEBHOOK_EVENTS)}] [{cur_event}]: ")
+            tr('terminal.sysop.webhooks.event', 'Event [{options}] [{current}]: ', options='/'.join(_WEBHOOK_EVENTS), current=cur_event))
             or '').strip().lower() or cur_event
         if event not in _WEBHOOK_EVENTS:
-            await ui.session.write(f"\r\n{FG['red']}Unknown event type.{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.webhooks.invalid_event', 'Unknown event type.')}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         secret = (await ui.session.read_line(
@@ -7470,7 +7552,7 @@ async def _sysop_webhooks(self):
             w.event = event
             w.secret = secret[:120] if secret else None
             db.session.commit()
-        await ui.session.write(f"\r\n{FG['grn']}Saved.{RESET}\r\n")
+        await ui.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.saved', 'Saved.')}{RESET}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
@@ -7576,6 +7658,7 @@ BBSMenuUI.sysop_motd = _sysop_motd
 
 
 async def _sysop_pages(self):
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, SysopPage
     from .ansi_ui import FG, RESET
 
@@ -7608,7 +7691,7 @@ async def _sysop_pages(self):
     async def _reply(ui, row):
         pid, uid = row[0], row[1]
         if not uid:
-            await ui.session.write(f"\r\n{FG['red']}No user to reply to.{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['red']}{tr('terminal.sysop.pages.no_user', 'No user to reply to.')}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         text = (await ui.session.read_line(terminal_label(ui.session, 'terminal.screen.reply_prompt', 'Reply:') + ' ') or '').strip()
@@ -7622,7 +7705,7 @@ async def _sysop_pages(self):
                 p.answered = True
                 p.answered_at = datetime.utcnow()
                 db.session.commit()
-        await ui.session.write(f"\r\n{FG['grn']}Reply queued.{RESET}\r\n")
+        await ui.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.pages.reply_queued', 'Reply queued.')}{RESET}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
@@ -7666,6 +7749,7 @@ BBSMenuUI.sysop_notifications = _sysop_notifications
 async def _sysop_registry(self):
     """Registry/Peers sub-menu: RegistryEntry approve/reject (hub-mode
     federation applicants) + PeerBbs probe-now."""
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, RegistryEntry, PeerBbs
     from .ansi_ui import banner, FG, RESET, ui_width
 
@@ -7711,7 +7795,7 @@ async def _sysop_registry(self):
         async def _delete(u, row):
             rid, host = row[0], row[1]
             confirm = await u.session.read_line(
-                f"\r\n{FG['red']}Type DELETE to remove '{host}': {RESET}")
+                f"\r\n{FG['red']}" + tr('terminal.sysop.confirm.delete_named', "Type DELETE to remove '{name}': ", name=host) + RESET)
             if confirm == 'DELETE':
                 with _app().app_context():
                     r = RegistryEntry.query.get(rid)
@@ -7735,7 +7819,7 @@ async def _sysop_registry(self):
             pid, name, host, online, last_err = row
             err = f" {FG['red']}!{RESET}" if last_err else ''
             return (f"  {FG['wht']}{pid:>4}{RESET}  {FG['grn']}{name[:24]:<24}{RESET} "
-                    f"{FG['dim']}{host[:24]}{RESET} {FG['cyan']}{online} online{RESET}{err}")
+                    f"{FG['dim']}{host[:24]}{RESET} {FG['cyan']}{tr('terminal.sysop.peers.online', '{count} online', count=online)}{RESET}{err}")
 
         def render_hint_extra(sel, total):
             return _list_hotkeys(ui.session, ('P', 'probe now'), ('Q', 'back'))
@@ -7754,7 +7838,7 @@ async def _sysop_registry(self):
                 db.session.commit()
             await u.session.write(
                 f"\r\n{FG['grn'] if ok else FG['red']}"
-                f"{'OK' if ok else 'FAILED'} ({ms:.0f}ms): {detail[:120]}{RESET}\r\n")
+                f"{'OK' if ok else tr('terminal.sysop.failed', 'FAILED')} ({ms:.0f}ms): {detail[:120]}{RESET}\r\n")
             await u.session.read_line(terminal_label(u.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
         await ui._sysop_record_list(
@@ -7842,6 +7926,7 @@ BBSMenuUI.sysop_callers = _sysop_callers
 
 async def _sysop_status(self):
     """Quick server-status snapshot for sysops (counts + recent activity)."""
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import (db, User, UserSession, Post, Message as Bulletin,
                                 PrivateMessage, EchomailMessage, EchomailNetwork)
     from .ansi_ui import write_menu_art, banner, footer, FG, RESET, BOLD, prompt as _p, ui_width
@@ -7860,20 +7945,20 @@ async def _sysop_status(self):
                                   EchomailNetwork.network_type == 'binkp')
                           .count())
         stats = {
-            'Users total':      User.query.count(),
-            'Active (30d)':     User.query.filter(User.last_login >= datetime.utcnow() - timedelta(days=30)).count(),
+            tr('terminal.sysop.status.users', 'Users total'):      User.query.count(),
+            tr('terminal.sysop.status.active', 'Active (30d)'):     User.query.filter(User.last_login >= datetime.utcnow() - timedelta(days=30)).count(),
             # Distinct users, not raw UserSession rows -- someone
             # connected via both web and terminal at once must still
             # count as 1 (see models.UserSession's docstring).
-            'Online now':       (db.session.query(UserSession.user_id)
+            tr('terminal.sysop.status.online', 'Online now'):       (db.session.query(UserSession.user_id)
                                  .filter(UserSession.last_seen >= five)
                                  .distinct().count()),
-            'Posts':            Post.query.count(),
-            'Private msgs':     PrivateMessage.query.count(),
-            'Bulletins':        Bulletin.query.count(),
-            'Echo inbound':     EchomailMessage.query.filter_by(direction='inbound').count(),
-            'Echo out (queue)': echo_out_queue,
-            'Echo out (sent)':  EchomailMessage.query.filter(EchomailMessage.sent_at != None).count(),
+            tr('terminal.sysop.status.posts', 'Posts'):            Post.query.count(),
+            tr('terminal.sysop.status.private', 'Private msgs'):     PrivateMessage.query.count(),
+            tr('terminal.sysop.status.bulletins', 'Bulletins'):        Bulletin.query.count(),
+            tr('terminal.sysop.status.inbound', 'Echo inbound'):     EchomailMessage.query.filter_by(direction='inbound').count(),
+            tr('terminal.sysop.status.out_queue', 'Echo out (queue)'): echo_out_queue,
+            tr('terminal.sysop.status.out_sent', 'Echo out (sent)'):  EchomailMessage.query.filter(EchomailMessage.sent_at != None).count(),
         }
     _w = ui_width(self.session)
     if not await write_menu_art(self.session, 'sysop_status'):
@@ -7902,6 +7987,7 @@ async def _sysop_node_monitor(self):
     node" action are guaranteed to be terminal sessions in this same
     process (unlike a web-originated page reply, which is not).
     """
+    tr = partial(terminal_label, self.session)
     from anetbbs.models import db, NodeActivity, UserActivity
     from .ansi_ui import FG, RESET
 
@@ -7947,26 +8033,26 @@ async def _sysop_node_monitor(self):
                     service=ui.session.user.get('service') or 'telnet'))
                 db.session.commit()
                 await ui.session.write(
-                    f"\r\n{FG['grn']}Kick requested for {uname} "
-                    f"(slot {slot}) -- disconnects within ~5s.{RESET}\r\n")
+                    f"\r\n{FG['grn']}{tr('terminal.sysop.nodes.kick_requested', 'Kick requested for {name} ', name=uname)}"
+                    f"{tr('terminal.sysop.nodes.kick_timeout', '(slot {slot}) -- disconnects within ~5s.', slot=slot)}{RESET}\r\n")
             else:
                 await ui.session.write(
-                    f"\r\n{FG['red']}Node no longer live.{RESET}\r\n")
+                    f"\r\n{FG['red']}{tr('terminal.sysop.nodes.gone', 'Node no longer live.')}{RESET}\r\n")
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     async def _do_message(ui, row):
         slot, uid, uname, *_ = row
         if not uid:
             await ui.session.write(
-                f"\r\n{FG['red']}Can't message an unauthenticated node.{RESET}\r\n")
+                f"\r\n{FG['red']}" + tr('terminal.sysop.nodes.guest_message', "Can't message an unauthenticated node.") + f"{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         text = (await ui.session.read_line(
-            f"\r\nMessage to {uname} (slot {slot}): ") or '').strip()
+            tr('terminal.sysop.nodes.message', '\r\nMessage to {name} (slot {slot}): ', name=uname, slot=slot)) or '').strip()
         if text:
             from .sysop_paging import push_message
             push_message(uid, ui.session.user.get('username') or 'sysop', text)
-            await ui.session.write(f"\r\n{FG['grn']}Sent.{RESET}\r\n")
+            await ui.session.write(f"\r\n{FG['grn']}{tr('terminal.sysop.sent', 'Sent.')}{RESET}\r\n")
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
@@ -7982,6 +8068,7 @@ BBSMenuUI.sysop_node_monitor = _sysop_node_monitor
 # ---------------------------------------------------------------------------
 
 async def _show_main_v2(self):
+    tr = partial(terminal_label, self.session)
     while True:
         # Drain any sysop replies/Node-Monitor messages before drawing the
         # next menu -- same block as menu_engine.py:run_menu(). Installs
@@ -7991,7 +8078,7 @@ async def _show_main_v2(self):
             from .sysop_paging import pop_messages
             pending = pop_messages(self.session.user.get('id'))
             if pending:
-                await self.session.write('\r\n\x1b[1;31m=== Sysop Reply ===\x1b[0m\r\n')
+                await self.session.write(tr('terminal.sysop.reply_banner', '\r\n\x1b[1;31m=== Sysop Reply ===\x1b[0m\r\n'))
                 for m in pending:
                     await self.session.write(
                         f'\x1b[31m[{m["sender"]}]\x1b[0m {m["text"]}\r\n')

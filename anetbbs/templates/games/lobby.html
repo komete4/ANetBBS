@@ -61,9 +61,9 @@
                         <div class="card-body">
                             <h5 class="card-title">
                                 <i class="bi {{ game.icon or 'bi-controller' }}"></i>
-                                {{ game.name }}
+                                {{ stock_game_text(game, 'name') }}
                             </h5>
-                            <p class="card-text small" style="color:#00cc00;">{{ game_description(game) or '' }}</p>
+                            <p class="card-text small" style="color:#00cc00;">{{ stock_game_text(game, 'description') or '' }}</p>
                             <span class="badge mb-2"
                                   style="background:#001a00;color:#00ff00;border:1px solid #00ff00;font-size:.7rem;">
                                 {% if game.game_type == 'builtin_web' %}{{ t("gks.web.web_game", "Web Game") }}
@@ -115,7 +115,7 @@
                     {% for s in now_playing %}
                     <div class="mb-1 small">
                         <i class="bi bi-person"></i> {{ s.user.username }}
-                        <span style="color:#007700;">→ {{ s.game.name }}</span>
+                        <span style="color:#007700;">→ {{ stock_game_text(s.game, 'name') }}</span>
                     </div>
                     {% endfor %}
                 {% else %}

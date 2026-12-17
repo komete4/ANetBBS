@@ -517,15 +517,18 @@ def service_action(unit, action):
         (flash(translate('admin.daily.unknown_action', 'Unknown action: {action}', action=action), 'danger'))
         return redirect(url_for('control.index'))
     ok, out, err = _change_state(unit, action)
+    label = translate(f'gks.admin.aux.control.action.{action}', action)
     if ok:
-        flash(f'{action} {unit}: OK', 'success')
+        flash(translate('gks.admin.aux.control.action_ok', '{action} {unit}: OK',
+                        action=label, unit=unit), 'success')
     else:
         # Surface the underlying error so the sysop can fix it without
         # digging through logs. Common systemd ones: "a password is
         # required" (NOPASSWD rule missing), "command not allowed"
         # (sudoers path doesn't match the resolved systemctl binary).
-        flash(f'{action} {unit} failed: {(err or out or translate('admin.daily.no_output', 'no output'))}',
-              'danger')
+        flash(translate('gks.admin.aux.control.action_failed', '{action} {unit} failed: {error}',
+                        action=label, unit=unit,
+                        error=err or out or translate('admin.daily.no_output', 'no output')), 'danger')
     return redirect(url_for('control.index'))
 
 
@@ -703,8 +706,10 @@ def nodespy_kick(slot):
     if row is None:
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return jsonify({'ok': False,
-                            'error': f'no live session at slot {slot}'}), 404
-        flash(f'No live session at slot {slot}.', 'warning')
+                            'error': translate('gks.admin.aux.control.slot_missing',
+                                               'no live session at slot {slot}', slot=slot)}), 404
+        flash(translate('gks.admin.aux.control.slot_missing', 'No live session at slot {slot}.',
+                        slot=slot), 'warning')
         return redirect(url_for('control.index'))
 
     target_user = row.username
@@ -720,12 +725,13 @@ def nodespy_kick(slot):
     try:
         db.session.commit()
         ok = True
-        msg = (f'Kick requested for {target_user} on slot {slot}. '
-               f'They will be disconnected within ~5 seconds.')
+        msg = translate('gks.admin.aux.control.terminal_kick',
+                        'Kick requested for {user} on slot {slot}. They will be disconnected within ~5 seconds.',
+                        user=target_user, slot=slot)
     except Exception as exc:  # pylint: disable=broad-except
         db.session.rollback()
         ok = False
-        msg = f'Kick flag commit failed: {exc}'
+        msg = translate('gks.admin.aux.control.kick_failed', 'Kick flag commit failed: {error}', error=exc)
 
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return jsonify({'ok': ok, 'message': msg})
@@ -786,13 +792,16 @@ def who_kick(session_id):
     row = UserSession.query.get(session_id)
     if row is None:
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return jsonify({'ok': False, 'error': 'no such session'}), 404
-        flash('No such session.', 'warning')
+            return jsonify({'ok': False, 'error': translate('gks.admin.aux.control.session_missing',
+                                                            'no such session')}), 404
+        flash(translate('gks.admin.aux.control.session_missing', 'No such session.'), 'warning')
         return redirect(url_for('control.index'))
 
     protocol, _where = classify(row.page)
     if protocol != 'web':
-        msg = f'Session {session_id} is a {protocol} session — use NodeSpy to kick it.'
+        msg = translate('gks.admin.aux.control.protocol_kick',
+                        'Session {id} is a {protocol} session — use NodeSpy to kick it.',
+                        id=session_id, protocol=protocol)
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return jsonify({'ok': False, 'error': msg}), 400
         flash(msg, 'warning')
@@ -813,12 +822,13 @@ def who_kick(session_id):
     try:
         db.session.commit()
         ok = True
-        msg = (f'Kick requested for {target_name}. Live web channels disconnected; '
-               'browser logout takes effect on their next request.')
+        msg = translate('gks.admin.aux.control.web_kick',
+                        'Kick requested for {user}. Live web channels disconnected; '
+                        'browser logout takes effect on their next request.', user=target_name)
     except Exception as exc:  # pylint: disable=broad-except
         db.session.rollback()
         ok = False
-        msg = f'Kick flag commit failed: {exc}'
+        msg = translate('gks.admin.aux.control.kick_failed', 'Kick flag commit failed: {error}', error=exc)
 
     if ok:
         from ..web_app import socketio
