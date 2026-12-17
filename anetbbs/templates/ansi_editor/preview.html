@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Preview: {{ art.name }}{% endblock %}
+{% block title %}{{ t("gks.web.preview", "Preview:") }} {{ art.name }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -22,7 +22,7 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-eye-fill"></i> Preview: {{ art.name }}</h1>
+    <h1><i class="bi bi-eye-fill"></i> {{ t("gks.web.preview", "Preview:") }} {{ art.name }}</h1>
     <p>{{ t('admin.appearance.approximate_render_of_the_saved_ansi_bytes_mirc_palette', 'Approximate render of the saved ANSI bytes (mIRC palette).') }}</p>
 </div>
 

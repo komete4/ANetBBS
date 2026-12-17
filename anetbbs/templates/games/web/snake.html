@@ -6,20 +6,19 @@
 </style>
 
 <div id="snake-game">
-    <h4 style="color:#00ff00;"><i class="bi bi-arrow-repeat"></i> SNAKE</h4>
+    <h4 style="color:#00ff00;"><i class="bi bi-arrow-repeat"></i> {{ t("gks.web.snake", "SNAKE") }}</h4>
     <div id="snake-info">
-        <span>Score: <span id="snake-score">0</span></span>
-        <span>High: <span id="snake-hi">0</span></span>
-        <span>Level: <span id="snake-level">1</span></span>
+        <span>{{ t("gks.web.score", "Score:") }} <span id="snake-score">0</span></span>
+        <span>{{ t("gks.web.high", "High:") }} <span id="snake-hi">0</span></span>
+        <span>{{ t("gks.web.level_7cc607", "Level:") }} <span id="snake-level">1</span></span>
     </div>
     <canvas id="snake-canvas" width="400" height="400"></canvas>
-    <div id="snake-msg">Press Arrow Keys or WASD to start!</div>
+    <div id="snake-msg">{{ t("gks.web.press_arrow_keys_or_wasd_to_start", "Press Arrow Keys or WASD to start!") }}</div>
     <p style="color:#007700; font-size:.85rem; margin-top:6px;">
-        Arrow keys / WASD to move. Eat <span style="color:#ff6600;">&#9632;</span> to grow.
-        Touch screen: swipe to move.
+        {{ t("gks.web.arrow_keys_wasd_to_move_eat", "Arrow keys / WASD to move. Eat") }} <span style="color:#ff6600;">&#9632;</span> {{ t("gks.web.to_grow_touch_screen_swipe_to_move", "to grow. Touch screen: swipe to move.") }}
     </p>
     <button id="snake-new" class="btn btn-primary mt-2">
-        <i class="bi bi-arrow-clockwise"></i> New Game
+        <i class="bi bi-arrow-clockwise"></i> {{ t("gks.web.new_game", "New Game") }}
     </button>
 </div>
 
@@ -97,7 +96,7 @@
         running = false;
         clearInterval(timer);
         if (score > hi) { hi = score; document.getElementById('snake-hi').textContent = hi; }
-        document.getElementById('snake-msg').textContent = '💀 GAME OVER! Score: ' + score;
+        document.getElementById('snake-msg').textContent = {{ t("gks.web.games.game_over", "💀 GAME OVER! Score: ") | tojson }} + score;
         if (score > 0) {
             fetch(window.location.pathname.replace('/play','/') + 'score', {
                 method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-CSRFToken':document.querySelector('meta[name="csrf-token"]')?.content||''},

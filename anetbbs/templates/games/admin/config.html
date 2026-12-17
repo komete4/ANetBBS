@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Game Engine Config — Admin — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.game_engine_config_admin_b3c3d06', "Game Engine Config — Admin —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -11,34 +11,33 @@
 
 <div class="alert alert-info">
     <i class="bi bi-info-circle"></i>
-    These settings are read from environment variables. To change them, update your
-    environment and restart the server.
+    {{ t('gks.admin.copy.these_settings_are_read_from_environment_variables_to_c_5667893', "These settings are read from environment variables. To change them, update your environment and restart the server.") }}
 </div>
 
 <table class="table table-striped">
     <thead>
-        <tr><th>Setting</th><th>Value</th><th>{{ t('ui.description', 'Description') }}</th></tr>
+        <tr><th>{{ t('gks.admin.copy.setting_818cd8d', "Setting") }}</th><th>{{ t('gks.admin.copy.value_8e37953', "Value") }}</th><th>{{ t('ui.description', 'Description') }}</th></tr>
     </thead>
     <tbody>
         <tr>
             <td><code>DOSBOX_PATH</code></td>
             <td>{{ cfg.DOSBOX_PATH or '<em>not set</em>' }}</td>
-            <td>Path to DOSBox binary for DOS door games</td>
+            <td>{{ t('gks.admin.copy.path_to_dosbox_binary_for_dos_door_games_48d7ad1', "Path to DOSBox binary for DOS door games") }}</td>
         </tr>
         <tr>
             <td><code>DOSEMU_PATH</code></td>
             <td>{{ cfg.DOSEMU_PATH or '<em>not set</em>' }}</td>
-            <td>Path to dosemu2 binary (alternative to DOSBox)</td>
+            <td>{{ t('gks.admin.copy.path_to_dosemu2_binary_alternative_to_dosbox_664632c', "Path to dosemu2 binary (alternative to DOSBox)") }}</td>
         </tr>
         <tr>
             <td><code>NODEJS_PATH</code></td>
             <td>{{ cfg.NODEJS_PATH or '<em>not set</em>' }}</td>
-            <td>Path to Node.js binary for Synchronet JS games</td>
+            <td>{{ t('gks.admin.copy.path_to_node_js_binary_for_synchronet_js_games_6b1117f', "Path to Node.js binary for Synchronet JS games") }}</td>
         </tr>
         <tr>
             <td><code>MYSTIC_PYTHON_PATH</code></td>
             <td>{{ cfg.MYSTIC_PYTHON_PATH or '<em>uses system python3</em>' }}</td>
-            <td>Python binary for Mystic .mpy games</td>
+            <td>{{ t('gks.admin.copy.python_binary_for_mystic_mpy_games_f15e346', "Python binary for Mystic .mpy games") }}</td>
         </tr>
         <tr>
             <td><code>GAMES_MAX_NODES</code></td>

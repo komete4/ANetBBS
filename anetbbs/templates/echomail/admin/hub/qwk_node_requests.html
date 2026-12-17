@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}QWK Node Requests — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.qwk_node_requests_b3b38df', "QWK Node Requests —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-person-plus"></i> {{ t('ui.heading.qwk_node_requests', 'QWK Node Requests') }}</h1>
-    <p>Applications submitted by sysops via the BBS terminal to join ANotherNetwork.</p>
+    <p>{{ t('gks.admin.copy.applications_submitted_by_sysops_via_the_bbs_terminal_t_ecd1620', "Applications submitted by sysops via the BBS terminal to join ANotherNetwork.") }}</p>
 </div>
 
 <div class="mb-3">
@@ -26,7 +26,7 @@
 
 {# ── Pending ─────────────────────────────────────────────────── #}
 <h5 class="mt-3">
-  Pending
+  {{ t('gks.admin.copy.pending_331551b', "Pending") }}
   {% if pending %}
     <span class="badge bg-danger ms-1">{{ pending|length }}</span>
   {% endif %}
@@ -39,11 +39,11 @@
     <tr>
       <th>{{ t('ui.bbs_name', 'BBS Name') }}</th>
       <th>{{ t('ui.packet_id', 'Packet ID') }}</th>
-      <th>Sysop</th>
+      <th>{{ t('gks.admin.copy.sysop_e608085', "Sysop") }}</th>
       <th>{{ t('ui.email', 'Email') }}</th>
       <th>{{ t('admin.ui.bbs_address', 'BBS Address') }}</th>
       <th>{{ t('ui.notes', 'Notes') }}</th>
-      <th>Applied</th>
+      <th>{{ t('gks.admin.copy.applied_0c79a9c', "Applied") }}</th>
       <th class="text-end">{{ t('ui.actions', 'Actions') }}</th>
     </tr>
   </thead>
@@ -85,11 +85,11 @@
                     action="{{ url_for('hub_admin.deny_qwk_request', req_id=r.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-header">
-                  <h5 class="modal-title">Deny {{ r.bbs_name }} ({{ r.packet_id }})</h5>
+                  <h5 class="modal-title">{{ t('gks.admin.copy.deny_05a2d73', "Deny") }} {{ r.bbs_name }} ({{ r.packet_id }})</h5>
                   <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                  <label class="form-label">Reason (shown to applicant, optional)</label>
+                  <label class="form-label">{{ t('gks.admin.copy.reason_shown_to_applicant_optional_d20e6ab', "Reason (shown to applicant, optional)") }}</label>
                   <input type="text" name="reason" class="form-control"
                     placeholder="e.g. Packet ID already taken, try MYBBS2">
                 </div>
@@ -108,12 +108,12 @@
 </table>
 </div>
 {% else %}
-<p class="text-muted">No pending requests.</p>
+<p class="text-muted">{{ t('gks.admin.copy.no_pending_requests_4c963f0', "No pending requests.") }}</p>
 {% endif %}
 
 {# ── Recently reviewed ────────────────────────────────────────── #}
 {% if reviewed %}
-<h5 class="mt-4">Recently Reviewed</h5>
+<h5 class="mt-4">{{ t('gks.admin.copy.recently_reviewed_8afb8be', "Recently Reviewed") }}</h5>
 <div class="table-responsive">
 <table class="table table-sm table-hover align-middle">
   <thead class="table-secondary">
@@ -121,9 +121,9 @@
       <th>{{ t('ui.bbs_name', 'BBS Name') }}</th>
       <th>{{ t('ui.packet_id', 'Packet ID') }}</th>
       <th>{{ t('ui.status', 'Status') }}</th>
-      <th>Reviewed</th>
-      <th>Reviewed by</th>
-      <th>Reason / Notes</th>
+      <th>{{ t('gks.admin.copy.reviewed_fad6057', "Reviewed") }}</th>
+      <th>{{ t('gks.admin.copy.reviewed_by_031cc20', "Reviewed by") }}</th>
+      <th>{{ t('gks.admin.copy.reason_notes_b094bd6', "Reason / Notes") }}</th>
     </tr>
   </thead>
   <tbody>
@@ -133,12 +133,12 @@
       <td><code>{{ r.packet_id }}</code></td>
       <td>
         {% if r.status == 'approved' %}
-          <span class="badge bg-success">Approved</span>
+          <span class="badge bg-success">{{ t('gks.admin.copy.approved_87b42e4', "Approved") }}</span>
           {% if not r.seen_by_applicant %}
-            <span class="badge bg-warning text-dark ms-1">Not seen</span>
+            <span class="badge bg-warning text-dark ms-1">{{ t('gks.admin.copy.not_seen_bd9008a', "Not seen") }}</span>
           {% endif %}
         {% else %}
-          <span class="badge bg-danger">Denied</span>
+          <span class="badge bg-danger">{{ t('gks.admin.copy.denied_da404de', "Denied") }}</span>
         {% endif %}
       </td>
       <td class="small text-muted">
@@ -147,9 +147,9 @@
       <td class="small">{{ r.reviewed_by or '—' }}</td>
       <td class="small text-muted">
         {% if r.status == 'approved' %}
-          Password: <code>{{ r.generated_password or '(none)' }}</code>
+          {{ t('gks.admin.copy.password_569b248', "Password:") }} <code>{{ r.generated_password or '(none)' }}</code>
           {% if r.node_id %}
-            · <a href="{{ url_for('hub_admin.qwk_node_detail', node_id=r.node_id) }}">view node</a>
+            · <a href="{{ url_for('hub_admin.qwk_node_detail', node_id=r.node_id) }}">{{ t('gks.admin.copy.view_node_11b9c77', "view node") }}</a>
           {% endif %}
         {% else %}
           {{ r.deny_reason or '—' }}

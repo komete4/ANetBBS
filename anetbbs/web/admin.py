@@ -429,7 +429,7 @@ ADMIN_HUB_SECTIONS = {
             ('admin.default_echos', 'Default Echo Subs', 'bi-envelope-check', 'Auto-subscribe new users to echoes'),
             ('admin.word_filter', 'Word Filter', 'bi-filter-circle', 'Blocked words/phrases'),
             ('admin.pages', 'Sysop Pages', 'bi-bell', 'Users paging the sysop'),
-            ('admin.newsletter', 'Newsletter', 'bi-newspaper', 'Email newsletter to users'),
+            ('admin.newsletter', 'Announcements', 'bi-newspaper', 'Send a private message to active, verified accounts'),
         ],
     },
     'files': {
@@ -2958,8 +2958,12 @@ def pending_user_action(user_id, action):
             db.session.add(PrivateMessage(
                 sender_id=sysop.id,
                 recipient_id=user.id,
-                subject='Welcome — your account has been approved',
-                body='Your account has been approved. Welcome aboard!'))
+                subject=translate('gks.admin.mail.account_approved.subject',
+                                  'Welcome — your account has been approved',
+                                  _language=user.language or 'en'),
+                body=translate('gks.admin.mail.account_approved.body',
+                               'Your account has been approved. Welcome aboard!',
+                               _language=user.language or 'en')))
             db.session.commit()
         except Exception:
             db.session.rollback()
@@ -3075,7 +3079,7 @@ def newsletter():
         nl.sent_at = _dt.utcnow()
         nl.recipients_count = n
         db.session.commit()
-        (flash(translate('admin.notice.newsletter_sent', 'Newsletter sent to {n} user(s).', n=n), 'success'))
+        (flash(translate('admin.notice.newsletter_sent', 'Announcement sent to {n} user(s).', n=n), 'success'))
         return redirect(url_for('admin.newsletter'))
     history = (Newsletter.query.order_by(Newsletter.created_at.desc())
                .limit(50).all())

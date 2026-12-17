@@ -26,8 +26,19 @@ from flask import (Blueprint, current_app, jsonify, request, abort,
                    render_template_string)
 
 from ..models import db, RegistryEntry
+from ..features.i18n import current_language, translate as _t
 
 registry_bp = Blueprint('registry', __name__)
+
+
+def _confirmation_page(title, body='', *, confirm=False, status=200):
+    return render_template_string(
+        '<!doctype html><html lang="{{ language }}"><meta charset="utf-8">'
+        '<title>{{ title }}</title><h1>{{ title }}</h1>{% if body %}<p>{{ body }}</p>{% endif %}'
+        '{% if confirm %}<form method="post"><button type="submit">'
+        '{{ t("registry.confirm", "Confirm") }}</button></form>{% endif %}</html>',
+        language=current_language(), title=title, body=body, confirm=confirm,
+    ), status
 
 
 def _exempt_from_csrf(bp):
@@ -254,13 +265,14 @@ def register():
             try:
                 email_sent, _err = send_email(
                     contact_email,
-                    f'Verify your ANetBBS federation registration for {entry.host}',
-                    f'{entry.name} ({entry.host}) was just registered with '
-                    f'this hub. Click the link below to confirm you control '
-                    f'this contact email — once verified, the hub sysop will '
-                    f'review and approve the entry for inclusion in '
-                    f'anetbbs.lst.\n\n{verify_url}\n\n'
-                    f"If you didn't request this, you can ignore this email.")
+                    _t('registry.verify_mail.subject',
+                       'Verify your ANetBBS federation registration for {host}', host=entry.host),
+                    _t('registry.verify_mail.body',
+                       '{name} ({host}) was just registered with this hub. Click the link below to '
+                       'confirm you control this contact email — once verified, the hub sysop will '
+                       'review and approve the entry for inclusion in anetbbs.lst.\n\n{link}\n\n'
+                       "If you didn't request this, you can ignore this email.",
+                       name=entry.name, host=entry.host, link=verify_url))
             except Exception:
                 logging.getLogger(__name__).warning(
                     'registry: failed to email verify link to %s',
@@ -326,13 +338,13 @@ def _request_owner_confirmation(entry, payload, now):
                         f"/registry/rekey/{entry.rekey_token}")
                 send_email(
                     entry.contact_email,
-                    f'Confirm re-registration of {entry.host}',
-                    f'Someone asked this federation hub to re-register '
-                    f'{entry.host} without its current key (request from '
-                    f'{entry.rekey_ip}). If that was you -- for example after '
-                    f'reinstalling -- confirm here, then restart your BBS '
-                    f'within 24 hours:\n\n{link}\n\n'
-                    f'If it was not you, ignore this email; nothing changes.')
+                    _t('registry.rekey_mail.subject', 'Confirm re-registration of {host}', host=entry.host),
+                    _t('registry.rekey_mail.body',
+                       'Someone asked this federation hub to re-register {host} without its '
+                       'current key (request from {ip}). If that was you -- for example after '
+                       'reinstalling -- confirm here, then restart your BBS within 24 hours:\n\n'
+                       '{link}\n\nIf it was not you, ignore this email; nothing changes.',
+                       host=entry.host, ip=entry.rekey_ip, link=link))
         except Exception:
             logging.getLogger(__name__).warning(
                 'registry: failed to email re-key confirmation for %s',
@@ -355,22 +367,20 @@ def rekey_confirm(token):
              if token else None)
     if entry is None or not entry.rekey_requested_at or (
             datetime.utcnow() - entry.rekey_requested_at > timedelta(hours=24)):
-        return render_template_string(
-            '<h1>Link not recognized</h1><p>Expired, already used, or never '
-            'existed.</p>'), 404
+        return _confirmation_page(
+            _t('registry.rekey.unknown', 'Link not recognized'),
+            _t('registry.rekey.unusable', 'Expired, already used, or never existed.'), status=404)
     if request.method == 'GET':
-        return render_template_string(
-            '<h1>Confirm re-registration of {{ host }}</h1>'
-            '<p>Request came from {{ ip }}.</p>'
-            '<form method="post"><button type="submit">Confirm</button></form>',
-            host=entry.host, ip=entry.rekey_ip)
+        return _confirmation_page(
+            _t('registry.rekey.confirm', 'Confirm re-registration of {host}', host=entry.host),
+            _t('registry.rekey.source', 'Request came from {ip}.', ip=entry.rekey_ip), confirm=True)
     entry.rekey_confirmed_at = datetime.utcnow()
     entry.rekey_token = None
     db.session.commit()
-    return render_template_string(
-        '<h1>Confirmed</h1><p>{{ host }} will receive a new key the next time '
-        'it registers from {{ ip }} (within 24 hours).</p>',
-        host=entry.host, ip=entry.rekey_ip)
+    return _confirmation_page(
+        _t('registry.rekey.confirmed', 'Confirmed'),
+        _t('registry.rekey.next', '{host} will receive a new key the next time it registers '
+           'from {ip} (within 24 hours).', host=entry.host, ip=entry.rekey_ip))
 
 
 @registry_bp.route('/registry/api/v1/heartbeat', methods=['POST'])
@@ -440,16 +450,14 @@ def verify(token):
     entry = RegistryEntry.query.filter_by(
         registration_token=token).first()
     if entry is None:
-        return render_template_string(
-            '<h1>Token not recognized</h1>'
-            '<p>Already verified, expired, or never existed.</p>'), 404
+        return _confirmation_page(
+            _t('registry.verify.unknown', 'Token not recognized'),
+            _t('registry.verify.unusable', 'Already verified, expired, or never existed.'), status=404)
     if request.method == 'GET' and not entry.is_verified:
         # A GET only shows a button, so mail scanners that prefetch the
         # link can't verify the address on the owner's behalf (audit H-4).
-        return render_template_string(
-            '<h1>Confirm contact email for {{ host }}</h1>'
-            '<form method="post"><button type="submit">Confirm</button></form>',
-            host=entry.host)
+        return _confirmation_page(
+            _t('registry.verify.confirm', 'Confirm contact email for {host}', host=entry.host), confirm=True)
     if not entry.is_verified:
         entry.is_verified = True
         # Don't clear the token immediately — let the sysop see this
@@ -460,13 +468,16 @@ def verify(token):
         # confirmed the registrant controls the contact email yet, so
         # there's nothing actionable for the sysop until this point.
         from ..features.notify import notify_admins
-        notify_body = (
-            f'{entry.name} ({entry.sysop or "unknown sysop"}) at '
-            f'{entry.host} has verified their contact email and is '
-            f'waiting for approval to join the federation registry.')
+        notify_body = _t(
+            'registry.verify.notify_body',
+            '{name} ({sysop}) at {host} has verified their contact email and is '
+            'waiting for approval to join the federation registry.',
+            name=entry.name, sysop=entry.sysop or _t('registry.verify.unknown_sysop', 'unknown sysop'),
+            host=entry.host)
         notify_admins(
             'msp_join_request',
-            title=f'MSP registry: {entry.host} verified, awaiting approval',
+            title=_t('registry.verify.notify_title', 'MSP registry: {host} verified, awaiting approval',
+                     host=entry.host),
             body=notify_body,
             target_url='/admin/registry/')
         # In-app notifications alone only reach a sysop who's already
@@ -478,21 +489,19 @@ def verify(token):
         if sysop_email:
             try:
                 from ..mailer import send_email
-                send_email(
-                    sysop_email,
-                    f'ANetBBS federation: {entry.host} wants to join',
-                    f'{notify_body}\n\n'
-                    f'Review at: {request.host_url.rstrip("/")}'
-                    f'/admin/registry/')
+                review_url = request.host_url.rstrip('/') + '/admin/registry/'
+                subject = _t('registry.verify.sysop_subject', 'ANetBBS federation: {host} wants to join',
+                             host=entry.host)
+                review = _t('registry.verify.review_at', 'Review at: {url}', url=review_url)
+                send_email(sysop_email, subject, f'{notify_body}\n\n{review}')
             except Exception:
                 logging.getLogger(__name__).warning(
                     'registry: failed to email sysop about %s', entry.host,
                     exc_info=True)
-    return render_template_string(
-        '<h1>Contact email verified ✓</h1>'
-        '<p>{{ host }} is now waiting for the registry sysop to approve '
-        'the entry for inclusion in <code>anetbbs.lst</code>.</p>',
-        host=entry.host)
+    return _confirmation_page(
+        _t('registry.verify.verified', 'Contact email verified ✓'),
+        _t('registry.verify.pending', '{host} is now waiting for the registry sysop to approve '
+           'the entry for inclusion in anetbbs.lst.', host=entry.host))
 
 
 def _listed_rows():

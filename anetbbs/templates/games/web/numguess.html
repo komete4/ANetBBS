@@ -12,30 +12,30 @@
 </style>
 
 <div id="numguess-game">
-    <h4 style="color:#00ff00;"><i class="bi bi-123"></i> NUMBER GUESSER</h4>
-    <p style="color:#007700;">I'm thinking of a number between <strong>1</strong> and <strong>100</strong>.</p>
+    <h4 style="color:#00ff00;"><i class="bi bi-123"></i> {{ t("gks.web.number_guesser", "NUMBER GUESSER") }}</h4>
+    <p style="color:#007700;">{{ t("gks.web.i_m_thinking_of_a_number_between", "I'm thinking of a number between") }} <strong>1</strong> and <strong>100</strong>.</p>
 
     <div class="hint-bar" id="hint-bar">
         <div class="hint-marker" id="hint-marker" style="left:50%;"></div>
     </div>
 
-    <div style="font-size:1.2rem; margin:10px 0;" id="ng-message">Enter your guess!</div>
+    <div style="font-size:1.2rem; margin:10px 0;" id="ng-message">{{ t("gks.web.enter_your_guess", "Enter your guess!") }}</div>
 
     <div class="d-flex justify-content-center gap-2 mt-2">
         <input type="number" id="guess-input" min="1" max="100" placeholder="?" autocomplete="off">
         <button id="guess-btn" class="btn btn-primary" style="font-size:1.2rem;">
-            Guess
+            {{ t("gks.web.guess", "Guess") }}
         </button>
     </div>
 
     <div class="mt-3" style="color:#007700;">
-        Guesses: <span id="guess-count">0</span> / 10
+        {{ t("gks.web.guesses", "Guesses:") }} <span id="guess-count">0</span> / 10
     </div>
 
     <div id="ng-history" class="mt-2"></div>
 
     <button id="ng-new" class="btn btn-primary mt-3" style="display:none;">
-        <i class="bi bi-arrow-clockwise"></i> New Game
+        <i class="bi bi-arrow-clockwise"></i> {{ t("gks.web.new_game", "New Game") }}
     </button>
 </div>
 
@@ -47,7 +47,7 @@
         secret = Math.floor(Math.random() * 100) + 1;
         guesses = 0;
         gameOver = false;
-        document.getElementById('ng-message').textContent = 'Enter your guess!';
+        document.getElementById('ng-message').textContent = {{ t("gks.web.games.guess", "Enter your guess!") | tojson }};
         document.getElementById('ng-message').style.color = '#007700';
         document.getElementById('guess-count').textContent = '0';
         document.getElementById('ng-history').innerHTML = '';
@@ -62,7 +62,7 @@
         if (gameOver) return;
         var val = parseInt(document.getElementById('guess-input').value);
         if (isNaN(val) || val < 1 || val > 100) {
-            document.getElementById('ng-message').textContent = 'Please enter a number between 1 and 100!';
+            document.getElementById('ng-message').textContent = {{ t("gks.web.games.guess_range", "Please enter a number between 1 and 100!") | tojson }};
             return;
         }
         guesses++;
@@ -74,21 +74,21 @@
 
         if (val === secret) {
             var pts = Math.max(0, (maxGuesses - guesses + 1) * 10);
-            document.getElementById('ng-message').textContent = '🎉 Correct! It was ' + secret + '! Score: ' + pts;
+            document.getElementById('ng-message').textContent = {{ t("gks.web.games.guess_correct", "🎉 Correct! It was ") | tojson }} + secret + {{ t("gks.web.games.guess_score", "! Score: ") | tojson }} + pts;
             document.getElementById('ng-message').style.color = '#00ff00';
-            entry.textContent = '► ' + val + ' — CORRECT!';
+            entry.textContent = '► ' + val + {{ t("gks.web.games.correct_upper", " — CORRECT!") | tojson }};
             endGame(pts);
         } else if (guesses >= maxGuesses) {
-            document.getElementById('ng-message').textContent = '💀 Out of guesses! It was ' + secret + '.';
+            document.getElementById('ng-message').textContent = {{ t("gks.web.games.guess_exhausted", "💀 Out of guesses! It was ") | tojson }} + secret + '.';
             document.getElementById('ng-message').style.color = '#ff4444';
-            entry.textContent = '► ' + val + (val < secret ? ' — too low' : ' — too high');
+            entry.textContent = '► ' + val + (val < secret ? {{ t("gks.web.games.too_low_inline", " — too low") | tojson }} : {{ t("gks.web.games.too_high_inline", " — too high") | tojson }});
             endGame(0);
         } else {
-            var hint = val < secret ? '▲ Too low!' : '▼ Too high!';
+            var hint = val < secret ? {{ t("gks.web.games.too_low", "▲ Too low!") | tojson }} : {{ t("gks.web.games.too_high", "▼ Too high!") | tojson }};
             var diff = Math.abs(val - secret);
-            var temp = diff < 5 ? ' (burning hot!)' : diff < 15 ? ' (warm)' : ' (cold)';
+            var temp = diff < 5 ? {{ t("gks.web.games.hot", " (burning hot!)") | tojson }} : diff < 15 ? {{ t("gks.web.games.warm", " (warm)") | tojson }} : {{ t("gks.web.games.cold", " (cold)") | tojson }};
             document.getElementById('ng-message').textContent = hint + temp;
-            entry.textContent = '► ' + val + (val < secret ? ' — too low' : ' — too high');
+            entry.textContent = '► ' + val + (val < secret ? {{ t("gks.web.games.too_low_inline", " — too low") | tojson }} : {{ t("gks.web.games.too_high_inline", " — too high") | tojson }});
         }
         entry.style.color = val === secret ? '#00ff00' : '#007700';
         history.insertBefore(entry, history.firstChild);

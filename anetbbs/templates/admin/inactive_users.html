@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Inactive Users{% endblock %}
+{% block title %}{{ t('gks.admin.copy.inactive_users_1ab0aee', "Inactive Users") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-person-dash"></i> {{ t('ui.heading.inactive_users', 'Inactive Users') }}</h1>
-    <p class="small text-muted">Users with no login in the last {{ days }} day(s).</p>
+    <p class="small text-muted">{{ t('gks.admin.copy.users_with_no_login_in_the_last_048f621', "Users with no login in the last") }} {{ days }} {{ t('gks.admin.copy.day_s_a2b731e', "day(s).") }}</p>
 </div>
 
 <form method="get" class="d-flex gap-2 mb-3 align-items-end">
@@ -43,11 +43,11 @@
         <div>
             <button name="action" value="pm" class="btn btn-primary"><i class="bi bi-envelope"></i> {{ t('admin.daily.send_pm', 'Send PM') }}</button>
             <button name="action" value="deactivate" class="btn btn-warning"
-                    onclick="return confirm('Deactivate (soft-disable) checked users?');">
+                    data-confirm-message="{{ t('gks.admin.confirm.deactivate_soft_disable_checked_users_25309a5', "Deactivate (soft-disable) checked users?") }}" onclick="return confirm(this.dataset.confirmMessage);">
                 <i class="bi bi-power"></i> {{ t('admin.daily.deactivate', 'Deactivate') }}
             </button>
             <button name="action" value="delete" class="btn btn-danger"
-                    onclick="return confirm('Permanently DELETE checked users?');">
+                    data-confirm-message="{{ t('gks.admin.confirm.permanently_delete_checked_users_16ad827', "Permanently DELETE checked users?") }}" onclick="return confirm(this.dataset.confirmMessage);">
                 <i class="bi bi-trash"></i> {{ t('ui.delete', 'Delete') }}
             </button>
         </div>

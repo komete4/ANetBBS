@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Sysop Console{% endblock %}
+{% block title %}{{ t('gks.admin.copy.sysop_console_5238cdd', "Sysop Console") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-terminal"></i> {{ t('ui.heading.sysop_console', 'Sysop Console') }}</h1>
-    <p>Quick read-only commands. Type <code>help</code> for the list.</p>
+    <p>{{ t('gks.admin.copy.quick_read_only_commands_type_b80f2cd', "Quick read-only commands. Type") }} <code>help</code> {{ t('gks.admin.copy.for_the_list_edcb925', "for the list.") }}</p>
 </div>
 
 <form method="post" class="card mb-3">
@@ -15,7 +15,7 @@
             <span class="input-group-text">$</span>
             <input type="text" name="cmd" class="form-control" autofocus
                    value="{{ cmd }}" placeholder="help">
-            <button class="btn btn-primary">Run</button>
+            <button class="btn btn-primary">{{ t('gks.admin.copy.run_00d60e3', "Run") }}</button>
         </div>
     </div>
 </form>

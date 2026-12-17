@@ -18,14 +18,14 @@
 </style>
 
 <div id="adv-game">
-    <h4 style="color:#00ff00;"><i class="bi bi-map"></i> TEXT ADVENTURE</h4>
+    <h4 style="color:#00ff00;"><i class="bi bi-map"></i> {{ t("gks.web.text_adventure", "TEXT ADVENTURE") }}</h4>
     <div id="adv-output"></div>
     <div id="adv-input-row">
-        <input id="adv-input" placeholder="Enter command (e.g. go north, look, take key)…" autocomplete="off">
-        <button id="adv-submit" class="btn btn-primary">→ Enter</button>
+        <input id="adv-input" placeholder="{{ t("gks.web.enter_command_e_g_go_north_look_take", "Enter command (e.g. go north, look, take key)…") }}" autocomplete="off">
+        <button id="adv-submit" class="btn btn-primary">{{ t("gks.web.enter_73b5bf", "→ Enter") }}</button>
     </div>
     <p style="color:#007700; font-size:.8rem; margin-top:6px;">
-        Commands: <code>look</code> • <code>go [direction]</code> • <code>take [item]</code> •
+        {{ t("gks.web.commands", "Commands:") }} <code>look</code> • <code>go [direction]</code> • <code>take [item]</code> •
         <code>drop [item]</code> • <code>inventory</code> • <code>use [item]</code> •
         <code>examine [item]</code> • <code>help</code>
     </p>

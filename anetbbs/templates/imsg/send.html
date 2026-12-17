@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Send IM — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.send_im", "Send IM —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container my-4" style="max-width:720px;">
@@ -16,8 +16,7 @@
             {{ form.recipient(class="form-control",
                 placeholder="sysop@bbs.example.com") }}
             <div class="form-text">
-                Tip: you can paste <code>user@host</code> here and leave
-                the Host field blank — we'll split it for you.
+                {{ t("gks.web.tip_you_can_paste", "Tip: you can paste") }} <code>user@host</code> {{ t("gks.web.here_and_leave_the_host_field_blank_we", "here and leave the Host field blank — we'll split it for you.") }}
             </div>
         </div>
 
@@ -37,7 +36,7 @@
             {{ form.message.label(class="form-label") }}
             {{ form.message(class="form-control", rows=8,
                 style="font-family:monospace;") }}
-            <div class="form-text">8 KB max per RFC 1312.</div>
+            <div class="form-text">{{ t("gks.web.8_kb_max_per_rfc_1312", "8 KB max per RFC 1312.") }}</div>
         </div>
 
         <button class="btn btn-success">

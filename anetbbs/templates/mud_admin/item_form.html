@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Edit' if item else 'New' }} Item — Admin{% endblock %}
+{% block title %}{{ 'Edit' if item else 'New' }} {{ t('gks.admin.copy.item_admin_f3ed662', "Item — Admin") }}{% endblock %}
 {% block content %}
-<h3>{{ 'Edit' if item else 'New' }} Item</h3>
+<h3>{{ 'Edit' if item else 'New' }} {{ t('gks.admin.copy.item_652bcc3', "Item") }}</h3>
 <form method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if not item %}
   <div class="mb-3">
-    <label class="form-label">Slug (URL-safe, permanent)</label>
+    <label class="form-label">{{ t('gks.admin.copy.slug_url_safe_permanent_0b960cd', "Slug (URL-safe, permanent)") }}</label>
     <input type="text" class="form-control" name="slug" required>
   </div>
   {% endif %}
@@ -28,28 +28,28 @@
   </div>
   <div class="row">
     <div class="col-md-3 mb-3">
-      <label class="form-label">Attack bonus</label>
+      <label class="form-label">{{ t('gks.admin.copy.attack_bonus_8adfae0', "Attack bonus") }}</label>
       <input type="number" class="form-control" name="attack_bonus" value="{{ item.attack_bonus if item else 0 }}">
     </div>
     <div class="col-md-3 mb-3">
-      <label class="form-label">Defense bonus</label>
+      <label class="form-label">{{ t('gks.admin.copy.defense_bonus_45567be', "Defense bonus") }}</label>
       <input type="number" class="form-control" name="defense_bonus" value="{{ item.defense_bonus if item else 0 }}">
     </div>
     <div class="col-md-3 mb-3">
-      <label class="form-label">Heal amount</label>
+      <label class="form-label">{{ t('gks.admin.copy.heal_amount_92cfe2e', "Heal amount") }}</label>
       <input type="number" class="form-control" name="heal_amount" value="{{ item.heal_amount if item else 0 }}">
     </div>
     <div class="col-md-3 mb-3">
-      <label class="form-label">Value (gold)</label>
+      <label class="form-label">{{ t('gks.admin.copy.value_gold_0eb1cda', "Value (gold)") }}</label>
       <input type="number" class="form-control" name="value" value="{{ item.value if item else 0 }}">
     </div>
   </div>
   <div class="form-check mb-3">
     <input class="form-check-input" type="checkbox" name="is_shop_stock" id="is_shop_stock" {{ 'checked' if item and item.is_shop_stock }}>
-    <label class="form-check-label" for="is_shop_stock">Sold at the village shop</label>
+    <label class="form-check-label" for="is_shop_stock">{{ t('gks.admin.copy.sold_at_the_village_shop_b641cf8', "Sold at the village shop") }}</label>
   </div>
   <div class="mb-3">
-    <label class="form-label">Required class</label>
+    <label class="form-label">{{ t('gks.admin.copy.required_class_b08b8fe', "Required class") }}</label>
     <select class="form-select" name="required_class">
       {% for cls in required_class_choices %}
       <option value="{{ cls }}" {{ 'selected' if item and (item.required_class or '') == cls }}>{{ cls if cls else 'Any class' }}</option>

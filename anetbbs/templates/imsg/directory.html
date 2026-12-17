@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}BBS Directory — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.bbs_directory", "BBS Directory —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container my-4">
@@ -7,9 +7,7 @@
         <div>
             <h2 class="mb-1"><i class="bi bi-globe2"></i> {{ t('ui.heading.inter_bbs_directory', 'Inter-BBS Directory') }}</h2>
             <p class="text-muted mb-0">
-                BBSes from the <code>sbbsimsg.lst</code> registry that participate
-                in inter-BBS instant messaging. Click <em>{{ t('web.user.who_s_online', "Who's online") }}</em> to
-                query a remote system live, then <em>{{ t('ui.send_im', 'Send IM') }}</em> to send a message.
+                {{ t("gks.web.bbses_from_the", "BBSes from the") }} <code>sbbsimsg.lst</code> {{ t("gks.web.registry_that_participate_in_inter_bbs_instant_messaging", "registry that participate in inter-BBS instant messaging. Click") }} <em>{{ t('web.user.who_s_online', "Who's online") }}</em> {{ t("gks.web.to_query_a_remote_system_live_then", "to query a remote system live, then") }} <em>{{ t('ui.send_im', 'Send IM') }}</em> {{ t("gks.web.to_send_a_message", "to send a message.") }}
             </p>
         </div>
         <div>
@@ -20,7 +18,7 @@
             <form method="post" action="{{ url_for('imsg.directory_refresh') }}" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-primary btn-sm">
-                    <i class="bi bi-arrow-clockwise"></i> Refresh from Vertrauen
+                    <i class="bi bi-arrow-clockwise"></i> {{ t("gks.web.refresh_from_vertrauen", "Refresh from Vertrauen") }}
                 </button>
             </form>
             {% endif %}
@@ -36,17 +34,17 @@
                         <span class="badge bg-primary"><i class="bi bi-star-fill"></i> {{ t('web.user.your_bbs', 'Your BBS') }}</span>
                         <h5 class="mb-0">{{ self_entry.name }}</h5>
                         {% if self_entry.is_listed %}
-                            <span class="badge bg-success" title="Published in the federation directory">{{ t('network_ui.peer_listed', 'Listed') }}</span>
+                            <span class="badge bg-success" title="{{ t("gks.web.published_in_the_federation_directory", "Published in the federation directory") }}">{{ t('network_ui.peer_listed', 'Listed') }}</span>
                         {% elif self_entry.is_listed is false %}
-                            <span class="badge bg-warning text-dark" title="Registered but waiting for hub approval">{{ t('ui.pending', 'Pending') }}</span>
+                            <span class="badge bg-warning text-dark" title="{{ t("gks.web.registered_but_waiting_for_hub_approval", "Registered but waiting for hub approval") }}">{{ t('ui.pending', 'Pending') }}</span>
                         {% else %}
-                            <span class="badge bg-secondary" title="Not registered on the federation hub yet">{{ t('web.user.not_registered', 'Not registered') }}</span>
+                            <span class="badge bg-secondary" title="{{ t("gks.web.not_registered_on_the_federation_hub_yet", "Not registered on the federation hub yet") }}">{{ t('web.user.not_registered', 'Not registered') }}</span>
                         {% endif %}
                     </div>
                     <div class="text-muted small">
                         <code>{{ self_entry.hostname }}</code>
                         — MSP {{ self_entry.msp_port }}, SYSTAT {{ self_entry.systat_port }}
-                        {% if self_entry.sysop %} · sysop <strong>{{ self_entry.sysop }}</strong>{% endif %}
+                        {% if self_entry.sysop %} {{ t("gks.web.sysop", "· sysop") }} <strong>{{ self_entry.sysop }}</strong>{% endif %}
                         {% if self_entry.location %} · {{ self_entry.location }}{% endif %}
                     </div>
                 </div>
@@ -58,7 +56,7 @@
                     {% if current_user.is_admin and self_entry.is_listed is none %}
                     <a href="{{ url_for('admin.registry_self') }}"
                        class="btn btn-outline-primary btn-sm">
-                        <i class="bi bi-cloud-upload"></i> Register on hub
+                        <i class="bi bi-cloud-upload"></i> {{ t("gks.web.register_on_hub", "Register on hub") }}
                     </a>
                     {% endif %}
                 </div>
@@ -77,8 +75,8 @@
 
     {% if not rows %}
         <div class="alert alert-warning">
-            Directory is empty. Click <strong>Refresh from Vertrauen</strong>
-            to pull <code>ftp://vert.synchro.net/sbbsimsg.lst</code>.
+            {{ t("gks.web.directory_is_empty_click", "Directory is empty. Click") }} <strong>{{ t("gks.web.refresh_from_vertrauen", "Refresh from Vertrauen") }}</strong>
+            {{ t("gks.web.to_pull", "to pull") }} <code>ftp://vert.synchro.net/sbbsimsg.lst</code>.
         </div>
     {% else %}
         <table class="table table-sm table-hover">
@@ -86,7 +84,7 @@
                 <tr>
                     <th>{{ t('ui.name', 'Name') }}</th>
                     <th>{{ t('admin.advanced.hostname', 'Hostname') }}</th>
-                    <th>Software</th>
+                    <th>{{ t("gks.web.software", "Software") }}</th>
                     <th>{{ t('web.user.sysop_location', 'Sysop / Location') }}</th>
                     <th>{{ t('ui.last_seen', 'Last Seen') }}</th>
                     <th class="text-end">{{ t('ui.actions', 'Actions') }}</th>

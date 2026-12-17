@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}{{ action }} Custom Field - Admin{% endblock %}
+{% block title %}{{ action }} {{ t('gks.admin.copy.custom_field_admin_7a1cdd4', "Custom Field - Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-card-list"></i> {{ action }} Custom Field</h1>
+    <h1><i class="bi bi-card-list"></i> {{ action }} {{ t('gks.admin.copy.custom_field_9c03512', "Custom Field") }}</h1>
 </div>
 
 <div class="row justify-content-center">
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header">{{ action }} Field</div>
+            <div class="card-header">{{ action }} {{ t('gks.admin.copy.field_f45fc1d', "Field") }}</div>
             <div class="card-body">
                 <form method="post">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -49,7 +49,7 @@
                     <div class="mb-3" id="choices_block" style="display:none">
                         {{ form.choices.label(class="form-label") }}
                         {{ form.choices(class="form-control", rows="5", placeholder="One choice per line") }}
-                        <small class="text-muted">One option per line. Only used when Type is <code>select</code>.</small>
+                        <small class="text-muted">{{ t('gks.admin.copy.one_option_per_line_only_used_when_type_is_7ab25ce', "One option per line. Only used when Type is") }} <code>select</code>.</small>
                     </div>
 
                     <div class="mb-3">

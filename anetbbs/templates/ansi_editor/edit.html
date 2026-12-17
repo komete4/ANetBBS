@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Edit: {{ art.name }}{% endblock %}
+{% block title %}{{ t("gks.web.edit", "Edit:") }} {{ art.name }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -24,9 +24,9 @@
         <ul class="dropdown-menu" style="background-color:var(--theme-bg-dark);border:1px solid var(--theme-primary);">
             <li><a class="dropdown-item" href="{{ url_for('ansi_editor.raw_bin', art_id=art.id) }}">{{ t('admin.appearance.bin_raw_char_attribute_lowercase', '.bin (raw char+attribute)') }}</a></li>
             <li><a class="dropdown-item" href="{{ url_for('ansi_editor.raw_xbin', art_id=art.id) }}">.xb (XBin)</a></li>
-            <li><a class="dropdown-item" href="{{ url_for('ansi_editor.raw_pcboard', art_id=art.id) }}">.pcb (PCBoard @X codes)</a></li>
-            <li><a class="dropdown-item" href="{{ url_for('ansi_editor.raw_pipe', art_id=art.id) }}">.ren (Renegade/Mystic pipe codes)</a></li>
-            <li><a class="dropdown-item" href="{{ url_for('ansi_editor.raw_synchronet', art_id=art.id) }}">.syn (Synchronet Ctrl-A codes)</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('ansi_editor.raw_pcboard', art_id=art.id) }}">{{ t("gks.web.pcb_pcboard_x_codes", ".pcb (PCBoard @X codes)") }}</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('ansi_editor.raw_pipe', art_id=art.id) }}">{{ t("gks.web.ren_renegade_mystic_pipe_codes", ".ren (Renegade/Mystic pipe codes)") }}</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('ansi_editor.raw_synchronet', art_id=art.id) }}">{{ t("gks.web.syn_synchronet_ctrl_a_codes", ".syn (Synchronet Ctrl-A codes)") }}</a></li>
         </ul>
     </div>
     <form method="post" action="{{ url_for('ansi_editor.duplicate', art_id=art.id) }}" style="display:inline;">
@@ -60,14 +60,14 @@
                     {% for m in menus %}
                         <option value="{{ m.id }}">
                             {{ m.name }} — {{ m.title }}
-                            {% if m.is_default %}(default){% endif %}
+                            {% if m.is_default %}{{ t("gks.web.default", "(default)") }}{% endif %}
                         </option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-4">
                 <button class="btn btn-success w-100"
-                        onclick="return confirm('Apply this art as the ANSI screen for the selected menu?')">
+                        onclick="return confirm({{ t("gks.web.confirm.ansi_selected_menu", "Apply this art as the ANSI screen for the selected menu?") | tojson | forceescape }})">
                     <i class="bi bi-check2-circle"></i> {{ t('ui.apply', 'Apply') }}
                 </button>
             </div>
@@ -93,7 +93,7 @@
             </div>
             <div class="col-md-4">
                 <button class="btn btn-info w-100"
-                        onclick="return confirm('Apply this art to the selected screen slot?')">
+                        onclick="return confirm({{ t("gks.web.confirm.ansi_selected_slot", "Apply this art to the selected screen slot?") | tojson | forceescape }})">
                     <i class="bi bi-check2-circle"></i> {{ t('ui.apply', 'Apply') }}
                 </button>
             </div>

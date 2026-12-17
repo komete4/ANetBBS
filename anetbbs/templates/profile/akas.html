@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}AKAs - Profile{% endblock %}
+{% block title %}{{ t("gks.web.akas_profile", "AKAs - Profile") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -14,7 +14,7 @@
     {% if akas %}
         <table class="table table-sm mb-0">
             <thead><tr>
-                <th>{{ t('ui.address', 'Address') }}</th><th>{{ t('ui.domain', 'Domain') }}</th><th>Primary</th><th></th>
+                <th>{{ t('ui.address', 'Address') }}</th><th>{{ t('ui.domain', 'Domain') }}</th><th>{{ t("gks.web.primary", "Primary") }}</th><th></th>
             </tr></thead>
             <tbody>
             {% for a in akas %}
@@ -23,7 +23,7 @@
                     <td>{{ a.domain }}</td>
                     <td>
                         {% if a.is_primary %}
-                            <span class="badge bg-success">primary</span>
+                            <span class="badge bg-success">{{ t("gks.web.primary_986a1b", "primary") }}</span>
                         {% else %}
                             <form method="post" style="display:inline;">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -39,7 +39,7 @@
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="aka_id" value="{{ a.id }}">
                             <button class="btn btn-link btn-sm text-danger p-0"
-                                    onclick="return confirm('Delete {{ a.address }}?')">{{ t('admin.daily.delete_lower', 'delete') }}</button>
+                                    onclick="return confirm({{ t("gks.web.confirm.delete_named", "Delete {name}?", name=a.address) | tojson | forceescape }})">{{ t('admin.daily.delete_lower', 'delete') }}</button>
                         </form>
                     </td>
                 </tr>
@@ -63,7 +63,7 @@
                 <input type="text" name="address" class="form-control"
                        placeholder="1:234/5 or 21:1/100"
                        pattern="^\d+:\d+/\d+(\.\d+)?$" required>
-                <div class="form-text">Format: <code>zone:net/node[.point]</code></div>
+                <div class="form-text">{{ t("gks.web.format", "Format:") }} <code>zone:net/node[.point]</code></div>
             </div>
             <div class="col-md-4">
                 <label class="form-label">{{ t('ui.domain', 'Domain') }}</label>

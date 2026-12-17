@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Compose Netmail — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.compose_netmail", "Compose Netmail —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container my-4" style="max-width: 800px;">
@@ -45,7 +45,7 @@
         <div class="mb-2">
             <label for="qwknm_tagline_id" class="form-label">{{ t('web.user.add_a_tagline_optional', 'Add a tagline (optional)') }}</label>
             <select name="tagline_id" id="qwknm_tagline_id" class="form-select" size="6">
-                <option value="">-- None --</option>
+                <option value="">{{ t("gks.web.none", "-- None --") }}</option>
                 {% for t in taglines %}
                 <option value="{{ t.id }}">{{ t.localized_text() }}</option>
                 {% endfor %}

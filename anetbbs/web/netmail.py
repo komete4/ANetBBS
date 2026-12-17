@@ -216,8 +216,7 @@ def compose(reply_to=None):
         # Audit H-2: header fields end up in FTN kludges and packet
         # headers; no control characters may reach them.
         if any(_CTRL_RE.search(v) for v in (to_address, to_name, subject, from_aka)):
-            flash('Control characters are not allowed in the address, '
-                  'name or subject fields.', 'danger')
+            flash(translate('gks.web.netmail.control_characters', 'Control characters are not allowed in the address, name or subject fields.'), 'danger')
             from ..models import get_active_taglines
             return render_template('netmail/compose.html',
                                    networks=networks, user_akas=user_akas,
@@ -234,7 +233,7 @@ def compose(reply_to=None):
             if getattr(current_user, 'is_admin', False):
                 _allowed_from |= {n.our_address for n in networks if n.our_address}
             if from_aka not in _allowed_from or not parse_address(from_aka):
-                flash('You can only send from one of your own FTN addresses.', 'danger')
+                flash(translate('gks.web.netmail.own_address_only', 'You can only send from one of your own FTN addresses.'), 'danger')
                 from ..models import get_active_taglines
                 return render_template('netmail/compose.html',
                                        networks=networks, user_akas=user_akas,
@@ -279,8 +278,7 @@ def compose(reply_to=None):
             network = EchomailNetwork.query.filter_by(
                 id=parent.network_id, is_active=True).first()
             if network is None:
-                flash('The network this netmail arrived on is no longer '
-                     'active.', 'danger')
+                flash(translate('gks.web.netmail.network_inactive', 'The network this netmail arrived on is no longer active.'), 'danger')
                 from ..models import get_active_taglines
                 return render_template('netmail/compose.html',
                                        networks=networks, user_akas=user_akas,
@@ -457,8 +455,7 @@ def compose(reply_to=None):
                     _app.logger.error('Direct crash-send thread error: %s', exc)
 
             threading.Thread(target=_run, daemon=True).start()
-            flash(f'Crash-dialing {to_address} directly to deliver this reply '
-                 f'— check the message for delivery status shortly.', 'info')
+            flash(translate('gks.web.netmail.direct_reply', 'Crash-dialing {address} directly to deliver this reply — check the message for delivery status shortly.', address=to_address), 'info')
             return redirect(url_for('netmail.read', msg_id=m.id))
         if m.is_crash:
             # A normal (non-direct-crash-reply) netmail that ticked the

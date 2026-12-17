@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Theme Management - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.theme_management_admin_c989a1a', "Theme Management - Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -48,7 +48,7 @@
                         <a href="{{ url_for('admin.edit_theme', theme_id=theme.id) }}" class="btn btn-sm btn-primary" title="{{ t('ui.edit', 'Edit') }}"><i class="bi bi-pencil"></i></a>
                         {% if not theme.is_default %}
                         <form method="post" action="{{ url_for('admin.delete_theme', theme_id=theme.id) }}" class="d-inline"
-                              onsubmit="return confirm('Delete theme &quot;{{ theme.display_name }}&quot;? Users with this theme will revert to default.');">
+                              data-confirm-message="{{ t('gks.admin.confirm.delete_theme_value_users_with_this_theme_will_re_018a6f8', "Delete theme \"{value}\"? Users with this theme will revert to default.", value=theme.display_name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-danger" title="{{ t('ui.delete', 'Delete') }}"><i class="bi bi-trash"></i></button>
                         </form>

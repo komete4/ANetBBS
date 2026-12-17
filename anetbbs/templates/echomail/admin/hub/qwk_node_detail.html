@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}QWK Node: {{ node.packet_id }} — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.qwk_node_7a43c9c', "QWK Node:") }} {{ node.packet_id }} — {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
-        <h1><i class="bi bi-archive"></i> QWK Node: {{ node.packet_id }}</h1>
-        <p>{{ node.name }}{% if node.sysop %} — Sysop: {{ node.sysop }}{% endif %}</p>
+        <h1><i class="bi bi-archive"></i> {{ t('gks.admin.copy.qwk_node_7a43c9c', "QWK Node:") }} {{ node.packet_id }}</h1>
+        <p>{{ node.name }}{% if node.sysop %} {{ t('gks.admin.copy.sysop_f8936dd', "— Sysop:") }} {{ node.sysop }}{% endif %}</p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ url_for('hub_admin.edit_qwk_node', node_id=node.id) }}" class="btn btn-secondary">{{ t('ui.edit', 'Edit') }}</a>
@@ -24,26 +24,26 @@
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="card h-100">
-            <div class="card-header">Node Info</div>
+            <div class="card-header">{{ t('gks.admin.copy.node_info_24a69f3', "Node Info") }}</div>
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tr><th>{{ t('ui.packet_id', 'Packet ID') }}</th><td><code>{{ node.packet_id }}</code></td></tr>
                     <tr><th>{{ t('ui.bbs_name', 'BBS Name') }}</th><td>{{ node.name }}</td></tr>
-                    <tr><th>Sysop</th><td>{{ node.sysop or '—' }}</td></tr>
+                    <tr><th>{{ t('gks.admin.copy.sysop_e608085', "Sysop") }}</th><td>{{ node.sysop or '—' }}</td></tr>
                     <tr><th>{{ t('ui.email', 'Email') }}</th><td>{{ node.email or '—' }}</td></tr>
                     <tr><th>{{ t('ui.password', 'Password') }}</th><td><code>{{ node.password }}</code></td></tr>
                     <tr><th>{{ t('ui.status', 'Status') }}</th><td>
                         {% if node.is_active %}<span class="badge bg-success">{{ t('transfer.ui.active', 'active') }}</span>
-                        {% else %}<span class="badge bg-secondary">inactive</span>{% endif %}
+                        {% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.inactive_d102261', "inactive") }}</span>{% endif %}
                     </td></tr>
                     <tr><th>{{ t('ui.last_poll', 'Last Poll') }}</th><td>
                         {% if node.last_poll_at %}{{ node.last_poll_at|eastern('%Y-%m-%d %H:%M %Z') }}
-                        {% else %}<span class="text-muted">never polled</span>{% endif %}
+                        {% else %}<span class="text-muted">{{ t('gks.admin.copy.never_polled_5e2aff8', "never polled") }}</span>{% endif %}
                     </td></tr>
-                    <tr><th>Conferences</th><td>{{ subscriptions|length }}</td></tr>
+                    <tr><th>{{ t('gks.admin.copy.conferences_dc2055f', "Conferences") }}</th><td>{{ subscriptions|length }}</td></tr>
                 </table>
                 <div class="mt-3 p-2 rounded" style="background:rgba(0,0,0,0.2); font-size:0.8rem;">
-                    <strong>Download URL:</strong><br>
+                    <strong>{{ t('gks.admin.copy.download_url_3251421', "Download URL:") }}</strong><br>
                     <code>GET /qwkhub/{{ node.packet_id.lower() }}.qwk</code>
                 </div>
             </div>
@@ -54,15 +54,15 @@
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-chat-square-text"></i> {{ t('admin.ui.conference_subscriptions', 'Conference Subscriptions') }}</span>
                 <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-primary">{{ subscriptions|length }} subscribed</span>
+                    <span class="badge bg-primary">{{ subscriptions|length }} {{ t('gks.admin.copy.subscribed_abc12f8', "subscribed") }}</span>
                     <details class="d-inline-block">
                         <summary class="btn btn-sm btn-outline-primary" style="list-style:none; cursor:pointer;">
-                            <i class="bi bi-check2-all"></i> Subscribe to All
+                            <i class="bi bi-check2-all"></i> {{ t('gks.admin.copy.subscribe_to_all_0c4bff6', "Subscribe to All") }}
                         </summary>
                         <form method="POST" action="{{ url_for('hub_admin.qwk_subscribe_all', node_id=node.id) }}"
                               class="p-2 mt-1 rounded" style="background:rgba(0,0,0,0.2); position:absolute; z-index:10;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <div class="mb-2" style="font-size:0.85rem;">Pick which QWK network(s):</div>
+                            <div class="mb-2" style="font-size:0.85rem;">{{ t('gks.admin.copy.pick_which_qwk_network_s_c7ee9d0', "Pick which QWK network(s):") }}</div>
                             {% for net in qwk_networks %}
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="network_ids"
@@ -70,7 +70,7 @@
                                 <label class="form-check-label" for="qwksuball_net_{{ net.id }}" style="font-size:0.85rem;">{{ net.name }}</label>
                             </div>
                             {% endfor %}
-                            <button type="submit" class="btn btn-sm btn-primary mt-2">Subscribe to Selected</button>
+                            <button type="submit" class="btn btn-sm btn-primary mt-2">{{ t('gks.admin.copy.subscribe_to_selected_6a3b0bc', "Subscribe to Selected") }}</button>
                         </form>
                     </details>
                 </div>
@@ -78,7 +78,7 @@
             <div class="card-body p-0" style="max-height:360px; overflow-y:auto;">
                 {% if subscriptions %}
                 <table class="table table-striped table-sm mb-0">
-                    <thead><tr><th>Conf#</th><th>{{ t('admin.ui.area_tag', 'Area Tag') }}</th><th>{{ t('ui.network', 'Network') }}</th><th>{{ t('admin.ui.high_water_mark', 'High-Water Mark') }}</th><th>{{ t('ui.actions', 'Actions') }}</th></tr></thead>
+                    <thead><tr><th>{{ t('gks.admin.copy.conf_9642f1c', "Conf#") }}</th><th>{{ t('admin.ui.area_tag', 'Area Tag') }}</th><th>{{ t('ui.network', 'Network') }}</th><th>{{ t('admin.ui.high_water_mark', 'High-Water Mark') }}</th><th>{{ t('ui.actions', 'Actions') }}</th></tr></thead>
                     <tbody>
                         {% for sub in subscriptions %}
                         <tr>
@@ -86,8 +86,8 @@
                             <td><code>{{ sub.echo_area.tag }}</code></td>
                             <td>{{ sub.echo_area.network.name }}</td>
                             <td style="font-size:0.8rem;">
-                                {% if sub.last_message_id %}msg #{{ sub.last_message_id }}
-                                {% else %}<span class="text-muted">all (no HWM)</span>{% endif %}
+                                {% if sub.last_message_id %}{{ t('gks.admin.copy.msg_a291bbe', "msg #") }}{{ sub.last_message_id }}
+                                {% else %}<span class="text-muted">{{ t('gks.admin.copy.all_no_hwm_312922b', "all (no HWM)") }}</span>{% endif %}
                             </td>
                             <td>
                                 <form method="POST" action="{{ url_for('hub_admin.qwk_subscribe', node_id=node.id) }}" style="display:inline;">
@@ -99,7 +99,7 @@
                                 <form method="POST" action="{{ url_for('hub_admin.qwk_reset_hwm', node_id=node.id) }}" style="display:inline;">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="area_id" value="{{ sub.echo_area_id }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Reset high-water mark (node will re-receive all messages)">Reset HWM</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Reset high-water mark (node will re-receive all messages)">{{ t('gks.admin.copy.reset_hwm_543b1a5', "Reset HWM") }}</button>
                                 </form>
                             </td>
                         </tr>
@@ -107,7 +107,7 @@
                     </tbody>
                 </table>
                 {% else %}
-                <div class="text-center p-3 text-muted">No conference subscriptions yet.</div>
+                <div class="text-center p-3 text-muted">{{ t('gks.admin.copy.no_conference_subscriptions_yet_3a86094', "No conference subscriptions yet.") }}</div>
                 {% endif %}
             </div>
         </div>
@@ -124,7 +124,7 @@
             <div class="col-md-8">
                 <label class="form-label">{{ t('admin.ui.echo_area', 'Echo Area') }}</label>
                 <select name="area_id" class="form-select">
-                    <option value="">— choose area —</option>
+                    <option value="">{{ t('gks.admin.copy.choose_area_8fac9fe', "— choose area —") }}</option>
                     {% for area in all_areas %}
                     {% if area.id not in subscribed_area_ids %}
                     <option value="{{ area.id }}">{{ area.tag }} ({{ area.network.name }})</option>

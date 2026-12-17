@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Bulletin Management - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.bulletin_management_admin_13ea391', "Bulletin Management - Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -9,7 +9,7 @@
 
 <div class="text-end mb-3 d-flex gap-2 justify-content-end">
     <form method="post" action="{{ url_for('admin.purge_expired_bulletins') }}"
-          onsubmit="return confirm('Permanently delete all expired bulletins?');">
+          data-confirm-message="{{ t('gks.admin.confirm.permanently_delete_all_expired_bulletins_3afaa55', "Permanently delete all expired bulletins?") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn btn-outline-danger"><i class="bi bi-archive"></i> {{ t('admin.daily.purge_expired', 'Purge Expired') }}</button>
     </form>

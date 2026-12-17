@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Galleries — Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.galleries_admin_3179f92', "Galleries — Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-images"></i> {{ t('ui.heading.gallery_admin', 'Gallery Admin') }}</h1>
-    <p>Manage image gallery collections.</p>
+    <p>{{ t('gks.admin.copy.manage_image_gallery_collections_54c1dda', "Manage image gallery collections.") }}</p>
 </div>
 
 <div class="d-flex justify-content-between mb-3">
     <a href="{{ url_for('gallery.index') }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-arrow-left"></i> View Galleries
+        <i class="bi bi-arrow-left"></i> {{ t('gks.admin.copy.view_galleries_5f3b086', "View Galleries") }}
     </a>
     <a href="{{ url_for('gallery_admin.add') }}" class="btn btn-primary">
         <i class="bi bi-plus-circle"></i> {{ t('admin.ui.add_gallery', 'Add Gallery') }}
@@ -21,8 +21,8 @@
         <table class="table table-striped mb-0">
             <thead>
                 <tr>
-                    <th>{{ t('ui.label', 'Label') }}</th><th>{{ t('ui.slug', 'Slug') }}</th><th>Path</th>
-                    <th>Images</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('admin.daily.order', 'Order') }}</th><th>{{ t('ui.actions', 'Actions') }}</th>
+                    <th>{{ t('ui.label', 'Label') }}</th><th>{{ t('ui.slug', 'Slug') }}</th><th>{{ t('gks.admin.copy.path_62fa5a5', "Path") }}</th>
+                    <th>{{ t('gks.admin.copy.images_be7e2f2', "Images") }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('admin.daily.order', 'Order') }}</th><th>{{ t('ui.actions', 'Actions') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -34,12 +34,12 @@
                     <td><code>{{ g.slug }}</code></td>
                     <td style="font-size:.85rem;font-family:monospace;">
                         {{ g.path }}
-                        {% if not g.exists %}<br><span style="color:#ff6600">⚠ Directory missing</span>{% endif %}
+                        {% if not g.exists %}<br><span style="color:#ff6600">{{ t('gks.admin.copy.directory_missing_64dcd44', "⚠ Directory missing") }}</span>{% endif %}
                     </td>
                     <td>{{ g.count }}</td>
                     <td>
-                        {% if g.is_active %}<span style="color:#00ff00">✓ Active</span>
-                        {% else %}<span style="color:#888">— Disabled</span>{% endif %}
+                        {% if g.is_active %}<span style="color:#00ff00">{{ t('gks.admin.copy.active_1cd3bc5', "✓ Active") }}</span>
+                        {% else %}<span style="color:#888">{{ t('gks.admin.copy.disabled_e3afc64', "— Disabled") }}</span>{% endif %}
                     </td>
                     <td>{{ g.sort_order }}</td>
                     <td>
@@ -59,8 +59,8 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="7" class="text-center p-4">No galleries configured.
-                    <a href="{{ url_for('gallery_admin.add') }}">Add the first one.</a>
+                <tr><td colspan="7" class="text-center p-4">{{ t('gks.admin.copy.no_galleries_configured_90610c2', "No galleries configured.") }}
+                    <a href="{{ url_for('gallery_admin.add') }}">{{ t('gks.admin.copy.add_the_first_one_72b0d5a', "Add the first one.") }}</a>
                 </td></tr>
                 {% endfor %}
             </tbody>

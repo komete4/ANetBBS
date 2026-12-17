@@ -18,21 +18,21 @@
 <div id="brk-wrap">
     <div id="brk-hud">
         <div><div class="label">{{ t('ui.score', 'Score') }}</div><span id="brk-score">0</span></div>
-        <div style="text-align:center;"><div class="label">Level</div><span id="brk-level">1</span></div>
-        <div style="text-align:right;"><div class="label">Lives</div><span id="brk-lives">❤️❤️❤️</span></div>
+        <div style="text-align:center;"><div class="label">{{ t("gks.web.level", "Level") }}</div><span id="brk-level">1</span></div>
+        <div style="text-align:right;"><div class="label">{{ t("gks.web.lives", "Lives") }}</div><span id="brk-lives">❤️❤️❤️</span></div>
     </div>
     <div id="brk-container">
         <canvas id="brk-canvas" width="480" height="520"></canvas>
         <div id="brk-overlay">
             <h2>BREAKOUT</h2>
-            <p style="color:#aaa;font-size:.85rem;">Mouse or arrow keys to move paddle</p>
-            <p style="color:#aaa;font-size:.8rem;">Catch power-ups! Clear all bricks to advance.</p>
-            <button id="brk-btn-start" class="btn btn-warning mt-3">Start Game</button>
+            <p style="color:#aaa;font-size:.85rem;">{{ t("gks.web.mouse_or_arrow_keys_to_move_paddle", "Mouse or arrow keys to move paddle") }}</p>
+            <p style="color:#aaa;font-size:.8rem;">{{ t("gks.web.catch_power_ups_clear_all_bricks_to_advance", "Catch power-ups! Clear all bricks to advance.") }}</p>
+            <button id="brk-btn-start" class="btn btn-warning mt-3">{{ t("gks.web.start_game", "Start Game") }}</button>
         </div>
     </div>
     <div class="brk-touch-row">
-        <button class="brk-touch-btn" id="bc-left">◀ Left</button>
-        <button class="brk-touch-btn" id="bc-right">Right ▶</button>
+        <button class="brk-touch-btn" id="bc-left">{{ t("gks.web.left", "◀ Left") }}</button>
+        <button class="brk-touch-btn" id="bc-right">{{ t("gks.web.right", "Right ▶") }}</button>
     </div>
 </div>
 

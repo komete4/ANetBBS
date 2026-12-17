@@ -19,7 +19,7 @@
     </a>
     <a href="{{ url_for('netmail.drafts') }}"
        class="btn btn-sm {% if folder == 'drafts' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-        <i class="bi bi-bookmark"></i> Drafts
+        <i class="bi bi-bookmark"></i> {{ t("gks.web.drafts", "Drafts") }}
     </a>
     <a href="{{ url_for('netmail.compose') }}" class="btn btn-sm btn-success">
         <i class="bi bi-pencil-square"></i> {{ t('messages.compose', 'Compose') }}
@@ -34,7 +34,7 @@
     {% if messages %}
         <table class="table table-sm table-hover mb-0">
             <thead><tr>
-                <th>{% if folder == 'inbox' %}From{% else %}To{% endif %}</th>
+                <th>{% if folder == 'inbox' %}{{ t("gks.web.from", "From") }}{% else %}{{ t("gks.web.to", "To") }}{% endif %}</th>
                 <th>{{ t('ui.address', 'Address') }}</th>
                 <th>{{ t('ui.subject', 'Subject') }}</th>
                 <th>{{ t('ui.status', 'Status') }}</th>
@@ -48,7 +48,7 @@
                             <a href="{{ url_for('netmail.compose', draft_id=m.id) }}">{{ m.to_name }}</a>
                         {% else %}
                             <a href="{{ url_for('netmail.read', msg_id=m.id) }}">
-                                {% if folder == 'inbox' %}{{ m.from_name }}{% if m.trust == 'insecure' %} <span class="badge bg-warning text-dark" title="{{ t('netmail.unverified_sender', 'Unverified sender (non-secure session)') }}">unverified</span>{% endif %}{% else %}{{ m.to_name }}{% endif %}
+                                {% if folder == 'inbox' %}{{ m.from_name }}{% if m.trust == 'insecure' %} <span class="badge bg-warning text-dark" title="{{ t('netmail.unverified_sender', 'Unverified sender (non-secure session)') }}">{{ t("gks.web.unverified_97b7e2", "unverified") }}</span>{% endif %}{% else %}{{ m.to_name }}{% endif %}
                             </a>
                         {% endif %}
                     </td>
@@ -65,7 +65,7 @@
             </tbody>
         </table>
     {% else %}
-        <div class="p-3 text-muted">No netmail in {{ folder }}.</div>
+        <div class="p-3 text-muted">{{ t("gks.web.no_netmail_in", "No netmail in") }} {{ folder }}.</div>
     {% endif %}
     </div>
 </div>

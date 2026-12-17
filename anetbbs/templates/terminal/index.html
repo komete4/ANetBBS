@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Web Terminal{% endblock %}
+{% block title %}{{ t('ui.heading.web_terminal', 'Web Terminal') }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -19,9 +19,7 @@
     {% if terminal_mode == 'local' %}
     <p>{{ t('terminal.local_description', 'Connect to this BBS from your browser.') }}</p>
     {% else %}
-    <p>Call any telnet BBS from your browser. Speaks telnet, draws CP437 ANSI
-       in the IBM VGA font, and shows sixel, SyncTERM PPM and JPEG XL graphics.
-       Shift+PgUp browses scrollback.</p>
+    <p>{{ t('terminal.external_description', 'Call any telnet BBS from your browser. Speaks telnet, draws CP437 ANSI in the IBM VGA font, and shows sixel, SyncTERM PPM and JPEG XL graphics. Shift+PgUp browses scrollback.') }}</p>
     {% endif %}
 </div>
 
@@ -41,7 +39,7 @@
         <label class="form-label" for="cfg_proto">{{ t('ui.protocol', 'Protocol') }}</label>
         <select id="cfg_proto" class="form-select form-select-sm" style="width:auto;">
             <option value="telnet" selected>Telnet</option>
-            <option value="raw">Raw TCP</option>
+            <option value="raw">{{ t('terminal.raw_tcp', 'Raw TCP') }}</option>
         </select>
     </div>
     <div class="form-check mb-1">
@@ -50,14 +48,14 @@
     </div>
     {% endif %}
     <button id="btnConnect" class="btn btn-success btn-sm">
-        <i class="bi bi-plug"></i> {{ t('ui.connect', 'Connect') }}
+        <i class="bi bi-plug" aria-hidden="true"></i> {{ t('ui.connect', 'Connect') }}
     </button>
     <button id="btnDisconnect" class="btn btn-danger btn-sm" disabled>
-        <i class="bi bi-x-circle"></i> {{ t('ui.disconnect', 'Disconnect') }}
+        <i class="bi bi-x-circle" aria-hidden="true"></i> {{ t('ui.disconnect', 'Disconnect') }}
     </button>
     {% if terminal_mode != 'local' %}
     <span class="ms-auto small text-muted">
-        Quick:
+        {{ t('terminal.quick_access', 'Quick:') }}
         <a href="#" data-quick="bbs.a-net.online:1337">a-net</a>
     </span>
     {% endif %}
@@ -66,12 +64,18 @@
 <div id="term-toolbar"></div>
 
 <div class="anetterm-outer">
-    <div id="xterm"></div>
+    <div id="xterm"
+         data-ready="{{ t('terminal.connection.ready', 'ready') }}"
+         data-lost="{{ t('terminal.connection.lost', 'server connection lost') }}"
+         data-connected="{{ t('terminal.connection.connected_to', 'connected to {destination}', destination='{destination}') }}"
+         data-raw="{{ t('terminal.connection.raw', 'raw') }}"
+         data-disconnected="{{ t('terminal.connection.disconnected', 'disconnected') }}"
+         data-error="{{ t('terminal.connection.error', 'error: {message}', message='{message}') }}"></div>
 </div>
 
 <div class="term-status anetterm-status">
-    <span id="status">disconnected</span>
-    <span>Local echo: <input type="checkbox" id="local_echo"></span>
+    <span id="status" role="status">{{ t('terminal.connection.disconnected', 'disconnected') }}</span>
+    <label for="local_echo">{{ t('terminal.local_echo', 'Local echo:') }} <input type="checkbox" id="local_echo"></label>
 </div>
 {% endblock %}
 
@@ -85,9 +89,11 @@
     var term = null;
     var status = document.getElementById('status');
     var localEcho = document.getElementById('local_echo');
+    var screen = document.getElementById('xterm');
+    var labels = screen.dataset || {};
 
     ANetTerm.create({
-        container: document.getElementById('xterm'),
+        container: screen,
         toolbar: document.getElementById('term-toolbar'),
         name: 'webterm',
         backspace: 'bs',
@@ -101,31 +107,35 @@
         term = t;
         sock = io('/term', { transports: ['websocket', 'polling'], reconnection: true });
 
-        sock.on('connect', function () { status.textContent = 'ready'; });
+        sock.on('connect', function () { status.textContent = labels.ready || 'ready'; });
         sock.on('disconnect', function () {
             connected = false;
             document.getElementById('btnConnect').disabled = false;
             document.getElementById('btnDisconnect').disabled = true;
-            status.textContent = 'server connection lost';
+            status.textContent = labels.lost || 'server connection lost';
         });
         sock.on('term_connected', function (d) {
             connected = true;
             term.reset();
-            status.textContent = localOnly ? {{ t('terminal.local_connected', 'Connected to this BBS') | tojson }} : 'connected to ' + d.host + ':' + d.port +
-                (d.use_ssl ? ' (SSL)' : '') + (d.protocol === 'raw' ? ' (raw)' : '');
+            var destination = d.host + ':' + d.port;
+            status.textContent = localOnly ? {{ t('terminal.local_connected', 'Connected to this BBS') | tojson }} :
+                (labels.connected || 'connected to {destination}').replace('{destination}', function () { return destination; }) +
+                (d.use_ssl ? ' (SSL)' : '') + (d.protocol === 'raw' ? ' (' + (labels.raw || 'raw') + ')' : '');
             document.getElementById('btnConnect').disabled = true;
             document.getElementById('btnDisconnect').disabled = false;
             term.focus();
         });
         sock.on('term_disconnected', function () {
             connected = false;
-            status.textContent = 'disconnected';
+            var message = labels.disconnected || 'disconnected';
+            status.textContent = message;
             document.getElementById('btnConnect').disabled = false;
             document.getElementById('btnDisconnect').disabled = true;
-            term.write('\r\n\x1b[0m[disconnected]\r\n');
+            term.write('\r\n\x1b[0m[' + message + ']\r\n');
         });
         sock.on('term_error', function (d) {
-            term.write('\r\n\x1b[1;31m[error: ' + d.message + ']\x1b[0m\r\n');
+            var message = (labels.error || 'error: {message}').replace('{message}', function () { return d.message; });
+            term.write('\r\n\x1b[1;31m[' + message + ']\x1b[0m\r\n');
         });
         // Telnet ECHO: when the server says it won't echo, echo locally.
         sock.on('term_echo', function (d) { localEcho.checked = !d.server_echo; });

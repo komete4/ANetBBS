@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Caller Log{% endblock %}
+{% block title %}{{ t('gks.admin.copy.caller_log_d980f3c', "Caller Log") }}{% endblock %}
 {% block content %}
 <div class="bbs-header"><h1><i class="bi bi-clock-history"></i> {{ t('ui.caller_log', 'Caller Log') }}</h1></div>
 <div class="mb-3">
@@ -44,7 +44,7 @@
 </form>
 
 <table class="table table-sm">
-    <thead><tr><th>{{ t('ui.when', 'When') }}</th><th>{{ t('ui.user', 'User') }}</th><th>{{ t('ui.service', 'Service') }}</th><th>IP</th><th>Country</th><th>{{ t('ui.duration', 'Duration') }}</th><th></th></tr></thead>
+    <thead><tr><th>{{ t('ui.when', 'When') }}</th><th>{{ t('ui.user', 'User') }}</th><th>{{ t('ui.service', 'Service') }}</th><th>IP</th><th>{{ t('gks.admin.copy.country_701d021', "Country") }}</th><th>{{ t('ui.duration', 'Duration') }}</th><th></th></tr></thead>
     <tbody>
     {% for c in pagination.items %}
     <tr>
@@ -55,7 +55,7 @@
         <td><small>{{ c.country or '' }}</small></td>
         <td><small>{{ c.duration_seconds or 0 }}s</small></td>
         <td><a href="{{ url_for('admin.caller_log_detail', caller_log_id=c.id) }}"
-               class="btn btn-sm btn-outline-primary">View Activity</a></td>
+               class="btn btn-sm btn-outline-primary">{{ t('gks.admin.copy.view_activity_9c28f55', "View Activity") }}</a></td>
     </tr>
     {% else %}
     <tr><td colspan="7" class="text-muted">{{ t('web.user.no_matches_sentence', 'No matches.') }}</td></tr>

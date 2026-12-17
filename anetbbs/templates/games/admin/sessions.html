@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Active Sessions — Admin — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.active_sessions_admin_8cc53fb', "Active Sessions — Admin —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -10,7 +10,7 @@
               onsubmit="return confirm('Mark ALL {{ sessions|length }} active session(s) as stale? Use this after a server restart to clear orphaned sessions.');">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-warning btn-sm">
-                <i class="bi bi-trash"></i> Terminate All ({{ sessions|length }})
+                <i class="bi bi-trash"></i> {{ t('gks.admin.copy.terminate_all_3ac5801', "Terminate All (") }}{{ sessions|length }})
             </button>
         </form>
         {% endif %}
@@ -61,7 +61,7 @@
 </table>
 {% else %}
 <div class="alert alert-info">
-    <i class="bi bi-info-circle"></i> No active game sessions right now.
+    <i class="bi bi-info-circle"></i> {{ t('gks.admin.copy.no_active_game_sessions_right_now_eb25002', "No active game sessions right now.") }}
 </div>
 {% endif %}
 {% endblock %}

@@ -26,12 +26,12 @@
 
 <div id="g2048">
     <h4 style="color:#00ff00;"><i class="bi bi-grid-fill"></i> 2048</h4>
-    <div id="score-2048">Score: <span id="s2048">0</span> | Best: <span id="b2048">0</span></div>
+    <div id="score-2048">{{ t("gks.web.score", "Score:") }} <span id="s2048">0</span> {{ t("gks.web.best", "| Best:") }} <span id="b2048">0</span></div>
     <div id="board-2048"></div>
     <div id="msg-2048"></div>
-    <p style="color:#007700; font-size:.85rem;">Arrow keys or swipe to slide tiles. Merge to reach 2048!</p>
+    <p style="color:#007700; font-size:.85rem;">{{ t("gks.web.arrow_keys_or_swipe_to_slide_tiles_merge", "Arrow keys or swipe to slide tiles. Merge to reach 2048!") }}</p>
     <button id="new-2048" class="btn btn-primary mt-2">
-        <i class="bi bi-arrow-clockwise"></i> New Game
+        <i class="bi bi-arrow-clockwise"></i> {{ t("gks.web.new_game", "New Game") }}
     </button>
 </div>
 
@@ -97,12 +97,12 @@
         render();
         if(won && !gameOver){
             gameOver=true;
-            document.getElementById('msg-2048').textContent='🎉 YOU REACHED 2048!';
+            document.getElementById('msg-2048').textContent={{ t("gks.web.games.reached_2048", "🎉 YOU REACHED 2048!") | tojson }};
             document.getElementById('msg-2048').style.color='#00ff00';
             submitScore(score);
         } else if (isDeadEnd()) {
             gameOver=true;
-            document.getElementById('msg-2048').textContent='💀 No more moves! Score: '+score;
+            document.getElementById('msg-2048').textContent={{ t("gks.web.games.no_moves", "💀 No more moves! Score: ") | tojson }}+score;
             document.getElementById('msg-2048').style.color='#ff4444';
             submitScore(score);
         }

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Confirm Delete - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.confirm_delete_admin_31fada0', "Confirm Delete - Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -10,13 +10,13 @@
 <div class="row justify-content-center">
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header">Delete {{ item_type|title }}</div>
+            <div class="card-header">{{ t('gks.admin.copy.delete_e2d0a54', "Delete") }} {{ item_type|title }}</div>
             <div class="card-body">
                 <p>Are you sure you want to delete the {{ item_type }} <strong>{{ item_name }}</strong>?</p>
                 {% if warning %}
                     <div class="alert alert-warning">{{ warning }}</div>
                 {% endif %}
-                <p class="text-danger"><strong>This action cannot be undone.</strong></p>
+                <p class="text-danger"><strong>{{ t('gks.admin.copy.this_action_cannot_be_undone_3d6a452', "This action cannot be undone.") }}</strong></p>
 
                 {% if item_type == 'user' and inspect_error %}
                     <div class="alert alert-warning">{{ inspect_error }}</div>
@@ -24,15 +24,12 @@
 
                 {% if item_type == 'user' and related_rows %}
                     <div class="alert alert-danger">
-                        <strong>Related account data was found.</strong>
-                        The ordinary delete below keeps that data and may be
-                        blocked. The permanent purge removes the account and
-                        the linked rows listed here. Posts, messages, game
-                        records, and other history may be permanently lost.
+                        <strong>{{ t('gks.admin.copy.related_account_data_was_found_2e4ab51', "Related account data was found.") }}</strong>
+                        {{ t('gks.admin.copy.the_ordinary_delete_below_keeps_that_data_and_may_be_bl_5da1df5', "The ordinary delete below keeps that data and may be blocked. The permanent purge removes the account and the linked rows listed here. Posts, messages, game records, and other history may be permanently lost.") }}
                     </div>
                     <div class="table-responsive mb-3">
                         <table class="table table-sm">
-                            <thead><tr><th>Table</th><th>Account field</th><th>Rows</th></tr></thead>
+                            <thead><tr><th>{{ t('gks.admin.copy.table_16d1c90', "Table") }}</th><th>{{ t('gks.admin.copy.account_field_c480822', "Account field") }}</th><th>{{ t('gks.admin.copy.rows_101f2ff', "Rows") }}</th></tr></thead>
                             <tbody>
                                 {% for table_name, column_name, row_count in related_rows %}
                                     <tr><td>{{ table_name }}</td><td>{{ column_name }}</td><td>{{ row_count }}</td></tr>
@@ -44,12 +41,12 @@
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="delete_mode" value="purge">
                         <label for="confirm-username" class="form-label">
-                            {{ t('ui.type', 'Type') }} <strong>{{ item_name }}</strong> to permanently delete the account and listed history.
+                            {{ t('ui.type', 'Type') }} <strong>{{ item_name }}</strong> {{ t('gks.admin.copy.to_permanently_delete_the_account_and_listed_history_80b0664', "to permanently delete the account and listed history.") }}
                         </label>
                         <input id="confirm-username" name="confirm_username" class="form-control mb-3"
                                autocomplete="off" required>
                         <button type="submit" class="btn btn-danger">
-                            <i class="bi bi-exclamation-triangle"></i> Permanently Delete Account and History
+                            <i class="bi bi-exclamation-triangle"></i> {{ t('gks.admin.copy.permanently_delete_account_and_history_f179768', "Permanently Delete Account and History") }}
                         </button>
                     </form>
                 {% endif %}
@@ -58,7 +55,7 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i>
-                            {% if item_type == 'user' and related_rows %}Delete Account (preserve related data){% else %}Yes, Delete{% endif %}
+                            {% if item_type == 'user' and related_rows %}{{ t('gks.admin.copy.delete_account_preserve_related_data_38ec67b', "Delete Account (preserve related data)") }}{% else %}{{ t('gks.admin.copy.yes_delete_0564adc', "Yes, Delete") }}{% endif %}
                         </button>
                         <a href="{{ url_for('admin.' + item_type + 's') }}" class="btn btn-secondary">{{ t('ui.cancel', 'Cancel') }}</a>
                     </div>

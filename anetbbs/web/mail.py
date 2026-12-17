@@ -12,7 +12,6 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from wtforms import StringField, TextAreaField, SubmitField
 from wtforms.validators import DataRequired, Length
-from flask_wtf import FlaskForm
 from datetime import datetime
 
 from ..models import db, InternetMail, MailConfig
@@ -21,14 +20,22 @@ from ..mail.policy import (mark_inbound_read, mark_inbound_notification_read,
                            sender_warning)
 from ..mail.presentation import render_body_html
 from .validators import PermissiveEmail
+from .localized_form import LocalizedForm
 from ..core.activity_log import web_log_activity
+from ..features.i18n import translate
 
 mail_bp = Blueprint('mail', __name__, url_prefix='/mail')
 
 MAIL_PER_PAGE = 50
 
 
-class ComposeForm(FlaskForm):
+class ComposeForm(LocalizedForm):
+    label_keys = {
+        'to_address': 'gks.web.form.to_email',
+        'subject': 'boards.subject',
+        'content': 'gks.web.form.message',
+        'submit': 'gks.web.form.send',
+    }
     to_address = StringField('To (email address)',
                              validators=[DataRequired(), PermissiveEmail()])
     subject = StringField('Subject', validators=[DataRequired(), Length(max=200)])
@@ -48,7 +55,7 @@ def _require_mail_enabled():
         return redirect(url_for('auth.login', next=request.path))
     cfg = MailConfig.get()
     if not cfg.enabled or not current_user.email_enabled:
-        flash('Internet Mail is not enabled on your account.', 'warning')
+        flash(translate('gks.web.mail.disabled', 'Internet Mail is not enabled on your account.'), 'warning')
         return redirect(url_for('profile.edit'))
 
 
@@ -100,13 +107,13 @@ def compose():
             current_user, form.to_address.data, form.subject.data,
             form.content.data, received_via='web')
         if not ok:
-            flash(f'Could not send: {err}', 'danger')
+            flash(translate('gks.web.mail.send_failed', 'Could not send: {error}', error=err), 'danger')
             return render_template('mail/compose.html', form=form)
         # Recipient only: the subject is private message content with no
         # operational use in the sysop activity log (audit F-20).
         web_log_activity(current_user.id, 'internet_mail_sent',
                          details=f'to {form.to_address.data}')
-        flash('Message accepted by the outbound relay. Final delivery can take a little longer.', 'success')
+        flash(translate('gks.web.mail.relay_accepted', 'Message accepted by the outbound relay. Final delivery can take a little longer.'), 'success')
         return redirect(url_for('mail.sent'))
 
     return render_template('mail/compose.html', form=form)
@@ -137,5 +144,5 @@ def delete(message_id):
     mark_inbound_notification_read(message)
     db.session.delete(message)
     db.session.commit()
-    flash('Message deleted.', 'success')
+    flash(translate('gks.web.mail.deleted', 'Message deleted.'), 'success')
     return redirect(url_for('mail.inbox' if was_inbound else 'mail.sent'))

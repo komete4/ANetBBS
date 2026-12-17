@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}New Sysop Tutorial — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.new_sysop_tutorial", "New Sysop Tutorial —") }} {{ config.BBS_NAME }}{% endblock %}
 {% block content %}
 <style>
   .slide { min-height: 60vh; padding: 2rem 1.5rem; }
@@ -16,7 +16,7 @@
 
 <div class="bbs-header">
     <h1><i class="bi bi-mortarboard"></i> {{ t('ui.heading.new_sysop_tutorial', 'New Sysop Tutorial') }}</h1>
-    <p class="lead">A 10-step walkthrough — use the arrows to navigate.</p>
+    <p class="lead">{{ t("gks.web.a_10_step_walkthrough_use_the_arrows_to", "A 10-step walkthrough — use the arrows to navigate.") }}</p>
 </div>
 
 <div id="sysopTutorial" class="carousel slide carousel-dark"
@@ -27,7 +27,7 @@
         <button type="button" data-bs-target="#sysopTutorial"
                 data-bs-slide-to="{{ i }}"
                 {% if i == 0 %}class="active" aria-current="true"{% endif %}
-                aria-label="Slide {{ i + 1 }}"></button>
+                aria-label="{{ t("gks.web.tutorial.slide", "Slide {number}", number=i + 1) }}"></button>
         {% endfor %}
     </div>
 
@@ -36,30 +36,25 @@
         <!-- Slide 1: Welcome -->
         <div class="carousel-item active">
             <div class="slide text-center">
-                <span class="step-badge">Step 0 / 10</span>
+                <span class="step-badge">{{ t("gks.web.step_0_10", "Step 0 / 10") }}</span>
                 <h2><i class="bi bi-rocket-takeoff"></i> {{ t('ui.heading.welcome_sysop', 'Welcome, sysop.') }}</h2>
-                <p class="lead">This tour walks you through the
-                first ten things to do after installing ANetBBS.</p>
-                <p>Use ←/→ keys, swipe, or the arrows to navigate.
-                Skip to anything you've already done — order doesn't
-                matter much.</p>
-                <p class="text-muted small">Estimated time: ~5 minutes.</p>
+                <p class="lead">{{ t("gks.web.this_tour_walks_you_through_the_first_ten", "This tour walks you through the first ten things to do after installing ANetBBS.") }}</p>
+                <p>{{ t("gks.web.use_keys_swipe_or_the_arrows_to_navigate", "Use ←/→ keys, swipe, or the arrows to navigate. Skip to anything you've already done — order doesn't matter much.") }}</p>
+                <p class="text-muted small">{{ t("gks.web.estimated_time_5_minutes", "Estimated time: ~5 minutes.") }}</p>
             </div>
         </div>
 
         <!-- Slide 2: Change admin password -->
         <div class="carousel-item">
             <div class="slide">
-                <span class="step-badge">Step 1 / 10</span>
+                <span class="step-badge">{{ t("gks.web.step_1_10", "Step 1 / 10") }}</span>
                 <h2><i class="bi bi-key"></i> {{ t('ui.heading.change_the_seeded_admin_password', 'Change the seeded admin password') }}</h2>
-                <p>The first start auto-generates a random admin password
-                and writes it to <code>data/admin_password.txt</code>
-                (mode <code>0600</code>). The web log also banner-prints
-                it on first boot. <strong>Change it on first login.</strong></p>
+                <p>{{ t("gks.web.the_first_start_auto_generates_a_random_admin", "The first start auto-generates a random admin password and writes it to") }} <code>data/admin_password.txt</code>
+                {{ t("gks.web.mode", "(mode") }} <code>0600</code>{{ t("gks.web.the_web_log_also_banner_prints_it_on", "). The web log also banner-prints it on first boot.") }} <strong>{{ t("gks.web.change_it_on_first_login", "Change it on first login.") }}</strong></p>
                 <ul>
-                    <li>Login as <code>admin</code> with that password</li>
-                    <li>Top-right user menu → <strong>{{ t('web.user.change_password', 'Change Password') }}</strong></li>
-                    <li>Or sysop-side: <strong>Admin → Users → ✏️ Edit</strong></li>
+                    <li>{{ t("gks.web.login_as", "Login as") }} <code>admin</code> {{ t("gks.web.with_that_password", "with that password") }}</li>
+                    <li>{{ t("gks.web.top_right_user_menu", "Top-right user menu →") }} <strong>{{ t('web.user.change_password', 'Change Password') }}</strong></li>
+                    <li>{{ t("gks.web.or_sysop_side", "Or sysop-side:") }} <strong>{{ t("gks.web.admin_users_edit", "Admin → Users → ✏️ Edit") }}</strong></li>
                 </ul>
                 <a href="{{ url_for('profile.change_password') }}" class="btn btn-primary">
                     {{ t('web.user.change_my_password', 'Change my password') }}
@@ -70,33 +65,28 @@
         <!-- Slide 3: Brand the BBS -->
         <div class="carousel-item">
             <div class="slide">
-                <span class="step-badge">Step 2 / 10</span>
+                <span class="step-badge">{{ t("gks.web.step_2_10", "Step 2 / 10") }}</span>
                 <h2><i class="bi bi-pencil-square"></i> {{ t('ui.heading.brand_the_bbs', 'Brand the BBS') }}</h2>
                 <p>{{ t('ui.edit', 'Edit') }} <code>/opt/anetbbs/.env</code>
-                and set:</p>
+                {{ t("gks.web.and_set", "and set:") }}</p>
                 <pre>BBS_NAME=My Awesome BBS
 BBS_DESCRIPTION=Where the cool kids hang out
 SYSOP_NAME=YourHandle
 BBS_DOMAIN=bbs.example.com
 BBS_NODES=8</pre>
-                <p>Or use <strong>Admin → Settings</strong> for the same fields
-                (auto-applied without restart for non-restart-required ones).</p>
+                <p>{{ t("gks.web.or_use", "Or use") }} <strong>{{ t("gks.web.admin_settings", "Admin → Settings") }}</strong> {{ t("gks.web.for_the_same_fields_auto_applied_without_restart", "for the same fields (auto-applied without restart for non-restart-required ones).") }}</p>
             </div>
         </div>
 
         <!-- Slide 4: Theme + welcome ANSI -->
         <div class="carousel-item">
             <div class="slide">
-                <span class="step-badge">Step 3 / 10</span>
+                <span class="step-badge">{{ t("gks.web.step_3_10", "Step 3 / 10") }}</span>
                 <h2><i class="bi bi-palette"></i> {{ t('ui.heading.pick_a_theme_draw_a_welcome_banner', 'Pick a theme + draw a welcome banner') }}</h2>
                 <ul>
-                    <li><strong>Profile → Themes</strong> — pick from 9 built-in
-                        themes (Modern Dark / Classic Green / Amber / Blue Ice /
-                        Matrix / Synthwave / Paper White / VOID SIGNAL / HACKERS)</li>
-                    <li><strong>Admin → Themes</strong> — sysop builds custom themes</li>
-                    <li><strong>Admin → BBS Menus → ANSI screens</strong> — paste
-                        a Pablo / Moebius .ans into the welcome / goodbye / newuser
-                        slots so terminal users see your art</li>
+                    <li><strong>{{ t("gks.web.profile_themes", "Profile → Themes") }}</strong> {{ t("gks.web.pick_from_9_built_in_themes_modern_dark", "— pick from 9 built-in themes (Modern Dark / Classic Green / Amber / Blue Ice / Matrix / Synthwave / Paper White / VOID SIGNAL / HACKERS)") }}</li>
+                    <li><strong>{{ t("gks.web.admin_themes", "Admin → Themes") }}</strong> {{ t("gks.web.sysop_builds_custom_themes", "— sysop builds custom themes") }}</li>
+                    <li><strong>{{ t("gks.web.admin_bbs_menus_ansi_screens", "Admin → BBS Menus → ANSI screens") }}</strong> {{ t("gks.web.paste_a_pablo_moebius_ans_into_the_welcome", "— paste a Pablo / Moebius .ans into the welcome / goodbye / newuser slots so terminal users see your art") }}</li>
                 </ul>
             </div>
         </div>
@@ -104,15 +94,13 @@ BBS_NODES=8</pre>
         <!-- Slide 5: Boards -->
         <div class="carousel-item">
             <div class="slide">
-                <span class="step-badge">Step 4 / 10</span>
+                <span class="step-badge">{{ t("gks.web.step_4_10", "Step 4 / 10") }}</span>
                 <h2><i class="bi bi-chat-left-text"></i> {{ t('ui.heading.customize_message_boards', 'Customize message boards') }}</h2>
-                <p>Default install seeds 4 boards. Make them yours:</p>
+                <p>{{ t("gks.web.default_install_seeds_4_boards_make_them_yours", "Default install seeds 4 boards. Make them yours:") }}</p>
                 <ul>
-                    <li><strong>Admin → Boards → Add Board</strong></li>
-                    <li>Group with <strong>{{ t('ui.category', 'Category') }}</strong> field
-                        ("General", "Tech", "FidoNet")</li>
-                    <li>Assign <strong>per-board moderators</strong> from the
-                        boards admin list (the badge icon)</li>
+                    <li><strong>{{ t("gks.web.admin_boards_add_board", "Admin → Boards → Add Board") }}</strong></li>
+                    <li>{{ t("gks.web.group_with", "Group with") }} <strong>{{ t('ui.category', 'Category') }}</strong> {{ t("gks.web.field_general_tech_fidonet", "field (\"General\", \"Tech\", \"FidoNet\")") }}</li>
+                    <li>{{ t("gks.web.assign", "Assign") }} <strong>{{ t("gks.web.per_board_moderators", "per-board moderators") }}</strong> {{ t("gks.web.from_the_boards_admin_list_the_badge_icon", "from the boards admin list (the badge icon)") }}</li>
                 </ul>
             </div>
         </div>
@@ -120,17 +108,15 @@ BBS_NODES=8</pre>
         <!-- Slide 6: Menus -->
         <div class="carousel-item">
             <div class="slide">
-                <span class="step-badge">Step 5 / 10</span>
+                <span class="step-badge">{{ t("gks.web.step_5_10", "Step 5 / 10") }}</span>
                 <h2><i class="bi bi-list-nested"></i> {{ t('ui.heading.edit_the_bbs_menu_telnet_ssh', 'Edit the BBS menu (telnet/SSH)') }}</h2>
-                <p>Everything is data-driven and customizable:</p>
+                <p>{{ t("gks.web.everything_is_data_driven_and_customizable", "Everything is data-driven and customizable:") }}</p>
                 <ul>
-                    <li><strong>Admin → BBS Menus</strong></li>
-                    <li>Click the main menu, edit the items inline</li>
-                    <li>"Add a sub-menu (one click)" wizard makes nested menus easy</li>
-                    <li>Use action_type <code>exec</code> to run external programs
-                        (doors, weather, anything)</li>
-                    <li>Use action_type <code>ansi</code> to show an ANSI art
-                        screen on demand</li>
+                    <li><strong>{{ t("gks.web.admin_bbs_menus", "Admin → BBS Menus") }}</strong></li>
+                    <li>{{ t("gks.web.click_the_main_menu_edit_the_items_inline", "Click the main menu, edit the items inline") }}</li>
+                    <li>{{ t("gks.web.add_a_sub_menu_one_click_wizard_makes", "\"Add a sub-menu (one click)\" wizard makes nested menus easy") }}</li>
+                    <li>{{ t("gks.web.use_action_type", "Use action_type") }} <code>exec</code> {{ t("gks.web.to_run_external_programs_doors_weather_anything", "to run external programs (doors, weather, anything)") }}</li>
+                    <li>{{ t("gks.web.use_action_type", "Use action_type") }} <code>ansi</code> {{ t("gks.web.to_show_an_ansi_art_screen_on_demand", "to show an ANSI art screen on demand") }}</li>
                 </ul>
             </div>
         </div>
@@ -138,15 +124,15 @@ BBS_NODES=8</pre>
         <!-- Slide 7: Echomail -->
         <div class="carousel-item">
             <div class="slide">
-                <span class="step-badge">Step 6 / 10</span>
+                <span class="step-badge">{{ t("gks.web.step_6_10", "Step 6 / 10") }}</span>
                 <h2><i class="bi bi-envelope-arrow-up"></i> {{ t('ui.heading.plug_into_fidonet_echomail', 'Plug into FidoNet (echomail)') }}</h2>
-                <p>Want your BBS to share messages with the wider FidoNet?</p>
+                <p>{{ t("gks.web.want_your_bbs_to_share_messages_with_the", "Want your BBS to share messages with the wider FidoNet?") }}</p>
                 <ul>
-                    <li><strong>Admin → Echomail Networks</strong></li>
-                    <li>Add a network (BinkP for FidoNet-style, QWK for Dove-Net)</li>
+                    <li><strong>{{ t("gks.web.admin_echomail_networks", "Admin → Echomail Networks") }}</strong></li>
+                    <li>{{ t("gks.web.add_a_network_binkp_for_fidonet_style_qwk", "Add a network (BinkP for FidoNet-style, QWK for Dove-Net)") }}</li>
                     <li>{{ t('web.user.subscribe_to_areas_you_care_about', 'Subscribe to areas you care about') }}</li>
                     <li>{{ t('web.user.set_up_your_aka_addresses_on_profile', 'Set up your AKA addresses on Profile') }}</li>
-                    <li>Per-user QWK download/upload at <code>/qwk/</code></li>
+                    <li>{{ t("gks.web.per_user_qwk_download_upload_at", "Per-user QWK download/upload at") }} <code>/qwk/</code></li>
                 </ul>
             </div>
         </div>
@@ -154,24 +140,17 @@ BBS_NODES=8</pre>
         <!-- Slide 8: Sysop control panel -->
         <div class="carousel-item">
             <div class="slide">
-                <span class="step-badge">Step 7 / 10</span>
+                <span class="step-badge">{{ t("gks.web.step_7_10", "Step 7 / 10") }}</span>
                 <h2><i class="bi bi-sliders"></i> {{ t('ui.heading.sysop_control_panel', 'Sysop control panel') }}</h2>
-                <p><strong>Admin → Control Panel</strong> is your daily ops view:</p>
+                <p><strong>{{ t("gks.web.admin_control_panel", "Admin → Control Panel") }}</strong> {{ t("gks.web.is_your_daily_ops_view", "is your daily ops view:") }}</p>
                 <ul>
-                    <li>Service status + Start / Stop / Restart buttons
-                        (web, telnet, SSH, rlogin, MRC bridge)</li>
-                    <li>NodeSpy — see what every terminal user is doing
-                        in real time, with screen snapshots</li>
+                    <li>{{ t("gks.web.service_status_start_stop_restart_buttons_web_telnet", "Service status + Start / Stop / Restart buttons (web, telnet, SSH, rlogin, MRC bridge)") }}</li>
+                    <li>{{ t("gks.web.nodespy_see_what_every_terminal_user_is_doing", "NodeSpy — see what every terminal user is doing in real time, with screen snapshots") }}</li>
                     <li>{{ t('web.user.live_who_s_online_list_web_terminal', "Live who's-online list (web + terminal)") }}</li>
-                    <li>One-click journal viewer for each service</li>
+                    <li>{{ t("gks.web.one_click_journal_viewer_for_each_service", "One-click journal viewer for each service") }}</li>
                 </ul>
-                <p>For service control to work, the account your
-                <code>anetbbs-web</code> service runs as needs sudoers
-                permission — <code>update.sh</code> sets this up
-                automatically on every run. On a fresh install that
-                hasn't been updated yet, set it up yourself (the
-                template ships with a placeholder that needs
-                substituting, not a plain copy):</p>
+                <p>{{ t("gks.web.for_service_control_to_work_the_account_your", "For service control to work, the account your") }}
+                <code>anetbbs-web</code> {{ t("gks.web.service_runs_as_needs_sudoers_permission", "service runs as needs sudoers permission —") }} <code>update.sh</code> {{ t("gks.web.sets_this_up_automatically_on_every_run_on", "sets this up automatically on every run. On a fresh install that hasn't been updated yet, set it up yourself (the template ships with a placeholder that needs substituting, not a plain copy):") }}</p>
                 <pre>sudo sed "s/^__SERVICE_USER__ /anetbbs /" /opt/anetbbs/deploy/sudoers.anetbbs \
     | sudo tee /etc/sudoers.d/anetbbs > /dev/null
 sudo chmod 0440 /etc/sudoers.d/anetbbs</pre>
@@ -181,19 +160,15 @@ sudo chmod 0440 /etc/sudoers.d/anetbbs</pre>
         <!-- Slide 9: Spam control -->
         <div class="carousel-item">
             <div class="slide">
-                <span class="step-badge">Step 8 / 10</span>
-                <h2><i class="bi bi-shield-check"></i> Spam &amp; abuse control</h2>
+                <span class="step-badge">{{ t("gks.web.step_8_10", "Step 8 / 10") }}</span>
+                <h2><i class="bi bi-shield-check"></i> {{ t("gks.web.spam_abuse_control", "Spam & abuse control") }}</h2>
                 <ul>
-                    <li><strong>NUV</strong> — set <code>NUV_ENABLED=true</code> so
-                        every new user needs your approval (Admin → Pending Users)</li>
-                    <li><strong>Bot gate</strong> — telnet visitors must press
-                        ESC or * twice to filter out port scanners (built-in)</li>
-                    <li><strong>IP bans</strong> — Admin → IP Bans, accepts CIDR
-                        and TTL</li>
-                    <li><strong>Word filter</strong> — Admin → Word Filter scrubs
-                        shouts, posts, PMs</li>
-                    <li><strong>File queue</strong> — set <code>FILE_MOD_QUEUE_ENABLED=true</code>
-                        to require sysop approval for uploads</li>
+                    <li><strong>NUV</strong> {{ t("gks.web.set", "— set") }} <code>NUV_ENABLED=true</code> {{ t("gks.web.so_every_new_user_needs_your_approval_admin", "so every new user needs your approval (Admin → Pending Users)") }}</li>
+                    <li><strong>{{ t("gks.web.bot_gate", "Bot gate") }}</strong> {{ t("gks.web.telnet_visitors_must_press_esc_or_twice_to", "— telnet visitors must press ESC or * twice to filter out port scanners (built-in)") }}</li>
+                    <li><strong>{{ t("gks.web.ip_bans", "IP bans") }}</strong> {{ t("gks.web.admin_ip_bans_accepts_cidr_and_ttl", "— Admin → IP Bans, accepts CIDR and TTL") }}</li>
+                    <li><strong>{{ t("gks.web.word_filter", "Word filter") }}</strong> {{ t("gks.web.admin_word_filter_scrubs_shouts_posts_pms", "— Admin → Word Filter scrubs shouts, posts, PMs") }}</li>
+                    <li><strong>{{ t("gks.web.file_queue", "File queue") }}</strong> {{ t("gks.web.set", "— set") }} <code>FILE_MOD_QUEUE_ENABLED=true</code>
+                        {{ t("gks.web.to_require_sysop_approval_for_uploads", "to require sysop approval for uploads") }}</li>
                 </ul>
             </div>
         </div>
@@ -201,17 +176,14 @@ sudo chmod 0440 /etc/sudoers.d/anetbbs</pre>
         <!-- Slide 10: Door games -->
         <div class="carousel-item">
             <div class="slide">
-                <span class="step-badge">Step 9 / 10</span>
+                <span class="step-badge">{{ t("gks.web.step_9_10", "Step 9 / 10") }}</span>
                 <h2><i class="bi bi-controller"></i> {{ t('ui.heading.door_games_external_programs', 'Door games + external programs') }}</h2>
                 <ul>
-                    <li><strong>Admin → Door Games</strong> — register existing
-                        DOS / Synchronet / Mystic / native doors</li>
-                    <li>Each terminal user gets a clean dropfile
-                        (door.sys / dorinfo1.def / door32.sys)</li>
-                    <li>Or: drop ANY shell command into a menu via
-                        the <code>exec</code> action_type</li>
-                    <li>Sample weather door already wired —
-                        <strong>Admin → BBS Menus → "Add sample items"</strong></li>
+                    <li><strong>{{ t("gks.web.admin_door_games", "Admin → Door Games") }}</strong> {{ t("gks.web.register_existing_dos_synchronet_mystic_native_doors", "— register existing DOS / Synchronet / Mystic / native doors") }}</li>
+                    <li>{{ t("gks.web.each_terminal_user_gets_a_clean_dropfile_door", "Each terminal user gets a clean dropfile (door.sys / dorinfo1.def / door32.sys)") }}</li>
+                    <li>{{ t("gks.web.or_drop_any_shell_command_into_a_menu", "Or: drop ANY shell command into a menu via the") }} <code>exec</code> {{ t("gks.web.action_type", "action_type") }}</li>
+                    <li>{{ t("gks.web.sample_weather_door_already_wired", "Sample weather door already wired —") }}
+                        <strong>{{ t("gks.web.admin_bbs_menus_add_sample_items", "Admin → BBS Menus → \"Add sample items\"") }}</strong></li>
                 </ul>
             </div>
         </div>
@@ -219,24 +191,21 @@ sudo chmod 0440 /etc/sudoers.d/anetbbs</pre>
         <!-- Slide 11: Done -->
         <div class="carousel-item">
             <div class="slide text-center">
-                <span class="step-badge">Step 10 / 10</span>
+                <span class="step-badge">{{ t("gks.web.step_10_10", "Step 10 / 10") }}</span>
                 <h2><i class="bi bi-flag-fill"></i> {{ t('ui.heading.you_re_set', "You're set") }}</h2>
-                <p class="lead">That's the high-level tour. Everything else
-                is in the docs.</p>
+                <p class="lead">{{ t("gks.web.that_s_the_high_level_tour_everything_else", "That's the high-level tour. Everything else is in the docs.") }}</p>
                 <p>
                     <a href="{{ url_for('docs.index') }}" class="btn btn-primary">
                         <i class="bi bi-book"></i> {{ t('web.user.full_documentation', 'Full documentation') }}
                     </a>
                     <a href="{{ url_for('admin.checklist') }}" class="btn btn-secondary">
-                        <i class="bi bi-check2-square"></i> Launch checklist
+                        <i class="bi bi-check2-square"></i> {{ t("gks.web.launch_checklist", "Launch checklist") }}
                     </a>
                     <a href="{{ url_for('control.index') }}" class="btn btn-secondary">
-                        <i class="bi bi-sliders"></i> Control panel
+                        <i class="bi bi-sliders"></i> {{ t("gks.web.control_panel", "Control panel") }}
                     </a>
                 </p>
-                <p class="text-muted small mt-3">Every feature is on a single
-                hotkey, every menu is editable, every door is a JSON config.
-                It's your BBS — make it weird.</p>
+                <p class="text-muted small mt-3">{{ t("gks.web.every_feature_is_on_a_single_hotkey_every", "Every feature is on a single hotkey, every menu is editable, every door is a JSON config. It's your BBS — make it weird.") }}</p>
             </div>
         </div>
 

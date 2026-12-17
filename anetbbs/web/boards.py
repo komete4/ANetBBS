@@ -295,7 +295,8 @@ def new_post(board_id):
                         sub_user, board.min_access_level):
                     continue
                 notify(s.user_id, 'subscription',
-                       title=f'New post in {post.board.name}',
+                       title='New post in {board}', title_key='notification.subscription',
+                       title_values={'board': post.board.name},
                        body=f'{current_user.username}: {clean_subject}',
                        target_url=url)
         except Exception:
@@ -512,7 +513,8 @@ def reply_post(post_id):
                 parent_author_id = cand_parent.author_id
             if parent_author_id and parent_author_id != current_user.id:
                 notify(parent_author_id, 'reply',
-                       title=f'{current_user.username} replied to your post',
+                       title='{sender} replied to your post', title_key='notification.reply',
+                       title_values={'sender': current_user.username},
                        body=clean_content[:280],
                        target_url=url)
             notify_mentions(clean_content, current_user.username,

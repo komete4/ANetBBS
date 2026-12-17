@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Pending User Approvals{% endblock %}
+{% block title %}{{ t('gks.admin.copy.pending_user_approvals_a10e13f', "Pending User Approvals") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-person-check"></i> {{ t('admin.pending_users.pending_user_approvals', 'Pending User Approvals') }}</h1>
@@ -29,7 +29,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-sm btn-warning"><i class="bi bi-x"></i> {{ t('admin.pending_users.reject', 'Reject') }}</button>
             </form>
-            <form method="post" action="{{ url_for('admin.pending_user_action', user_id=u.id, action='delete') }}" class="d-inline" onsubmit="return confirm('Permanently delete {{ u.username }}?');">
+            <form method="post" action="{{ url_for('admin.pending_user_action', user_id=u.id, action='delete') }}" class="d-inline" data-confirm-message="{{ t('gks.admin.confirm.permanently_delete_value_cccd0b0', "Permanently delete {value}?", value=u.username) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
             </form>

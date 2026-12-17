@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Bulk Import File Areas — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.bulk_import_file_areas_e249e3a', "Bulk Import File Areas —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -32,7 +32,7 @@ TQW_FILES       - TQW File Echo         (FidoNet backbone style)</pre>
             <div class="mb-3">
                 <label class="form-label">{{ t('admin.advanced.network_optional_leave_blank_for_local_only_section', 'Network (optional — leave blank for local-only)') }}</label>
                 <select name="network_id" class="form-control">
-                    <option value="">— local —</option>
+                    <option value="">{{ t('gks.admin.copy.local_ba27a56', "— local —") }}</option>
                     {% for n in networks %}
                     <option value="{{ n.id }}">{{ n.name }} ({{ n.network_type }})</option>
                     {% endfor %}

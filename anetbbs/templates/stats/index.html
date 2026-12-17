@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}BBS Stats{% endblock %}
+{% block title %}{{ t("gks.web.bbs_stats", "BBS Stats") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -20,7 +20,7 @@
                     <div class="col"><h3>{{ overall.netmail }}</h3><small class="text-muted">netmail</small></div>
                 </div>
                 <div class="row text-center mt-3">
-                    <div class="col"><h3>{{ overall.pms }}</h3><small class="text-muted">PMs</small></div>
+                    <div class="col"><h3>{{ overall.pms }}</h3><small class="text-muted">{{ t("gks.web.pms", "PMs") }}</small></div>
                     <div class="col"><h3>{{ overall.shouts }}</h3><small class="text-muted">{{ t('home.index.shouts', 'shouts') }}</small></div>
                     <div class="col"><h3>{{ overall.file_areas }}</h3><small class="text-muted">{{ t('web.user.file_areas_lowercase', 'file areas') }}</small></div>
                     <div class="col"><h3>{{ overall.achievements }}</h3><small class="text-muted">{{ t('web.user.badges_earned_lowercase', 'badges earned') }}</small></div>
@@ -34,7 +34,7 @@
             <div class="card-body">
                 <div class="row text-center">
                     <div class="col"><h3>{{ last24.logins }}</h3><small class="text-muted">{{ t('admin.edit_user.logins', 'logins') }}</small></div>
-                    <div class="col"><h3>{{ last24.posts }}</h3><small class="text-muted">posts</small></div>
+                    <div class="col"><h3>{{ last24.posts }}</h3><small class="text-muted">{{ t("gks.web.posts_a44f1b", "posts") }}</small></div>
                     <div class="col"><h3>{{ last24.echomail }}</h3><small class="text-muted">{{ t('home.index.echomail', 'echomail') }}</small></div>
                     <div class="col"><h3>{{ last24.shouts }}</h3><small class="text-muted">{{ t('home.index.shouts', 'shouts') }}</small></div>
                 </div>

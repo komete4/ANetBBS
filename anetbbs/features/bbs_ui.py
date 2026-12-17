@@ -20,6 +20,7 @@ import logging
 import re
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
+from functools import partial
 from ..core.tz import fmt_eastern
 from .i18n import terminal_label
 
@@ -289,7 +290,7 @@ class BBSMenuUI:
         await self.session.write(banner(terminal_label(self.session, 'terminal.ui.who_s_online', "Who's Online"), _w))
         if not rows:
             await self.session.write(
-                f"  {FG['gry']}(no one is online right now){RESET}\r\n")
+                f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.online_empty', '(no one is online right now)')}{RESET}\r\n")
         else:
             await self.session.write(
                 f"  {FG['cyan']}{BOLD}{'User':<16} {'Proto':<8} "
@@ -308,7 +309,7 @@ class BBSMenuUI:
                     f"{FG['cyan']}{tstr:<12}{RESET}\r\n")
         await self.session.write('\r\n' + footer(_w) + '\r\n')
         await self.session.read_line(
-            f"{FG['cyan']}Press Enter to continue...{RESET}")
+            f"{FG['cyan']}{terminal_label(self.session, 'terminal.copy.continue_dots', 'Press Enter to continue...')}{RESET}")
 
     # ------------------------------------------------------------------
     # Message boards
@@ -683,9 +684,9 @@ class BBSMenuUI:
             await self.session.write(
                 banner(terminal_label(self.session, 'terminal.ui.ansi_file_bulletins', 'ANSI/File Bulletins'), _ui_width(self.session)))
             await self.session.write(
-                f"  {FG['gry']}(no file bulletins available){RESET}\r\n")
+                f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.file_bulletins_empty', '(no file bulletins available)')}{RESET}\r\n")
             await self.session.read_line(
-                f"\r\n{FG['cyan']}Press Enter to go back...{RESET}")
+                f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.copy.back_dots', 'Press Enter to go back...')}{RESET}")
             return
 
         _w = _ui_width(self.session)
@@ -847,7 +848,7 @@ class BBSMenuUI:
                 await self.session.write('\x1b[2J\x1b[H')
                 await self.session.write(banner(terminal_label(self.session, 'terminal.ui.pm_inbox', 'PM Inbox'), _w))
                 await self.session.write(
-                    f"  {FG['gry']}Your inbox is empty.{RESET}\r\n")
+                    f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.inbox_empty', 'Your inbox is empty.')}{RESET}\r\n")
                 await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
                 return
 
@@ -997,7 +998,7 @@ class BBSMenuUI:
                 await self.session.write('\x1b[2J\x1b[H')
                 await self.session.write(banner('Internet Mail Inbox', _w))
                 await self.session.write(
-                    f"  {FG['gry']}Your inbox is empty.{RESET}\r\n")
+                    f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.inbox_empty', 'Your inbox is empty.')}{RESET}\r\n")
                 await self.session.read_line("\r\nPress Enter...")
                 return
 
@@ -1054,7 +1055,7 @@ class BBSMenuUI:
                     for wl in self._wrap_text(warn, _w - 2):
                         await self.session.write(f"  {FG['red']}{BOLD}{wl}{RESET}\r\n")
                 await self.session.write(
-                    f"  From: {who}\r\n  Subject: {subj or '(no subject)'}\r\n"
+                    f"  From: {who}\r\n  {terminal_label(self.session, 'terminal.copy.subject', 'Subject:')} {subj or '(no subject)'}\r\n"
                     f"  Date: {ts}\r\n")
                 await self.session.write("─" * _w + "\r\n")
                 display = []
@@ -1260,7 +1261,7 @@ class BBSMenuUI:
             await self.session.write('\x1b[2J\x1b[H')
             await self.session.write(banner(terminal_label(self.session, 'terminal.screen.pick_a_bbs', 'Pick a BBS'), ui_width(self.session)))
             await self.session.write(
-                f"  {FG['gry']}No BBSes in the directory yet.{RESET}\r\n")
+                f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.directory_empty', 'No BBSes in the directory yet.')}{RESET}\r\n")
             await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
             return 'MANUAL'
 
@@ -1469,7 +1470,7 @@ class BBSMenuUI:
             await self.session.write('\x1b[2J\x1b[H')
             await self.session.write(banner(terminal_label(self.session, 'terminal.screen.bbs_directory', 'BBS Directory'), ui_width(self.session)))
             await self.session.write(
-                f"  {FG['gry']}No BBSes in the directory yet.{RESET}\r\n")
+                f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.directory_empty', 'No BBSes in the directory yet.')}{RESET}\r\n")
             await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
             return
 
@@ -1578,8 +1579,8 @@ class BBSMenuUI:
                 f"  {FG['cyan']}{BOLD}{label:<14}{RESET} {value}\r\n")
         if row['notes']:
             await self.session.write(
-                f"\r\n  {FG['cyan']}{BOLD}Notes{RESET}\r\n  {row['notes']}\r\n")
-        await self.session.write(f"\r\n  {FG['dim']}Press Enter to go back...{RESET}")
+                f"\r\n  {FG['cyan']}{BOLD}{terminal_label(self.session, 'terminal.copy.notes', 'Notes')}{RESET}\r\n  {row['notes']}\r\n")
+        await self.session.write(f"\r\n  {FG['dim']}{terminal_label(self.session, 'terminal.copy.back_dots', 'Press Enter to go back...')}{RESET}")
         await self.session.read_line("")
 
     async def send_imsg(self):
@@ -1611,14 +1612,14 @@ class BBSMenuUI:
             await self.session.write('\x1b[2J\x1b[H')
             await self.session.write(banner(terminal_label(self.session, 'terminal.screen.send_inter_bbs_instant_message', 'Send Inter-BBS Instant Message'), _w))
             dest = (await self.session.read_line(
-                f"  {FG['cyan']}Destination (user@host):{RESET} ") or '').strip()
+                f"  {FG['cyan']}{terminal_label(self.session, 'terminal.copy.destination', 'Destination (user@host):')}{RESET} ") or '').strip()
             if '@' not in dest:
                 await self.session.write(
-                    f"\r\n{FG['red']}Need user@host format.{RESET}\r\n")
+                    f"\r\n{FG['red']}{terminal_label(self.session, 'terminal.copy.destination_format', 'Need user@host format.')}{RESET}\r\n")
                 return
             target_user, target_host = dest.rsplit('@', 1)
         msg = (await self.session.read_line(
-            f"  {FG['cyan']}Message:{RESET} ") or '').strip()
+            f"  {FG['cyan']}{terminal_label(self.session, 'terminal.copy.message', 'Message:')}{RESET} ") or '').strip()
         if not msg:
             return
         me = self.session.user
@@ -1781,7 +1782,7 @@ class BBSMenuUI:
 
         if not a_list:
             await self.session.write(
-                f"\r\n  {FG['gry']}No areas in this network.{RESET}\r\n")
+                f"\r\n  {FG['gry']}{terminal_label(self.session, 'terminal.copy.network_empty', 'No areas in this network.')}{RESET}\r\n")
             await self.session.read_line(
                 f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
             return
@@ -1850,6 +1851,7 @@ class BBSMenuUI:
         import re
         from anetbbs.models import db, QWKNode, QWKNodeRequest
         from .ansi_ui import banner, prompt as _prompt, FG, RESET, BOLD, ui_width
+        text = partial(terminal_label, self.session)
 
         user     = self.session.user or {}
         user_id  = user.get('id')
@@ -1866,12 +1868,13 @@ class BBSMenuUI:
             # Previously hardcoded "bbs.a-net.fyi" / "ANET.qwk" regardless
             # of what REGISTRY_URL/QWK_HUB_ID this particular install
             # actually had configured.
-            hub_hostname = (registry_url.split('//', 1)[-1] or 'the hub') if registry_url else 'the hub'
+            hub_hostname = registry_url.split('//', 1)[-1] or text('terminal.qwk.the_hub', 'the hub')
             if is_hub:
                 from anetbbs.echomail.qwk_hub_ftp import resolve_hub_id
-                poll_hint = f'download {resolve_hub_id(None)}.qwk  /  upload <YOURID>.rep'
+                poll_hint = text('terminal.qwk.local_poll_hint', 'download {id}.qwk  /  upload <YOURID>.rep',
+                                 id=resolve_hub_id(None))
             else:
-                poll_hint = "download the hub's QWK packet  /  upload <YOURID>.rep"
+                poll_hint = text('terminal.qwk.remote_poll_hint', "download the hub's QWK packet  /  upload <YOURID>.rep")
             existing = None
             if user_id:
                 existing = (QWKNodeRequest.query
@@ -1891,27 +1894,27 @@ class BBSMenuUI:
             return
 
         if not is_hub and not registry_url:
-            await self.session.write(
-                f"\r\n  {FG['red']}This BBS hasn't configured a hub to apply "
-                f"to (REGISTRY_URL is blank) -- contact your sysop.{RESET}\r\n")
+            failure = text('terminal.qwk.hub_missing',
+                "This BBS hasn't configured a hub to apply to (REGISTRY_URL is blank) -- contact your sysop.")
+            await self.session.write(f"\r\n  {FG['red']}{failure}{RESET}\r\n")
             await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
             return
 
         _w = ui_width(self.session)
         await self.session.write('\x1b[2J\x1b[H')
         await self.session.write(banner(terminal_label(self.session, 'terminal.screen.anothernetwork_qwk_node_application', 'ANotherNetwork — QWK Node Application'), _w))
-        await self.session.write(
-            f"\r\n"
-            f"  {FG['wht']}ANotherNetwork (Zone 1200) connects BBS systems via QWK echomail.{RESET}\r\n"
-            f"  {FG['wht']}Register as a QWK node to exchange messages with other systems.{RESET}\r\n"
-            f"\r\n"
-            f"  {FG['cyan']}Hub  : {hub_hostname}  (FTP port 21){RESET}\r\n"
-            f"  {FG['cyan']}Poll : {poll_hint}{RESET}\r\n"
-            f"\r\n"
-            f"  {FG['gry']}Fill in the details below. The hub sysop will review your{RESET}\r\n"
-            f"  {FG['gry']}application and post your credentials here when approved.{RESET}\r\n"
-            f"\r\n"
-        )
+        overview = [
+            (FG['wht'], text('terminal.qwk.zone', 'ANotherNetwork (Zone 1200) connects BBS systems via QWK echomail.')),
+            (FG['wht'], text('terminal.qwk.exchange', 'Register as a QWK node to exchange messages with other systems.')),
+            ('', ''),
+            (FG['cyan'], text('terminal.qwk.hub_ftp', 'Hub  : {host}  (FTP port 21)', host=hub_hostname)),
+            (FG['cyan'], text('terminal.qwk.poll', 'Poll : {hint}', hint=poll_hint)),
+            ('', ''),
+            (FG['gry'], text('terminal.qwk.enter_details', 'Fill in the details below. The hub sysop will review your')),
+            (FG['gry'], text('terminal.qwk.publish_credentials', 'application and post your credentials here when approved.')),
+        ]
+        await self.session.write('\r\n' + '\r\n'.join(
+            f"  {colour}{line}{RESET}" if line else '' for colour, line in overview) + '\r\n\r\n')
         go = (await self.session.read_line(
             _prompt(terminal_label(self.session, 'terminal.screen.press_enter_to_continue_or_q_to_cancel_prompt', 'Press Enter to continue or Q to cancel:') + ' ')
         ) or '').strip().upper()
@@ -1922,23 +1925,22 @@ class BBSMenuUI:
         bbs_name = ''
         while not bbs_name:
             bbs_name = (await self.session.read_line(
-                f"  {FG['yel']}BBS Name: {RESET}") or '').strip()[:100]
+                f"  {FG['yel']}{terminal_label(self.session, 'terminal.copy.bbs_name', 'BBS Name: ')}{RESET}") or '').strip()[:100]
             if not bbs_name:
                 await self.session.write(
-                    f"  {FG['red']}BBS name is required.{RESET}\r\n")
+                    f"  {FG['red']}{terminal_label(self.session, 'terminal.copy.bbs_name_required', 'BBS name is required.')}{RESET}\r\n")
 
         packet_id = ''
         while not packet_id:
-            pid = (await self.session.read_line(
-                f"  {FG['yel']}Desired Packet ID (2-8 chars, A-Z / 0-9): {RESET}"
-            ) or '').strip().upper()
+            label = text('terminal.qwk.choose_packet_id', 'Desired Packet ID (2-8 chars, A-Z / 0-9): ')
+            pid = (await self.session.read_line(f"  {FG['yel']}{label}{RESET}") or '').strip().upper()
             if not pid:
                 await self.session.write(
-                    f"  {FG['red']}Packet ID is required.{RESET}\r\n")
+                    f"  {FG['red']}{terminal_label(self.session, 'terminal.copy.packet_required', 'Packet ID is required.')}{RESET}\r\n")
                 continue
             if not re.match(r'^[A-Z0-9]{2,8}$', pid):
                 await self.session.write(
-                    f"  {FG['red']}Use 2-8 characters: A-Z and 0-9 only.{RESET}\r\n")
+                    f"  {FG['red']}{terminal_label(self.session, 'terminal.copy.packet_format', 'Use 2-8 characters: A-Z and 0-9 only.')}{RESET}\r\n")
                 continue
             if is_hub:
                 # We ARE the hub, so the local tables are authoritative --
@@ -1951,42 +1953,47 @@ class BBSMenuUI:
                              QWKNodeRequest.query.filter_by(
                                  packet_id=pid, status='pending').first())
                 if taken:
-                    await self.session.write(
-                        f"  {FG['red']}That packet ID is taken — please choose another.{RESET}\r\n")
+                    line = text('terminal.qwk.id_taken', 'That packet ID is taken — please choose another.')
+                    await self.session.write(f"  {FG['red']}{line}{RESET}\r\n")
                     continue
             packet_id = pid
 
-        sysop_in = (await self.session.read_line(
-            f"  {FG['yel']}Your name [{username}]: {RESET}") or '').strip()
+        name_prompt = text('terminal.qwk.your_name', 'Your name [{name}]: ', name=username)
+        sysop_in = (await self.session.read_line(f"  {FG['yel']}{name_prompt}{RESET}") or '').strip()
         sysop_name = (sysop_in or username)[:100]
 
         email = (await self.session.read_line(
-            f"  {FG['yel']}Contact email (Enter to skip): {RESET}") or '').strip()[:200] or None
+            f"  {FG['yel']}{terminal_label(self.session, 'terminal.copy.contact_email', 'Contact email (Enter to skip): ')}{RESET}") or '').strip()[:200] or None
 
-        bbs_addr = (await self.session.read_line(
-            f"  {FG['yel']}BBS address (e.g. mybbs.net:23, or Enter to skip): {RESET}"
-        ) or '').strip()[:200] or None
+        address_prompt = text('terminal.qwk.address_prompt',
+                              'BBS address (e.g. mybbs.net:23, or Enter to skip): ')
+        bbs_addr = (await self.session.read_line(f"  {FG['yel']}{address_prompt}{RESET}") or '').strip()[:200] or None
 
+        notes_prompt = text('terminal.qwk.notes_prompt', 'Notes / BBS software (Enter to skip): ')
         notes = (await self.session.read_line(
-            f"  {FG['yel']}Notes / BBS software (Enter to skip): {RESET}"
+            f"  {FG['yel']}{notes_prompt}{RESET}"
         ) or '').strip()[:500] or None
 
         # ── review & confirm ──────────────────────────────────────────
-        await self.session.write(
-            f"\r\n{FG['cyan']}{BOLD}  ── Application Summary ──{RESET}\r\n"
-            f"  BBS Name  : {FG['wht']}{bbs_name}{RESET}\r\n"
-            f"  Packet ID : {FG['grn']}{BOLD}{packet_id}{RESET}\r\n"
-            f"  Sysop     : {FG['wht']}{sysop_name}{RESET}\r\n"
-            f"  Email     : {FG['wht']}{email or '(not provided)'}{RESET}\r\n"
-            f"  BBS Addr  : {FG['wht']}{bbs_addr or '(not provided)'}{RESET}\r\n"
-            f"\r\n"
-        )
+        title = text('terminal.qwk.summary', 'Application Summary')
+        missing = text('terminal.qwk.not_provided', '(not provided)')
+        fields = [
+            (text('terminal.qwk.bbs_name', 'BBS Name'), bbs_name, FG['wht']),
+            (text('terminal.qwk.packet_id', 'Packet ID'), packet_id, FG['grn'] + BOLD),
+            ('Sysop', sysop_name, FG['wht']),
+            (text('terminal.qwk.email', 'Email'), email or missing, FG['wht']),
+            (text('terminal.qwk.bbs_addr', 'BBS Addr'), bbs_addr or missing, FG['wht']),
+        ]
+        width = max(len(label) for label, _, _ in fields)
+        await self.session.write(f"\r\n{FG['cyan']}{BOLD}  ── {title} ──{RESET}\r\n" + ''.join(
+            f"  {label:<{width}} : {colour}{value}{RESET}\r\n"
+            for label, value, colour in fields) + '\r\n')
         confirm = (await self.session.read_line(
             _prompt(terminal_label(self.session, 'terminal.screen.submit_y_n_prompt', 'Submit? (Y / N):') + ' ')
         ) or '').strip().upper()
         if confirm != 'Y':
             await self.session.write(
-                f"  {FG['gry']}Application cancelled.{RESET}\r\n")
+                f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.application_cancelled', 'Application cancelled.')}{RESET}\r\n")
             await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
             return
 
@@ -2016,11 +2023,10 @@ class BBSMenuUI:
                          f'Review under Admin -> Echomail -> Hub -> Node Requests.',
                     target_url='/admin/echomail/hub/qwk/requests')
 
-            await self.session.write(
-                f"\r\n  {FG['grn']}{BOLD}Application submitted!{RESET}\r\n"
-                f"  {FG['wht']}Review it under Admin -> Echomail -> Hub -> "
-                f"Node Requests.{RESET}\r\n\r\n"
-            )
+            sent = text('terminal.qwk.sent', 'Application submitted!')
+            review = text('terminal.qwk.review', 'Review it under Admin -> Echomail -> Hub -> Node Requests.')
+            await self.session.write(f"\r\n  {FG['grn']}{BOLD}{sent}{RESET}\r\n"
+                                     f"  {FG['wht']}{review}{RESET}\r\n\r\n")
             await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
             return
 
@@ -2041,16 +2047,18 @@ class BBSMenuUI:
                     if resp.headers.get('content-type', '').startswith('application/json')
                     else {})
         except requests.RequestException as exc:
-            await self.session.write(
-                f"\r\n  {FG['red']}Could not reach the hub ({registry_url}): "
-                f"{exc}{RESET}\r\n  {FG['wht']}Try again later.{RESET}\r\n\r\n")
+            failure = text('terminal.qwk.hub_unreachable', 'Could not reach the hub ({url}): {error}',
+                           url=registry_url, error=exc)
+            retry = text('terminal.qwk.retry_later', 'Try again later.')
+            await self.session.write(f"\r\n  {FG['red']}{failure}{RESET}\r\n"
+                                     f"  {FG['wht']}{retry}{RESET}\r\n\r\n")
             await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
             return
 
         if resp.status_code != 200 or not body.get('ok'):
             err = body.get('error') or f'HTTP {resp.status_code}'
-            await self.session.write(
-                f"\r\n  {FG['red']}Hub rejected the application: {err}{RESET}\r\n\r\n")
+            failure = text('terminal.qwk.hub_rejected', 'Hub rejected the application: {error}', error=err)
+            await self.session.write(f"\r\n  {FG['red']}{failure}{RESET}\r\n\r\n")
             await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
             return
 
@@ -2073,11 +2081,12 @@ class BBSMenuUI:
             db.session.add(req)
             db.session.commit()
 
-        await self.session.write(
-            f"\r\n  {FG['grn']}{BOLD}Application submitted to {registry_url}!{RESET}\r\n"
-            f"  {FG['wht']}The hub sysop will review your request.{RESET}\r\n"
-            f"  {FG['wht']}Return to this menu to check your status.{RESET}\r\n\r\n"
-        )
+        sent = text('terminal.qwk.sent_to', 'Application submitted to {url}!', url=registry_url)
+        review = text('terminal.qwk.review_remote', 'The hub sysop will review your request.')
+        follow = text('terminal.qwk.follow_up', 'Return to this menu to check your status.')
+        await self.session.write(f"\r\n  {FG['grn']}{BOLD}{sent}{RESET}\r\n"
+                                 f"  {FG['wht']}{review}{RESET}\r\n"
+                                 f"  {FG['wht']}{follow}{RESET}\r\n\r\n")
         await self.session.read_line(_prompt(terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...')))
 
     async def _show_qwk_request_status(self, req_id, is_hub=True, registry_url=''):
@@ -2098,21 +2107,22 @@ class BBSMenuUI:
         """
         from anetbbs.models import db, QWKNodeRequest as _QNR
         from .ansi_ui import banner, prompt as _prompt, FG, RESET, BOLD, ui_width
+        text = partial(terminal_label, self.session)
 
-        hub_hostname = (registry_url.split('//', 1)[-1] or 'the hub') if registry_url else 'the hub'
+        hub_hostname = registry_url.split('//', 1)[-1] or text('terminal.qwk.the_hub', 'the hub')
         if is_hub:
             from anetbbs.echomail.qwk_hub_ftp import resolve_hub_id
             with _app().app_context():
                 download_hint = f'{resolve_hub_id(None)}.qwk'
         else:
-            download_hint = "the hub's QWK packet"
+            download_hint = text('terminal.qwk.remote_packet', "the hub's QWK packet")
 
         stale_note = ''
         with _app().app_context():
             req = _QNR.query.get(req_id)
             if req is None:
                 await self.session.write(
-                    f"\r\n  {FG['red']}That application no longer exists.{RESET}\r\n")
+                    f"\r\n  {FG['red']}{terminal_label(self.session, 'terminal.copy.application_missing', 'That application no longer exists.')}{RESET}\r\n")
                 await self.session.read_line(_prompt(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...'))))
                 return
 
@@ -2132,9 +2142,11 @@ class BBSMenuUI:
                         req.deny_reason = body.get('deny_reason', req.deny_reason)
                         db.session.commit()
                     else:
-                        stale_note = 'showing last known status (hub returned an error)'
+                        stale_note = text('terminal.qwk.last_status_error',
+                                          'showing last known status (hub returned an error)')
                 except requests.RequestException:
-                    stale_note = 'showing last known status (hub unreachable right now)'
+                    stale_note = text('terminal.qwk.last_status_unreachable',
+                                      'showing last known status (hub unreachable right now)')
 
             status = req.status
             packet_id = req.packet_id
@@ -2154,45 +2166,59 @@ class BBSMenuUI:
             await self.session.write(f"\r\n  {FG['gry']}({stale_note}){RESET}\r\n")
 
         if status == 'pending':
+            status_label = text('terminal.qwk.pending', 'Status : PENDING REVIEW')
+            id_label = text('terminal.qwk.requested_id', 'Packet ID requested')
+            name_label = text('terminal.qwk.bbs_name', 'BBS Name')
+            date_label = text('terminal.qwk.applied', 'Applied')
+            note = text('terminal.qwk.pending_note', 'Your application is under review. Check back soon.')
+            width = max(len(label) for label in (id_label, name_label, date_label))
             await self.session.write(
-                f"\r\n  {FG['yel']}{BOLD}Status : PENDING REVIEW{RESET}\r\n"
+                f"\r\n  {FG['yel']}{BOLD}{status_label}{RESET}\r\n"
                 f"\r\n"
-                f"  {FG['wht']}Packet ID requested : {FG['grn']}{packet_id}{RESET}\r\n"
-                f"  {FG['wht']}BBS Name            : {FG['wht']}{bbs_name}{RESET}\r\n"
-                f"  {FG['wht']}Applied             : {FG['gry']}{date_str}{RESET}\r\n"
+                f"  {FG['wht']}{id_label:<{width}} : {FG['grn']}{packet_id}{RESET}\r\n"
+                f"  {FG['wht']}{name_label:<{width}} : {FG['wht']}{bbs_name}{RESET}\r\n"
+                f"  {FG['wht']}{date_label:<{width}} : {FG['gry']}{date_str}{RESET}\r\n"
                 f"\r\n"
-                f"  {FG['gry']}Your application is under review. Check back soon.{RESET}\r\n"
+                f"  {FG['gry']}{note}{RESET}\r\n"
             )
 
         elif status == 'approved':
+            status_label = text('terminal.qwk.approved', 'Status : APPROVED')
+            credentials = text('terminal.qwk.credentials', 'Configure your BBS with these credentials:')
+            password = generated_password or text('terminal.qwk.contact_sysop', '(contact hub sysop)')
+            fields = [
+                (text('terminal.qwk.packet_id', 'Packet ID'), packet_id, FG['grn'] + BOLD),
+                (text('terminal.qwk.password', 'Password'), password, FG['grn'] + BOLD),
+                (text('terminal.qwk.ftp', 'Hub FTP'),
+                 text('terminal.qwk.ftp_address', '{host}  port 21', host=hub_hostname), FG['wht']),
+                (text('terminal.qwk.download', 'Download'), download_hint, FG['wht']),
+                (text('terminal.qwk.upload', 'Upload'), f'{packet_id}.rep', FG['wht']),
+            ]
+            width = max(len(label) for label, _, _ in fields)
+            details = ''.join(f"  {FG['cyan']}{label:<{width}} : {colour}{value}{RESET}\r\n"
+                              for label, value, colour in fields)
+            instructions = text('terminal.qwk.instructions',
+                'Set BOTH "QWK Username" and "QWK Packet ID" to {id} on your Echomail Network settings -- '
+                'the FTP login uses the Username field, not the Packet ID field.', id=packet_id)
+            lines = '\r\n'.join(f"  {FG['gry']}{line}{RESET}"
+                                for line in self._wrap_text(instructions, _w - 4))
             await self.session.write(
-                f"\r\n  {FG['grn']}{BOLD}Status : APPROVED{RESET}\r\n"
-                f"\r\n"
-                f"  {FG['wht']}Configure your BBS with these credentials:{RESET}\r\n"
-                f"\r\n"
-                f"  {FG['cyan']}Packet ID : {FG['grn']}{BOLD}{packet_id}{RESET}\r\n"
-                f"  {FG['cyan']}Password  : {FG['grn']}{BOLD}{generated_password or '(contact hub sysop)'}{RESET}\r\n"
-                f"  {FG['cyan']}Hub FTP   : {FG['wht']}{hub_hostname}  port 21{RESET}\r\n"
-                f"  {FG['cyan']}Download  : {FG['wht']}{download_hint}{RESET}\r\n"
-                f"  {FG['cyan']}Upload    : {FG['wht']}{packet_id}.rep{RESET}\r\n"
-                f"\r\n"
-                f"  {FG['gry']}Set BOTH \"QWK Username\" and \"QWK Packet ID\" to "
-                f"{packet_id} on your Echomail Network settings -- the FTP "
-                f"login uses the Username field, not the Packet ID field.{RESET}\r\n"
-            )
+                f"\r\n  {FG['grn']}{BOLD}{status_label}{RESET}\r\n\r\n"
+                f"  {FG['wht']}{credentials}{RESET}\r\n\r\n{details}\r\n{lines}\r\n")
 
         elif status == 'denied':
-            await self.session.write(
-                f"\r\n  {FG['red']}{BOLD}Status : NOT APPROVED{RESET}\r\n"
-                f"\r\n"
-                f"  {FG['wht']}Your application for {FG['grn']}{packet_id}{FG['wht']} was not approved.{RESET}\r\n"
-            )
+            status_label = text('terminal.qwk.denied', 'Status : NOT APPROVED')
+            note = text('terminal.qwk.denied_note', 'Your application for {id} was not approved.',
+                        id=f"{FG['grn']}{packet_id}{FG['wht']}")
+            await self.session.write(f"\r\n  {FG['red']}{BOLD}{status_label}{RESET}\r\n\r\n"
+                                     f"  {FG['wht']}{note}{RESET}\r\n")
             if deny_reason:
+                reason = text('terminal.qwk.reason', 'Reason')
                 await self.session.write(
-                    f"  {FG['yel']}Reason : {FG['wht']}{deny_reason}{RESET}\r\n"
+                    f"  {FG['yel']}{reason} : {FG['wht']}{deny_reason}{RESET}\r\n"
                 )
             await self.session.write(
-                f"\r\n  {FG['gry']}You may apply again with a different packet ID.{RESET}\r\n"
+                f"\r\n  {FG['gry']}{terminal_label(self.session, 'terminal.copy.reapply', 'You may apply again with a different packet ID.')}{RESET}\r\n"
             )
 
         await self.session.read_line(_prompt(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_to_continue_ellipsis', 'Press Enter to continue...'))))
@@ -2225,7 +2251,7 @@ class BBSMenuUI:
             await self.session.write('\x1b[2J\x1b[H')
             await self.session.write(banner(tag, ui_width(self.session)))
             await self.session.write(
-                f"  {FG['gry']}(no messages in this area yet){RESET}\r\n")
+                f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.area_empty', '(no messages in this area yet)')}{RESET}\r\n")
             await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
             return
 
@@ -2381,7 +2407,7 @@ class BBSMenuUI:
                             self.session._log_activity(
                                 'echomail_reply', f'{tag}: {compose_subj[:100]}')
                         await self.session.write(
-                            f"\r\n  {FG['grn']}{BOLD}[OK] Message queued for next poll.{RESET}\r\n")
+                            f"\r\n  {FG['grn']}{BOLD}[OK] {terminal_label(self.session, 'terminal.copy.message_queued', 'Message queued for next poll.')}{RESET}\r\n")
                         await self.session.read_line(
                             f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
 
@@ -2530,9 +2556,9 @@ class BBSMenuUI:
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.file_library_areas', 'File Library - Areas'),
                                                  _ui_width(self.session)))
                 await self.session.write(
-                    f"  {FG['gry']}(no file areas configured){RESET}\r\n")
+                    f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.file_areas_empty', '(no file areas configured)')}{RESET}\r\n")
                 await self.session.read_line(
-                    f"\r\n{FG['cyan']}Press Enter to go back...{RESET}")
+                    f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.copy.back_dots', 'Press Enter to go back...')}{RESET}")
                 return
 
             _w      = _ui_width(self.session)
@@ -2819,7 +2845,7 @@ class BBSMenuUI:
                         continue
                     return
                 await self.session.write(
-                    f"  {FG['gry']}(no files here yet){RESET}\r\n\r\n")
+                    f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.files_empty', '(no files here yet)')}{RESET}\r\n\r\n")
                 if can_upload and protos:
                     ans = (await self.session.read_line(
                         f"  {FG['cyan']}U{RESET}=Upload  "
@@ -2830,7 +2856,7 @@ class BBSMenuUI:
                         continue
                 else:
                     await self.session.read_line(
-                        f"  {FG['cyan']}Press Enter to go back...{RESET}")
+                        f"  {FG['cyan']}{terminal_label(self.session, 'terminal.copy.back_dots', 'Press Enter to go back...')}{RESET}")
                 return
 
             async def render_header():
@@ -2982,7 +3008,7 @@ class BBSMenuUI:
                     await self.session.write(f"  {line}\r\n")
         else:
             await self.session.write(
-                f"\r\n  {FG['gry']}(no description available){RESET}\r\n")
+                f"\r\n  {FG['gry']}{terminal_label(self.session, 'terminal.copy.description_empty', '(no description available)')}{RESET}\r\n")
 
         await self.session.read_line(f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
 
@@ -3071,26 +3097,28 @@ class BBSMenuUI:
         """Prompt for protocol once, then sequentially send multiple files."""
         from .xfer import send_file
         from .ansi_ui import FG, RESET
+        text = partial(terminal_label, self.session)
 
         if not protos:
-            await self.session.write(
-                f"\r\n{FG['red']}lrzsz not installed - "
-                f"cannot batch download.{RESET}\r\n")
+            failure = text('terminal.transfer.batch_unavailable', 'lrzsz not installed - cannot batch download.')
+            await self.session.write(f"\r\n{FG['red']}{failure}{RESET}\r\n")
             await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
 
         labels = {'zmodem': 'Z=ZMODEM', 'ymodem': 'Y=YMODEM', 'xmodem': 'X=XMODEM'}
-        opts   = [labels[p] for p in protos] + ['Q=Cancel']
+        opts = [labels[p] for p in protos] + [text('terminal.transfer.cancel', 'Q=Cancel')]
 
         names_str = ', '.join(f['name'] for f in files[:5])
         if len(files) > 5:
-            names_str += f' (+{len(files)-5} more)'
+            names_str += text('terminal.transfer.more_files', ' (+{count} more)', count=len(files) - 5)
 
+        heading = text('terminal.transfer.batch', 'Batch download:')
         await self.session.write(
-            f"\r\n{FG['cyan']}Batch download: {FG['wht']}{names_str}{RESET}\r\n")
+            f"\r\n{FG['cyan']}{heading} {FG['wht']}{names_str}{RESET}\r\n")
 
+        protocol_prompt = text('terminal.transfer.protocol', 'Protocol [{options}]:', options=' '.join(opts))
         proto_choice = (await self.session.read_line(
-            f"{FG['cyan']}Protocol [{' '.join(opts)}]:{RESET} ")
+            f"{FG['cyan']}{protocol_prompt}{RESET} ")
                         or '').strip().upper()
 
         proto_map = {'Z': 'zmodem', 'Y': 'ymodem', 'X': 'xmodem'}
@@ -3098,7 +3126,7 @@ class BBSMenuUI:
             return
         protocol = proto_map.get(proto_choice)
         if not protocol or protocol not in protos:
-            await self.session.write(f"{FG['red']}Unknown protocol.{RESET}\r\n")
+            await self.session.write(f"{FG['red']}{terminal_label(self.session, 'terminal.copy.protocol_unknown', 'Unknown protocol.')}{RESET}\r\n")
             return
 
         from .file_quota import check_quota, consume_quota
@@ -3108,9 +3136,9 @@ class BBSMenuUI:
             name  = f['name']
             size  = f['size'] if isinstance(f.get('size'), int) else 0
             if not fpath or not os.path.isfile(fpath):
+                skipped = text('terminal.transfer.skipped_missing', 'file not on disk - skipped')
                 await self.session.write(
-                    f"  {FG['red']}[{idx}/{len(files)}] {name}: "
-                    f"file not on disk - skipped{RESET}\r\n")
+                    f"  {FG['red']}[{idx}/{len(files)}] {name}: {skipped}{RESET}\r\n")
                 continue
 
             # Daily download quota (FR: Firehawke, 2026-07-24) -- checked
@@ -3121,15 +3149,19 @@ class BBSMenuUI:
             with _app().app_context():
                 quota_ok, quota_msg = check_quota(self.session.user, size)
             if not quota_ok:
+                stopped = text('terminal.transfer.batch_stopped', 'Stopping batch -- {count} file(s) not sent.',
+                               count=len(files) - idx + 1)
                 await self.session.write(
                     f"\r\n{FG['red']}{quota_msg}{RESET}\r\n"
-                    f"{FG['red']}Stopping batch -- "
-                    f"{len(files) - idx + 1} file(s) not sent.{RESET}\r\n")
+                    f"{FG['red']}{stopped}{RESET}\r\n")
                 break
 
+            sending = text('terminal.transfer.sending', 'Sending {name} ...', name=name)
+            receive = text('terminal.transfer.start_receive', 'Begin your terminal\'s {receive} now.',
+                           receive=f"{FG['wht']}{text('terminal.transfer.receive', 'receive')}{RESET}")
             await self.session.write(
-                f"\r\n{FG['grn']}[{idx}/{len(files)}] Sending {name} ...{RESET}\r\n"
-                f"Begin your terminal's {FG['wht']}receive{RESET} now.\r\n\r\n")
+                f"\r\n{FG['grn']}[{idx}/{len(files)}] {sending}{RESET}\r\n"
+                f"{receive}\r\n\r\n")
             await asyncio.sleep(1)
             try:
                 async with self._file_download_snapshot(f) as (snapshot, size):
@@ -3144,8 +3176,9 @@ class BBSMenuUI:
                 with _app().app_context():
                     consume_quota(self.session.user, size)
             else:
+                failed = text('terminal.transfer.failed', '[FAILED]')
                 await self.session.write(
-                    f"\r\n{FG['red']}[FAILED] {name}{RESET}\r\n")
+                    f"\r\n{FG['red']}{failed} {name}{RESET}\r\n")
 
         # Drain any residual binary from the terminal
         try:
@@ -3156,12 +3189,14 @@ class BBSMenuUI:
                     break
         except (asyncio.TimeoutError, Exception):
             pass
-        await self.session.read_line(f"\r\n{FG['cyan']}Batch complete. Press Enter...{RESET}")
+        complete = text('terminal.transfer.batch_complete', 'Batch complete. Press Enter...')
+        await self.session.read_line(f"\r\n{FG['cyan']}{complete}{RESET}")
 
     async def _download_file(self, f, web_base, protos):
         """Offer ZMODEM/YMODEM/XMODEM or web URL for one file."""
         from .xfer import send_file
         from .ansi_ui import FG, RESET, BOLD
+        text = partial(terminal_label, self.session)
         name  = f['name']
         size  = f['size']
         fpath = f['path']
@@ -3185,51 +3220,55 @@ class BBSMenuUI:
         # No lrzsz - web URL only
         if not protos:
             if web_url:
+                alternative = text('terminal.transfer.lrzsz_missing', 'lrzsz not installed. Web URL:')
                 await self.session.write(
-                    f"\r\n{FG['yel']}lrzsz not installed. Web URL:{RESET}\r\n"
+                    f"\r\n{FG['yel']}{alternative}{RESET}\r\n"
                     f"  {web_url}\r\n")
             else:
-                await self.session.write(
-                    f"\r\n{FG['red']}No transfer protocols "
-                    f"(install lrzsz) and no web URL for this file.{RESET}\r\n")
+                failure = text('terminal.transfer.no_alternative',
+                               'No transfer protocols (install lrzsz) and no web URL for this file.')
+                await self.session.write(f"\r\n{FG['red']}{failure}{RESET}\r\n")
             await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         # File not on disk - fall back gracefully
         if not fpath or not os.path.isfile(fpath):
             if web_url:
+                alternative = text('terminal.transfer.file_url', 'File not on disk. Web URL:')
                 await self.session.write(
-                    f"\r\n{FG['yel']}File not on disk. Web URL:{RESET}\r\n"
+                    f"\r\n{FG['yel']}{alternative}{RESET}\r\n"
                     f"  {web_url}\r\n")
             else:
                 await self.session.write(
-                    f"\r\n{FG['red']}File not found on server disk.{RESET}\r\n")
+                    f"\r\n{FG['red']}{terminal_label(self.session, 'terminal.copy.file_missing', 'File not found on server disk.')}{RESET}\r\n")
             await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         labels = {'zmodem': 'Z=ZMODEM', 'ymodem': 'Y=YMODEM', 'xmodem': 'X=XMODEM'}
         opts = [labels[p] for p in protos]
         if web_url:
-            opts.append("W=Web URL")
-        opts.append("Q=Cancel")
+            opts.append(text('terminal.transfer.web_choice', 'W=Web URL'))
+        opts.append(text('terminal.transfer.cancel', 'Q=Cancel'))
 
+        protocol_prompt = text('terminal.transfer.protocol', 'Protocol [{options}]:', options=' '.join(opts))
         proto_choice = (await self.session.read_line(
-            f"{FG['cyan']}Protocol [{' '.join(opts)}]:{RESET} ")
+            f"{FG['cyan']}{protocol_prompt}{RESET} ")
                         or '').strip().upper()
 
         proto_map = {'Z': 'zmodem', 'Y': 'ymodem', 'X': 'xmodem'}
         if proto_choice == 'Q' or not proto_choice:
             return
         if proto_choice == 'W' and web_url:
+            url_label = text('terminal.transfer.web_url', 'Web URL:')
             await self.session.write(
-                f"\r\n{FG['yel']}Web URL:{RESET}\r\n  {web_url}\r\n")
+                f"\r\n{FG['yel']}{url_label}{RESET}\r\n  {web_url}\r\n")
             await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
         protocol = proto_map.get(proto_choice)
         if not protocol or protocol not in protos:
             await self.session.write(
-                f"{FG['red']}Unknown protocol choice.{RESET}\r\n")
+                f"{FG['red']}{terminal_label(self.session, 'terminal.copy.protocol_invalid', 'Unknown protocol choice.')}{RESET}\r\n")
             return
 
         # Daily download quota (FR: Firehawke, 2026-07-24) -- see
@@ -3268,9 +3307,11 @@ class BBSMenuUI:
         # free, the same as every other terminal-side activity event.
         self.session._log_activity('file_download', f'{name} via {protocol}')
 
-        await self.session.write(
-            f"\r\n{FG['grn']}Starting {protocol.upper()} send of {name} ...{RESET}\r\n"
-            f"Begin your terminal's {FG['wht']}receive{RESET} now.\r\n\r\n")
+        sending = text('terminal.transfer.send_start', 'Starting {protocol} send of {name} ...',
+                       protocol=protocol.upper(), name=name)
+        receive = text('terminal.transfer.start_receive', 'Begin your terminal\'s {receive} now.',
+                       receive=f"{FG['wht']}{text('terminal.transfer.receive', 'receive')}{RESET}")
+        await self.session.write(f"\r\n{FG['grn']}{sending}{RESET}\r\n{receive}\r\n\r\n")
         await asyncio.sleep(1)
 
         try:
@@ -3284,11 +3325,11 @@ class BBSMenuUI:
                 consume_quota(self.session.user, quota_size)
 
         if ok:
-            await self.session.write(
-                f"\r\n\r\n{FG['grn']}[Transfer complete: {name}]{RESET}\r\n")
+            complete = text('terminal.transfer.complete', '[Transfer complete: {name}]', name=name)
+            await self.session.write(f"\r\n\r\n{FG['grn']}{complete}{RESET}\r\n")
         else:
             await self.session.write(
-                f"\r\n\r\n{FG['red']}[Transfer failed or cancelled.]{RESET}\r\n")
+                f"\r\n\r\n{FG['red']}{terminal_label(self.session, 'terminal.copy.transfer_failed', '[Transfer failed or cancelled.]')}{RESET}\r\n")
         # Drain any binary garbage the terminal sent during the failed
         # transfer before returning to the menu loop.
         try:
@@ -3317,6 +3358,7 @@ class BBSMenuUI:
         from .xfer import recv_file
         from werkzeug.datastructures import FileStorage
         from werkzeug.utils import secure_filename
+        text = partial(terminal_label, self.session)
 
         def selected_area():
             if area_id is None:
@@ -3328,7 +3370,7 @@ class BBSMenuUI:
             return area
 
         async def show_error(error):
-            message = error.message
+            message = text(error.key, error.message)
             await self.session.write('\r\n' + _strip_untrusted(message) + '\r\n')
 
         # Deny before the transfer program can create any received files.
@@ -3350,9 +3392,11 @@ class BBSMenuUI:
             return
 
         labels = {'zmodem': 'Z=ZMODEM', 'ymodem': 'Y=YMODEM', 'xmodem': 'X=XMODEM'}
-        opts = [labels[p] for p in protos] + ['Q=Cancel']
+        opts = [labels[p] for p in protos] + [text('terminal.transfer.cancel', 'Q=Cancel')]
+        upload_prompt = text('terminal.transfer.upload_protocol', 'Upload protocol [{options}]: ',
+                             options=' '.join(opts))
         proto_choice = (await self.session.read_line(
-            f"\r\nUpload protocol [{' '.join(opts)}]: ") or '').strip().upper()
+            f"\r\n{upload_prompt}") or '').strip().upper()
         if proto_choice == 'Q' or not proto_choice:
             return
         protocol = {'Z': 'zmodem', 'Y': 'ymodem', 'X': 'xmodem'}.get(proto_choice)
@@ -3364,13 +3408,14 @@ class BBSMenuUI:
         description = (await self.session.read_line(terminal_label(
             self.session, 'terminal.screen.description_optional_blank_to_skip_prompt',
             'Description (optional, blank to skip):') + ' ') or '').strip()
-        await self.session.write(
-            f"\r\nReady for {protocol.upper()} receive.\r\n"
-            f"Begin your terminal's send now.\r\n\r\n")
+        ready = text('terminal.transfer.ready_upload', 'Ready for {protocol} receive.\r\n'
+                     "Begin your terminal's send now.", protocol=protocol.upper())
+        await self.session.write(f'\r\n{ready}\r\n\r\n')
         await asyncio.sleep(1)
         received = await recv_file(self.session, protocol)
         if not received:
-            await self.session.write('\r\n[Upload failed or no file received.]\r\n')
+            failure = text('terminal.transfer.upload_failed', '[Upload failed or no file received.]')
+            await self.session.write(f'\r\n{failure}\r\n')
             await self.session.read_line(terminal_label(
             self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
@@ -3395,8 +3440,9 @@ class BBSMenuUI:
                                 description=description, password=password)
                     result = await asyncio.to_thread(ingest)
                     if result.pending:
-                        await self.session.write(
-                            f'\r\n{name} uploaded -- pending sysop approval.\r\n')
+                        pending = text('terminal.transfer.upload_pending',
+                                       '{name} uploaded -- pending sysop approval.', name=name)
+                        await self.session.write(f'\r\n{pending}\r\n')
                     else:
                         saved.append(name)
                 except UploadError as error:
@@ -3419,7 +3465,8 @@ class BBSMenuUI:
                 except OSError:
                     pass
         if saved:
-            await self.session.write(f"\r\n[Uploaded: {', '.join(saved)}]\r\n")
+            uploaded = text('terminal.transfer.uploaded', '[Uploaded: {names}]', names=', '.join(saved))
+            await self.session.write(f'\r\n{uploaded}\r\n')
         await self.session.read_line(terminal_label(
             self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
@@ -3602,7 +3649,7 @@ class BBSMenuUI:
                 await self.session.write(banner(title, ui_width(self.session)))
                 await self.session.write(f"  {FG['gry']}{empty_msg}{RESET}\r\n")
                 key = (await self.session.read_line(
-                    f"  {FG['cyan']}Press Enter, or a hotkey: {RESET}") or '').strip().upper()
+                    f"  {FG['cyan']}{terminal_label(self.session, 'terminal.copy.press_enter_hotkey', 'Press Enter, or a hotkey: ')}{RESET}") or '').strip().upper()
                 if key and key in actions:
                     cont = await actions[key](self, None)
                     if cont is False:
@@ -3999,7 +4046,7 @@ class BBSMenuUI:
                 _w0 = ui_width(self.session)
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.rss_reader', 'RSS Reader'), _w0))
                 await self.session.write(
-                    f"  {FG['gry']}No feeds configured. Add one at /admin/rss/.{RESET}\r\n")
+                    f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.feeds_empty', 'No feeds configured. Add one at /admin/rss/.')}{RESET}\r\n")
                 await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
                 return
 
@@ -4087,7 +4134,7 @@ class BBSMenuUI:
 
         while True:
             q = await self.session.read_line(
-                f"  {FG['cyan']}Ask a question (blank to leave):{RESET} ")
+                f"  {FG['cyan']}{terminal_label(self.session, 'terminal.copy.ask', 'Ask a question (blank to leave):')}{RESET} ")
             q = (q or '').strip()
             if not q:
                 return
@@ -4310,7 +4357,7 @@ class BBSMenuUI:
             await self.session.write(f"  {FG['gry']}(loading image…){RESET}\r\n")
             shown = await self._rss_render_sixel(image_url, width_px=300)
             if not shown:
-                await self.session.write(f"\r\n  {FG['gry']}(image unavailable){RESET}\r\n")
+                await self.session.write(f"\r\n  {FG['gry']}{terminal_label(self.session, 'terminal.copy.image_unavailable', '(image unavailable)')}{RESET}\r\n")
             await self.session.read_line(
                 f"\r\n  {FG['cyan']}Press Enter for article…{RESET}")
 
@@ -4471,7 +4518,7 @@ class BBSMenuUI:
                     await self.session.write('\x1b[2J\x1b[H')
                     await self.session.write(banner(terminal_label(self.session, 'terminal.screen.rss_river', 'RSS River'), ui_width(self.session)))
                     await self.session.write(
-                        f"  {FG['gry']}No items across any feed yet.{RESET}\r\n")
+                        f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.feed_items_empty', 'No items across any feed yet.')}{RESET}\r\n")
                     await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
                     return
                 read_ids = set()
@@ -4696,7 +4743,7 @@ class BBSMenuUI:
             if not rows:
                 await self.session.write('\x1b[2J\x1b[H')
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.bookmarks', 'Bookmarks'), ui_width(self.session)))
-                await self.session.write(f"  {FG['gry']}No bookmarks yet.{RESET}\r\n")
+                await self.session.write(f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.bookmarks_empty', 'No bookmarks yet.')}{RESET}\r\n")
                 await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
                 return
 
@@ -4827,7 +4874,7 @@ class BBSMenuUI:
                 book = _fetch_and_cache_book(str(source_id))
                 if book is None:
                     await self.session.write(
-                        f"  {FG['red']}No readable text format for this book.{RESET}\r\n")
+                        f"  {FG['red']}{terminal_label(self.session, 'terminal.copy.book_format_unavailable', 'No readable text format for this book.')}{RESET}\r\n")
                     await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
                     return
                 # Gutenberg text is full Unicode (smart quotes, em-dashes,
@@ -5094,7 +5141,7 @@ async def _post_compose(self, board_id, board_name, parent_id=None):
             root = Post.query.get(parent_id)
             if root is not None and root.is_locked:
                 await self.session.write(
-                    f"\r\n  {FG['red']}This thread is locked.{RESET}\r\n")
+                    f"\r\n  {FG['red']}{terminal_label(self.session, 'terminal.copy.thread_locked', 'This thread is locked.')}{RESET}\r\n")
                 await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
                 return
 
@@ -5226,13 +5273,13 @@ async def _send_internet_mail(self, to_address=None, subject=None, quote_body=No
     await self.session.write(banner('Send Internet Mail', _w))
     if not to_address:
         to_address = (await self.session.read_line(
-            f"  {FG['cyan']}To (email address):{RESET} ") or '').strip()
+            f"  {FG['cyan']}{terminal_label(self.session, 'terminal.copy.email_to', 'To (email address):')}{RESET} ") or '').strip()
     if not to_address or not is_plausible_email(to_address):
         await self.session.write(f"\r\nInvalid address '{to_address}'.\r\n")
         await self.session.read_line("Press Enter...")
         return
     if not subject:
-        subject = (await self.session.read_line(f"  {FG['cyan']}Subject:{RESET} ") or '').strip()
+        subject = (await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.copy.subject', 'Subject:')}{RESET} ") or '').strip()
     if not subject:
         return
     from .anedit import launch_anedit
@@ -5241,7 +5288,7 @@ async def _send_internet_mail(self, to_address=None, subject=None, quote_body=No
                                username=username,
                                tagline_picker=lambda: _maybe_prompt_tagline(self))
     if body is None:
-        await self.session.write(f"\r\n  {FG['gry']}Aborted.{RESET}\r\n")
+        await self.session.write(f"\r\n  {FG['gry']}{terminal_label(self.session, 'terminal.copy.aborted', 'Aborted.')}{RESET}\r\n")
         await self.session.read_line("  Press Enter...")
         return
     with _app().app_context():
@@ -5288,7 +5335,7 @@ async def _compose_echomail(self):
         await self.session.write('\x1b[2J\x1b[H')
         await self.session.write(banner(terminal_label(self.session, 'terminal.screen.compose_echomail', 'Compose Echomail'), _w0))
         await self.session.write(
-            f"  {FG['gry']}No echomail areas configured.{RESET}\r\n")
+            f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.echomail_empty', 'No echomail areas configured.')}{RESET}\r\n")
         await self.session.write('\r\n' + footer(_w0) + '\r\n')
         await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
         return
@@ -5348,7 +5395,7 @@ async def _compose_echomail(self):
             await self.session.write('\x1b[2J\x1b[H')
             await self.session.write(banner(f'Compose — {net_name}', ui_width(self.session)))
             await self.session.write(
-                f"  {FG['gry']}No areas in this network.{RESET}\r\n")
+                f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.network_empty', 'No areas in this network.')}{RESET}\r\n")
             await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
             continue
 
@@ -5431,7 +5478,7 @@ async def _compose_echomail(self):
         f"  {FG['cyan']}{terminal_label(self.session, 'terminal.daily.subject', 'Subject')}{RESET}: ") or '').strip()
     if not subject:
         await self.session.write(
-            f"  {FG['gry']}No subject — cancelled.{RESET}\r\n")
+            f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.subject_required', 'No subject — cancelled.')}{RESET}\r\n")
         await self.session.read_line(f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
         return
 
@@ -5515,7 +5562,7 @@ async def _compose_echomail(self):
 
     await self.session.write(
         f"\r\n  {FG['grn']}{BOLD}Message queued (#{saved_id}).{RESET}"
-        f"  {FG['gry']}Goes out on next poll.{RESET}\r\n")
+        f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.next_poll', 'Goes out on next poll.')}{RESET}\r\n")
     await self.session.read_line(f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
 
 BBSMenuUI.compose_echomail = _compose_echomail
@@ -5616,7 +5663,7 @@ async def _edit_profile_field(self, kind, attr, label):
                 u.date_of_birth = datetime.strptime(new, '%Y-%m-%d').date()
                 db.session.commit()
             except ValueError:
-                await self.session.write(f"\r\n{FG['red']}Bad date -- use YYYY-MM-DD.{RESET}\r\n")
+                await self.session.write(f"\r\n{FG['red']}{terminal_label(self.session, 'terminal.copy.date_invalid', 'Bad date -- use YYYY-MM-DD.')}{RESET}\r\n")
                 await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     elif kind == 'theme':
@@ -5657,7 +5704,7 @@ async def _edit_profile_field(self, kind, attr, label):
                 u.cursor_style = value
                 db.session.commit()
             await self.session.write(
-                f"\r\n{FG['cyan']}Takes effect next time you connect.{RESET}\r\n")
+                f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.copy.next_connection', 'Takes effect next time you connect.')}{RESET}\r\n")
             await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     elif kind == 'echomail_name':
@@ -5678,7 +5725,7 @@ async def _edit_profile_field(self, kind, attr, label):
                 u.msg_scan_pref = value
                 db.session.commit()
             await self.session.write(
-                f"\r\n{FG['cyan']}Takes effect next time you connect.{RESET}\r\n")
+                f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.copy.next_connection', 'Takes effect next time you connect.')}{RESET}\r\n")
             await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     elif kind == 'lang':
@@ -5696,7 +5743,7 @@ async def _edit_profile_field(self, kind, attr, label):
                     db.session.commit()
             else:
                 await self.session.write(
-                    f"\r\n{FG['red']}Must be exactly 2 letters (ISO-639-1).{RESET}\r\n")
+                    f"\r\n{FG['red']}{terminal_label(self.session, 'terminal.copy.language_invalid', 'Must be exactly 2 letters (ISO-639-1).')}{RESET}\r\n")
                 await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 BBSMenuUI._edit_profile_field = _edit_profile_field
 
@@ -6303,11 +6350,11 @@ async def _sysop_edit_user(self, uid):
                 new = await self.session.read_line(terminal_label(self.session, 'terminal.screen.new_password_prompt', 'New password:') + ' ')
                 if new:
                     u.set_password(new)
-                    await self.session.write(f"\r\n{FG['grn']}Password updated.{RESET}\r\n")
+                    await self.session.write(f"\r\n{FG['grn']}{terminal_label(self.session, 'terminal.copy.password_saved', 'Password updated.')}{RESET}\r\n")
             elif choice == 'D':
                 if is_self:
                     await self.session.write(
-                        f"\r\n{FG['red']}You cannot delete your own account.{RESET}\r\n")
+                        f"\r\n{FG['red']}{terminal_label(self.session, 'terminal.copy.delete_own_user', 'You cannot delete your own account.')}{RESET}\r\n")
                 else:
                     confirm = await self.session.read_line(
                         f"\r\n{FG['red']}Type DELETE to confirm: {RESET}")
@@ -6368,7 +6415,7 @@ async def _sysop_boards(self):
             with _app().app_context():
                 db.session.add(Board(name=name[:100], description=desc, is_active=True))
                 db.session.commit()
-            await self.session.write(f"\r\n{FG['grn']}Board created.{RESET}\r\n")
+            await self.session.write(f"\r\n{FG['grn']}{terminal_label(self.session, 'terminal.copy.board_created', 'Board created.')}{RESET}\r\n")
             continue
         try:
             bid = int(choice)
@@ -6377,7 +6424,7 @@ async def _sysop_boards(self):
         with _app().app_context():
             b = Board.query.get(bid)
             if not b:
-                await self.session.write(f"\r\n{FG['red']}Board not found.{RESET}\r\n")
+                await self.session.write(f"\r\n{FG['red']}{terminal_label(self.session, 'terminal.copy.board_missing', 'Board not found.')}{RESET}\r\n")
                 continue
             await self.session.write(
                 f"\r\n{FG['cyan']}Editing board #{bid}: {FG['wht']}{b.name}{RESET}\r\n"
@@ -7379,11 +7426,11 @@ async def _sysop_broadcast_compose(self):
     await self.session.write('\x1b[2J\x1b[H')
     await self.session.write(banner(terminal_label(self.session, 'terminal.screen.sysop_broadcast', 'Sysop Broadcast'), _w))
     text = (await self.session.read_line(
-        f"  {FG['cyan']}One-line broadcast:{RESET} ") or '').strip()
+        f"  {FG['cyan']}{terminal_label(self.session, 'terminal.copy.broadcast_line', 'One-line broadcast:')}{RESET} ") or '').strip()
     if not text:
         return
     ttl = (await self.session.read_line(
-        f"  {FG['cyan']}Expires in N minutes (blank = never):{RESET} ") or '').strip()
+        f"  {FG['cyan']}{terminal_label(self.session, 'terminal.copy.expires', 'Expires in N minutes (blank = never):')}{RESET} ") or '').strip()
     expires = None
     if ttl:
         try:
@@ -7408,7 +7455,7 @@ async def _sysop_broadcast_compose(self):
                 'text': text, 'when': created.isoformat() + 'Z'}, namespace='/')
     except Exception:
         pass
-    await self.session.write(f"\r\n{FG['grn']}Broadcast sent.{RESET}\r\n")
+    await self.session.write(f"\r\n{FG['grn']}{terminal_label(self.session, 'terminal.copy.broadcast_sent', 'Broadcast sent.')}{RESET}\r\n")
     await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 BBSMenuUI.sysop_broadcast_compose = _sysop_broadcast_compose
 

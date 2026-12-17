@@ -16,4 +16,21 @@
 <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js"
         integrity="sha384-2huaZvOR9iDzHqslqwpR87isEmrfxqyWOF7hr7BY6KG0+hVKLoEXMPUJw3ynWuhO" crossorigin="anonymous"></script>
 <script src="{{ url_for('static', filename='js/anetterm/syncterm.js', v=anetbbs_version) }}"></script>
-<script src="{{ url_for('static', filename='js/anetterm/anetterm.js', v=anetbbs_version) }}"></script>
+<script>
+window.ANetTermLabels = {{ {
+    'scrollbackBadge': t('terminal.toolbar.scrollback_badge', 'SCROLLBACK — End or any key returns to the live screen'),
+    'zoom': t('terminal.toolbar.zoom', 'Zoom'),
+    'screenSize': t('terminal.toolbar.screen_size', 'Screen size'),
+    'fit': t('terminal.toolbar.fit', 'Fit'),
+    'scrollback': t('terminal.toolbar.scrollback', 'Scrollback'),
+    'scrollbackLines': t('terminal.toolbar.scrollback_lines', 'Lines kept above the screen (Shift+PgUp to browse)'),
+    'off': t('terminal.toolbar.off', 'Off'),
+    'graphicsHelp': t('terminal.toolbar.graphics_help', 'Identify as a CTerm/SyncTERM-compatible terminal, so BBSes send sixel, PPM and JPEG XL graphics. Takes effect on the next connection.'),
+    'graphics': t('terminal.toolbar.graphics', 'SyncTERM graphics'),
+    'browse': t('terminal.toolbar.browse', 'Browse scrollback (Shift+PgUp / PgDn, End to return)'),
+    'save': t('terminal.toolbar.save', 'Save .ans'),
+    'saveHelp': t('terminal.toolbar.save_help', 'Save this session as an ANSI file'),
+    'fullscreen': t('terminal.toolbar.fullscreen', 'Full screen')
+} | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/anetterm/anetterm.js', v=anetbbs_version ~ '-i18n1') }}"></script>

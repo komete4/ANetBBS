@@ -213,6 +213,10 @@
     });
   }
 
+  function label(key, source) {
+    return (global.ANetTermLabels || {})[key] || source;
+  }
+
   ANetTerm.prototype.open = function () {
     var self = this;
     return loadFont().then(function () { self._open(); return self; });
@@ -228,7 +232,7 @@
     container.appendChild(this.wrap);
     this.badge = global.document.createElement('div');
     this.badge.className = 'anetterm-badge';
-    this.badge.textContent = 'SCROLLBACK — End or any key returns to the live screen';
+    this.badge.textContent = label('scrollbackBadge', 'SCROLLBACK — End or any key returns to the live screen');
     this.badge.hidden = true;
     container.appendChild(this.badge);
 
@@ -831,34 +835,38 @@
       return wrap;
     }
     function button(icon, text, title, onclick) {
-      var b = el('button', { type: 'button', 'class': 'btn btn-sm btn-outline-secondary', title: title });
-      b.appendChild(el('i', { 'class': 'bi ' + icon }));
+      var b = el('button', { type: 'button', 'class': 'btn btn-sm btn-outline-secondary', title: title, 'aria-label': title });
+      b.appendChild(el('i', { 'class': 'bi ' + icon, 'aria-hidden': 'true' }));
       if (text) b.appendChild(global.document.createTextNode(' ' + text));
       b.addEventListener('click', function () { onclick(); self.focus(); });
       return b;
     }
 
-    bar.appendChild(select('Zoom', 'Screen size', [['auto', 'Fit'], [1, '1x'], [1.5, '1.5x'], [2, '2x'], [2.5, '2.5x'], [3, '3x']],
+    bar.appendChild(select(label('zoom', 'Zoom'), label('screenSize', 'Screen size'),
+      [['auto', label('fit', 'Fit')], [1, '1x'], [1.5, '1.5x'], [2, '2x'], [2.5, '2.5x'], [3, '3x']],
       this.settings.zoom, function (v) { self.settings.zoom = v; saveSettings(self.settings); self._applyZoom(); }));
-    bar.appendChild(select('Scrollback', 'Lines kept above the screen (Shift+PgUp to browse)',
-      [[0, 'Off'], [500, '500'], [2000, '2,000'], [10000, '10,000']],
+    bar.appendChild(select(label('scrollback', 'Scrollback'),
+      label('scrollbackLines', 'Lines kept above the screen (Shift+PgUp to browse)'),
+      [[0, label('off', 'Off')], [500, '500'], [2000, '2,000'], [10000, '10,000']],
       this.settings.scrollback, function (v) { self.setScrollback(parseInt(v, 10) || 0); }));
 
     var ct = el('label', { 'class': 'form-check-label', title:
-      'Identify as a CTerm/SyncTERM-compatible terminal, so BBSes send sixel, PPM and JPEG XL graphics. Takes effect on the next connection.' });
+      label('graphicsHelp', 'Identify as a CTerm/SyncTERM-compatible terminal, so BBSes send sixel, PPM and JPEG XL graphics. Takes effect on the next connection.') });
     var cb = el('input', { type: 'checkbox', 'class': 'form-check-input me-1' });
     cb.checked = !!this.settings.cterm;
     cb.addEventListener('change', function () { self.settings.cterm = cb.checked; saveSettings(self.settings); self.focus(); });
     ct.appendChild(cb);
-    ct.appendChild(global.document.createTextNode('SyncTERM graphics'));
+    ct.appendChild(global.document.createTextNode(label('graphics', 'SyncTERM graphics')));
     bar.appendChild(ct);
 
-    bar.appendChild(button('bi-arrow-up-square', 'Scrollback', 'Browse scrollback (Shift+PgUp / PgDn, End to return)', function () {
+    bar.appendChild(button('bi-arrow-up-square', label('scrollback', 'Scrollback'),
+      label('browse', 'Browse scrollback (Shift+PgUp / PgDn, End to return)'), function () {
       self.term.scrollPages(-1);
       self._updateBadge();
     }));
-    bar.appendChild(button('bi-download', 'Save .ans', 'Save this session as an ANSI file', function () { self.saveCapture(); }));
-    bar.appendChild(button('bi-arrows-fullscreen', '', 'Full screen', function () {
+    bar.appendChild(button('bi-download', label('save', 'Save .ans'),
+      label('saveHelp', 'Save this session as an ANSI file'), function () { self.saveCapture(); }));
+    bar.appendChild(button('bi-arrows-fullscreen', '', label('fullscreen', 'Full screen'), function () {
       var target = self.opts.container;
       if (global.document.fullscreenElement) global.document.exitFullscreen();
       else if (target.requestFullscreen) target.requestFullscreen();

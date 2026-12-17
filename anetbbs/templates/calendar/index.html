@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Calendar{% endblock %}
+{% block title %}{{ t("gks.web.calendar", "Calendar") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-calendar3"></i> {{ t('ui.heading.calendar', 'Calendar') }}</h1>
@@ -9,13 +9,13 @@
 <div class="mb-3">
     <a href="{{ url_for('calendar.new_event') }}" class="btn btn-primary"><i class="bi bi-plus"></i> {{ t('ui.heading.submit_event', 'Submit Event') }}</a>
     {% if current_user.is_admin %}
-    <a href="{{ url_for('calendar.pending_events') }}" class="btn btn-outline-warning ms-2"><i class="bi bi-hourglass-split"></i> Pending Review</a>
+    <a href="{{ url_for('calendar.pending_events') }}" class="btn btn-outline-warning ms-2"><i class="bi bi-hourglass-split"></i> {{ t("gks.web.pending_review", "Pending Review") }}</a>
     {% endif %}
 </div>
 {% endif %}
 
 <div class="card mb-3">
-    <div class="card-header">📅 Upcoming</div>
+    <div class="card-header">{{ t("gks.web.upcoming", "📅 Upcoming") }}</div>
     <div class="card-body p-0">
     {% if upcoming %}
         <ul class="list-group list-group-flush">

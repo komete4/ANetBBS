@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Private Message Ownership — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.private_message_ownership_2a25faa', "Private Message Ownership —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid my-3">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div>
-            <h2 class="mb-1"><i class="bi bi-person-lock"></i> Private Message Ownership</h2>
+            <h2 class="mb-1"><i class="bi bi-person-lock"></i> {{ t('gks.admin.copy.private_message_ownership_169cfc6', "Private Message Ownership") }}</h2>
             <p class="text-muted mb-0">
                 Private messages with no local owner set, because the owner
                 couldn't be confirmed or the linked account was deleted. Until
@@ -23,18 +23,18 @@
     </div>
 
     {% if not rows %}
-        <div class="alert alert-success">Nothing waiting for review.</div>
+        <div class="alert alert-success">{{ t('gks.admin.copy.nothing_waiting_for_review_023fc95', "Nothing waiting for review.") }}</div>
     {% else %}
     <div class="table-responsive">
         <table class="table table-sm table-hover align-middle">
             <thead>
                 <tr>
                     <th>{{ t('ui.message', 'Message') }}</th>
-                    <th>Party</th>
-                    <th>Name on message</th>
-                    <th>Why it's here</th>
-                    <th>Account information</th>
-                    <th class="text-end">Decision</th>
+                    <th>{{ t('gks.admin.copy.party_dfa82f2', "Party") }}</th>
+                    <th>{{ t('gks.admin.copy.name_on_message_d462d43', "Name on message") }}</th>
+                    <th>{{ t('gks.admin.copy.why_it_s_here_3686dc5', "Why it's here") }}</th>
+                    <th>{{ t('gks.admin.copy.account_information_941de4a', "Account information") }}</th>
+                    <th class="text-end">{{ t('gks.admin.copy.decision_640ae4b', "Decision") }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -44,7 +44,7 @@
                 <tr>
                     <td><small>
                         {% if m is none %}
-                            {{ r.message_kind }} #{{ r.message_id }} (deleted)
+                            {{ r.message_kind }} #{{ r.message_id }} {{ t('gks.admin.copy.deleted_ce28beb', "(deleted)") }}
                         {% elif r.message_kind == 'netmail' %}
                             <a href="{{ url_for('netmail.read', msg_id=m.id) }}">Netmail #{{ m.id }}</a>
                         {% else %}
@@ -56,9 +56,9 @@
                     <td><small>{% if m is not none %}{{ m.to_name if r.party == 'to' else m.from_name }}{% endif %}</small></td>
                     <td><small>{{ row.reason }}</small></td>
                     <td><small>
-                        {% if row.prefill %}Previously linked account: <b>{{ row.prefill.username }}</b>
-                        {% elif row.holder %}Current holder of this name: {{ row.holder.username }}
-                        <br><span class="text-muted">Not necessarily the recipient. Check the message first.</span>
+                        {% if row.prefill %}{{ t('gks.admin.copy.previously_linked_account_26ce3da', "Previously linked account:") }} <b>{{ row.prefill.username }}</b>
+                        {% elif row.holder %}{{ t('gks.admin.copy.current_holder_of_this_name_876f64f', "Current holder of this name:") }} {{ row.holder.username }}
+                        <br><span class="text-muted">{{ t('gks.admin.copy.not_necessarily_the_recipient_check_the_message_first_175e07e', "Not necessarily the recipient. Check the message first.") }}</span>
                         {% else %}—{% endif %}
                     </small></td>
                     <td class="text-end">
@@ -74,10 +74,10 @@
                             <div class="form-check form-check-inline small mb-0">
                                 <input class="form-check-input" type="checkbox" name="confirm" value="yes"
                                        id="own-{{ r.id }}-confirm">
-                                <label class="form-check-label" for="own-{{ r.id }}-confirm">I checked the message; confirm owner</label>
+                                <label class="form-check-label" for="own-{{ r.id }}-confirm">{{ t('gks.admin.copy.i_checked_the_message_confirm_owner_b856ca0', "I checked the message; confirm owner") }}</label>
                             </div>
-                            <button class="btn btn-success btn-sm" name="action" value="assign">Assign</button>
-                            <button class="btn btn-outline-secondary btn-sm" name="action" value="dismiss">Keep admin-only</button>
+                            <button class="btn btn-success btn-sm" name="action" value="assign">{{ t('gks.admin.copy.assign_8ece895', "Assign") }}</button>
+                            <button class="btn btn-outline-secondary btn-sm" name="action" value="dismiss">{{ t('gks.admin.copy.keep_admin_only_31c9cf8', "Keep admin-only") }}</button>
                         </form>
                         {% endif %}
                     </td>

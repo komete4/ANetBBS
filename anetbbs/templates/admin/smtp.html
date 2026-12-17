@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}SMTP Relay Settings{% endblock %}
+{% block title %}{{ t('gks.admin.copy.smtp_relay_settings_6b50925', "SMTP Relay Settings") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-envelope-at"></i> {{ t('admin.smtp.smtp_relay_settings', 'SMTP Relay Settings') }}</h1>
@@ -60,7 +60,7 @@
             </div>
             <div class="col-md-6">
                 <label class="form-label small">{{ t('admin.smtp.from_name', 'From Name') }} <span class="text-muted">{{ t('admin.smtp.optional', '(optional)') }}</span></label>
-                <input name="from_name" class="form-control" placeholder="My BBS"
+                <input name="from_name" class="form-control" placeholder="{{ t('gks.admin.copy.my_bbs_cf68688', "My BBS") }}"
                        value="{{ cfg.from_name or '' }}">
             </div>
         </div>
@@ -120,7 +120,7 @@
         <p>{{ t('admin.smtp.when', 'When') }} <em>{{ t('admin.smtp.require_email_verification', 'Require email verification') }}</em> {{ t('admin.smtp.verification_flow_help', 'is on, newly registered users get a verification email. Their account is inactive until they click the link. The link expires in') }} <strong>{{ t('admin.smtp.24_hours', '24 hours') }}</strong>.</p>
         <p>{{ t('admin.smtp.password_reset_help', 'Password reset emails are sent automatically when SMTP is enabled (no separate toggle).') }}</p>
         <hr>
-        <p>This relay is also used for outbound <a href="{{ url_for('admin.mail_settings') }}">Internet Mail</a> (username@domain) -- no separate relay config needed there.</p>
+        <p>This relay is also used for outbound <a href="{{ url_for('admin.mail_settings') }}">{{ t('gks.admin.copy.internet_mail_91ec61e', "Internet Mail") }}</a> (username@domain) -- no separate relay config needed there.</p>
     </div>
 </div>
 
@@ -129,9 +129,9 @@
     <i class="bi bi-check-circle"></i>
     {{ t('admin.smtp.smtp_relay_is', 'SMTP relay is') }} <strong>{{ t('admin.smtp.enabled', 'enabled') }}</strong>.<br>
     {% if cfg.email_verify_enabled %}
-    Email verification on registration is <strong>{{ t('admin.smtp.on', 'on') }}</strong>.
+    {{ t('gks.admin.copy.email_verification_on_registration_is_f12bfbe', "Email verification on registration is") }} <strong>{{ t('admin.smtp.on', 'on') }}</strong>.
     {% else %}
-    Email verification on registration is <strong>{{ t('admin.smtp.off', 'off') }}</strong>.
+    {{ t('gks.admin.copy.email_verification_on_registration_is_f12bfbe', "Email verification on registration is") }} <strong>{{ t('admin.smtp.off', 'off') }}</strong>.
     {% endif %}
 </div>
 {% else %}

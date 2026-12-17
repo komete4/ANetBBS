@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ area.tag }} - File Area{% endblock %}
+{% block title %}{{ area.tag }} {{ t("gks.web.file_area", "- File Area") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -8,13 +8,13 @@
     <p><code>{{ area.tag }}</code>{% if area.description %} — {{ area.description }}{% endif %}</p>
     <p class="text-muted small">
         {{ t('transfer.ui.upload_label', 'Upload:') }} <code>{{ area.upload_permission }}</code>
-        {% if area.password %} — password-protected{% endif %}
+        {% if area.password %} {{ t("gks.web.password_protected", "— password-protected") }}{% endif %}
     </p>
     {% if current_user.is_admin %}
     <p class="text-muted small">{{ t('transfer.ui.storage_label', 'Storage:') }} <code>{{ area.storage_path or '(not set)' }}</code></p>
     <form method="post" action="{{ url_for('file_areas.rescan_descriptions', area_id=area.id) }}" class="d-inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn btn-sm btn-outline-secondary" title="Drop the cached FILE_ID.DIZ descriptions and re-extract from each archive">
+        <button class="btn btn-sm btn-outline-secondary" title="{{ t("gks.web.drop_the_cached_file_id_diz_descriptions_and", "Drop the cached FILE_ID.DIZ descriptions and re-extract from each archive") }}">
             <i class="bi bi-arrow-clockwise"></i> {{ t('transfer.ui.rescan', 'Re-scan descriptions') }}
         </button>
     </form>
@@ -77,8 +77,8 @@
                             <form method="post" action="{{ url_for('file_areas.create_share', area_id=area.id, filename=f.name) }}" class="mt-1 d-flex gap-1">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="text" name="note" class="form-control form-control-sm" placeholder="{{ t('web.user.note_optional_lowercase', 'note (optional)') }}">
-                                <input type="number" name="hours_valid" class="form-control form-control-sm" placeholder="hours" min="1" style="max-width:80px;">
-                                <input type="number" name="max_downloads" class="form-control form-control-sm" placeholder="max DL" min="1" style="max-width:80px;">
+                                <input type="number" name="hours_valid" class="form-control form-control-sm" placeholder="{{ t("gks.web.hours", "hours") }}" min="1" style="max-width:80px;">
+                                <input type="number" name="max_downloads" class="form-control form-control-sm" placeholder="{{ t("gks.web.max_dl", "max DL") }}" min="1" style="max-width:80px;">
                                 <button class="btn btn-sm btn-outline-info">{{ t('transfer.ui.share_lower', 'share') }}</button>
                             </form>
                         </details>
@@ -88,7 +88,7 @@
             </tbody>
         </table>
     {% else %}
-        <div class="p-3 text-muted">{% if listing_state and not listing_state.ready %}The file listing is not ready yet.{% else %}No files in this area yet.{% endif %}</div>
+        <div class="p-3 text-muted">{% if listing_state and not listing_state.ready %}{{ t("gks.web.the_file_listing_is_not_ready_yet", "The file listing is not ready yet.") }}{% else %}{{ t("gks.web.no_files_in_this_area_yet", "No files in this area yet.") }}{% endif %}</div>
     {% endif %}
     </div>
 </div>
@@ -116,7 +116,7 @@
         <li class="page-item disabled"><span class="page-link">{{ t('transfer.ui.next', 'Next ›') }}</span></li>
         {% endif %}
     </ul>
-    <p class="text-center text-muted small">Page {{ pagination.page }} of {{ pagination.pages }} — {{ pagination.total }} file{{ '' if pagination.total == 1 else 's' }} total</p>
+    <p class="text-center text-muted small">{{ t("gks.web.page", "Page") }} {{ pagination.page }} {{ t("gks.web.of", "of") }} {{ pagination.pages }} — {{ pagination.total }} {{ t("gks.web.file", "file") }}{{ '' if pagination.total == 1 else 's' }} {{ t("gks.web.total", "total") }}</p>
 </nav>
 {% endif %}
 

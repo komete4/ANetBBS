@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}FTN AKAs — Echomail Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.ftn_akas_echomail_admin_367f870', "FTN AKAs — Echomail Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -14,7 +14,7 @@
     {% if akas %}
         <table class="table table-sm mb-0">
             <thead><tr>
-                <th>{{ t('ui.address', 'Address') }}</th><th>{{ t('ui.domain', 'Domain') }}</th><th>Primary</th><th></th>
+                <th>{{ t('ui.address', 'Address') }}</th><th>{{ t('ui.domain', 'Domain') }}</th><th>{{ t('gks.admin.copy.primary_efe10c8', "Primary") }}</th><th></th>
             </tr></thead>
             <tbody>
             {% for a in akas %}
@@ -79,6 +79,6 @@
 </div>
 
 <div class="mt-3">
-    <a href="{{ url_for('echomail_admin.dashboard') }}" class="btn btn-link">← Back to Echomail Admin</a>
+    <a href="{{ url_for('echomail_admin.dashboard') }}" class="btn btn-link">{{ t('gks.admin.copy.back_to_echomail_admin_8fc31d2', "← Back to Echomail Admin") }}</a>
 </div>
 {% endblock %}

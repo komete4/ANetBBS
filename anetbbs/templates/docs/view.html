@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ slug | replace('-', ' ') | title }} — Docs{% endblock %}
+{% block title %}{{ slug | replace('-', ' ') | title }} {{ t("gks.web.docs", "— Docs") }}{% endblock %}
 {% block content %}
 <div class="row">
 <div class="col-lg-3" style="min-width: 250px;">
@@ -55,9 +55,9 @@
     <nav aria-label="{{ t('web.user.changelog_pages', 'Changelog pages') }}">
         <ul class="pagination justify-content-center">
             {% if pagination.has_prev %}
-            <li class="page-item"><a class="page-link" href="{{ url_for('docs.view', slug=slug, page=pagination.prev_num) }}">‹ Newer</a></li>
+            <li class="page-item"><a class="page-link" href="{{ url_for('docs.view', slug=slug, page=pagination.prev_num) }}">{{ t("gks.web.newer", "‹ Newer") }}</a></li>
             {% else %}
-            <li class="page-item disabled"><span class="page-link">‹ Newer</span></li>
+            <li class="page-item disabled"><span class="page-link">{{ t("gks.web.newer", "‹ Newer") }}</span></li>
             {% endif %}
             {% for p in pagination.iter_pages() %}
             <li class="page-item {{ 'active' if p == pagination.page else '' }}">
@@ -65,12 +65,12 @@
             </li>
             {% endfor %}
             {% if pagination.has_next %}
-            <li class="page-item"><a class="page-link" href="{{ url_for('docs.view', slug=slug, page=pagination.next_num) }}">Older ›</a></li>
+            <li class="page-item"><a class="page-link" href="{{ url_for('docs.view', slug=slug, page=pagination.next_num) }}">{{ t("gks.web.older", "Older ›") }}</a></li>
             {% else %}
-            <li class="page-item disabled"><span class="page-link">Older ›</span></li>
+            <li class="page-item disabled"><span class="page-link">{{ t("gks.web.older", "Older ›") }}</span></li>
             {% endif %}
         </ul>
-        <p class="text-center text-muted small">Page {{ pagination.page }} of {{ pagination.pages }} — newest releases first</p>
+        <p class="text-center text-muted small">{{ t("gks.web.page", "Page") }} {{ pagination.page }} {{ t("gks.web.of", "of") }} {{ pagination.pages }} {{ t("gks.web.newest_releases_first", "— newest releases first") }}</p>
     </nav>
     {% endif %}
 </div>

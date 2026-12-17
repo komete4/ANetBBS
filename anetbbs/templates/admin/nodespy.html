@@ -1,23 +1,23 @@
 {% extends "base.html" %}
-{% block title %}NodeSpy — Slot {{ node.slot }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.nodespy_slot_7b5fe95', "NodeSpy — Slot") }} {{ node.slot }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-binoculars"></i> NodeSpy — Slot {{ node.slot }}</h1>
+    <h1><i class="bi bi-binoculars"></i> {{ t('gks.admin.copy.nodespy_slot_7b5fe95', "NodeSpy — Slot") }} {{ node.slot }}</h1>
 </div>
 
 <div class="card mb-3">
     <div class="card-header">{{ node.username }} via {{ node.protocol }}</div>
     <div class="card-body small">
-        <p class="mb-1"><strong>Peer:</strong> {{ node.peer or '—' }}</p>
-        <p class="mb-1"><strong>Started:</strong> {{ node.started_at|eastern('%Y-%m-%d %H:%M:%S') }}</p>
-        <p class="mb-1"><strong>Last seen:</strong> {{ node.last_seen|eastern('%Y-%m-%d %H:%M:%S') }}</p>
-        <p class="mb-1"><strong>Current page:</strong> <code>{{ node.page or '—' }}</code></p>
-        <p class="mb-1"><strong>Last action:</strong> {{ node.action or '—' }}</p>
+        <p class="mb-1"><strong>{{ t('gks.admin.copy.peer_19169c6', "Peer:") }}</strong> {{ node.peer or '—' }}</p>
+        <p class="mb-1"><strong>{{ t('gks.admin.copy.started_8301e51', "Started:") }}</strong> {{ node.started_at|eastern('%Y-%m-%d %H:%M:%S') }}</p>
+        <p class="mb-1"><strong>{{ t('gks.admin.copy.last_seen_8063520', "Last seen:") }}</strong> {{ node.last_seen|eastern('%Y-%m-%d %H:%M:%S') }}</p>
+        <p class="mb-1"><strong>{{ t('gks.admin.copy.current_page_b99a03a', "Current page:") }}</strong> <code>{{ node.page or '—' }}</code></p>
+        <p class="mb-1"><strong>{{ t('gks.admin.copy.last_action_189cd45', "Last action:") }}</strong> {{ node.action or '—' }}</p>
     </div>
 </div>
 
 <div class="card" id="spy-screen-card" {% if not node.last_screen %}style="display:none;"{% endif %}>
-    <div class="card-header"><i class="bi bi-tv"></i> Live screen mirror
+    <div class="card-header"><i class="bi bi-tv"></i> {{ t('gks.admin.copy.live_screen_mirror_c8459fe', "Live screen mirror") }}
         <span class="text-muted small ms-2" id="spy-screen-updated"></span>
     </div>
     <pre id="spy-screen-pre" style="background:#000;color:#aaa;padding:16px;margin:0;
@@ -50,16 +50,17 @@
 </script>
 
 <div class="mt-2 d-flex gap-2">
-    <a href="{{ url_for('control.index') }}" class="btn btn-sm btn-secondary">← Back</a>
+    <a href="{{ url_for('control.index') }}" class="btn btn-sm btn-secondary">{{ t('gks.admin.copy.back_aceb696', "← Back") }}</a>
     <a href="{{ url_for('control.nodespy_view', slot=node.slot) }}" class="btn btn-sm btn-outline-primary">{{ t('ui.refresh', 'Refresh') }}</a>
     <form method="post" action="{{ url_for('control.nodespy_kick', slot=node.slot) }}"
-          onsubmit="return confirm('Kick {{ node.username }} from slot {{ node.slot }}?\nThis drops the connection — they can reconnect immediately. Use IP bans to prevent reconnect.');"
+          data-confirm-message="{{ t('gks.admin.confirm.nodespy_kick', 'Kick {username} from slot {slot}?\nThis drops the connection — they can reconnect immediately. Use IP bans to prevent reconnect.', username=node.username, slot=node.slot) }}"
+          onsubmit="return confirm(this.dataset.confirmMessage);"
           class="d-inline d-flex gap-1">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="text" name="reason" class="form-control form-control-sm"
-               placeholder="Optional reason (shown to user)" style="max-width:280px;">
+               placeholder="{{ t('gks.admin.copy.optional_reason_shown_to_user_c56fa74', "Optional reason (shown to user)") }}" style="max-width:280px;">
         <button class="btn btn-sm btn-danger">
-            <i class="bi bi-box-arrow-right"></i> Kick
+            <i class="bi bi-box-arrow-right"></i> {{ t('gks.admin.copy.kick_37ca3cf', "Kick") }}
         </button>
     </form>
 </div>

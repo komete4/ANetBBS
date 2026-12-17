@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}ANetBBS Pulse - {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.anetbbs_pulse_a23adf8', "ANetBBS Pulse -") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block head_extra %}
 <meta name="theme-color" content="#00d4ff">
@@ -17,12 +17,12 @@
       data-sw-url="{{ url_for('pulse.service_worker') }}">
   <header class="pulse-topbar">
     <div>
-      <p class="pulse-eyebrow">SYSOP STATUS</p>
+      <p class="pulse-eyebrow">{{ t('gks.admin.copy.sysop_status_d0c7ebe', "SYSOP STATUS") }}</p>
       <h1 id="pulse-bbs-name">{{ config.BBS_NAME }}</h1>
     </div>
     <div class="pulse-actions">
-      <button id="pulse-install" class="pulse-button" type="button" hidden>Install</button>
-      <button id="pulse-refresh" class="pulse-icon-button" type="button" aria-label="Refresh status">
+      <button id="pulse-install" class="pulse-button" type="button" hidden>{{ t('gks.admin.copy.install_569ca49', "Install") }}</button>
+      <button id="pulse-refresh" class="pulse-icon-button" type="button" aria-label="{{ t('gks.admin.copy.refresh_status_442c4b8', "Refresh status") }}">
         <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
       </button>
     </div>
@@ -31,42 +31,42 @@
   <section id="pulse-banner" class="pulse-banner pulse-loading" aria-live="polite">
     <span class="pulse-status-dot"></span>
     <div>
-      <strong id="pulse-health">Checking ANetBBS...</strong>
+      <strong id="pulse-health">{{ t('gks.admin.copy.checking_anetbbs_114dcfe', "Checking ANetBBS...") }}</strong>
       <small id="pulse-updated">{{ t('admin.ui.connecting_to_the_local_status_api', 'Connecting to the local status API') }}</small>
     </div>
   </section>
 
   <section class="pulse-grid pulse-summary" aria-label="{{ t('ui.summary', 'Summary') }}">
-    <article class="pulse-card"><span>Callers</span><strong id="total-online">--</strong><small>terminal + web</small></article>
-    <article class="pulse-card"><span>{{ t('ui.heading.services', 'Services') }}</span><strong id="healthy-services">--</strong><small id="service-ratio">checking</small></article>
-    <article class="pulse-card"><span>Disk</span><strong id="disk-used">--</strong><small id="disk-free">checking</small></article>
+    <article class="pulse-card"><span>{{ t('gks.admin.copy.callers_a2bc817', "Callers") }}</span><strong id="total-online">--</strong><small>{{ t('gks.admin.copy.terminal_web_19e3b47', "terminal + web") }}</small></article>
+    <article class="pulse-card"><span>{{ t('ui.heading.services', 'Services') }}</span><strong id="healthy-services">--</strong><small id="service-ratio">{{ t('gks.admin.copy.checking_7f98506', "checking") }}</small></article>
+    <article class="pulse-card"><span>{{ t('gks.admin.copy.disk_340e0cf', "Disk") }}</span><strong id="disk-used">--</strong><small id="disk-free">{{ t('gks.admin.copy.checking_7f98506', "checking") }}</small></article>
     <article class="pulse-card"><span>{{ t('admin.ui.host_uptime', 'Host uptime') }}</span><strong id="host-uptime">--</strong><small id="pulse-version">ANetBBS</small></article>
   </section>
 
   <section class="pulse-section">
     <div class="pulse-section-heading"><h2>{{ t('ui.heading.live_callers', 'Live callers') }}</h2><span id="caller-count" class="pulse-pill">0</span></div>
-    <div id="live-callers" class="pulse-list"><p class="pulse-empty">Loading callers...</p></div>
+    <div id="live-callers" class="pulse-list"><p class="pulse-empty">{{ t('gks.admin.copy.loading_callers_76c9f46', "Loading callers...") }}</p></div>
   </section>
 
   <section class="pulse-section">
-    <div class="pulse-section-heading"><h2>{{ t('ui.heading.services', 'Services') }}</h2><span class="pulse-caption">process + listener health</span></div>
-    <div id="pulse-services" class="pulse-list"><p class="pulse-empty">Loading services...</p></div>
+    <div class="pulse-section-heading"><h2>{{ t('ui.heading.services', 'Services') }}</h2><span class="pulse-caption">{{ t('gks.admin.copy.process_listener_health_a726e64', "process + listener health") }}</span></div>
+    <div id="pulse-services" class="pulse-list"><p class="pulse-empty">{{ t('gks.admin.copy.loading_services_49abd2a', "Loading services...") }}</p></div>
   </section>
 
   <section class="pulse-grid pulse-activity" aria-label="{{ t('admin.ui.activity_over_the_last_24_hours', 'Activity over the last 24 hours') }}">
-    <article class="pulse-card"><span>New users</span><strong id="new-users">--</strong><small>last 24 hours</small></article>
-    <article class="pulse-card"><span>New posts</span><strong id="new-posts">--</strong><small>last 24 hours</small></article>
-    <article class="pulse-card"><span>Total users</span><strong id="total-users">--</strong><small>registered</small></article>
-    <article class="pulse-card"><span>Total posts</span><strong id="total-posts">--</strong><small>all boards</small></article>
+    <article class="pulse-card"><span>{{ t('gks.admin.copy.new_users_bdbdb86', "New users") }}</span><strong id="new-users">--</strong><small>{{ t('gks.admin.copy.last_24_hours_a77c591', "last 24 hours") }}</small></article>
+    <article class="pulse-card"><span>{{ t('gks.admin.copy.new_posts_35b7556', "New posts") }}</span><strong id="new-posts">--</strong><small>{{ t('gks.admin.copy.last_24_hours_a77c591', "last 24 hours") }}</small></article>
+    <article class="pulse-card"><span>{{ t('gks.admin.copy.total_users_a002e72', "Total users") }}</span><strong id="total-users">--</strong><small>{{ t('gks.admin.copy.registered_b1a9e56', "registered") }}</small></article>
+    <article class="pulse-card"><span>{{ t('gks.admin.copy.total_posts_6ee2162', "Total posts") }}</span><strong id="total-posts">--</strong><small>{{ t('gks.admin.copy.all_boards_eb0a782', "all boards") }}</small></article>
   </section>
 
   <section class="pulse-section">
-    <div class="pulse-section-heading"><h2>{{ t('ui.heading.recent_callers', 'Recent callers') }}</h2><span class="pulse-caption">latest 8 logins</span></div>
-    <div id="recent-callers" class="pulse-list"><p class="pulse-empty">Loading caller history...</p></div>
+    <div class="pulse-section-heading"><h2>{{ t('ui.heading.recent_callers', 'Recent callers') }}</h2><span class="pulse-caption">{{ t('gks.admin.copy.latest_8_logins_67751b4', "latest 8 logins") }}</span></div>
+    <div id="recent-callers" class="pulse-list"><p class="pulse-empty">{{ t('gks.admin.copy.loading_caller_history_55fbcbe', "Loading caller history...") }}</p></div>
   </section>
 
   <footer class="pulse-footer">
-    <span>Read-only dashboard</span>
+    <span>{{ t('gks.admin.copy.read_only_dashboard_4b2c854', "Read-only dashboard") }}</span>
     <a href="{{ url_for('control.index') }}">{{ t('admin.ui.full_control_center', 'Full Control Center') }}</a>
   </footer>
 </main>

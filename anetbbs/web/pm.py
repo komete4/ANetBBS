@@ -161,7 +161,8 @@ def compose(username=None):
         try:
             from ..features.notify import notify, notify_mentions
             notify(recipient.id, 'pm',
-                   title=f'New PM from {current_user.username}',
+                   title='New PM from {sender}', title_key='notification.pm',
+                   title_values={'sender': current_user.username},
                    body=clean_subject or (clean_content or '')[:120],
                    target_url=url_for('pm.read', message_id=msg.id))
             notify_mentions(clean_content or '', current_user.username,

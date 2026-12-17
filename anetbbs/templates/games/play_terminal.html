@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Playing {{ game.name }} — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('games.launch.playing', 'Playing {name}', name=game.name) }} — {{ config.BBS_NAME }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -32,7 +32,7 @@
 
 <div id="game-status" class="anetterm-status">
     <span id="session-info">{{ t('games.launch.starting', 'Starting game session…') }}</span>
-    <span>80 × 25 · Shift+PgUp scrollback · Ctrl+Shift+C/V copy/paste</span>
+    <span>{{ t('terminal.game.shortcuts', '80 × 25 · Shift+PgUp scrollback · Ctrl+Shift+C/V copy/paste') }}</span>
 </div>
 {% endblock %}
 
@@ -71,27 +71,28 @@
         socket = io('/game', { transports: ['websocket'] });
 
         socket.on('connect', function () {
-            setStatus('Connected', '#003300', '#00ff00');
+            setStatus({{ t('games.launch.connected', 'Connected') | tojson }}, '#003300', '#00ff00');
             socket.emit('start_game', { game_slug: gameSlug });
         });
         socket.on('disconnect', function () {
-            setStatus('Disconnected', '#330000', '#ff0000');
+            setStatus({{ t('games.launch.disconnected', 'Disconnected') | tojson }}, '#330000', '#ff0000');
         });
         socket.on('game_started', function (data) {
             sessionId = data.session_id;
             document.getElementById('session-info').textContent =
-                gameName + ' — session #' + sessionId;
+                gameName + ' — ' + {{ t('terminal.game.session', 'session #{id}', id='{id}') | tojson }}
+                    .replace('{id}', function () { return sessionId; });
         });
         socket.on('game_output', function (data) {
             term.write(data.output);
         });
         socket.on('game_ended', function () {
-            term.writeln('\r\n\r\n*** Game session ended ***');
-            setStatus('Ended', '#222', '#aaa');
+            term.writeln('\r\n\r\n*** ' + {{ t('games.launch.game_ended', 'Game session ended') | tojson }} + ' ***');
+            setStatus({{ t('games.launch.ended', 'Ended') | tojson }}, '#222', '#aaa');
             sessionId = null;
         });
         socket.on('game_error', function (data) {
-            term.writeln('\r\n\x1b[1;31mError: ' + data.message + '\x1b[0m');
+            term.writeln('\r\n\x1b[1;31m' + {{ t('games.launch.error', 'Error: ') | tojson }} + data.message + '\x1b[0m');
         });
     });
 })();

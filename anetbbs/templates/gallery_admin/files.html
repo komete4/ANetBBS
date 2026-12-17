@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ gallery.label }} — File Admin{% endblock %}
+{% block title %}{{ gallery.label }} {{ t('gks.admin.copy.file_admin_254081e', "— File Admin") }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -43,17 +43,17 @@
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-folder2-open"></i> {{ gallery.label }}
-        <span class="text-muted small">({{ total_images }} files)</span>
+        <span class="text-muted small">({{ total_images }} {{ t('gks.admin.copy.files_e47b2bf', "files)") }}</span>
     </h1>
     <p>{{ gallery.description }}</p>
 </div>
 
 <div class="d-flex justify-content-between mb-3">
     <a href="{{ url_for('gallery_admin.index') }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-arrow-left"></i> Galleries
+        <i class="bi bi-arrow-left"></i> {{ t('gks.admin.copy.galleries_f6e247d', "Galleries") }}
     </a>
     <a href="{{ url_for('gallery.browse', slug=gallery.slug) }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-eye"></i> View Public Page
+        <i class="bi bi-eye"></i> {{ t('gks.admin.copy.view_public_page_2ccb2b4', "View Public Page") }}
     </a>
 </div>
 
@@ -62,7 +62,7 @@
 <form method="post" action="{{ url_for('gallery_admin.upload', slug=gallery.slug) }}"
       enctype="multipart/form-data" id="upload-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label class="form-label">Upload images or zip archives
+    <label class="form-label">{{ t('gks.admin.copy.upload_images_or_zip_archives_20f7398', "Upload images or zip archives") }}
         <span class="text-muted small">(jpg, jpeg, gif, png, bmp, webp, zip — multiple allowed; a zip should hold one photo, Digital Showroom-style)</span>
     </label>
     <div class="dropzone" id="dropzone">
@@ -81,7 +81,7 @@
 <div class="card">
 <div class="card-body">
 {% if total_images == 0 %}
-    <p class="text-center text-muted">No files in this gallery yet. Upload some above.</p>
+    <p class="text-center text-muted">{{ t('gks.admin.copy.no_files_in_this_gallery_yet_upload_some_above_5068228', "No files in this gallery yet. Upload some above.") }}</p>
 {% else %}
 <div class="file-grid">
     {% for img in images %}

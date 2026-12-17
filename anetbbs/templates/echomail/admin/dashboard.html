@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Echomail Admin Dashboard — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.echomail_admin_dashboard_db40860', "Echomail Admin Dashboard —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-diagram-3"></i> {{ t('ui.heading.echomail_admin', 'Echomail Admin') }}</h1>
-    <p>Network and area management dashboard</p>
+    <p>{{ t('gks.admin.copy.network_and_area_management_dashboard_b26c172', "Network and area management dashboard") }}</p>
 </div>
 
 <div class="row g-3 mb-4">
@@ -12,7 +12,7 @@
         <div class="card text-center">
             <div class="card-body">
                 <div style="font-size:2rem; color:#00ff00;">{{ total_networks }}</div>
-                <div>Networks</div>
+                <div>{{ t('gks.admin.copy.networks_ab2c47c', "Networks") }}</div>
             </div>
         </div>
     </div>
@@ -36,7 +36,7 @@
         <div class="card text-center">
             <div class="card-body">
                 <div style="font-size:2rem; color:#ffff00;">{{ pending_outbound }}</div>
-                <div>Pending Outbound</div>
+                <div>{{ t('gks.admin.copy.pending_outbound_47ac0d0', "Pending Outbound") }}</div>
             </div>
         </div>
     </div>
@@ -48,7 +48,7 @@
             <div class="card-header"><i class="bi bi-lightning-charge"></i> {{ t('admin.dashboard.quick_actions', 'Quick Actions') }}</div>
             <div class="card-body d-flex gap-2 flex-wrap">
                 <a href="{{ url_for('echomail_admin.networks') }}" class="btn btn-primary">
-                    <i class="bi bi-diagram-3"></i> Manage Networks
+                    <i class="bi bi-diagram-3"></i> {{ t('gks.admin.copy.manage_networks_079852b', "Manage Networks") }}
                 </a>
                 <a href="{{ url_for('echomail_admin.new_network') }}" class="btn btn-primary">
                     <i class="bi bi-plus-circle"></i> {{ t('admin.ui.add_network', 'Add Network') }}
@@ -60,7 +60,7 @@
                     <i class="bi bi-plus-circle"></i> {{ t('ui.add_area', 'Add Area') }}
                 </a>
                 <a href="{{ url_for('echomail_admin.logs') }}" class="btn btn-primary">
-                    <i class="bi bi-journal-text"></i> Poll Logs
+                    <i class="bi bi-journal-text"></i> {{ t('gks.admin.copy.poll_logs_c5225c8', "Poll Logs") }}
                 </a>
                 <a href="{{ url_for('echomail_admin.areafix_log') }}" class="btn btn-primary">
                     <i class="bi bi-journals"></i> {{ t('ui.heading.areafix_log', 'AreaFix Log') }}
@@ -72,7 +72,7 @@
                     <i class="bi bi-envelope-exclamation"></i> {{ t('ui.heading.unclaimed_netmail', 'Unclaimed Netmail') }}
                 </a>
                 <a href="{{ url_for('echomail_admin.private_ownership') }}" class="btn btn-warning">
-                    <i class="bi bi-person-lock"></i> Private Message Ownership
+                    <i class="bi bi-person-lock"></i> {{ t('gks.admin.copy.private_message_ownership_169cfc6', "Private Message Ownership") }}
                 </a>
                 <a href="{{ url_for('echomail_admin.akas') }}" class="btn btn-secondary">
                     <i class="bi bi-mailbox"></i> {{ t('ui.heading.ftn_akas', 'FTN AKAs') }}
@@ -94,7 +94,7 @@
         {% if recent_logs %}
         <table class="table table-striped mb-0">
             <thead>
-                <tr><th>{{ t('ui.network', 'Network') }}</th><th>{{ t('ui.started', 'Started') }}</th><th>{{ t('ui.type', 'Type') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>Session</th><th>{{ t('ui.sent', 'Sent') }}</th><th title="Messages offered in this poll that remain unacknowledged">Pending for peer</th><th>{{ t('ui.received', 'Received') }}</th><th>Detail</th></tr>
+                <tr><th>{{ t('ui.network', 'Network') }}</th><th>{{ t('ui.started', 'Started') }}</th><th>{{ t('ui.type', 'Type') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('gks.admin.copy.session_6959b41', "Session") }}</th><th>{{ t('ui.sent', 'Sent') }}</th><th title="Messages offered in this poll that remain unacknowledged">{{ t('gks.admin.copy.pending_for_peer_75950d7', "Pending for peer") }}</th><th>{{ t('ui.received', 'Received') }}</th><th>{{ t('gks.admin.copy.detail_fb5f27d', "Detail") }}</th></tr>
             </thead>
             <tbody>
                 {% for log in recent_logs %}
@@ -103,11 +103,11 @@
                     <td style="font-size:0.85rem;">{{ log.started_at|eastern('%Y-%m-%d %H:%M') }}</td>
                     <td>{{ log.poll_type }}</td>
                     <td>
-                        {% if log.status == 'success' %}<span style="color:#00ff00;">✓ success</span>
-                        {% elif log.status == 'error' %}<span style="color:#ff0000;">✗ error</span>
+                        {% if log.status == 'success' %}<span style="color:#00ff00;">{{ t('gks.admin.copy.success_b13f546', "✓ success") }}</span>
+                        {% elif log.status == 'error' %}<span style="color:#ff0000;">{{ t('gks.admin.copy.error_54e82dd', "✗ error") }}</span>
                         {% else %}<span style="color:#ffff00;">~ {{ log.status }}</span>{% endif %}
                     </td>
-                    <td>{% if log.session_completed is sameas true %}completed{% elif log.session_completed is sameas false %}incomplete{% else %}—{% endif %}</td>
+                    <td>{% if log.session_completed is sameas true %}{{ t('gks.admin.copy.completed_4ddb3e9', "completed") }}{% elif log.session_completed is sameas false %}{{ t('gks.admin.copy.incomplete_85554bb', "incomplete") }}{% else %}—{% endif %}</td>
                     <td>{{ log.messages_sent or 0 }}{% if log.messages_pending is not none %} <small title="Messages acknowledged by the BinkP peer">GOT</small>{% endif %}</td>
                     <td>{{ log.messages_pending if log.messages_pending is not none else '—' }}</td>
                     <td>{{ log.messages_received or 0 }}</td>
@@ -120,7 +120,7 @@
             </tbody>
         </table>
         {% else %}
-        <div class="text-center p-4">No poll history yet.</div>
+        <div class="text-center p-4">{{ t('gks.admin.copy.no_poll_history_yet_df2b679', "No poll history yet.") }}</div>
         {% endif %}
     </div>
 </div>

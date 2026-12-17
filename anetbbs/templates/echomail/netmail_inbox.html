@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Netmail — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.netmail", "Netmail —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container my-4">
@@ -12,8 +12,7 @@
 
     {% if not netmail_areas %}
         <div class="alert alert-info">
-            No netmail yet. Use <strong>{{ t('ui.compose_netmail', 'Compose Netmail') }}</strong> to send a
-            private message to someone on a QWK network.
+            {{ t("gks.web.no_netmail_yet_use", "No netmail yet. Use") }} <strong>{{ t('ui.compose_netmail', 'Compose Netmail') }}</strong> {{ t("gks.web.to_send_a_private_message_to_someone_on", "to send a private message to someone on a QWK network.") }}
         </div>
     {% endif %}
 
@@ -32,7 +31,7 @@
                             <th>{{ t('ui.to', 'To') }}</th>
                             <th>{{ t('ui.subject', 'Subject') }}</th>
                             <th>{{ t('ui.date', 'Date') }}</th>
-                            <th>Direction</th>
+                            <th>{{ t("gks.web.direction", "Direction") }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -47,10 +46,10 @@
                                     {% if m.sent_at %}
                                         <span class="badge bg-success">{{ t('transfer.ui.sent', 'sent') }}</span>
                                     {% else %}
-                                        <span class="badge bg-warning text-dark">queued</span>
+                                        <span class="badge bg-warning text-dark">{{ t("gks.web.queued", "queued") }}</span>
                                     {% endif %}
                                 {% else %}
-                                    <span class="badge bg-info">inbound</span>
+                                    <span class="badge bg-info">{{ t("gks.web.inbound", "inbound") }}</span>
                                 {% endif %}
                             </td>
                         </tr>

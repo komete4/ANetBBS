@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{% if identity %}Edit{% else %}Add{% endif %} Hub Identity — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{% if identity %}{{ t('gks.admin.copy.edit_464c4ff', "Edit") }}{% else %}{{ t('gks.admin.copy.add_9fd728c', "Add") }}{% endif %} {{ t('gks.admin.copy.hub_identity_02b5a72', "Hub Identity —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <h1><i class="bi bi-diagram-3"></i> {% if identity %}Edit Hub Identity — {{ identity.name }}{% else %}Add Hub Identity{% endif %}</h1>
+    <h1><i class="bi bi-diagram-3"></i> {% if identity %}{{ t('gks.admin.copy.edit_hub_identity_d007df3', "Edit Hub Identity —") }} {{ identity.name }}{% else %}{{ t('gks.admin.copy.add_hub_identity_d3e7c84', "Add Hub Identity") }}{% endif %}</h1>
     <a href="{{ url_for('hub_admin.hub_identities') }}" class="btn btn-secondary">
         <i class="bi bi-arrow-left"></i> {{ t('admin.ui.back_to_hub_identities', 'Back to Hub Identities') }}
     </a>

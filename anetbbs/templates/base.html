@@ -426,7 +426,7 @@
 </head>
 <body data-nav-position="{{ (current_user.nav_position or 'left') if current_user.is_authenticated else 'left' }}">
     <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark">
+    <nav class="navbar navbar-expand-lg navbar-dark" aria-label="{{ t('nav.main_navigation', 'Main navigation') }}">
         <div class="container-fluid">
             <a class="navbar-brand" href="{{ url_for('main.index') }}">
                 <i class="bi bi-terminal"></i> {{ config.BBS_NAME }}

@@ -339,7 +339,7 @@ def admin():
             p = PeerBbs.query.get_or_404(request.form.get('peer_id', type=int))
             p.is_active = not bool(p.is_active)
             db.session.commit()
-            flash('Toggled.', 'success')
+            flash(translate('gks.web.peers.updated', 'Toggled.'), 'success')
         elif action == 'edit':
             p = PeerBbs.query.get_or_404(request.form.get('peer_id', type=int))
             name = (request.form.get('name') or '').strip()[:120]

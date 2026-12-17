@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Game List — Admin — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.game_list_admin_094f606', "Game List — Admin —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -31,7 +31,7 @@
     when you change it (directly, by dragging, or via Renumber). Safe to hardcode into custom ANSI
     door-menu art. Drag the <i class="bi bi-grip-vertical"></i> handle to reorder within a category;
     dropping writes new Sort Order values automatically -- gapped (10/20/30/...) for a top-level or
-    inline category, clean (1/2/3/...) for a <span class="badge" style="background:#003366;color:#88ccff;">submenu</span> category.
+    inline category, clean (1/2/3/...) for a <span class="badge" style="background:#003366;color:#88ccff;">{{ t('gks.admin.copy.submenu_ecdcacc', "submenu") }}</span> category.
 </p>
 
 {% for slug in cat_order %}
@@ -46,7 +46,7 @@
             <strong>{{ cat_label }}</strong>
             <span class="badge" style="background:#333;">{{ cat_games|length }}</span>
             {% if is_submenu %}
-            <span class="badge" style="background:#003366;color:#88ccff;" title="Rendered as a single submenu entry in the terminal door menu">submenu</span>
+            <span class="badge" style="background:#003366;color:#88ccff;" title="Rendered as a single submenu entry in the terminal door menu">{{ t('gks.admin.copy.submenu_ecdcacc', "submenu") }}</span>
             {% endif %}
         </span>
         <form method="post" action="{{ url_for('games_admin.renumber_games') }}"
@@ -69,7 +69,7 @@
                         <th>{{ t('ui.name', 'Name') }}</th>
                         <th>{{ t('ui.type', 'Type') }}</th>
                         <th>{{ t('admin.appearance.min_level', 'Min Level') }}</th>
-                        <th>Plays</th>
+                        <th>{{ t('gks.admin.copy.plays_725b66f', "Plays") }}</th>
                         <th>{{ t('ui.status', 'Status') }}</th>
                         <th>{{ t('ui.actions', 'Actions') }}</th>
                     </tr>
@@ -89,7 +89,7 @@
                         <td>
                             <span class="badge"
                                   style="background:{% if game.is_active %}#003300{% else %}#330000{% endif %};color:{% if game.is_active %}#00ff00{% else %}#ff0000{% endif %};">
-                                {% if game.is_active %}Active{% else %}Inactive{% endif %}
+                                {% if game.is_active %}{{ t('gks.admin.copy.active_9234069', "Active") }}{% else %}{{ t('gks.admin.copy.inactive_ac7c949', "Inactive") }}{% endif %}
                             </span>
                         </td>
                         <td>
@@ -121,7 +121,7 @@
     </div>
 </div>
 {% else %}
-<p class="text-center" style="color:#007700;">No games yet.</p>
+<p class="text-center" style="color:#007700;">{{ t('gks.admin.copy.no_games_yet_f568212', "No games yet.") }}</p>
 {% endfor %}
 {% endblock %}
 

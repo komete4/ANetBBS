@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Hub Identities — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.hub_identities_5889626', "Hub Identities —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -32,7 +32,7 @@
                     <th>{{ t('ui.slug', 'Slug') }}</th>
                     <th>Zone:Net/Hub</th>
                     <th>QWK Hub ID</th>
-                    <th>Networks</th>
+                    <th>{{ t('gks.admin.copy.networks_ab2c47c', "Networks") }}</th>
                     <th>{{ t('ui.binkp_nodes', 'BinkP Nodes') }}</th>
                     <th>{{ t('ui.qwk_nodes', 'QWK Nodes') }}</th>
                     <th>{{ t('ui.status', 'Status') }}</th>
@@ -58,13 +58,13 @@
                     <td>{{ identity.qwk_nodes.count() }}</td>
                     <td>
                         {% if identity.is_active %}<span class="badge bg-success">{{ t('transfer.ui.active', 'active') }}</span>
-                        {% else %}<span class="badge bg-secondary">inactive</span>{% endif %}
+                        {% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.inactive_d102261', "inactive") }}</span>{% endif %}
                     </td>
                     <td class="text-end">
                         {% if not identity.is_default %}
                         <form method="POST" action="{{ url_for('hub_admin.set_default_hub_identity', identity_id=identity.id) }}" class="d-inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-outline-primary">Make Default</button>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">{{ t('gks.admin.copy.make_default_7de106b', "Make Default") }}</button>
                         </form>
                         {% endif %}
                         <a href="{{ url_for('hub_admin.edit_hub_identity', identity_id=identity.id) }}" class="btn btn-sm btn-outline-secondary">{{ t('ui.edit', 'Edit') }}</a>

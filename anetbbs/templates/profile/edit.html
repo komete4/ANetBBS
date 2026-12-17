@@ -132,7 +132,7 @@
             {% if mail_feature_enabled %}
             <!-- Internet Mail -->
             <div class="card mb-3">
-                <div class="card-header"><i class="bi bi-envelope-at"></i> Internet Mail</div>
+                <div class="card-header"><i class="bi bi-envelope-at"></i> {{ t("gks.web.internet_mail", "Internet Mail") }}</div>
                 <div class="card-body">
                     {% if can_toggle_mail %}
                     <div class="mb-3 form-check">
@@ -146,11 +146,11 @@
                     </div>
                     {% if current_user.email_enabled %}
                     <p class="text-muted small mb-0">
-                        <a href="{{ url_for('mail.inbox') }}">Go to your Internet Mail inbox</a>
+                        <a href="{{ url_for('mail.inbox') }}">{{ t("gks.web.go_to_your_internet_mail_inbox", "Go to your Internet Mail inbox") }}</a>
                     </p>
                     {% endif %}
                     {% else %}
-                    <p class="text-muted small mb-0">Internet Mail isn't available for your account yet.</p>
+                    <p class="text-muted small mb-0">{{ t("gks.web.internet_mail_isn_t_available_for_your_account", "Internet Mail isn't available for your account yet.") }}</p>
                     {% endif %}
                 </div>
             </div>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Bulk Import Areas — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.bulk_import_areas_20b66ed', "Bulk Import Areas —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -11,7 +11,7 @@
 </a>
 
 <div class="card">
-    <div class="card-header"><i class="bi bi-list-ul"></i> Import from Echolist or Backbone File</div>
+    <div class="card-header"><i class="bi bi-list-ul"></i> {{ t('gks.admin.copy.import_from_echolist_or_backbone_file_775b66b', "Import from Echolist or Backbone File") }}</div>
     <div class="card-body">
         <p style="font-size:0.9rem; color:#00cc00;">
             {{ t('admin.advanced.one_area_per_line_both_forms_are_accepted_label', 'One area per line. Both forms are accepted:') }}

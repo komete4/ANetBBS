@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Internet Mail Settings{% endblock %}
+{% block title %}{{ t('gks.admin.copy.internet_mail_settings_14f4391', "Internet Mail Settings") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-envelope-at"></i> Internet Mail Settings</h1>
+    <h1><i class="bi bi-envelope-at"></i> {{ t('gks.admin.copy.internet_mail_settings_14f4391', "Internet Mail Settings") }}</h1>
     <p class="small text-muted">Users get a real email address at <code>&lt;name&gt;@&lt;your domain&gt;</code>. ANetBBS binds its own SMTP listener on port 25 to receive mail directly -- no external mail server needed. <strong>{{ t('admin.smtp.disabled_by_default', 'Disabled by default.') }}</strong></p>
 </div>
 
@@ -17,23 +17,23 @@
         <div class="form-check form-switch mb-3">
             <input class="form-check-input" type="checkbox" name="enabled" id="enabled"
                    {% if cfg.enabled %}checked{% endif %}>
-            <label class="form-check-label fw-bold" for="enabled">Enable Internet Mail</label>
+            <label class="form-check-label fw-bold" for="enabled">{{ t('gks.admin.copy.enable_internet_mail_6bd783f', "Enable Internet Mail") }}</label>
         </div>
 
         <div class="mb-3">
-            <label class="form-label small">Mail Domain</label>
+            <label class="form-label small">{{ t('gks.admin.copy.mail_domain_f4579aa', "Mail Domain") }}</label>
             <input name="domain" class="form-control" placeholder="bbs.a-net.fyi" value="{{ cfg.domain or '' }}">
-            <div class="form-text">Needs an MX DNS record pointing at this server's public IP. See docs/19-email.md.</div>
+            <div class="form-text">{{ t('gks.admin.copy.needs_an_mx_dns_record_pointing_at_this_server_s_public_5aa95d9', "Needs an MX DNS record pointing at this server's public IP. See docs/19-email.md.") }}</div>
         </div>
 
         <div class="row g-2 mb-3">
             <div class="col-md-6">
-                <label class="form-label small">Minimum access level to self-enable</label>
+                <label class="form-label small">{{ t('gks.admin.copy.minimum_access_level_to_self_enable_0bf8f39', "Minimum access level to self-enable") }}</label>
                 <input name="min_access_level" type="number" class="form-control" value="{{ cfg.min_access_level }}" min="0" max="255">
-                <div class="form-text">Administrator/Sysop accounts are always eligible. This threshold controls other users; 100+ is commonly sysop-tier.</div>
+                <div class="form-text">{{ t('gks.admin.copy.administrator_sysop_accounts_are_always_eligible_this_t_90c6124', "Administrator/Sysop accounts are always eligible. This threshold controls other users; 100+ is commonly sysop-tier.") }}</div>
             </div>
             <div class="col-md-6">
-                <label class="form-label small">Max message size (MB)</label>
+                <label class="form-label small">{{ t('gks.admin.copy.max_message_size_mb_ef992ee', "Max message size (MB)") }}</label>
                 <input name="max_message_size_mb" type="number" step="0.1" class="form-control"
                        value="{{ '%.1f'|format(cfg.max_message_size / 1024 / 1024) }}" min="0.1">
             </div>
@@ -41,24 +41,24 @@
 
         <div class="row g-2 mb-3">
             <div class="col-md-4">
-                <label class="form-label small">Max recipients per inbound message</label>
+                <label class="form-label small">{{ t('gks.admin.copy.max_recipients_per_inbound_message_a007052', "Max recipients per inbound message") }}</label>
                 <input name="max_recipients" type="number" class="form-control" value="{{ cfg.max_recipients }}" min="1" max="100">
-                <div class="form-text">Unique local recipients per SMTP transaction (default 5).</div>
+                <div class="form-text">{{ t('gks.admin.copy.unique_local_recipients_per_smtp_transaction_default_5_e894134', "Unique local recipients per SMTP transaction (default 5).") }}</div>
             </div>
             <div class="col-md-4">
-                <label class="form-label small">Outbound messages per user per hour</label>
+                <label class="form-label small">{{ t('gks.admin.copy.outbound_messages_per_user_per_hour_168c243', "Outbound messages per user per hour") }}</label>
                 <input name="outbound_per_hour" type="number" class="form-control" value="{{ cfg.outbound_per_hour }}" min="0">
             </div>
             <div class="col-md-4">
-                <label class="form-label small">Outbound messages per user per day</label>
+                <label class="form-label small">{{ t('gks.admin.copy.outbound_messages_per_user_per_day_f7090b9', "Outbound messages per user per day") }}</label>
                 <input name="outbound_per_day" type="number" class="form-control" value="{{ cfg.outbound_per_day }}" min="0">
-                <div class="form-text">Sent through your relay. 0 blocks outbound mail.</div>
+                <div class="form-text">{{ t('gks.admin.copy.sent_through_your_relay_0_blocks_outbound_mail_b12be0a', "Sent through your relay. 0 blocks outbound mail.") }}</div>
             </div>
         </div>
 
         <div class="row g-2 mb-3">
             <div class="col-md-4">
-                <label class="form-label small" for="mailbox_quota_bytes">Mailbox quota per user (bytes)</label>
+                <label class="form-label small" for="mailbox_quota_bytes">{{ t('gks.admin.copy.mailbox_quota_per_user_bytes_842757f', "Mailbox quota per user (bytes)") }}</label>
                 <input name="mailbox_quota_bytes" id="mailbox_quota_bytes" type="number" class="form-control"
                        value="{{ cfg.mailbox_quota_bytes }}" min="1" max="{{ quota_max }}">
                 <div class="form-text">All of the user's stored Internet Mail: received message source + decoded text, plus sent copies.
@@ -66,17 +66,16 @@
                     Full mailboxes get SMTP 452 (sender retries later).</div>
             </div>
             <div class="col-md-4">
-                <label class="form-label small" for="max_attachments">Max attachments per message</label>
+                <label class="form-label small" for="max_attachments">{{ t('gks.admin.copy.max_attachments_per_message_4dcb91c', "Max attachments per message") }}</label>
                 <input name="max_attachments" id="max_attachments" type="number" class="form-control"
                        value="{{ cfg.max_attachments }}" min="0" max="{{ attachments_ceiling }}">
-                <div class="form-text">0 refuses any message with an attachment (default {{ attachments_default }}).</div>
+                <div class="form-text">{{ t('gks.admin.copy.0_refuses_any_message_with_an_attachment_default_c081389', "0 refuses any message with an attachment (default") }} {{ attachments_default }}).</div>
             </div>
             <div class="col-md-4">
-                <label class="form-label small" for="max_attachment_bytes">Max decoded size per attachment (bytes)</label>
+                <label class="form-label small" for="max_attachment_bytes">{{ t('gks.admin.copy.max_decoded_size_per_attachment_bytes_4c09891', "Max decoded size per attachment (bytes)") }}</label>
                 <input name="max_attachment_bytes" id="max_attachment_bytes" type="number" class="form-control"
                        value="{{ cfg.max_attachment_bytes }}" min="1">
-                <div class="form-text">Default {{ attachment_bytes_default }} ({{ '%.0f'|format(attachment_bytes_default / 1024 / 1024) }} MiB).
-                    Over-limit mail is refused with SMTP 552.</div>
+                <div class="form-text">{{ t('gks.admin.copy.default_21b111c', "Default") }} {{ attachment_bytes_default }} ({{ '%.0f'|format(attachment_bytes_default / 1024 / 1024) }} {{ t('gks.admin.copy.mib_over_limit_mail_is_refused_with_smtp_552_02ca3e6', "MiB). Over-limit mail is refused with SMTP 552.") }}</div>
             </div>
         </div>
 
@@ -88,14 +87,14 @@
 <div class="col-lg-5">
 
 <div class="card mb-3">
-    <div class="card-header"><i class="bi bi-info-circle"></i> Setup Checklist</div>
+    <div class="card-header"><i class="bi bi-info-circle"></i> {{ t('gks.admin.copy.setup_checklist_e445a58', "Setup Checklist") }}</div>
     <div class="card-body small">
         <ol class="mb-0">
-            <li>Point an MX record for the mail domain above at this server's public IP.</li>
-            <li>Confirm inbound port 25 isn't blocked by your hosting provider -- common on cloud VPS and some ISPs.</li>
-            <li>Configure the outbound relay at <a href="{{ url_for('admin.smtp_settings') }}">{{ t('admin.smtp.smtp_relay_settings', 'SMTP Relay Settings') }}</a> -- Internet Mail sends through that same relay, it does not need its own.</li>
-            <li>Add an SPF TXT record authorizing whatever host that relay actually sends from (not this server's own IP).</li>
-            <li>Enable the feature above once the systemd unit (<code>anetbbs-mail</code>) is installed and running.</li>
+            <li>{{ t('gks.admin.copy.point_an_mx_record_for_the_mail_domain_above_at_this_se_a25c488', "Point an MX record for the mail domain above at this server's public IP.") }}</li>
+            <li>{{ t('gks.admin.copy.confirm_inbound_port_25_isn_t_blocked_by_your_hosting_p_7dcf4ad', "Confirm inbound port 25 isn't blocked by your hosting provider -- common on cloud VPS and some ISPs.") }}</li>
+            <li>{{ t('gks.admin.copy.configure_the_outbound_relay_at_44ccbd7', "Configure the outbound relay at") }} <a href="{{ url_for('admin.smtp_settings') }}">{{ t('admin.smtp.smtp_relay_settings', 'SMTP Relay Settings') }}</a> {{ t('gks.admin.copy.internet_mail_sends_through_that_same_relay_it_does_not_d5127a7', "-- Internet Mail sends through that same relay, it does not need its own.") }}</li>
+            <li>{{ t('gks.admin.copy.add_an_spf_txt_record_authorizing_whatever_host_that_re_e94f7e0', "Add an SPF TXT record authorizing whatever host that relay actually sends from (not this server's own IP).") }}</li>
+            <li>{{ t('gks.admin.copy.enable_the_feature_above_once_the_systemd_unit_cc1aa13', "Enable the feature above once the systemd unit (") }}<code>anetbbs-mail</code>{{ t('gks.admin.copy.is_installed_and_running_059b577', ") is installed and running.") }}</li>
         </ol>
     </div>
 </div>
@@ -103,19 +102,18 @@
 {% if cfg.enabled and not relay_configured %}
 <div class="alert alert-warning">
     <i class="bi bi-exclamation-triangle"></i>
-    Internet Mail is enabled, but no outbound relay is configured at
-    <a href="{{ url_for('admin.smtp_settings') }}">{{ t('admin.smtp.smtp_relay_settings', 'SMTP Relay Settings') }}</a> -- users can receive mail but
-    won't be able to send any.
+    {{ t('gks.admin.copy.internet_mail_is_enabled_but_no_outbound_relay_is_confi_41101e8', "Internet Mail is enabled, but no outbound relay is configured at") }}
+    <a href="{{ url_for('admin.smtp_settings') }}">{{ t('admin.smtp.smtp_relay_settings', 'SMTP Relay Settings') }}</a> {{ t('gks.admin.copy.users_can_receive_mail_but_won_t_be_able_to_send_any_6e00d41', "-- users can receive mail but won't be able to send any.") }}
 </div>
 {% elif cfg.enabled %}
 <div class="alert alert-success">
     <i class="bi bi-check-circle"></i>
-    Internet Mail is <strong>{{ t('admin.smtp.enabled', 'enabled') }}</strong> for <code>{{ cfg.domain or '(no domain set)' }}</code>.
+    {{ t('gks.admin.copy.internet_mail_is_9c63ae2', "Internet Mail is") }} <strong>{{ t('admin.smtp.enabled', 'enabled') }}</strong> for <code>{{ cfg.domain or '(no domain set)' }}</code>.
 </div>
 {% else %}
 <div class="alert alert-secondary">
     <i class="bi bi-dash-circle"></i>
-    Internet Mail is <strong>disabled</strong>.
+    {{ t('gks.admin.copy.internet_mail_is_9c63ae2', "Internet Mail is") }} <strong>{{ t('gks.admin.copy.disabled_17eb3c0', "disabled") }}</strong>.
 </div>
 {% endif %}
 

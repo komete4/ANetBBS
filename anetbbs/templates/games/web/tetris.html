@@ -26,9 +26,9 @@
             <canvas id="tet-canvas" width="240" height="480"></canvas>
             <div id="tet-overlay">
                 <h2>TETRIS</h2>
-                <p style="color:#aaa;font-size:.8rem;">Arrow keys / WASD</p>
-                <p style="color:#aaa;font-size:.8rem;">Space = hard drop &nbsp; P = pause</p>
-                <button id="tet-btn-start" class="btn btn-warning btn-sm mt-2">Start Game</button>
+                <p style="color:#aaa;font-size:.8rem;">{{ t("gks.web.arrow_keys_wasd", "Arrow keys / WASD") }}</p>
+                <p style="color:#aaa;font-size:.8rem;">{{ t("gks.web.space_hard_drop_p_pause", "Space = hard drop   P = pause") }}</p>
+                <button id="tet-btn-start" class="btn btn-warning btn-sm mt-2">{{ t("gks.web.start_game", "Start Game") }}</button>
             </div>
         </div>
         <div id="tet-sidebar">
@@ -37,11 +37,11 @@
                 <div class="val" id="tet-score">0</div>
             </div>
             <div class="tet-panel">
-                <div class="label">Level</div>
+                <div class="label">{{ t("gks.web.level", "Level") }}</div>
                 <div class="val" id="tet-level">1</div>
             </div>
             <div class="tet-panel">
-                <div class="label">Lines</div>
+                <div class="label">{{ t("gks.web.lines", "Lines") }}</div>
                 <div class="val" id="tet-lines">0</div>
             </div>
             <div class="tet-panel">
@@ -49,10 +49,10 @@
                 <canvas id="tet-next-canvas" width="100" height="80"></canvas>
             </div>
             <div class="tet-panel" style="margin-top:auto;">
-                <div class="label">Hi-Score</div>
+                <div class="label">{{ t("gks.web.hi_score", "Hi-Score") }}</div>
                 <div class="val" id="tet-hiscore">0</div>
             </div>
-            <button id="tet-btn-pause" class="btn btn-sm btn-outline-secondary w-100 mt-2" style="display:none;">⏸ Pause</button>
+            <button id="tet-btn-pause" class="btn btn-sm btn-outline-secondary w-100 mt-2" style="display:none;">{{ t("gks.web.pause", "⏸ Pause") }}</button>
         </div>
     </div>
     <!-- Mobile controls -->
@@ -62,8 +62,8 @@
         <button class="tet-touch-btn" id="tc-right">▶</button>
     </div>
     <div class="tet-touch-row">
-        <button class="tet-touch-btn" id="tc-down" style="flex:1;">▼ Soft Drop</button>
-        <button class="tet-touch-btn" id="tc-drop" style="flex:1;">⬇ Hard Drop</button>
+        <button class="tet-touch-btn" id="tc-down" style="flex:1;">{{ t("gks.web.soft_drop", "▼ Soft Drop") }}</button>
+        <button class="tet-touch-btn" id="tc-drop" style="flex:1;">{{ t("gks.web.hard_drop", "⬇ Hard Drop") }}</button>
     </div>
 </div>
 
@@ -218,7 +218,7 @@ function render(){
             ctx.fillStyle='#ffe000';
             ctx.font='bold 28px monospace';
             ctx.textAlign='center';
-            ctx.fillText('PAUSED',canvas.width/2,canvas.height/2);
+            ctx.fillText({{ t("gks.web.games.paused", "PAUSED") | tojson }},canvas.width/2,canvas.height/2);
         }
     }
 
@@ -271,7 +271,14 @@ function startGame(){
 function endGame(){
     gameState='over';
     const ov=document.getElementById('tet-overlay');
-    ov.innerHTML=`<h2 style="color:#ff4444;">GAME OVER</h2><p style="color:#ccc;">Score: <strong style="color:#ffe000;">${score.toLocaleString()}</strong></p><p style="color:#aaa;font-size:.8rem;">Hi-Score: ${hiScore.toLocaleString()}</p><button id="tet-btn-restart" class="btn btn-warning btn-sm mt-3">Play Again</button>`;
+    ov.innerHTML = `<h2 style="color:#ff4444;"></h2>
+        <p style="color:#ccc;"><span data-score-label></span> <strong style="color:#ffe000;">${score.toLocaleString()}</strong></p>
+        <p style="color:#aaa;font-size:.8rem;"><span data-record-label></span> ${hiScore.toLocaleString()}</p>
+        <button id="tet-btn-restart" class="btn btn-warning btn-sm mt-3"></button>`;
+    ov.querySelector('h2').textContent = {{ t('game.tetris.over', 'GAME OVER') | tojson }};
+    ov.querySelector('[data-score-label]').textContent = {{ t('game.tetris.score', 'Score:') | tojson }};
+    ov.querySelector('[data-record-label]').textContent = {{ t('game.tetris.record', 'Hi-Score:') | tojson }};
+    ov.querySelector('#tet-btn-restart').textContent = {{ t('game.tetris.restart', 'Play Again') | tojson }};
     ov.style.display='flex';
     document.getElementById('tet-btn-restart').onclick=startGame;
     document.getElementById('tet-btn-pause').style.display='none';

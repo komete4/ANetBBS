@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Hold Queue — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.hold_queue_ec6f03d', "Hold Queue —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
         <h1><i class="bi bi-clock-history"></i> {{ t('ui.heading.hold_queue', 'Hold Queue') }}</h1>
-        <p>Outbound echomail queued for delivery to downstream BinkP nodes.</p>
+        <p>{{ t('gks.admin.copy.outbound_echomail_queued_for_delivery_to_downstream_bin_2e99ffd', "Outbound echomail queued for delivery to downstream BinkP nodes.") }}</p>
     </div>
     <a href="{{ url_for('hub_admin.index') }}" class="btn btn-secondary">
         <i class="bi bi-arrow-left"></i> {{ t('ui.hub_overview', 'Hub Overview') }}
@@ -104,7 +104,7 @@
         {% endif %}
 
         {% else %}
-        <div class="text-center p-5 text-muted">No hold queue entries matching the filter.</div>
+        <div class="text-center p-5 text-muted">{{ t('gks.admin.copy.no_hold_queue_entries_matching_the_filter_52633b9', "No hold queue entries matching the filter.") }}</div>
         {% endif %}
     </div>
 </div>

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Default Echo Subscriptions{% endblock %}
+{% block title %}{{ t('gks.admin.copy.default_echo_subscriptions_5d327c3', "Default Echo Subscriptions") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-broadcast"></i> {{ t('ui.heading.echo_area_subscriptions', 'Echo Area Subscriptions') }}</h1>
-    <p>Toggle which echo areas this BBS receives from the upstream network.</p>
+    <p>{{ t('gks.admin.copy.toggle_which_echo_areas_this_bbs_receives_from_the_upst_5564b4f', "Toggle which echo areas this BBS receives from the upstream network.") }}</p>
 </div>
 
 <form method="post">
@@ -34,13 +34,13 @@
                     </div>
                 </div>
             {% else %}
-                <div class="col-12 text-muted">No areas yet — they'll appear after the first inbound packet.</div>
+                <div class="col-12 text-muted">{{ t('gks.admin.copy.no_areas_yet_they_ll_appear_after_the_first_inbound_pac_0b72d4b', "No areas yet — they'll appear after the first inbound packet.") }}</div>
             {% endfor %}
             </div>
         </div>
     </div>
     {% endfor %}
 
-    <button class="btn btn-primary"><i class="bi bi-check2"></i> Save Subscriptions</button>
+    <button class="btn btn-primary"><i class="bi bi-check2"></i> {{ t('gks.admin.copy.save_subscriptions_dbd0c8a', "Save Subscriptions") }}</button>
 </form>
 {% endblock %}

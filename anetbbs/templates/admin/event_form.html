@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{% if ev %}Edit event{% else %}New event{% endif %}{% endblock %}
+{% block title %}{% if ev %}{{ t('gks.admin.copy.edit_event_a5eca6b', "Edit event") }}{% else %}{{ t('gks.admin.copy.new_event_7cdc2e2', "New event") }}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="container py-3">
   <h2><i class="bi bi-{% if ev %}pencil{% else %}plus-lg{% endif %}"></i>
-    {% if ev %}Edit event: {{ ev.name }}{% else %}New scheduled event{% endif %}</h2>
+    {% if ev %}{{ t('gks.admin.copy.edit_event_0591b12', "Edit event:") }} {{ ev.name }}{% else %}{{ t('gks.admin.copy.new_scheduled_event_017becf', "New scheduled event") }}{% endif %}</h2>
 
   <form method="POST" class="card mt-3">
     {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
@@ -14,7 +14,7 @@
         <label class="form-label">{{ t('ui.name', 'Name') }}</label>
         <input class="form-control" name="name" required maxlength="120"
                value="{{ ev.name if ev else '' }}">
-        <div class="form-text">Shown in the admin list. Pick something descriptive.</div>
+        <div class="form-text">{{ t('gks.admin.copy.shown_in_the_admin_list_pick_something_descriptive_dc137b1', "Shown in the admin list. Pick something descriptive.") }}</div>
       </div>
 
       <div class="mb-3">
@@ -35,9 +35,9 @@
         <div class="row g-2">
           <div class="col-md-3">
             <select class="form-select" name="schedule_kind" id="schedule_kind">
-              <option value="daily"    {% if schedule.kind == 'daily'    %}selected{% endif %}>Daily</option>
-              <option value="hourly"   {% if schedule.kind == 'hourly'   %}selected{% endif %}>Hourly</option>
-              <option value="weekly"   {% if schedule.kind == 'weekly'   %}selected{% endif %}>Weekly</option>
+              <option value="daily"    {% if schedule.kind == 'daily'    %}selected{% endif %}>{{ t('gks.admin.copy.daily_b36c261', "Daily") }}</option>
+              <option value="hourly"   {% if schedule.kind == 'hourly'   %}selected{% endif %}>{{ t('gks.admin.copy.hourly_eab0cd8', "Hourly") }}</option>
+              <option value="weekly"   {% if schedule.kind == 'weekly'   %}selected{% endif %}>{{ t('gks.admin.copy.weekly_2975132', "Weekly") }}</option>
               <option value="interval" {% if schedule.kind == 'interval' %}selected{% endif %}>{{ t('admin.ui.every_n_min', 'Every N min') }}</option>
             </select>
           </div>
@@ -49,7 +49,7 @@
           <div class="col-md-3 sched-field" data-kind="hourly">
             <input type="number" class="form-control" name="schedule_minute" min="0" max="59"
                    value="{{ schedule.minute or 0 }}" placeholder="0–59">
-            <div class="form-text">Minute of each hour.</div>
+            <div class="form-text">{{ t('gks.admin.copy.minute_of_each_hour_58457b6', "Minute of each hour.") }}</div>
           </div>
           <div class="col-md-3 sched-field" data-kind="weekly">
             <select class="form-select" name="schedule_day">
@@ -61,15 +61,15 @@
           <div class="col-md-3 sched-field" data-kind="interval">
             <input type="number" class="form-control" name="schedule_minutes" min="1"
                    value="{{ schedule.minutes or 60 }}">
-            <div class="form-text">Repeat every N minutes since last run.</div>
+            <div class="form-text">{{ t('gks.admin.copy.repeat_every_n_minutes_since_last_run_c06adf8', "Repeat every N minutes since last run.") }}</div>
           </div>
         </div>
       </div>
 
       <div class="mb-3">
-        <label class="form-label">Params (JSON object)</label>
+        <label class="form-label">{{ t('gks.admin.copy.params_json_object_b2378a1', "Params (JSON object)") }}</label>
         <textarea class="form-control font-monospace" name="params_json" rows="3">{{ params_json }}</textarea>
-        <div class="form-text">Handler-specific. See handler description above. <code>{}</code> = no params.</div>
+        <div class="form-text">{{ t('gks.admin.copy.handler_specific_see_handler_description_above_5cf3e46', "Handler-specific. See handler description above.") }} <code>{}</code> {{ t('gks.admin.copy.no_params_24099ae', "= no params.") }}</div>
       </div>
 
       <div class="form-check mb-3">

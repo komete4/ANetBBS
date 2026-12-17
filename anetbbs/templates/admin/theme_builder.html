@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Theme Builder{% endblock %}
+{% block title %}{{ t('gks.admin.copy.theme_builder_658681e', "Theme Builder") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-palette-fill"></i> {{ t('ui.heading.theme_builder', 'Theme Builder') }}</h1>
     <p>Pick colors with the live preview, save as a new theme, then assign it
        in <a href="{{ url_for('admin.themes') }}">{{ t('ui.themes', 'Themes') }}</a> or apply per-user
-       in <a href="{{ url_for('profile.themes') }}">Profile → Themes</a>.</p>
+       in <a href="{{ url_for('profile.themes') }}">{{ t('gks.admin.copy.profile_themes_08e1b5a', "Profile → Themes") }}</a>.</p>
 </div>
 
 <div class="row">
@@ -16,39 +16,39 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="card-body">
                 <div class="row g-2 mb-2">
-                    <div class="col-md-6"><label class="form-label">Slug (id)</label>
+                    <div class="col-md-6"><label class="form-label">{{ t('gks.admin.copy.slug_id_ab2c91d', "Slug (id)") }}</label>
                         <input type="text" name="name" class="form-control" required pattern="[a-z0-9-]+" placeholder="midnight"></div>
                     <div class="col-md-6"><label class="form-label">{{ t('admin.ui.display_name', 'Display Name') }}</label>
                         <input type="text" name="display_name" class="form-control" required placeholder="Midnight"></div>
                 </div>
                 <div class="row g-2">
-                    <div class="col-md-4"><label class="form-label">Primary</label>
+                    <div class="col-md-4"><label class="form-label">{{ t('gks.admin.copy.primary_efe10c8', "Primary") }}</label>
                         <input type="color" id="primary" name="primary" class="form-control form-control-color" value="#00ff00"></div>
-                    <div class="col-md-4"><label class="form-label">Background</label>
+                    <div class="col-md-4"><label class="form-label">{{ t('gks.admin.copy.background_ea2b8a8', "Background") }}</label>
                         <input type="color" id="bg" name="bg" class="form-control form-control-color" value="#000000"></div>
                     <div class="col-md-4"><label class="form-label">{{ t('admin.ui.dark_bg', 'Dark BG') }}</label>
                         <input type="color" id="bg_dark" name="bg_dark" class="form-control form-control-color" value="#111111"></div>
                     <div class="col-md-4"><label class="form-label">{{ t('ui.text', 'Text') }}</label>
                         <input type="color" id="text" name="text" class="form-control form-control-color" value="#cccccc"></div>
-                    <div class="col-md-4"><label class="form-label">Accent</label>
+                    <div class="col-md-4"><label class="form-label">{{ t('gks.admin.copy.accent_a5c6fb1', "Accent") }}</label>
                         <input type="color" id="accent" name="accent" class="form-control form-control-color" value="#ffff00"></div>
-                    <div class="col-md-4"><label class="form-label">Links</label>
+                    <div class="col-md-4"><label class="form-label">{{ t('gks.admin.copy.links_9024c19', "Links") }}</label>
                         <input type="color" id="link" name="link" class="form-control form-control-color" value="#00ffff"></div>
                 </div>
-                <button class="btn btn-primary mt-3"><i class="bi bi-save"></i> Save Theme</button>
+                <button class="btn btn-primary mt-3"><i class="bi bi-save"></i> {{ t('gks.admin.copy.save_theme_e5424fa', "Save Theme") }}</button>
             </div>
         </form>
     </div>
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header">Live preview</div>
+            <div class="card-header">{{ t('gks.admin.copy.live_preview_f65ddc1', "Live preview") }}</div>
             <div class="card-body" id="previewPanel" style="background:#000;color:#ccc;padding:14px;border-radius:6px;">
                 <h3 id="prevTitle" style="color:#0f0;">{{ t('ui.heading.welcome_to_anetbbs', 'Welcome to ANetBBS') }}</h3>
-                <p>This is body text in the new theme. <a href="#" id="prevLink" style="color:#0ff;">A link</a>.</p>
-                <button id="prevBtn" class="btn" style="background:#0f0;color:#000;">Primary Button</button>
-                <button class="btn ms-2" style="background:#ff0;color:#000;" id="prevAccent">Accent</button>
+                <p>{{ t('gks.admin.copy.this_is_body_text_in_the_new_theme_47c31b5', "This is body text in the new theme.") }} <a href="#" id="prevLink" style="color:#0ff;">{{ t('gks.admin.copy.a_link_511dc0b', "A link") }}</a>.</p>
+                <button id="prevBtn" class="btn" style="background:#0f0;color:#000;">{{ t('gks.admin.copy.primary_button_05225d8', "Primary Button") }}</button>
+                <button class="btn ms-2" style="background:#ff0;color:#000;" id="prevAccent">{{ t('gks.admin.copy.accent_a5c6fb1', "Accent") }}</button>
                 <div id="prevDark" style="background:#111;padding:8px;margin-top:8px;border:1px solid #0f0;">
-                    A dark-bg panel for sidebars / cards.
+                    {{ t('gks.admin.copy.a_dark_bg_panel_for_sidebars_cards_390fea3', "A dark-bg panel for sidebars / cards.") }}
                 </div>
             </div>
         </div>
@@ -65,12 +65,12 @@
                 <tr>
                     <td><code>{{ theme_row.name }}</code></td>
                     <td>{{ theme_row.display_name }}</td>
-                    <td>{% if theme_row.is_active %}<span class="badge bg-success">on</span>{% else %}<span class="badge bg-secondary">off</span>{% endif %}</td>
+                    <td>{% if theme_row.is_active %}<span class="badge bg-success">{{ t('gks.admin.copy.on_b8d31e8', "on") }}</span>{% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.off_b4dc66d', "off") }}</span>{% endif %}</td>
                     <td>
                         <a href="{{ url_for('admin.edit_theme', theme_id=theme_row.id) }}" class="btn btn-sm btn-primary" title="{{ t('ui.edit', 'Edit') }}"><i class="bi bi-pencil"></i></a>
                         {% if not theme_row.is_default %}
                         <form method="post" action="{{ url_for('admin.delete_theme', theme_id=theme_row.id) }}" class="d-inline"
-                              onsubmit="return confirm('Delete theme &quot;{{ theme_row.display_name }}&quot;?');">
+                              data-confirm-message="{{ t('gks.admin.confirm.delete_theme_value_005f1bb', "Delete theme \"{value}\"?", value=theme_row.display_name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-danger" title="{{ t('ui.delete', 'Delete') }}"><i class="bi bi-trash"></i></button>
                         </form>
@@ -80,7 +80,7 @@
                     </td>
                 </tr>
             {% else %}
-                <tr><td colspan="4" class="text-muted text-center p-3">No themes saved.</td></tr>
+                <tr><td colspan="4" class="text-muted text-center p-3">{{ t('gks.admin.copy.no_themes_saved_7042f56', "No themes saved.") }}</td></tr>
             {% endfor %}
             </tbody>
         </table>

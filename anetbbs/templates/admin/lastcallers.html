@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Last Callers Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.last_callers_admin_dd53924', "Last Callers Admin") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-people"></i> {{ t('ui.heading.last_callers', 'Last Callers') }}</h1>
@@ -8,7 +8,7 @@
 <div class="row g-3 mb-4">
     <div class="col-md-12">
         <div class="card p-3">
-            <h6 class="mb-2">InterBBS Sharing</h6>
+            <h6 class="mb-2">{{ t('gks.admin.copy.interbbs_sharing_dd180cc', "InterBBS Sharing") }}</h6>
             <form method="post" action="{{ url_for('lastcallers_admin.settings') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="d-flex gap-2 align-items-center flex-wrap">
@@ -32,7 +32,7 @@
                 <div class="form-text mt-1 mb-3">BinkP networks only — QWK areas are identified by conference number, not by name, so a QWK network can never carry the InterBBS Last Callers data area. Only service (telnet/ssh/web/...) and login time are shared — IP addresses are never relayed across BBS boundaries.</div>
 
                 <hr>
-                <h6 class="mb-2">Display</h6>
+                <h6 class="mb-2">{{ t('gks.admin.copy.display_34e108c', "Display") }}</h6>
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="hide_sysop"
                            id="hide_sysop" {{ 'checked' if hide_sysop }}>
@@ -43,24 +43,24 @@
                 <div class="form-text mt-1 mb-3">Keeps a frequently-logged-in sysop from flooding the user-facing Last Callers list (terminal screen, terminal inline block, and the web one-liners page) — this admin list below always shows everything regardless of this setting. Also keeps sysop logins from being relayed to InterBBS Last Callers above, so testing heavily on your own account doesn't flood every other BBS on the network with your logins too.</div>
 
                 <div class="mb-3">
-                    <span class="small">Accounts hidden from Last Callers:</span>
+                    <span class="small">{{ t('gks.admin.copy.accounts_hidden_from_last_callers_903e3da', "Accounts hidden from Last Callers:") }}</span>
                     {% if hidden_accounts %}
                         {% for u in hidden_accounts %}<a class="badge text-bg-secondary text-decoration-none me-1" href="{{ url_for('admin.manage_user', user_id=u.id) }}">{{ u.username }}</a>{% endfor %}
                     {% else %}
                         <span class="small text-muted">{{ t('transfer.ui.upload_none', 'none') }}</span>
                     {% endif %}
-                    <div class="form-text">For bots and service accounts. Set per account with <em>Hide from Last Callers</em> on the user's Manage page (Admin &rarr; {{ t('ui.users', 'Users') }} &rarr; Manage). Their logins never appear in any Last Callers list or widget and are never relayed to InterBBS Last Callers or fsxNet IBLC, but they still appear in this admin list and in the caller log.</div>
+                    <div class="form-text">For bots and service accounts. Set per account with <em>{{ t('gks.admin.copy.hide_from_last_callers_f46f049', "Hide from Last Callers") }}</em> on the user's Manage page (Admin &rarr; {{ t('ui.users', 'Users') }} &rarr; Manage). Their logins never appear in any Last Callers list or widget and are never relayed to InterBBS Last Callers or fsxNet IBLC, but they still appear in this admin list and in the caller log.</div>
                 </div>
 
                 <div class="d-flex align-items-center gap-2 mb-1">
-                    <label for="display_count" class="form-label mb-0">Rows to show:</label>
+                    <label for="display_count" class="form-label mb-0">{{ t('gks.admin.copy.rows_to_show_6ca8981', "Rows to show:") }}</label>
                     <select class="form-select form-select-sm w-auto" name="display_count" id="display_count">
                         {% for n in [5, 10, 15, 20, 25, 30, 50, 100] %}
                         <option value="{{ n }}" {{ 'selected' if display_count == n }}>{{ n }}</option>
                         {% endfor %}
                     </select>
                 </div>
-                <div class="form-text mt-1 mb-3">How many entries the terminal Last Callers screen shows. Does not affect this admin list, or the web one-liners page's "Last 10" preview.</div>
+                <div class="form-text mt-1 mb-3">{{ t('gks.admin.copy.how_many_entries_the_terminal_last_callers_screen_shows_14856e5', "How many entries the terminal Last Callers screen shows. Does not affect this admin list, or the web one-liners page's \"Last 10\" preview.") }}</div>
 
                 <button type="submit" class="btn btn-sm btn-primary">{{ t('ui.apply', 'Apply') }}</button>
             </form>
@@ -87,10 +87,10 @@
             <td>{{ c.id }}</td>
             <td>{{ c.username or '?' }}</td>
             <td>{{ c.service or '?' }}</td>
-            <td>{% if c.origin_bbs %}<span class="badge bg-info text-dark" title="Imported via InterBBS Last Callers">{{ c.origin_bbs }}</span>{% else %}<span class="text-muted small">local</span>{% endif %}</td>
+            <td>{% if c.origin_bbs %}<span class="badge bg-info text-dark" title="{{ t('gks.admin.copy.imported_via_interbbs_last_callers_237f851', "Imported via InterBBS Last Callers") }}">{{ c.origin_bbs }}</span>{% else %}<span class="text-muted small">{{ t('gks.admin.copy.local_25bf8e1', "local") }}</span>{% endif %}</td>
             <td><small>{{ c.started_at|eastern('%Y-%m-%d %H:%M', '?') }}</small></td>
             <td>{% if not c.origin_bbs %}<a href="{{ url_for('admin.caller_log_detail', caller_log_id=c.id) }}"
-                   class="btn btn-sm btn-outline-primary">View Activity</a>{% endif %}</td>
+                   class="btn btn-sm btn-outline-primary">{{ t('gks.admin.copy.view_activity_9c28f55', "View Activity") }}</a>{% endif %}</td>
         </tr>
         {% endfor %}
     </tbody>
@@ -114,6 +114,6 @@
 {% endif %}
 
 {% else %}
-<p class="text-muted">No callers logged yet.</p>
+<p class="text-muted">{{ t('gks.admin.copy.no_callers_logged_yet_cfde9f0', "No callers logged yet.") }}</p>
 {% endif %}
 {% endblock %}

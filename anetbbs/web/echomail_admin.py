@@ -1094,7 +1094,8 @@ def unclaimed_netmail_assign(nm_id):
     try:
         from ..features.notify import notify
         notify(user.id, 'netmail',
-              title=f'Netmail from {nm.from_name}',
+              title='Netmail from {sender}', title_key='notification.netmail',
+              title_values={'sender': nm.from_name},
               body=nm.subject or '',
               target_url=f'/netmail/{nm.id}')
     except Exception:

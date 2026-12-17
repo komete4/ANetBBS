@@ -18,7 +18,7 @@
 </style>
 
 <div id="ms-game">
-    <h4 style="color:#00ff00;"><i class="bi bi-bomb"></i> MINESWEEPER</h4>
+    <h4 style="color:#00ff00;"><i class="bi bi-bomb"></i> {{ t("gks.web.minesweeper", "MINESWEEPER") }}</h4>
     <div id="ms-info">
         <span>💣 <span id="ms-mines">0</span></span>
         <span id="ms-msg"></span>
@@ -26,11 +26,11 @@
     </div>
     <div id="ms-board"></div>
     <div class="d-flex justify-content-center gap-3 mt-2">
-        <button class="btn btn-primary btn-sm" onclick="startMs(9,9,10)">Easy</button>
-        <button class="btn btn-primary btn-sm" onclick="startMs(16,16,40)">Medium</button>
-        <button class="btn btn-primary btn-sm" onclick="startMs(16,30,99)">Hard</button>
+        <button class="btn btn-primary btn-sm" onclick="startMs(9,9,10)">{{ t("gks.web.easy", "Easy") }}</button>
+        <button class="btn btn-primary btn-sm" onclick="startMs(16,16,40)">{{ t("gks.web.medium", "Medium") }}</button>
+        <button class="btn btn-primary btn-sm" onclick="startMs(16,30,99)">{{ t("gks.web.hard", "Hard") }}</button>
     </div>
-    <p style="color:#007700; font-size:.8rem; margin-top:6px;">Left-click to reveal • Right-click to flag</p>
+    <p style="color:#007700; font-size:.8rem; margin-top:6px;">{{ t("gks.web.left_click_to_reveal_right_click_to_flag", "Left-click to reveal • Right-click to flag") }}</p>
 </div>
 
 <script>
@@ -133,7 +133,7 @@
         revealed[r][c]=true;
         for(var rr=0;rr<ROWS;rr++) for(var cc=0;cc<COLS;cc++) if(board[rr][cc]===-1) revealed[rr][cc]=true;
         render();
-        document.getElementById('ms-msg').textContent='💥 BOOM! Game over.';
+        document.getElementById('ms-msg').textContent={{ t("gks.web.games.mine", "💥 BOOM! Game over.") | tojson }};
         document.getElementById('ms-msg').style.color='#ff4444';
     }
 
@@ -145,7 +145,7 @@
             gameOver=true;
             var t=parseInt(document.getElementById('ms-time').textContent)||1;
             var score=Math.round(MINES*100/t);
-            document.getElementById('ms-msg').textContent='🎉 YOU WIN! Score: '+score;
+            document.getElementById('ms-msg').textContent={{ t("gks.web.games.victory", "🎉 YOU WIN! Score: ") | tojson }}+score;
             document.getElementById('ms-msg').style.color='#00ff00';
             fetch(window.location.pathname.replace('/play','/') + 'score', {
                 method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-CSRFToken':document.querySelector('meta[name="csrf-token"]')?.content||''},

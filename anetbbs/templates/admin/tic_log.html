@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}TIC Log - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.tic_log_admin_afbd9e0', "TIC Log - Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -16,7 +16,8 @@
             </button>
         </form>
         <form method="post" action="{{ url_for('admin.tic_clear_processed') }}" style="display:inline;"
-              onsubmit="return confirm('Permanently delete processed/ files older than ' + this.days.value + ' day(s)? This cannot be undone.');">
+              data-confirm-message="{{ t('gks.admin.confirm.delete_old_tic', 'Permanently delete processed/ files older than {days} day(s)? This cannot be undone.') }}"
+              onsubmit="return confirm(this.dataset.confirmMessage.replace('{days}', this.days.value));">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="number" name="days" value="30" min="1" class="form-control form-control-sm d-inline-block"
                    style="width:4.5rem;" title="{{ t('transfer.ui.days', 'Days') }}">
@@ -46,7 +47,7 @@
                     <td><code>{{ tic_entry.received_at|eastern('%Y-%m-%d %H:%M') }}</code></td>
                     <td>
                         {% if tic_entry.status == 'filed' %}<span class="badge bg-success">{{ t('transfer.ui.filed', 'filed') }}</span>
-                        {% elif tic_entry.status == 'error' %}<span class="badge bg-danger">error</span>
+                        {% elif tic_entry.status == 'error' %}<span class="badge bg-danger">{{ t('gks.admin.copy.error_ca00fcc', "error") }}</span>
                         {% elif tic_entry.status == 'pending' %}<span class="badge bg-secondary">{{ t('transfer.ui.pending', 'pending') }}</span>
                         {% else %}<span class="badge bg-warning text-dark">{{ tic_entry.status }}</span>{% endif %}
                     </td>

@@ -7,13 +7,13 @@ from flask import Blueprint, render_template, redirect, url_for, flash, send_fro
 from flask_login import login_required, current_user
 from wtforms import TextAreaField, SubmitField, SelectField, PasswordField
 from wtforms.validators import Optional
-from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileRequired
 
 from ..models import db, FileUpload, FileArea, FileQueueEntry, UserActivity, User
 from ..features.i18n import translate
 from ..features.access_control import evaluate_access
 from .list_pagination import ListPagination
+from .localized_form import LocalizedForm
 from ..features.file_ingest import (authorize_upload, submit_upload, UploadError,
                                      private_upload_path, withdraw_entry, withdraw_own_upload,
                                      _publication_lock)
@@ -52,7 +52,14 @@ def _visible_to(user, area):
                            bypass_admin=True)
 
 
-class UploadForm(FlaskForm):
+class UploadForm(LocalizedForm):
+    label_keys = {
+        'file_area_id': 'gks.web.form.file_area',
+        'description': 'gks.web.form.description',
+        'password': 'gks.web.form.area_password',
+        'file': 'gks.web.form.file',
+        'submit': 'gks.web.form.upload',
+    }
     file_area_id = SelectField('File Area', coerce=int, validators=[Optional()])
     description = TextAreaField('Description', validators=[Optional()])
     password = PasswordField('Area password (if required)', validators=[Optional()])

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Chat Bans - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.chat_bans_admin_f945196', "Chat Bans - Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -40,7 +40,7 @@
 </div>
 
 <div class="card">
-    <div class="card-header">{{ t('ui.active', 'Active') }} &amp; Expired Bans</div>
+    <div class="card-header">{{ t('ui.active', 'Active') }} {{ t('gks.admin.copy.expired_bans_ac41923', "& Expired Bans") }}</div>
     <div class="card-body p-0">
     {% if bans %}
         <table class="table table-sm mb-0">

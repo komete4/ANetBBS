@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}RSS Reader{% endblock %}
+{% block title %}{{ t("gks.web.rss_reader", "RSS Reader") }}{% endblock %}
 {% block content %}
 <style>
 .rss-feed-card { transition: box-shadow .15s; }
@@ -13,10 +13,10 @@
   <h1><i class="bi bi-rss-fill"></i> {{ t('ui.heading.rss_reader', 'RSS Reader') }}</h1>
   <p class="mb-0">
     {% if total_unread %}
-      <strong>{{ total_unread }}</strong> unread item{{ '' if total_unread == 1 else 's' }}
-      across {{ feeds|length }} feed{{ '' if feeds|length == 1 else 's' }}.
+      <strong>{{ total_unread }}</strong> {{ t("gks.web.unread_item", "unread item") }}{{ '' if total_unread == 1 else 's' }}
+      {{ t("gks.web.across", "across") }} {{ feeds|length }} {{ t("gks.web.feed", "feed") }}{{ '' if feeds|length == 1 else 's' }}.
     {% else %}
-      All caught up &mdash; {{ feeds|length }} feed{{ '' if feeds|length == 1 else 's' }} subscribed.
+      {{ t("gks.web.all_caught_up", "All caught up —") }} {{ feeds|length }} {{ t("gks.web.feed", "feed") }}{{ '' if feeds|length == 1 else 's' }} {{ t("gks.web.subscribed", "subscribed.") }}
     {% endif %}
   </p>
 </div>
@@ -63,7 +63,7 @@
                 {{ feed.name }}
               </h6>
               {% if unread %}
-              <span class="badge bg-primary rss-unread-pill flex-shrink-0">{{ unread }} new</span>
+              <span class="badge bg-primary rss-unread-pill flex-shrink-0">{{ unread }} {{ t("gks.web.new", "new") }}</span>
               {% else %}
               <span class="badge bg-secondary rss-unread-pill flex-shrink-0 opacity-50">✓</span>
               {% endif %}
@@ -86,7 +86,7 @@
                 {% endif %}
               </small>
               <small class="badge bg-light text-dark border">
-                {{ feed.items|length }} items
+                {{ feed.items|length }} {{ t("gks.web.items", "items") }}
               </small>
             </div>
           </div>
@@ -98,11 +98,11 @@
 
 {% else %}
 <div class="alert alert-info">
-  <i class="bi bi-info-circle"></i> No RSS feeds configured yet.
+  <i class="bi bi-info-circle"></i> {{ t("gks.web.no_rss_feeds_configured_yet", "No RSS feeds configured yet.") }}
   {% if current_user.is_admin %}
   <a href="{{ url_for('rss_admin.add') }}" class="alert-link">{{ t('web.user.add_one', 'Add one →') }}</a>
   {% else %}
-  Ask the sysop to add one.
+  {{ t("gks.web.ask_the_sysop_to_add_one", "Ask the sysop to add one.") }}
   {% endif %}
 </div>
 {% endif %}

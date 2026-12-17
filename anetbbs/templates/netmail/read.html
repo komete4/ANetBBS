@@ -9,7 +9,7 @@
 
 <div class="card mb-3">
     <div class="card-header">
-        <i class="bi bi-info-circle"></i> Headers
+        <i class="bi bi-info-circle"></i> {{ t("gks.web.headers", "Headers") }}
         <span class="float-end">
             {% if m.is_crash %}<span class="badge bg-warning text-dark">CRASH</span>{% endif %}
             {% if m.is_private %}<span class="badge bg-info text-dark">PVT</span>{% endif %}
@@ -38,7 +38,7 @@
             <dt class="col-sm-2">CHRS</dt>
             <dd class="col-sm-10">{{ m.chrs }}</dd>
             {% if m.direction == 'outbound' and m.error_message %}
-            <dt class="col-sm-2">Delivery</dt>
+            <dt class="col-sm-2">{{ t("gks.web.delivery", "Delivery") }}</dt>
             <dd class="col-sm-10 text-warning">{{ m.error_message }}</dd>
             {% endif %}
         </dl>
@@ -67,11 +67,11 @@
         const showMd = plain.style.display !== 'none';
         if (showMd && !loaded) {
             loaded = true;
-            md.textContent = 'Loading…';
+            md.textContent = {{ t("gks.web.markdown.loading", "Loading…") | tojson }};
             fetch(md.dataset.mdUrl)
                 .then(r => r.json())
                 .then(data => { md.innerHTML = data.html; })
-                .catch(() => { md.textContent = 'Failed to load Markdown view.'; loaded = false; });
+                .catch(() => { md.textContent = {{ t("gks.web.markdown.load_failed", "Failed to load Markdown view.") | tojson }}; loaded = false; });
         }
         plain.style.display = showMd ? 'none' : '';
         md.style.display = showMd ? '' : 'none';
@@ -112,10 +112,10 @@
     </form>
     <form method="post" action="{{ url_for('netmail.delete', msg_id=m.id) }}" style="display:inline;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn btn-outline-danger" onclick="return confirm('Delete this message from your view?')">
+        <button class="btn btn-outline-danger" onclick="return confirm({{ t("gks.web.confirm.hide_message", "Delete this message from your view?") | tojson | forceescape }})">
             <i class="bi bi-trash"></i> {{ t('ui.delete', 'Delete') }}
         </button>
     </form>
-    <a href="{{ url_for('netmail.inbox' if m.direction == 'inbound' else 'netmail.sent') }}" class="btn btn-link">← Back</a>
+    <a href="{{ url_for('netmail.inbox' if m.direction == 'inbound' else 'netmail.sent') }}" class="btn btn-link">{{ t("gks.web.back", "← Back") }}</a>
 </div>
 {% endblock %}

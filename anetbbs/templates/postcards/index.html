@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}My Postcards{% endblock %}
+{% block title %}{{ t("gks.web.my_postcards", "My Postcards") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-postcard"></i> {{ t('ui.heading.my_postcards', 'My Postcards') }}</h1>
-    <p class="text-muted">Retro ANSI/PETSCII art with a public link + image, ready to share anywhere.</p>
+    <p class="text-muted">{{ t("gks.web.retro_ansi_petscii_art_with_a_public_link", "Retro ANSI/PETSCII art with a public link + image, ready to share anywhere.") }}</p>
 </div>
 
 <div class="mb-3">
@@ -38,7 +38,7 @@
                         <form method="post" action="{{ url_for('postcards.delete', slug=c.slug) }}" style="display:inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-sm btn-link text-danger p-0"
-                                    onclick="return confirm('Delete {{ c.name }}?')">{{ t('admin.daily.delete_lower', 'delete') }}</button>
+                                    onclick="return confirm({{ t("gks.web.confirm.delete_named", "Delete {name}?", name=c.name) | tojson | forceescape }})">{{ t('admin.daily.delete_lower', 'delete') }}</button>
                         </form>
                     </td>
                 </tr>

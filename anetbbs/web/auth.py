@@ -336,7 +336,7 @@ def _check_password_recovery_host():
     except ValueError:
         matches = False
     if not matches:
-        abort(400, description='Use the configured public host for password recovery.')
+        abort(400, description=_t('gks.web.auth.recovery_public_host', 'Use the configured public host for password recovery.'))
 
 # Real gap found in a security/performance audit: login()'s check used
 # to be `if user is None or not user.check_password(...)`. Python's
@@ -953,8 +953,10 @@ def register():
             sysop = _U.query.filter_by(is_admin=True).order_by(_U.id).first()
             if sysop and sysop.id != user.id:
                 bbs_name = current_app.config.get('BBS_NAME', 'this BBS')
-                content = (
-                    f"Welcome to {bbs_name}, {user.username}!\n\n"
+                language = user.language or 'en'
+                content = _t(
+                    'mail.welcome.body',
+                    "Welcome to {bbs}, {name}!\n\n"
                     "Take the 60-second tour: /tour\n\n"
                     "A few places to check out first:\n"
                     "  • Tools → Statistics — see what's happening\n"
@@ -963,11 +965,12 @@ def register():
                     "  • Chat → MRC / IRC — real-time chat with users\n"
                     "  • Game Center — door games + built-ins\n"
                     "  • Profile → Edit — set up your tagline + AKAs\n\n"
-                    "Need anything? Reply to this message and I'll see it. — Sysop")
+                    "Need anything? Reply to this message and I'll see it. — Sysop",
+                    _language=language, bbs=bbs_name, name=user.username)
                 db.session.add(_PM(
                     sender_id=sysop.id,
                     recipient_id=user.id,
-                    subject=f'Welcome to {bbs_name}!',
+                    subject=_t('mail.welcome.subject', 'Welcome to {bbs}!', _language=language, bbs=bbs_name),
                     body=content,
                     created_at=datetime.utcnow()))
                 db.session.commit()
@@ -1275,22 +1278,23 @@ def _sq_record_failure(user):
         user.sq_locked_until = datetime.utcnow() + SQ_LOCKOUT
         db.session.commit()
         _log_activity(user.id, 'security_question_lockout')
+        language = user.language or 'en'
         try:
             from ..features.notify import notify
             notify(user.id, 'security',
-                   title='Password recovery locked',
-                   body=('Several wrong answers were given to your security '
-                         'question. Recovery by security question is paused '
-                         'for an hour. If this was not you, consider changing '
-                         'your password and security answers.'))
+                   title=_t('mail.lockout.title', 'Password recovery locked', _language=language),
+                   body=_t('mail.lockout.body',
+                           'Several wrong answers were given to your security question. '
+                           'Recovery by security question is paused for an hour. If this was not you, '
+                           'consider changing your password and security answers.', _language=language))
         except Exception:
             current_app.logger.exception('security-question lockout notice failed')
-        _email_lockout_notice_async(user.email)
+        _email_lockout_notice_async(user.email, language)
     else:
         db.session.commit()
 
 
-def _email_lockout_notice_async(address):
+def _email_lockout_notice_async(address, language='en'):
     if not address:
         return
     import threading
@@ -1301,12 +1305,13 @@ def _email_lockout_notice_async(address):
             with app.app_context():
                 from ..mailer import smtp_enabled, send_email
                 if smtp_enabled():
-                    send_email(address, 'Password recovery temporarily locked',
-                               'Several wrong answers were given to your '
-                               'security question, so recovery by security '
-                               'question is paused for an hour. If this was '
-                               'not you, consider changing your password and '
-                               'security answers.')
+                    send_email(address, _t('mail.lockout.subject', 'Password recovery temporarily locked',
+                                           _language=language),
+                               _t('mail.lockout.body',
+                                  'Several wrong answers were given to your security question, so '
+                                  'recovery by security question is paused for an hour. '
+                                  'If this was not you, consider changing your password and security answers.',
+                                  _language=language))
         except Exception:
             app.logger.exception('security-question lockout email failed')
     threading.Thread(target=_send, daemon=True, name='sq-lockout-mail').start()

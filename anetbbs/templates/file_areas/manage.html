@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}Manage Files — {{ area.tag }}{% endblock %}
+{% block title %}{{ t("gks.web.manage_files", "Manage Files —") }} {{ area.tag }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-folder-check"></i> Manage Files: {{ area.name or area.tag }}</h1>
+    <h1><i class="bi bi-folder-check"></i> {{ t("gks.web.manage_files_3319bf", "Manage Files:") }} {{ area.name or area.tag }}</h1>
     <p class="text-muted small">
         <code>{{ area.tag }}</code>
         {% if area.storage_path %} — <code>{{ area.storage_path }}</code>{% endif %}
-        — {{ files|length }} file(s)
+        — {{ files|length }} {{ t("gks.web.file_s", "file(s)") }}
     </p>
     <div class="d-flex gap-2 mt-1">
         <a href="{{ url_for('file_areas.view_area', area_id=area.id) }}" class="btn btn-outline-secondary btn-sm">
@@ -35,7 +35,7 @@
             </div>
             <div class="col-md-5">
                 <label class="form-label mb-1">{{ t('ui.description', 'Description') }} <span class="text-muted small">{{ t('transfer.ui.optional', '(optional)') }}</span></label>
-                <input type="text" name="description" class="form-control" placeholder="Short description…" maxlength="512">
+                <input type="text" name="description" class="form-control" placeholder="{{ t("gks.web.short_description", "Short description…") }}" maxlength="512">
             </div>
             <div class="col-md-2">
                 <button class="btn btn-success w-100"><i class="bi bi-upload"></i> {{ t('ui.upload', 'Upload') }}</button>
@@ -100,7 +100,7 @@
                 </td>
                 <td class="text-center">
                     <form method="post" action="{{ url_for('file_areas.manage_delete', area_id=area.id) }}"
-                          onsubmit="return confirm('Delete {{ f.name }}? This cannot be undone.')">
+                          onsubmit="return confirm({{ t("gks.web.confirm.delete_file", "Delete {name}? This cannot be undone.", name=f.name) | tojson | forceescape }})">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="filename" value="{{ f.name }}">
                         <button class="btn btn-outline-danger btn-sm" title="{{ t('ui.delete', 'Delete') }}">

@@ -17,7 +17,7 @@
             <dt class="col-sm-3">{{ t('ui.file', 'File') }}</dt>
             <dd class="col-sm-9">{{ tic.filename or '?' }}</dd>
             <dt class="col-sm-3">{{ t('ui.size', 'Size') }}</dt>
-            <dd class="col-sm-9">{{ tic.size_bytes or 0 }} bytes</dd>
+            <dd class="col-sm-9">{{ tic.size_bytes or 0 }} {{ t('gks.admin.copy.bytes_277089d', "bytes") }}</dd>
             <dt class="col-sm-3">CRC32</dt>
             <dd class="col-sm-9"><code>{{ tic.crc32 or '?' }}</code></dd>
             <dt class="col-sm-3">{{ t('ui.from', 'From') }}</dt>

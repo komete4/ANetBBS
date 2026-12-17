@@ -31,9 +31,11 @@ def _get_flags(session):
 
 async def _suspended(session, feature):
     """Write a 'feature suspended' notice and wait for a keypress."""
-    await session.write(
-        f'\r\n\x1b[1;31mYour {feature} access has been suspended.\x1b[0m\r\n')
-    await session.read_key('\r\n\x1b[33m[Press any key]\x1b[0m')
+    message = terminal_label(session, 'terminal.menu.suspended',
+                             'Your {feature} access has been suspended.', feature=feature)
+    await session.write(f'\r\n\x1b[1;31m{message}\x1b[0m\r\n')
+    await session.read_key(terminal_label(session, 'terminal.menu.any_key',
+        '\r\n\x1b[33m[Press any key]\x1b[0m'))
 
 
 # Mapping from action_type -> async coroutine taking (BBSMenuUI, action_args)
@@ -45,11 +47,12 @@ async def _act_logoff(ui, args):
     """Quit / log off — confirm first so a stray Q doesn't drop a session."""
     sess = ui.session
     from .ansi_ui import FG, RESET, BOLD
-    answer = await sess.read_key(
-        f"\r\n{FG['yel']}{BOLD}Log off - are you sure? (Y/N): {RESET}")
+    confirm = terminal_label(sess, 'terminal.menu.logoff_confirm', 'Log off - are you sure? (Y/N): ')
+    answer = await sess.read_key(f"\r\n{FG['yel']}{BOLD}{confirm}{RESET}")
     if (answer or '').upper() == 'Y':
         return ('quit', None)
-    await sess.write(f"{FG['cyan']}Cancelled.{RESET}\r\n")
+    cancelled = terminal_label(sess, 'terminal.screen.cancelled', 'Cancelled.')
+    await sess.write(f"{FG['cyan']}{cancelled}{RESET}\r\n")
     return None
 
 async def _act_door(ui, args):
@@ -344,9 +347,10 @@ async def _act_chat_mrc(ui, args):
     silently failing)."""
     from .chat import _mrc_enabled
     if not _mrc_enabled():
-        await ui.session.write(
-            '\r\n\x1b[1;31mMRC chat is currently disabled.\x1b[0m\r\n')
-        await ui.session.read_key('\r\n\x1b[33m[Press any key]\x1b[0m')
+        await ui.session.write(terminal_label(ui.session, 'terminal.menu.mrc_disabled',
+            '\r\n\x1b[1;31mMRC chat is currently disabled.\x1b[0m\r\n'))
+        await ui.session.read_key(terminal_label(ui.session, 'terminal.menu.any_key',
+            '\r\n\x1b[33m[Press any key]\x1b[0m'))
         return None
     f = _get_flags(ui.session)
     if f and f.no_mrc:
@@ -368,9 +372,10 @@ async def _act_ebooks(ui, args):
         g = Game.query.filter_by(slug='ebooks').first()
         enabled = bool(g and g.is_active and g.terminal_enabled)
     if not enabled:
-        await ui.session.write(
-            '\r\n\x1b[1;31mThe terminal Ebook Reader is currently disabled.\x1b[0m\r\n')
-        await ui.session.read_key('\r\n\x1b[33m[Press any key]\x1b[0m')
+        await ui.session.write(terminal_label(ui.session, 'terminal.menu.ebooks_disabled',
+            '\r\n\x1b[1;31mThe terminal Ebook Reader is currently disabled.\x1b[0m\r\n'))
+        await ui.session.read_key(terminal_label(ui.session, 'terminal.menu.any_key',
+            '\r\n\x1b[33m[Press any key]\x1b[0m'))
         return None
     await ui.session.write(_CLR); await ui.show_ebooks(); return None
 
@@ -720,9 +725,9 @@ async def _act_exec(ui, args):
 
 async def _act_page(ui, args):
     """Page the sysop — record + emit a real-time toast on web admin tabs."""
-    await ui.session.write(
+    await ui.session.write(terminal_label(ui.session, 'terminal.menu.page_intro',
         '\r\nPage the sysop:\r\n'
-        '  Type a one-line message (or just Enter to cancel).\r\n')
+        '  Type a one-line message (or just Enter to cancel).\r\n'))
     msg = await ui.session.read_line(terminal_label(ui.session, 'terminal.screen.message_prompt', 'Message:') + ' ')
     if not msg or not msg.strip():
         await ui.session.write('\r\n' + terminal_label(ui.session, 'terminal.screen.cancelled', 'Cancelled.') + '\r\n')
@@ -735,8 +740,8 @@ async def _act_page(ui, args):
     except Exception:
         page_id = 0
     if page_id:
-        await ui.session.write(
-            f'\r\nSysop has been paged. Reference #{page_id}.\r\n')
+        await ui.session.write(terminal_label(ui.session, 'terminal.menu.sysop_paged',
+            '\r\nSysop has been paged. Reference #{id}.\r\n', id=page_id))
     else:
         await ui.session.write(
             '\r\n' + terminal_label(ui.session, 'terminal.screen.could_not_record_your_page_logged_for_review', 'Could not record your page (logged for review).') + '\r\n')
@@ -1254,12 +1259,14 @@ async def run_menu(session, start='main'):
         # Match a hotkey
         match = next((it for it in item_list if it[0] == choice), None)
         if match is None:
-            await session.write(f"\r\nUnknown choice '{choice}'.\r\n")
+            await session.write(terminal_label(session, 'terminal.menu.choice_unknown',
+                "\r\nUnknown choice '{choice}'.\r\n", choice=choice))
             continue
         _, _, action_type, action_args = match
         action = _ACTIONS.get(action_type)
         if action is None:
-            await session.write(f"\r\nMenu config error: unknown action_type '{action_type}'.\r\n")
+            await session.write(terminal_label(session, 'terminal.menu.action_unknown',
+                "\r\nMenu config error: unknown action_type '{action}'.\r\n", action=action_type))
             continue
 
         try:
@@ -1546,14 +1553,16 @@ async def _act_oneliners(ui, args):
                         c.started_at) for c in callers]
     except Exception:
         ol, callers = [], []
-    await sess.write("\r\n\x1b[1;36m=== Last 10 Callers ===\x1b[0m\r\n")
+    await sess.write(terminal_label(sess, 'terminal.menu.last_ten',
+        "\r\n\x1b[1;36m=== Last 10 Callers ===\x1b[0m\r\n"))
     for u, p, w in callers:
         await sess.write(
             f"  \x1b[1;33m{u:<20}\x1b[0m \x1b[1;30m{p:<8}\x1b[0m "
             f"{fmt_eastern(w, '%m-%d %H:%M')}\r\n")
-    await sess.write("\r\n\x1b[1;36m=== Recent One-Liners ===\x1b[0m\r\n")
+    await sess.write(terminal_label(sess, 'terminal.menu.recent_oneliners',
+        "\r\n\x1b[1;36m=== Recent One-Liners ===\x1b[0m\r\n"))
     if not ol:
-        await sess.write("  (none yet)\r\n")
+        await sess.write(terminal_label(sess, 'terminal.menu.no_oneliners', "  (none yet)\r\n"))
     # Real gap found in a security/performance audit: `txt` is free text
     # any OTHER user typed (OneLiner.text, no ANSI filtering at write
     # time), rendered here directly to THIS user's real terminal -- the

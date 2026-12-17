@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Server Error — {{ config.BBS_NAME or 'ANetBBS' }}{% endblock %}
+{% block title %}{{ t("gks.web.server_error", "Server Error —") }} {{ config.BBS_NAME or 'ANetBBS' }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-exclamation-triangle"></i> 500 — Server Error</h1>
+    <h1><i class="bi bi-exclamation-triangle"></i> {{ t("gks.web.500_server_error", "500 — Server Error") }}</h1>
 </div>
 
 <div class="card p-3">

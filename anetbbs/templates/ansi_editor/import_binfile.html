@@ -1,15 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Import .BIN / .XBin{% endblock %}
+{% block title %}{{ t("gks.web.import_bin_xbin", "Import .BIN / .XBin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-upload"></i> {{ t('ui.heading.import_bin_xbin_file', 'Import .BIN / .XBin File') }}</h1>
-    <p>Upload a raw <code>.bin</code> {{ t('errors.or', 'or') }} <code>.xb</code>/<code>.xbin</code> file.
-       Format is picked from the filename extension. A plain <code>.bin</code>
-       has no way to declare its own width — set it below (80 is the
-       near-universal convention); an XBin file's real width/height come
-       from its own header and the field below is ignored for it.</p>
+    <p>{{ t("gks.web.upload_a_raw", "Upload a raw") }} <code>.bin</code> {{ t('errors.or', 'or') }} <code>.xb</code>/<code>.xbin</code> {{ t("gks.web.file_format_is_picked_from_the_filename_extension", "file. Format is picked from the filename extension. A plain") }} <code>.bin</code>
+       {{ t("gks.web.has_no_way_to_declare_its_own_width", "has no way to declare its own width — set it below (80 is the near-universal convention); an XBin file's real width/height come from its own header and the field below is ignored for it.") }}</p>
 </div>
 
 <form method="post" enctype="multipart/form-data" class="card">
@@ -17,7 +14,7 @@
     <div class="card-body">
         <div class="row g-2 mb-3">
             <div class="col-md-6">
-                <label class="form-label">.bin / .xb / .xbin file</label>
+                <label class="form-label">{{ t("gks.web.bin_xb_xbin_file", ".bin / .xb / .xbin file") }}</label>
                 <input type="file" name="bin_file" class="form-control" required
                        accept=".bin,.xb,.xbin">
             </div>

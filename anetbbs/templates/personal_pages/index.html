@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}My Pages — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.my_pages", "My Pages —") }} {{ config.BBS_NAME }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-globe2"></i> {{ t('ui.heading.my_personal_pages', 'My Personal Pages') }}</h1>
@@ -8,17 +8,15 @@
 {% if not enabled %}
 <div class="alert alert-warning">
     <strong>{{ t('web.user.personal_pages_aren_t_enabled_on_this_bbs_sentence', "Personal pages aren't enabled on this BBS.") }}</strong>
-    The sysop can turn them on by setting
-    <code>PERSONAL_PAGES_ENABLED=true</code> in the .env and restarting
-    <code>anetbbs-web</code>. Until then, files you upload here are
-    saved but not served.
+    {{ t("gks.web.the_sysop_can_turn_them_on_by_setting", "The sysop can turn them on by setting") }}
+    <code>PERSONAL_PAGES_ENABLED=true</code> {{ t("gks.web.in_the_env_and_restarting", "in the .env and restarting") }}
+    <code>anetbbs-web</code>{{ t("gks.web.until_then_files_you_upload_here_are_saved", ". Until then, files you upload here are saved but not served.") }}
 </div>
 {% else %}
 <p class="small text-muted">
     {{ t('personal_pages.help.published', 'Files you upload here are served at') }}
     <code>{{ request.url_root }}~{{ username }}/</code>
-    {{ t('personal_pages.help.individual', '(and individual files at') }} <code>{{ request.url_root }}~{{ username }}/&lt;filename&gt;</code>).
-    Drop in an <code>index.html</code> to make the root URL render.
+    {{ t('personal_pages.help.individual', '(and individual files at') }} <code>{{ request.url_root }}~{{ username }}/&lt;filename&gt;</code>{{ t("gks.web.drop_in_an", "). Drop in an") }} <code>index.html</code> {{ t("gks.web.to_make_the_root_url_render", "to make the root URL render.") }}
 </p>
 {% endif %}
 
@@ -42,7 +40,7 @@
         </td>
         <td><small>{{ '%.1f'|format(f.size / 1024) }} KB</small></td>
         <td>
-            <form method="post" action="{{ url_for('personal_pages.delete', filename=f.name) }}" class="d-inline" onsubmit="return confirm('Delete {{ f.name }}?');">
+            <form method="post" action="{{ url_for('personal_pages.delete', filename=f.name) }}" class="d-inline" onsubmit="return confirm({{ t("gks.web.confirm.delete_named", "Delete {name}?", name=f.name) | tojson | forceescape }});">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
             </form>
@@ -58,9 +56,9 @@
     <div class="card-header">{{ t('personal_pages.help.tips', 'Tips') }}</div>
     <div class="card-body small">
         <ul class="mb-0">
-            <li>Index file lookup tries: {{ index_files|join(', ') }}</li>
-            <li>Sysop can also drop folders directly in <code>data/personal_pages/&lt;dir&gt;/</code>
-                — they'll be served at <code>/&lt;dir&gt;/</code> top-level.</li>
+            <li>{{ t("gks.web.index_file_lookup_tries", "Index file lookup tries:") }} {{ index_files|join(', ') }}</li>
+            <li>{{ t("gks.web.sysop_can_also_drop_folders_directly_in", "Sysop can also drop folders directly in") }} <code>data/personal_pages/&lt;dir&gt;/</code>
+                {{ t("gks.web.they_ll_be_served_at", "— they'll be served at") }} <code>/&lt;dir&gt;/</code> {{ t("gks.web.top_level", "top-level.") }}</li>
             <li>{{ t('personal_pages.upload_types', 'Upload your own HTML, CSS, JS, images — full static-site freedom.') }}</li>
         </ul>
     </div>

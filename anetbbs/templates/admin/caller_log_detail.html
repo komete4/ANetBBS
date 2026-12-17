@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Session Activity — {{ cl.username or '?' }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.session_activity_1811ae9', "Session Activity —") }} {{ cl.username or '?' }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-clock-history"></i> Session Activity — {{ cl.username or '?' }}</h1>
+    <h1><i class="bi bi-clock-history"></i> {{ t('gks.admin.copy.session_activity_1811ae9', "Session Activity —") }} {{ cl.username or '?' }}</h1>
 </div>
 <div class="mb-3">
     <a href="{{ url_for('admin.caller_log') }}" class="btn btn-outline-secondary btn-sm">
@@ -14,12 +14,12 @@
 <div class="card mb-3">
     <div class="card-body">
         <div class="row">
-            <div class="col-md-3"><strong>User:</strong> {{ cl.username or '?' }}</div>
-            <div class="col-md-3"><strong>Service:</strong> <span class="badge bg-secondary">{{ cl.service or '?' }}</span></div>
+            <div class="col-md-3"><strong>{{ t('gks.admin.copy.user_93d6b3e', "User:") }}</strong> {{ cl.username or '?' }}</div>
+            <div class="col-md-3"><strong>{{ t('gks.admin.copy.service_65d157d', "Service:") }}</strong> <span class="badge bg-secondary">{{ cl.service or '?' }}</span></div>
             <div class="col-md-3"><strong>IP:</strong> <code>{{ cl.ip_address or '' }}</code></div>
-            <div class="col-md-3"><strong>Duration:</strong> {{ cl.duration_seconds or 0 }}s</div>
+            <div class="col-md-3"><strong>{{ t('gks.admin.copy.duration_298d6c7', "Duration:") }}</strong> {{ cl.duration_seconds or 0 }}s</div>
         </div>
-        <div class="mt-2 text-muted small">Started {{ cl.started_at|eastern('%Y-%m-%d %H:%M:%S') }}</div>
+        <div class="mt-2 text-muted small">{{ t('gks.admin.copy.started_ecbc89c', "Started") }} {{ cl.started_at|eastern('%Y-%m-%d %H:%M:%S') }}</div>
     </div>
 </div>
 
@@ -35,7 +35,7 @@
                     <td>{{ e.details or '' }}</td>
                 </tr>
             {% else %}
-                <tr><td colspan="3" class="text-muted text-center p-3">No activity recorded for this session.</td></tr>
+                <tr><td colspan="3" class="text-muted text-center p-3">{{ t('gks.admin.copy.no_activity_recorded_for_this_session_2206558', "No activity recorded for this session.") }}</td></tr>
             {% endfor %}
             </tbody>
         </table>

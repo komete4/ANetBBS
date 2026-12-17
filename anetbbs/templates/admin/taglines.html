@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Tagline Pool{% endblock %}
+{% block title %}{{ t('gks.admin.copy.tagline_pool_03d8491', "Tagline Pool") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -18,7 +18,7 @@
     <div class="card-body">
         <div class="row g-2 align-items-end">
             <div class="col-md-10">
-                <label class="form-label">Tagline text</label>
+                <label class="form-label">{{ t('gks.admin.copy.tagline_text_1f6cacb', "Tagline text") }}</label>
                 <input type="text" name="text" class="form-control" required maxlength="200">
             </div>
             <div class="col-md-2">
@@ -32,11 +32,11 @@
     <div class="card-body p-0">
     {% if taglines %}
         <table class="table table-sm mb-0">
-            <thead><tr><th>On</th><th>{{ t('ui.text', 'Text') }}</th><th>{{ t('profile.key_date', 'Added') }}</th><th></th></tr></thead>
+            <thead><tr><th>{{ t('gks.admin.copy.on_1300117', "On") }}</th><th>{{ t('ui.text', 'Text') }}</th><th>{{ t('profile.key_date', 'Added') }}</th><th></th></tr></thead>
             <tbody>
             {% for tagline_row in taglines %}
                 <tr {% if not tagline_row.is_active %}class="text-muted"{% endif %}>
-                    <td>{% if tagline_row.is_active %}<span class="badge bg-success">on</span>{% else %}<span class="badge bg-secondary">off</span>{% endif %}</td>
+                    <td>{% if tagline_row.is_active %}<span class="badge bg-success">{{ t('gks.admin.copy.on_b8d31e8', "on") }}</span>{% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.off_b4dc66d', "off") }}</span>{% endif %}</td>
                     <td>{% set localized = tagline_row.localized_text() %}{{ localized }}
                         {% if localized != tagline_row.text %}<div class="small text-muted">{{ tagline_row.text }}</div>{% endif %}</td>
                     <td><small>{{ tagline_row.created_at|eastern('%Y-%m-%d') }}</small></td>
@@ -58,7 +58,7 @@
             {% endfor %}
             </tbody>
         </table>
-    {% else %}<div class="p-3 text-muted">No taglines yet — add one above.</div>{% endif %}
+    {% else %}<div class="p-3 text-muted">{{ t('gks.admin.copy.no_taglines_yet_add_one_above_d93b75d', "No taglines yet — add one above.") }}</div>{% endif %}
     </div>
 </div>
 {% endblock %}

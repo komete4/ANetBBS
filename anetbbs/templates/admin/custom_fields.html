@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Profile Fields - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.profile_fields_admin_12d25d6', "Profile Fields - Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -34,7 +34,7 @@
                         <form method="post" action="{{ url_for('admin.toggle_builtin_field', field_name=field_name) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm {% if builtin_config[field_name] %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
-                                {% if builtin_config[field_name] %}Disable{% else %}Enable{% endif %}
+                                {% if builtin_config[field_name] %}{{ t('gks.admin.copy.disable_b7e3e4a', "Disable") }}{% else %}{{ t('gks.admin.copy.enable_5342e09', "Enable") }}{% endif %}
                             </button>
                         </form>
                     </td>
@@ -92,15 +92,15 @@
                     <td>
                         <form method="post" action="{{ url_for('admin.move_custom_field', field_id=f.id, direction='up') }}" class="d-inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Move up"><i class="bi bi-arrow-up"></i></button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ t('gks.admin.copy.move_up_c66feb5', "Move up") }}"><i class="bi bi-arrow-up"></i></button>
                         </form>
                         <form method="post" action="{{ url_for('admin.move_custom_field', field_id=f.id, direction='down') }}" class="d-inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Move down"><i class="bi bi-arrow-down"></i></button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ t('gks.admin.copy.move_down_40bb50d', "Move down") }}"><i class="bi bi-arrow-down"></i></button>
                         </form>
                         <a href="{{ url_for('admin.edit_custom_field', field_id=f.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i></a>
                         <form method="post" action="{{ url_for('admin.delete_custom_field', field_id=f.id) }}" class="d-inline"
-                              onsubmit="return confirm('Delete field \'{{ f.label }}\'? All user values will also be deleted.')">
+                              data-confirm-message="{{ t('gks.admin.confirm.delete_field_value_all_user_values_will_also_be_acdb237', "Delete field '{value}'? All user values will also be deleted.", value=f.label) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
                         </form>

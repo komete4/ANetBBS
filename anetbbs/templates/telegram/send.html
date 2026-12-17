@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Send Telegram{% endblock %}
+{% block title %}{{ t("gks.web.send_telegram", "Send Telegram") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-lightning-fill"></i> {{ t('ui.heading.send_a_telegram', 'Send a Telegram') }}</h1>
-    <p>One-line attention message — delivered crash + immediate.</p>
+    <p>{{ t("gks.web.one_line_attention_message_delivered_crash_immediate", "One-line attention message — delivered crash + immediate.") }}</p>
 </div>
 
 <form method="post" class="card">

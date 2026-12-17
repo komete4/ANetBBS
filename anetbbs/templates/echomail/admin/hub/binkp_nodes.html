@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}BinkP Hub Nodes — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.binkp_hub_nodes_2024f4c', "BinkP Hub Nodes —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
         <h1><i class="bi bi-hdd-network"></i> {{ t('ui.heading.binkp_hub_nodes', 'BinkP Hub Nodes') }}</h1>
-        <p>Downstream FidoNet/BinkP nodes that receive echomail from this hub.</p>
+        <p>{{ t('gks.admin.copy.downstream_fidonet_binkp_nodes_that_receive_echomail_fr_617b36c', "Downstream FidoNet/BinkP nodes that receive echomail from this hub.") }}</p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ url_for('hub_admin.new_binkp_node') }}" class="btn btn-primary">
@@ -33,8 +33,8 @@
                     <th>{{ t('ui.name', 'Name') }}</th>
                     {% if identity_count > 1 %}<th>{{ t('ui.identity', 'Identity') }}</th>{% endif %}
                     {% if binkp_network_count > 1 %}<th>{{ t('ui.network', 'Network') }}</th>{% endif %}
-                    <th>Sysop</th>
-                    <th>Areas</th>
+                    <th>{{ t('gks.admin.copy.sysop_e608085', "Sysop") }}</th>
+                    <th>{{ t('gks.admin.copy.areas_2d36715', "Areas") }}</th>
                     <th>{{ t('ui.pending', 'Pending') }}</th>
                     <th>{{ t('ui.status', 'Status') }}</th>
                     <th>{{ t('ui.last_seen', 'Last Seen') }}</th>
@@ -53,7 +53,7 @@
                     <td>{{ node.hold_queue.filter_by(status='pending').count() }}</td>
                     <td>
                         {% if node.is_active %}<span class="badge bg-success">{{ t('transfer.ui.active', 'active') }}</span>
-                        {% else %}<span class="badge bg-secondary">inactive</span>{% endif %}
+                        {% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.inactive_d102261', "inactive") }}</span>{% endif %}
                     </td>
                     <td style="font-size:0.8rem;">
                         {% if node.last_seen_at %}{{ node.last_seen_at|eastern('%Y-%m-%d %H:%M') }}
@@ -68,7 +68,7 @@
         </table>
         {% else %}
         <div class="text-center p-5">
-            <p class="text-muted">No BinkP downstream nodes registered yet.</p>
+            <p class="text-muted">{{ t('gks.admin.copy.no_binkp_downstream_nodes_registered_yet_60c2ed1', "No BinkP downstream nodes registered yet.") }}</p>
             <a href="{{ url_for('hub_admin.new_binkp_node') }}" class="btn btn-primary">{{ t('admin.ui.add_the_first_node', 'Add the first node') }}</a>
         </div>
         {% endif %}

@@ -6,7 +6,6 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from wtforms import StringField, TextAreaField, SubmitField, SelectField
 from wtforms.validators import DataRequired, Length
-from flask_wtf import FlaskForm
 from sqlalchemy.exc import OperationalError
 
 from ..echomail.kludges import make_msgid
@@ -16,6 +15,8 @@ from ..models import (db, EchoArea, EchomailMessage, EchomailReadStatus,
 from ..messaging.access import echomail_privacy_clause, qwk_netmail_visible
 from ..messaging.recipients import is_private_area
 from ..features.access_control import evaluate_access
+from ..features.i18n import translate
+from .localized_form import LocalizedForm
 
 echomail_bp = Blueprint('echomail', __name__, url_prefix='/echomail')
 
@@ -54,8 +55,15 @@ def _privacy():
                                    getattr(current_user, 'is_admin', False))
 
 
-class ComposeForm(FlaskForm):
+class ComposeForm(LocalizedForm):
     """Form for composing or replying to echomail messages."""
+    label_keys = {
+        'area_id': 'gks.web.form.echo_area',
+        'to_name': 'gks.web.form.to',
+        'subject': 'boards.subject',
+        'body': 'gks.web.form.message',
+        'submit': 'gks.web.form.send',
+    }
     area_id = SelectField('Echo Area', coerce=int)
     to_name = StringField('To', validators=[DataRequired(), Length(max=200)])
     subject = StringField('Subject', validators=[DataRequired(), Length(max=200)])
@@ -63,8 +71,16 @@ class ComposeForm(FlaskForm):
     submit = SubmitField('Send')
 
 
-class NetmailForm(FlaskForm):
+class NetmailForm(LocalizedForm):
     """Form for composing 1-on-1 QWK netmail (private messages)."""
+    label_keys = {
+        'network_id': 'gks.web.form.network',
+        'to_name': 'gks.web.form.recipient',
+        'to_address': 'gks.web.form.recipient_ftn_address',
+        'subject': 'boards.subject',
+        'body': 'gks.web.form.message',
+        'submit': 'gks.web.form.send_netmail',
+    }
     network_id = SelectField('Network', coerce=int, validators=[DataRequired()])
     to_name = StringField('Recipient', validators=[DataRequired(), Length(max=100)])
     to_address = StringField('Recipient FTN address (optional)',
@@ -137,7 +153,7 @@ def index():
     try:
         networks = EchomailNetwork.query.filter_by(is_active=True).all()
     except OperationalError:
-        flash('Echomail is not configured yet.', 'info')
+        flash(translate('gks.web.echomail.not_configured', 'Echomail is not configured yet.'), 'info')
         return render_template('echomail/index.html', network_list=[])
 
     # Gather every accessible area across every network first, then
@@ -433,12 +449,10 @@ def delete_message(area_id, message_id):
                      details=f'{_deleted_area_name}: {_deleted_subject[:100]}')
 
     if pending_count:
-        flash(f'Message deleted, including {pending_count} not-yet-sent '
-              f'outbound queue entr{"y" if pending_count == 1 else "ies"}. '
-              f'Any copies already delivered to a peer cannot be recalled.',
+        flash(translate('gks.web.echomail.deleted_with_queue', 'Message deleted, including {count} not-yet-sent outbound queue entr{plural}. Any copies already delivered to a peer cannot be recalled.', count=pending_count, plural="y" if pending_count == 1 else "ies"),
               'success')
     else:
-        flash('Message deleted.', 'success')
+        flash(translate('gks.web.echomail.deleted', 'Message deleted.'), 'success')
     return redirect(url_for('echomail.area', area_id=echo_area.id))
 
 
@@ -610,7 +624,7 @@ def compose(area_id, reply_to_id=None):
             'echomail_reply' if reply_to_id else 'echomail_post',
             details=f'{target_area.name}: {msg.subject[:100]}')
 
-        flash('Message queued for sending.', 'success')
+        flash(translate('gks.web.echomail.queued', 'Message queued for sending.'), 'success')
         return redirect(url_for('echomail.area', area_id=form.area_id.data))
 
     from ..models import get_active_taglines
@@ -659,7 +673,7 @@ def netmail_compose():
     qwk_networks = EchomailNetwork.query.filter_by(
         is_active=True, network_type='qwk').all()
     if not qwk_networks:
-        flash('No QWK networks configured.', 'warning')
+        flash(translate('gks.web.echomail.no_qwk_networks', 'No QWK networks configured.'), 'warning')
         return redirect(url_for('echomail.index'))
 
     form = NetmailForm()
@@ -735,7 +749,7 @@ def netmail_compose():
         web_log_activity(current_user.id, 'netmail_sent',
                          details=f'To {msg.to_name}: {msg.subject[:100]}')
 
-        flash(f'Netmail to {msg.to_name} queued — will go out on next poll.',
+        flash(translate('gks.web.echomail.netmail_queued', 'Netmail to {recipient} queued — will go out on next poll.', recipient=msg.to_name),
               'success')
         return redirect(url_for('echomail.netmail_inbox'))
 
@@ -775,7 +789,7 @@ def next_unread(area_id):
                .order_by(EchomailMessage.created_at)
                .first())
     if nxt is None:
-        flash('No unread messages in this area.', 'info')
+        flash(translate('gks.web.echomail.none_unread', 'No unread messages in this area.'), 'info')
         return redirect(url_for('echomail.area', area_id=area_id))
     return redirect(url_for('echomail.read',
                             area_id=area_id, message_id=nxt.id))
@@ -808,5 +822,5 @@ def mark_all_read(area_id):
     for msg in msgs:
         db.session.add(EchomailReadStatus(user_id=current_user.id, message_id=msg.id))
     db.session.commit()
-    flash('All messages marked as read.', 'success')
+    flash(translate('gks.web.echomail.marked_read', 'All messages marked as read.'), 'success')
     return redirect(url_for('echomail.area', area_id=area_id))

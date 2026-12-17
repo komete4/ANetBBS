@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Inter-BBS IM — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.inter_bbs_im", "Inter-BBS IM —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -78,7 +78,7 @@ tr.imsg-unread > *:first-child { border-left: 3px solid var(--theme-primary, #89
                         <form method="post"
                               action="{{ url_for('imsg.delete', msg_id=m.id) }}"
                               class="d-inline"
-                              onsubmit="return confirm('Delete this IM?');">
+                              onsubmit="return confirm({{ t("gks.web.confirm.delete_im", "Delete this IM?") | tojson | forceescape }});">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-outline-danger btn-sm">
                                 <i class="bi bi-trash"></i>

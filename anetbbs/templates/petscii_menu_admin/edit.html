@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 
-{% block title %}{% if menu %}Edit{% else %}New{% endif %} PETSCII Menu{% endblock %}
+{% block title %}{% if menu %}{{ t('gks.admin.copy.edit_464c4ff', "Edit") }}{% else %}New{% endif %} {{ t('gks.admin.copy.petscii_menu_e3a3b07', "PETSCII Menu") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
-  <h1><i class="bi bi-list-nested"></i> {% if menu %}Edit PETSCII menu: <code>{{ menu.name }}</code>{% else %}New PETSCII menu{% endif %}</h1>
+  <h1><i class="bi bi-list-nested"></i> {% if menu %}{{ t('gks.admin.copy.edit_petscii_menu_4bdbec0', "Edit PETSCII menu:") }} <code>{{ menu.name }}</code>{% else %}{{ t('admin.appearance.new_petscii_menu', "New PETSCII menu") }}{% endif %}</h1>
 </div>
 
 <form method="post">

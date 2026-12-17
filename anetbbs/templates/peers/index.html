@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}BBS Directory — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.bbs_directory", "BBS Directory —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container my-4">
@@ -15,7 +15,7 @@
       </a>
       {% if current_user.is_admin %}
       <a href="{{ url_for('peers.admin') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-gear"></i> Manage
+        <i class="bi bi-gear"></i> {{ t("gks.web.manage", "Manage") }}
         {% if pending_count %}<span class="badge bg-warning text-dark ms-1">{{ pending_count }}</span>{% endif %}
       </a>
       {% endif %}
@@ -122,10 +122,10 @@
       <div class="d-flex align-items-center justify-content-between mb-2">
         <p class="text-muted small mb-0">
           {% if d.last_updated %}
-            Last updated {{ d.last_updated|eastern('%Y-%m-%d %H:%M %Z') }}
-            (refreshes every {{ 6 }} hours)
+            {{ t("gks.web.last_updated_382ac5", "Last updated") }} {{ d.last_updated|eastern('%Y-%m-%d %H:%M %Z') }}
+            {{ t("gks.web.refreshes_every", "(refreshes every") }} {{ 6 }} {{ t("gks.web.hours_245417", "hours)") }}
           {% else %}
-            Loading… check back in a moment.
+            {{ t("gks.web.loading_check_back_in_a_moment", "Loading… check back in a moment.") }}
           {% endif %}
         </p>
         {% if current_user.is_admin %}
@@ -193,9 +193,9 @@
       {% else %}
         <div class="alert alert-secondary">
           {% if d.last_updated %}
-            No entries match your search.
+            {{ t("gks.web.no_entries_match_your_search", "No entries match your search.") }}
           {% else %}
-            Data is loading in the background — refresh the page in a moment.
+            {{ t("gks.web.data_is_loading_in_the_background_refresh_the", "Data is loading in the background — refresh the page in a moment.") }}
           {% endif %}
         </div>
       {% endif %}

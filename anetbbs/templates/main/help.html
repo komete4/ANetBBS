@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Help - {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.help", "Help -") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="card">
     <div class="card-header">
-        <i class="bi bi-question-circle"></i> Help &amp; Support
+        <i class="bi bi-question-circle"></i> {{ t("gks.web.help_support", "Help & Support") }}
     </div>
     <div class="card-body">
         <h4>{{ t('web.user.frequently_asked_questions', 'Frequently Asked Questions') }}</h4>
@@ -23,7 +23,7 @@
         <p>{{ t('web.guide.profile', 'Click on your username in the navigation bar, then click "Edit Profile".') }}</p>
         
         <h5>{{ t('web.user.can_i_connect_via_telnet', 'Can I connect via telnet?') }}</h5>
-        <p>Yes! Use any telnet client to connect to port {{ config.TELNET_PORT }}.</p>
+        <p>{{ t("gks.web.yes_use_any_telnet_client_to_connect_to", "Yes! Use any telnet client to connect to port") }} {{ config.TELNET_PORT }}.</p>
         
         <h5>{{ t('web.user.need_more_help', 'Need more help?') }}</h5>
         <p>{{ t('web.guide.support', 'Post in the Technical Support board or contact an administrator.') }}</p>

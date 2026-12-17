@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}fsxNet IBOL/IBLC Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.fsxnet_ibol_iblc_admin_5161edb', "fsxNet IBOL/IBLC Admin") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-diagram-3-fill"></i> fsxNet IBOL / IBLC</h1>
@@ -35,7 +35,7 @@
         <hr class="w-100">
 
         <div class="d-flex align-items-center gap-2">
-            <label for="network_id" class="form-label mb-0">fsxNet network:</label>
+            <label for="network_id" class="form-label mb-0">{{ t('gks.admin.copy.fsxnet_network_d4d8381', "fsxNet network:") }}</label>
             <select class="form-select form-select-sm w-auto" name="network_id" id="network_id">
                 <option value="">{{ t('ui.pick_a_network', '— pick a network —') }}</option>
                 {% for net in networks %}
@@ -46,20 +46,20 @@
         <div class="form-text w-100">BinkP networks only — QWK areas are identified by conference number, not by name, so a QWK network can never carry FSX_DAT's data.</div>
 
         <div class="d-flex align-items-center gap-2">
-            <label for="area_tag" class="form-label mb-0">Area tag:</label>
+            <label for="area_tag" class="form-label mb-0">{{ t('gks.admin.copy.area_tag_dca76cf', "Area tag:") }}</label>
             <input type="text" class="form-control form-control-sm w-auto" name="area_tag"
                    id="area_tag" value="{{ area_tag }}" placeholder="FSX_DAT">
         </div>
         <div class="form-text w-100">Must match your configured EchoArea's internal tag for the InterBBS Data echo — usually <code>FSX_DAT</code>.</div>
 
         <div class="d-flex align-items-center gap-2">
-            <label for="system_name" class="form-label mb-0">System name override:</label>
+            <label for="system_name" class="form-label mb-0">{{ t('gks.admin.copy.system_name_override_46b3550', "System name override:") }}</label>
             <input type="text" class="form-control form-control-sm w-auto" name="system_name"
                    id="system_name" value="{{ system_name }}" placeholder="{{ t('admin.advanced.defaults_to_bbs_name', '(defaults to BBS name)') }}">
         </div>
 
         <div class="d-flex align-items-center gap-2">
-            <label for="telnet_port" class="form-label mb-0">Telnet port (if not 23):</label>
+            <label for="telnet_port" class="form-label mb-0">{{ t('gks.admin.copy.telnet_port_if_not_23_9c05e2e', "Telnet port (if not 23):") }}</label>
             <input type="text" class="form-control form-control-sm w-auto" name="telnet_port"
                    id="telnet_port" value="{{ telnet_port }}" placeholder="23">
         </div>
@@ -68,7 +68,7 @@
             <input class="form-check-input" type="checkbox" name="hide_sysop"
                    id="hide_sysop" {{ 'checked' if hide_sysop }}>
             <label class="form-check-label" for="hide_sysop">
-                Hide sysop logins from IBLC (same as the local Last Callers setting)
+                {{ t('gks.admin.copy.hide_sysop_logins_from_iblc_same_as_the_local_last_call_98aa45c', "Hide sysop logins from IBLC (same as the local Last Callers setting)") }}
             </label>
         </div>
 
@@ -78,7 +78,7 @@
 
 <div class="row g-4">
     <div class="col-lg-6">
-        <h6>Oneliners (IBOL)</h6>
+        <h6>{{ t('gks.admin.copy.oneliners_ibol_ce1a888', "Oneliners (IBOL)") }}</h6>
         {% if oneliners.items %}
         <div class="table-responsive">
         <table class="table table-sm table-hover align-middle">
@@ -93,7 +93,7 @@
                     <td><small>{{ row.created_at|eastern('%Y-%m-%d %H:%M') }}</small></td>
                     <td>
                         <form method="post" action="{{ url_for('fsxnet_admin.delete_oneliner', oneliner_id=row.id) }}"
-                              onsubmit="return confirm('Delete oneliner #{{ row.id }}?')">
+                              data-confirm-message="{{ t('gks.admin.confirm.delete_oneliner_value_8716de2', "Delete oneliner #{value}?", value=row.id) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-sm btn-outline-danger">{{ t('ui.delete', 'Delete') }}</button>
                         </form>
@@ -115,16 +115,16 @@
         </ul></nav>
         {% endif %}
         {% else %}
-        <p class="text-muted">No oneliners yet.</p>
+        <p class="text-muted">{{ t('gks.admin.copy.no_oneliners_yet_d4be393', "No oneliners yet.") }}</p>
         {% endif %}
     </div>
 
     <div class="col-lg-6">
-        <h6>Last Callers (IBLC)</h6>
+        <h6>{{ t('gks.admin.copy.last_callers_iblc_62dd4c8', "Last Callers (IBLC)") }}</h6>
         {% if lastcallers.items %}
         <div class="table-responsive">
         <table class="table table-sm table-hover align-middle">
-            <thead><tr><th>#</th><th>Alias</th><th>BBS</th><th>{{ t('ui.location', 'Location') }}</th><th>OS</th><th>{{ t('ui.received', 'Received') }}</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th>Alias</th><th>BBS</th><th>{{ t('ui.location', 'Location') }}</th><th>{{ t('gks.admin.copy.os_343d012', "OS") }}</th><th>{{ t('ui.received', 'Received') }}</th><th></th></tr></thead>
             <tbody>
                 {% for row in lastcallers.items %}
                 <tr>
@@ -136,7 +136,7 @@
                     <td><small>{{ row.created_at|eastern('%Y-%m-%d %H:%M') }}</small></td>
                     <td>
                         <form method="post" action="{{ url_for('fsxnet_admin.delete_lastcaller', lastcaller_id=row.id) }}"
-                              onsubmit="return confirm('Delete entry #{{ row.id }}?')">
+                              data-confirm-message="{{ t('gks.admin.confirm.delete_entry_value_cb6f98b', "Delete entry #{value}?", value=row.id) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-sm btn-outline-danger">{{ t('ui.delete', 'Delete') }}</button>
                         </form>
@@ -158,7 +158,7 @@
         </ul></nav>
         {% endif %}
         {% else %}
-        <p class="text-muted">No last-caller entries yet.</p>
+        <p class="text-muted">{{ t('gks.admin.copy.no_last_caller_entries_yet_b4d24f8', "No last-caller entries yet.") }}</p>
         {% endif %}
     </div>
 </div>

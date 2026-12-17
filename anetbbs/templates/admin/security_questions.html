@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Password Recovery{% endblock %}
+{% block title %}{{ t('gks.admin.copy.password_recovery_93982d3', "Password Recovery") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-shield-lock"></i> {{ t('admin.security_questions.password_recovery', 'Password Recovery') }}</h1>
@@ -14,11 +14,10 @@
         <p class="mb-2">
             {% if smtp.enabled %}
                 <span class="badge bg-success">{{ t('admin.security_questions.available', 'Available') }}</span>
-                SMTP is configured — every recovery request emails a reset
-                link to the account's address on file.
+                {{ t('gks.admin.copy.smtp_is_configured_every_recovery_request_emails_a_rese_b7cfd96', "SMTP is configured — every recovery request emails a reset link to the account's address on file.") }}
             {% else %}
                 <span class="badge bg-secondary">{{ t('admin.security_questions.not_available', 'Not available') }}</span>
-                SMTP isn't configured yet, so no reset email can be sent.
+                {{ t('gks.admin.copy.smtp_isn_t_configured_yet_so_no_reset_email_can_be_sent_e201566', "SMTP isn't configured yet, so no reset email can be sent.") }}
             {% endif %}
         </p>
         <a href="{{ url_for('admin.smtp_settings') }}" class="btn btn-sm btn-outline-primary">
@@ -33,19 +32,17 @@
         <p class="mb-2">
             {% if settings.security_questions_enabled %}
                 <span class="badge bg-success">{{ t('admin.security_questions.on', 'ON') }}</span>
-                New users are asked to set up 3 security questions at
-                registration, and can use them to recover their password.
+                {{ t('gks.admin.copy.new_users_are_asked_to_set_up_3_security_questions_at_r_ca14b33', "New users are asked to set up 3 security questions at registration, and can use them to recover their password.") }}
             {% else %}
                 <span class="badge bg-secondary">{{ t('admin.security_questions.off', 'OFF') }}</span>
-                Registration skips security questions entirely. Recovery
-                relies on email — make sure SMTP is configured above.
+                {{ t('gks.admin.copy.registration_skips_security_questions_entirely_recovery_80a3f9f', "Registration skips security questions entirely. Recovery relies on email — make sure SMTP is configured above.") }}
             {% endif %}
         </p>
         <form method="post" class="d-inline">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="toggle_enabled">
             <button class="btn btn-sm {% if settings.security_questions_enabled %}btn-outline-danger{% else %}btn-success{% endif %}">
-                {% if settings.security_questions_enabled %}Turn Off{% else %}Turn On{% endif %}
+                {% if settings.security_questions_enabled %}{{ t('gks.admin.copy.turn_off_09b1798', "Turn Off") }}{% else %}{{ t('gks.admin.copy.turn_on_1154e7f', "Turn On") }}{% endif %}
             </button>
         </form>
         {% if not settings.security_questions_enabled and not smtp.enabled %}
@@ -105,12 +102,12 @@
                         <input type="hidden" name="action" value="toggle">
                         <input type="hidden" name="qid" value="{{ q.id }}">
                         <button class="btn btn-sm {% if q.is_active %}btn-success{% else %}btn-outline-secondary{% endif %}">
-                            {% if q.is_active %}On{% else %}Off{% endif %}
+                            {% if q.is_active %}{{ t('gks.admin.copy.on_1300117', "On") }}{% else %}{{ t('gks.admin.copy.off_ca7981b', "Off") }}{% endif %}
                         </button>
                     </form>
                 </td>
                 <td>
-                    <form method="post" class="d-inline" onsubmit="return confirm('Delete this question? Existing answers to it are kept but can never be re-offered.');">
+                    <form method="post" class="d-inline" data-confirm-message="{{ t('gks.admin.confirm.delete_this_question_existing_answers_to_it_are_743042b', "Delete this question? Existing answers to it are kept but can never be re-offered.") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="qid" value="{{ q.id }}">

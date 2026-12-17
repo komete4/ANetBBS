@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}File Area Categories — Admin — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.file_area_categories_admin_0ca263d', "File Area Categories — Admin —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -9,7 +9,7 @@
             <i class="bi bi-plus-circle"></i> {{ t('ui.add_category', 'Add Category') }}
         </a>
         <form method="post" action="{{ url_for('admin.renumber_file_area_categories') }}" style="display:inline;"
-              onsubmit="return confirm('Renumber every category to a clean 1/2/3/... sequence?');">
+              data-confirm-message="{{ t('gks.admin.confirm.renumber_every_category_to_a_clean_1_2_3_sequenc_5982bb0', "Renumber every category to a clean 1/2/3/... sequence?") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-sm btn-primary" title="{{ t('admin.ui.auto_renumber_all_categories', 'Auto-renumber all categories') }}">
                 <i class="bi bi-sort-numeric-down"></i> {{ t('ui.renumber', 'Renumber') }}
@@ -43,7 +43,7 @@
             <th>{{ t('ui.name', 'Name') }}</th>
             <th>{{ t('ui.slug', 'Slug') }}</th>
             <th>{{ t('ui.sort_order', 'Sort Order') }}</th>
-            <th>Menu</th>
+            <th>{{ t('gks.admin.copy.menu_99af660', "Menu") }}</th>
             <th>{{ t('ui.actions', 'Actions') }}</th>
         </tr>
     </thead>
@@ -56,9 +56,9 @@
             <td><code>{{ cat.sort_order }}</code></td>
             <td>
                 {% if cat.as_submenu %}
-                <span class="badge bg-primary">Submenu section</span>
+                <span class="badge bg-primary">{{ t('gks.admin.copy.submenu_section_9dfd2a5', "Submenu section") }}</span>
                 {% else %}
-                <span class="text-success">Inline</span>
+                <span class="text-success">{{ t('gks.admin.copy.inline_99ed40a', "Inline") }}</span>
                 {% endif %}
             </td>
             <td>
@@ -69,7 +69,7 @@
                 <form method="post"
                       action="{{ url_for('admin.delete_file_area_category', cat_id=cat.id) }}"
                       style="display:inline;"
-                      onsubmit="return confirm('Delete category {{ cat.name }}? File areas in this category will keep their slug but the category label will be removed.');">
+                      data-confirm-message="{{ t('gks.admin.confirm.delete_category_value_file_areas_in_this_categor_73916ca', "Delete category {value}? File areas in this category will keep their slug but the category label will be removed.", value=cat.name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-sm"
                             style="background:#330000;border:1px solid #ff0000;color:#ff0000;"
@@ -80,7 +80,7 @@
             </td>
         </tr>
         {% else %}
-        <tr><td colspan="6" class="text-center text-success">No categories yet.</td></tr>
+        <tr><td colspan="6" class="text-center text-success">{{ t('gks.admin.copy.no_categories_yet_7373b47', "No categories yet.") }}</td></tr>
         {% endfor %}
     </tbody>
 </table>

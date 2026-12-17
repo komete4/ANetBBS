@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Dial-Out Directory{% endblock %}
+{% block title %}{{ t('gks.admin.copy.dial_out_directory_460472b', "Dial-Out Directory") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -29,7 +29,7 @@
             <div class="col-md-1"><label class="form-label">{{ t('ui.sort', 'Sort') }}</label>
                 <input type="number" name="sort_order" class="form-control" value="100"></div>
             <div class="col-md-1 d-flex align-items-end">
-                <div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" id="cb_a" checked><label class="form-check-label" for="cb_a">on</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" id="cb_a" checked><label class="form-check-label" for="cb_a">{{ t('gks.admin.copy.on_b8d31e8', "on") }}</label></div>
             </div>
             <div class="col-md-1"><button class="btn btn-primary w-100">{{ t('ui.add', 'Add') }}</button></div>
             <div class="col-md-12"><label class="form-label">{{ t('ui.description_optional', 'Description (optional)') }}</label>
@@ -43,13 +43,13 @@
     {% if rows %}
         <table class="table table-sm mb-0">
             <thead><tr>
-                <th>On</th><th>{{ t('ui.sort', 'Sort') }}</th><th>{{ t('ui.name', 'Name') }}</th><th>{{ t('ui.host', 'Host') }}</th>
+                <th>{{ t('gks.admin.copy.on_1300117', "On") }}</th><th>{{ t('ui.sort', 'Sort') }}</th><th>{{ t('ui.name', 'Name') }}</th><th>{{ t('ui.host', 'Host') }}</th>
                 <th>{{ t('admin.daily.proto', 'Proto') }}</th><th>{{ t('ui.description', 'Description') }}</th><th></th>
             </tr></thead>
             <tbody>
             {% for r in rows %}
                 <tr {% if not r.is_active %}class="text-muted"{% endif %}>
-                    <td>{% if r.is_active %}<span class="badge bg-success">on</span>{% else %}<span class="badge bg-secondary">off</span>{% endif %}</td>
+                    <td>{% if r.is_active %}<span class="badge bg-success">{{ t('gks.admin.copy.on_b8d31e8', "on") }}</span>{% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.off_b4dc66d', "off") }}</span>{% endif %}</td>
                     <td>{{ r.sort_order }}</td>
                     <td><strong>{{ r.name }}</strong></td>
                     <td><code>{{ r.hostname }}:{{ r.port }}</code></td>
@@ -67,7 +67,7 @@
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="dest_id" value="{{ r.id }}">
                             <button class="btn btn-link btn-sm text-danger p-0"
-                                    onclick="return confirm('Delete {{ r.name }}?')">{{ t('admin.daily.delete_lower', 'delete') }}</button>
+                                    data-confirm-message="{{ t('gks.admin.confirm.delete_value_3f218eb', "Delete {value}?", value=r.name) }}" onclick="return confirm(this.dataset.confirmMessage);">{{ t('admin.daily.delete_lower', 'delete') }}</button>
                         </form>
                     </td>
                 </tr>

@@ -9,6 +9,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 
 from ..models import db, SitePage
+from ..features.i18n import translate
 
 site_pages_bp = Blueprint('site_pages', __name__, url_prefix='/page')
 
@@ -70,7 +71,7 @@ def edit(slug):
         p.updated_by_id = current_user.id
         p.updated_at = datetime.utcnow()
         db.session.commit()
-        flash('Page saved.', 'success')
+        flash(translate('gks.web.site_pages.saved', 'Page saved.'), 'success')
         return redirect(url_for('site_pages.view', slug=slug))
 
     return render_template('site_pages/edit.html', page=p)

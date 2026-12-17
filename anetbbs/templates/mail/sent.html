@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Sent Internet Mail - {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.sent_internet_mail", "Sent Internet Mail -") }} {{ config.BBS_NAME }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-send"></i> Sent Internet Mail</h1>
+    <h1><i class="bi bi-send"></i> {{ t("gks.web.sent_internet_mail_aba53b", "Sent Internet Mail") }}</h1>
 </div>
-<p class="text-muted">This list records messages accepted by the outbound relay. The recipient's server may deliver, defer, or bounce a message afterward.</p>
+<p class="text-muted">{{ t("gks.web.this_list_records_messages_accepted_by_the_outbound", "This list records messages accepted by the outbound relay. The recipient's server may deliver, defer, or bounce a message afterward.") }}</p>
 <div class="d-flex justify-content-between mb-3">
     <div>
         <a href="{{ url_for('mail.inbox') }}" class="btn btn-primary"><i class="bi bi-inbox"></i> {{ t('messages.inbox', 'Inbox') }}</a>
@@ -23,7 +23,7 @@
                     <td>{{ msg.created_at|eastern('%Y-%m-%d %H:%M') }}</td>
                     <td>
                         {% if msg.status == 'sent' %}
-                        <span class="badge bg-success">Accepted by relay</span>
+                        <span class="badge bg-success">{{ t("gks.web.accepted_by_relay", "Accepted by relay") }}</span>
                         {% elif msg.status == 'failed' %}
                         <span class="badge bg-danger">{{ t('ui.failed', 'Failed') }}</span>
                         {% else %}
@@ -46,7 +46,7 @@
 </div>
 
 {% if pagination and pagination.pages > 1 %}
-<nav aria-label="Sent pages" class="mt-3">
+<nav aria-label="{{ t("gks.web.sent_pages", "Sent pages") }}" class="mt-3">
     <ul class="pagination justify-content-center">
         {% if pagination.has_prev %}
         <li class="page-item"><a class="page-link" href="{{ url_for('mail.sent', page=pagination.prev_num) }}">{{ t('files.prev', '‹ Prev') }}</a></li>
@@ -68,7 +68,7 @@
         <li class="page-item disabled"><span class="page-link">{{ t('files.next', 'Next ›') }}</span></li>
         {% endif %}
     </ul>
-    <p class="text-center text-muted small">Page {{ pagination.page }} of {{ pagination.pages }} — {{ pagination.total }} message{{ '' if pagination.total == 1 else 's' }} total</p>
+    <p class="text-center text-muted small">{{ t("gks.web.page", "Page") }} {{ pagination.page }} {{ t("gks.web.of", "of") }} {{ pagination.pages }} — {{ pagination.total }} {{ t("gks.web.message", "message") }}{{ '' if pagination.total == 1 else 's' }} {{ t("gks.web.total", "total") }}</p>
 </nav>
 {% endif %}
 {% endblock %}

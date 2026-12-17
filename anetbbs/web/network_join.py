@@ -31,13 +31,14 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 
 from flask import (Blueprint, render_template,
                    flash, request, abort, current_app, send_from_directory)
-from flask_wtf import FlaskForm
 from wtforms import (StringField, TextAreaField, BooleanField, SubmitField,
                      HiddenField)
 from wtforms.validators import DataRequired, Length, Optional, Email, Regexp
 
 from ..models import db, NetworkJoinConfig, NetworkJoinRequest, HubIdentity
 from ..echomail.network_join import join_dir_for_identity
+from ..features.i18n import translate
+from .localized_form import LocalizedForm
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +76,28 @@ def _resolve_identity(slug):
     return HubIdentity.query.filter_by(slug=slug, is_active=True).first()
 
 
-class JoinApplicationForm(FlaskForm):
+class JoinApplicationForm(LocalizedForm):
+    label_keys = {
+        'name': 'gks.web.join.name',
+        'location': 'gks.web.join.location',
+        'bbs_name': 'gks.web.join.bbs_name',
+        'bbs_software': 'gks.web.join.bbs_software',
+        'bbs_os': 'gks.web.join.bbs_os',
+        'telnet_address': 'gks.web.join.telnet_address',
+        'website_url': 'gks.web.join.website',
+        'email': 'gks.web.form.email_address',
+        'binkp_ftn_address': 'gks.web.join.binkp_address',
+        'binkp_crash_or_hold': 'gks.web.join.delivery_mode',
+        'qwk_packet_id': 'gks.web.join.qwk_packet_id',
+        'notes': 'gks.web.join.notes',
+        'rules_ack': 'gks.web.join.accept_rules',
+        'homepage': 'gks.web.join.honeypot',
+        'submit': 'gks.web.join.submit',
+    }
+    message_keys = {
+        'QWK Packet ID must be letters and digits only.': 'gks.web.join.invalid_packet_id',
+        'You must confirm you read the rules.': 'gks.web.join.rules_required',
+    }
     name = StringField('Your Name', validators=[DataRequired(), Length(max=100)])
     location = StringField('Location', validators=[Optional(), Length(max=150)])
     bbs_name = StringField('BBS / System Name', validators=[DataRequired(), Length(max=100)])
@@ -123,8 +145,9 @@ class JoinApplicationForm(FlaskForm):
         ok = super().validate(extra_validators=extra_validators)
         if not (self.binkp_ftn_address.data or '').strip() and \
            not (self.qwk_packet_id.data or '').strip():
-            self.binkp_ftn_address.errors.append(
-                'Fill in either a BinkP address or a QWK packet ID (or both).')
+            self.binkp_ftn_address.errors.append(translate(
+                'gks.web.join.address_required',
+                'Fill in either a BinkP address or a QWK packet ID (or both).'))
             ok = False
         return ok
 

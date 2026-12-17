@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Peer health{% endblock %}
+{% block title %}{{ t('gks.admin.copy.peer_health_29f3486', "Peer health") }}{% endblock %}
 
 {% block head %}
 {{ super() if super }}
@@ -24,20 +24,18 @@
 
   {% if not is_hub %}
     <div class="alert alert-info">
-      This install is not configured as a federation hub
-      (<code>REGISTRY_MODE_ENABLED=false</code>). Only the designated hub
-      probes peers and shows liveness here.
+      {{ t('gks.admin.copy.this_install_is_not_configured_as_a_federation_hub_9590a0b', "This install is not configured as a federation hub (") }}<code>REGISTRY_MODE_ENABLED=false</code>{{ t('gks.admin.copy.only_the_designated_hub_probes_peers_and_shows_liveness_f861dd3', "). Only the designated hub probes peers and shows liveness here.") }}
     </div>
   {% elif not rows %}
     <div class="alert alert-warning">
-      No registered peers yet. Peers POST to <code>/registry/api/v1/register</code> to join — share that URL.
+      {{ t('gks.admin.copy.no_registered_peers_yet_peers_post_to_e195569', "No registered peers yet. Peers POST to") }} <code>/registry/api/v1/register</code> {{ t('gks.admin.copy.to_join_share_that_url_d76f750', "to join — share that URL.") }}
     </div>
   {% else %}
   <div class="card ph-card">
     <table class="table table-sm align-middle mb-0">
       <thead class="table-light">
         <tr>
-          <th>{{ t('ui.host', 'Host') }}</th><th>{{ t('ui.name', 'Name') }}</th><th>Sysop</th>
+          <th>{{ t('ui.host', 'Host') }}</th><th>{{ t('ui.name', 'Name') }}</th><th>{{ t('gks.admin.copy.sysop_e608085', "Sysop") }}</th>
           <th>{{ t('network_ui.peer_listed', 'Listed') }}</th>
           <th>{{ t('network_ui.peer_heartbeat', 'Heartbeat') }}</th><th>{{ t('network_ui.peer_probe', 'Probe') }}</th><th>{{ t('network_ui.peer_fails', 'Fails') }}</th>
           <th class="text-end">{{ t('ui.action', 'Action') }}</th>

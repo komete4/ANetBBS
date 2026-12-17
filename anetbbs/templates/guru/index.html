@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Ask Anet — Help Guru{% endblock %}
+{% block title %}{{ t("gks.web.ask_anet_help_guru", "Ask Anet — Help Guru") }}{% endblock %}
 {% block content %}
 
 <div class="bbs-header">
@@ -17,14 +17,14 @@
 <form method="get" action="{{ url_for('guru.index') }}" class="mb-3">
     <div class="input-group">
         <input type="text" name="q" value="{{ q }}" class="form-control"
-               placeholder="e.g. where can I view netmail?" autofocus>
-        <button class="btn btn-primary">Ask</button>
+               placeholder="{{ t("gks.web.e_g_where_can_i_view_netmail", "e.g. where can I view netmail?") }}" autofocus>
+        <button class="btn btn-primary">{{ t("gks.web.ask", "Ask") }}</button>
     </div>
 </form>
 
 {% if q %}
     {% if results %}
-        <p class="text-muted">{{ results|length }} result{{ '' if results|length == 1 else 's' }} for <strong>{{ q }}</strong></p>
+        <p class="text-muted">{{ results|length }} {{ t("gks.web.result", "result") }}{{ '' if results|length == 1 else 's' }} for <strong>{{ q }}</strong></p>
         <ul class="list-group">
         {% for r in results %}
             <li class="list-group-item">

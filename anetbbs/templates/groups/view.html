@@ -7,9 +7,8 @@
         {{ g.name }}
     </h1>
     <p class="small text-muted">
-        Leader: <a href="{{ url_for('profile.view_user', username=g.leader.username) }}">{{ g.leader.username }}</a> ·
-        Founded {{ g.created_at|eastern('%Y-%m-%d') }} ·
-        {% if g.is_open %}Open{% else %}Invite-only{% endif %}
+        {{ t("gks.web.leader", "Leader:") }} <a href="{{ url_for('profile.view_user', username=g.leader.username) }}">{{ g.leader.username }}</a> {{ t("gks.web.founded", "· Founded") }} {{ g.created_at|eastern('%Y-%m-%d') }} ·
+        {% if g.is_open %}{{ t("gks.web.open", "Open") }}{% else %}{{ t("gks.web.invite_only", "Invite-only") }}{% endif %}
     </p>
 </div>
 
@@ -18,7 +17,7 @@
 {% endif %}
 
 <div class="card mb-3">
-    <div class="card-header">Members ({{ members | length }})</div>
+    <div class="card-header">{{ t("gks.web.members_ebc719", "Members (") }}{{ members | length }})</div>
     <ul class="list-group list-group-flush">
     {% for m in members %}
         <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -26,14 +25,14 @@
                 <a href="{{ url_for('profile.view_user', username=m.user.username) }}">
                     {{ m.user.username }}
                 </a>
-                {% if m.user.id == g.leader_id %}<span class="badge bg-warning ms-1">leader</span>{% endif %}
-                <small class="text-muted ms-2">since {{ m.joined_at|eastern('%Y-%m-%d') }}</small>
+                {% if m.user.id == g.leader_id %}<span class="badge bg-warning ms-1">{{ t("gks.web.leader_4d5b66", "leader") }}</span>{% endif %}
+                <small class="text-muted ms-2">{{ t("gks.web.since", "since") }} {{ m.joined_at|eastern('%Y-%m-%d') }}</small>
             </span>
             {% if current_user.is_authenticated and (current_user.id == g.leader_id or current_user.is_admin) and m.user.id != g.leader_id %}
                 <form method="post" action="{{ url_for('groups.kick', group_id=g.id) }}" class="d-inline">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="member_id" value="{{ m.id }}">
-                    <button class="btn btn-sm btn-outline-danger">kick</button>
+                    <button class="btn btn-sm btn-outline-danger">{{ t("gks.web.kick", "kick") }}</button>
                 </form>
             {% endif %}
         </li>
@@ -63,10 +62,10 @@
     <form method="post" action="{{ url_for('groups.invite', group_id=g.id) }}" class="d-inline-flex gap-1">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="text" name="username" class="form-control form-control-sm" placeholder="{{ t('web.user.username_to_invite', 'Username to invite') }}">
-        <button class="btn btn-sm btn-success">Invite</button>
+        <button class="btn btn-sm btn-success">{{ t("gks.web.invite", "Invite") }}</button>
     </form>
     <form method="post" action="{{ url_for('groups.delete', group_id=g.id) }}" class="d-inline"
-          onsubmit="return confirm('Delete this group?');">
+          onsubmit="return confirm({{ t("gks.web.confirm.delete_group", "Delete this group?") | tojson | forceescape }});">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn btn-sm btn-outline-danger">{{ t('web.user.delete_group', 'Delete group') }}</button>
     </form>
@@ -74,5 +73,5 @@
 </div>
 {% endif %}
 
-<div class="mt-3"><a href="{{ url_for('groups.index') }}">&larr; All groups</a></div>
+<div class="mt-3"><a href="{{ url_for('groups.index') }}">{{ t("gks.web.all_groups", "← All groups") }}</a></div>
 {% endblock %}

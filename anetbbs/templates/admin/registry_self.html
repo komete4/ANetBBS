@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Self-Registration Status — Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.self_registration_status_admin_f6c2deb', "Self-Registration Status — Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-broadcast"></i> {{ t('ui.heading.federation_self_registration', 'Federation Self-Registration') }}</h1>
-    <p class="text-muted mb-0">Status of THIS BBS's registration against the upstream federation hub.</p>
+    <p class="text-muted mb-0">{{ t('gks.admin.copy.status_of_this_bbs_s_registration_against_the_upstream_2f367eb', "Status of THIS BBS's registration against the upstream federation hub.") }}</p>
 </div>
 
 <div class="row g-3">
@@ -16,27 +16,27 @@
                 <dl class="mb-0">
                     <dt>{{ t('admin.ui.hub_url', 'Hub URL') }}</dt>
                     <dd><code>{{ hub or '(not set)' }}</code></dd>
-                    <dt>Self-register enabled</dt>
+                    <dt>{{ t('gks.admin.copy.self_register_enabled_22495c8', "Self-register enabled") }}</dt>
                     <dd>
                         {% if enabled %}
-                            <span class="badge bg-success">on</span>
+                            <span class="badge bg-success">{{ t('gks.admin.copy.on_b8d31e8', "on") }}</span>
                         {% else %}
-                            <span class="badge bg-secondary">off</span> — set <code>REGISTRY_SELF_REGISTER=true</code>
+                            <span class="badge bg-secondary">{{ t('gks.admin.copy.off_b4dc66d', "off") }}</span> — set <code>REGISTRY_SELF_REGISTER=true</code>
                         {% endif %}
                     </dd>
-                    <dt>Our host (BBS_DOMAIN)</dt>
+                    <dt>{{ t('gks.admin.copy.our_host_bbs_domain_cb7d218', "Our host (BBS_DOMAIN)") }}</dt>
                     <dd><code>{{ meta.host or '(blank)' }}</code></dd>
-                    <dt>Our name (BBS_NAME)</dt>
+                    <dt>{{ t('gks.admin.copy.our_name_bbs_name_a0eab6a', "Our name (BBS_NAME)") }}</dt>
                     <dd>{{ meta.name }}</dd>
-                    <dt>Sysop</dt>
+                    <dt>{{ t('gks.admin.copy.sysop_e608085', "Sysop") }}</dt>
                     <dd>{{ meta.sysop or '(blank)' }}</dd>
                     <dt>{{ t('ui.location', 'Location') }}</dt>
                     <dd>{{ meta.location or '(blank)' }}</dd>
                     <dt>{{ t('admin.ui.contact_email', 'Contact email') }}</dt>
                     <dd>{{ meta.contact_email or '(blank — required!)' }}</dd>
-                    <dt>Software / version</dt>
+                    <dt>{{ t('gks.admin.copy.software_version_69cbe41', "Software / version") }}</dt>
                     <dd>{{ meta.software }} {{ meta.software_version }}</dd>
-                    <dt>MSP / SYSTAT ports</dt>
+                    <dt>{{ t('gks.admin.copy.msp_systat_ports_97560d7', "MSP / SYSTAT ports") }}</dt>
                     <dd>{{ meta.msp_port }} / {{ meta.systat_port }}</dd>
                 </dl>
             </div>
@@ -45,26 +45,26 @@
 
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header"><i class="bi bi-arrow-clockwise"></i> Last Hub Response</div>
+            <div class="card-header"><i class="bi bi-arrow-clockwise"></i> {{ t('gks.admin.copy.last_hub_response_6df79b6', "Last Hub Response") }}</div>
             <div class="card-body">
                 {% if not state %}
-                    <p class="text-muted">We have not yet contacted the hub. The daemon registers automatically on next tick; click below to force it now.</p>
+                    <p class="text-muted">{{ t('gks.admin.copy.we_have_not_yet_contacted_the_hub_the_daemon_registers_f27b2a5', "We have not yet contacted the hub. The daemon registers automatically on next tick; click below to force it now.") }}</p>
                 {% else %}
                     {% if state.last_register_at %}
-                        <p class="small mb-1"><strong>Last register:</strong> <code>{{ state.last_register_at|eastern('%Y-%m-%d %H:%M:%S %Z') }}</code></p>
+                        <p class="small mb-1"><strong>{{ t('gks.admin.copy.last_register_ecd931d', "Last register:") }}</strong> <code>{{ state.last_register_at|eastern('%Y-%m-%d %H:%M:%S %Z') }}</code></p>
                     {% endif %}
                     {% if state.last_heartbeat_at %}
-                        <p class="small mb-1"><strong>Last heartbeat:</strong> <code>{{ state.last_heartbeat_at|eastern('%Y-%m-%d %H:%M:%S %Z') }}</code></p>
+                        <p class="small mb-1"><strong>{{ t('gks.admin.copy.last_heartbeat_1a8b85c', "Last heartbeat:") }}</strong> <code>{{ state.last_heartbeat_at|eastern('%Y-%m-%d %H:%M:%S %Z') }}</code></p>
                     {% endif %}
                     {% set resp = state.last_response or {} %}
                     {% if resp.status %}
-                        <p><strong>Hub status:</strong>
+                        <p><strong>{{ t('gks.admin.copy.hub_status_d9429cf', "Hub status:") }}</strong>
                             {% if resp.status == 'listed' %}
-                                <span class="badge bg-success">listed ✓</span>
+                                <span class="badge bg-success">{{ t('gks.admin.copy.listed_f016aa3', "listed ✓") }}</span>
                             {% elif resp.status == 'pending_verification' %}
-                                <span class="badge bg-warning text-dark">awaiting email verify</span>
+                                <span class="badge bg-warning text-dark">{{ t('gks.admin.copy.awaiting_email_verify_de68e34', "awaiting email verify") }}</span>
                             {% elif resp.status == 'pending_approval' %}
-                                <span class="badge bg-info text-dark">awaiting hub sysop approval</span>
+                                <span class="badge bg-info text-dark">{{ t('gks.admin.copy.awaiting_hub_sysop_approval_9bda65d', "awaiting hub sysop approval") }}</span>
                             {% else %}
                                 <span class="badge bg-secondary">{{ resp.status }}</span>
                             {% endif %}
@@ -72,7 +72,7 @@
                     {% endif %}
                     {% if state.verify_url %}
                         <div class="alert alert-warning small">
-                            <strong>Action required:</strong> click this verify link to confirm your contact email — until you do, your BBS won't appear in <code>anetbbs.lst</code>.
+                            <strong>{{ t('gks.admin.copy.action_required_595c7c4', "Action required:") }}</strong> click this verify link to confirm your contact email — until you do, your BBS won't appear in <code>anetbbs.lst</code>.
                             <br>
                             <a href="{{ state.verify_url }}" target="_blank" rel="noopener" style="word-break:break-all;">{{ state.verify_url }}</a>
                         </div>
@@ -89,9 +89,9 @@
 <div class="mt-3">
     <form method="post" action="{{ url_for('admin.registry_self_register_now') }}" class="d-inline">
         {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
-        <button class="btn btn-primary"><i class="bi bi-arrow-clockwise"></i> Register / Heartbeat Now</button>
+        <button class="btn btn-primary"><i class="bi bi-arrow-clockwise"></i> {{ t('gks.admin.copy.register_heartbeat_now_0f24a0a', "Register / Heartbeat Now") }}</button>
     </form>
-    <a href="{{ url_for('admin.registry_index') }}" class="btn btn-outline-secondary">← Back to Registry</a>
+    <a href="{{ url_for('admin.registry_index') }}" class="btn btn-outline-secondary">{{ t('gks.admin.copy.back_to_registry_fa73e4e', "← Back to Registry") }}</a>
 </div>
 
 {% endblock %}

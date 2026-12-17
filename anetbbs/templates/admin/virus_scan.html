@@ -1,12 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Bulk Virus Scan{% endblock %}
+{% block title %}{{ t('gks.admin.copy.bulk_virus_scan_67be213', "Bulk Virus Scan") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-virus"></i> {{ t('ui.heading.bulk_virus_scan', 'Bulk Virus Scan') }}</h1>
-    <p>Scan every file in every FileArea with ClamAV. Infections are
-       quarantined (renamed with .infected suffix).</p>
+    <p>{{ t('gks.admin.copy.scan_every_file_in_every_filearea_with_clamav_infection_adf7305', "Scan every file in every FileArea with ClamAV. Infections are quarantined (renamed with .infected suffix).") }}</p>
 </div>
 
 <form method="post" class="card mb-3">
@@ -19,18 +18,18 @@
         </p>
         <button class="btn btn-warning"
                 onclick="this.disabled=true; this.innerHTML='Scanning…'; this.form.submit();">
-            <i class="bi bi-shield-check"></i> Scan All File Areas
+            <i class="bi bi-shield-check"></i> {{ t('gks.admin.copy.scan_all_file_areas_63e1d7c', "Scan All File Areas") }}
         </button>
     </div>
 </form>
 
 {% if results is not none %}
 <div class="card">
-    <div class="card-header">Scan Results — {{ results|length }} file(s) scanned</div>
+    <div class="card-header">{{ t('gks.admin.copy.scan_results_f916ae4', "Scan Results —") }} {{ results|length }} {{ t('gks.admin.copy.file_s_scanned_3058ab5', "file(s) scanned") }}</div>
     <div class="card-body p-0">
         <table class="table table-sm mb-0">
             <thead><tr>
-                <th>{{ t('ui.area', 'Area') }}</th><th>{{ t('ui.file', 'File') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>Signature / Message</th>
+                <th>{{ t('ui.area', 'Area') }}</th><th>{{ t('ui.file', 'File') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('gks.admin.copy.signature_message_19bcea8', "Signature / Message") }}</th>
             </tr></thead>
             <tbody>
             {% for r in results %}
@@ -39,9 +38,9 @@
                     <td>{{ r.file }}</td>
                     <td>
                         {% if r.infected %}
-                            <span class="badge bg-danger">INFECTED</span>
+                            <span class="badge bg-danger">{{ t('gks.admin.copy.infected_f2675e5', "INFECTED") }}</span>
                         {% else %}
-                            <span class="badge bg-success">clean</span>
+                            <span class="badge bg-success">{{ t('gks.admin.copy.clean_3b06680', "clean") }}</span>
                         {% endif %}
                     </td>
                     <td>
@@ -51,7 +50,7 @@
                 </tr>
             {% else %}
                 <tr><td colspan="4" class="text-muted text-center p-3">
-                    No files found in any active file area.
+                    {{ t('gks.admin.copy.no_files_found_in_any_active_file_area_1f96ce5', "No files found in any active file area.") }}
                 </td></tr>
             {% endfor %}
             </tbody>

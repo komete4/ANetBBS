@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Poll Logs — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.poll_logs_0d7786f', "Poll Logs —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -33,8 +33,8 @@
         <table class="table table-striped mb-0">
             <thead>
                 <tr>
-                    <th>{{ t('ui.network', 'Network') }}</th><th>{{ t('ui.node', 'Node') }}</th><th>{{ t('ui.started', 'Started') }}</th><th>Completed</th>
-                    <th>{{ t('ui.type', 'Type') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>Session</th><th>{{ t('ui.sent', 'Sent') }}</th><th title="Messages offered in this poll that remain unacknowledged">Pending for peer</th><th>{{ t('ui.received', 'Received') }}</th><th>Detail</th><th></th>
+                    <th>{{ t('ui.network', 'Network') }}</th><th>{{ t('ui.node', 'Node') }}</th><th>{{ t('ui.started', 'Started') }}</th><th>{{ t('gks.admin.copy.completed_22a970d', "Completed") }}</th>
+                    <th>{{ t('ui.type', 'Type') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('gks.admin.copy.session_6959b41', "Session") }}</th><th>{{ t('ui.sent', 'Sent') }}</th><th title="Messages offered in this poll that remain unacknowledged">{{ t('gks.admin.copy.pending_for_peer_75950d7', "Pending for peer") }}</th><th>{{ t('ui.received', 'Received') }}</th><th>{{ t('gks.admin.copy.detail_fb5f27d', "Detail") }}</th><th></th>
                 </tr>
             </thead>
             <tbody>
@@ -48,14 +48,14 @@
                     </td>
                     <td>{{ log.poll_type }}</td>
                     <td>
-                        {% if log.status == 'success' %}<span style="color:#00ff00;">✓ success</span>
-                        {% elif log.status == 'error' %}<span style="color:#ff0000;">✗ error</span>
+                        {% if log.status == 'success' %}<span style="color:#00ff00;">{{ t('gks.admin.copy.success_b13f546', "✓ success") }}</span>
+                        {% elif log.status == 'error' %}<span style="color:#ff0000;">{{ t('gks.admin.copy.error_54e82dd', "✗ error") }}</span>
                         {% elif log.status == 'running' %}
-                            <span style="color:#ffff00; font-weight:bold;">🔄 in progress</span>
+                            <span style="color:#ffff00; font-weight:bold;">{{ t('gks.admin.copy.in_progress_f0603e0', "🔄 in progress") }}</span>
                             <span class="live-elapsed small text-muted" data-started="{{ log.started_at.isoformat() }}Z"></span>
                         {% else %}<span style="color:#ffff00;">~ {{ log.status }}</span>{% endif %}
                     </td>
-                    <td>{% if log.session_completed is sameas true %}completed{% elif log.session_completed is sameas false %}incomplete{% else %}—{% endif %}</td>
+                    <td>{% if log.session_completed is sameas true %}{{ t('gks.admin.copy.completed_4ddb3e9', "completed") }}{% elif log.session_completed is sameas false %}{{ t('gks.admin.copy.incomplete_85554bb', "incomplete") }}{% else %}—{% endif %}</td>
                     <td>{{ log.messages_sent or 0 }}{% if log.messages_pending is not none %} <small title="Messages acknowledged by the BinkP peer">GOT</small>{% endif %}</td>
                     <td>{{ log.messages_pending if log.messages_pending is not none else '—' }}</td>
                     <td>{{ log.messages_received or 0 }}</td>
@@ -74,7 +74,7 @@
                         {% elif log.status == 'running' %}
                         <a href="{{ url_for('echomail_admin.poll_log_transcript', log_id=log.id) }}"
                            class="btn btn-sm btn-outline-secondary" title="No transcript captured yet">
-                            <i class="bi bi-file-text"></i> Transcript
+                            <i class="bi bi-file-text"></i> {{ t('gks.admin.copy.transcript_721164f', "Transcript") }}
                         </a>
                         {% endif %}
                     </td>
@@ -115,7 +115,7 @@
 <div class="card">
     <div class="card-body text-center p-4">
         <i class="bi bi-journal-text" style="font-size:3rem;"></i>
-        <p class="mt-3">No poll logs yet.</p>
+        <p class="mt-3">{{ t('gks.admin.copy.no_poll_logs_yet_3c1bc17', "No poll logs yet.") }}</p>
     </div>
 </div>
 {% endif %}

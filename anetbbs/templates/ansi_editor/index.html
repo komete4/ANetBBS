@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}ANSI Art Library{% endblock %}
+{% block title %}{{ t("gks.web.ansi_art_library", "ANSI Art Library") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -48,7 +48,7 @@
                         <form method="post" action="{{ url_for('ansi_editor.delete', art_id=a.id) }}" style="display:inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-sm btn-link text-danger p-0"
-                                    onclick="return confirm('Delete {{ a.name }}?')">{{ t('admin.appearance.delete_lowercase', 'delete') }}</button>
+                                    onclick="return confirm({{ t("gks.web.confirm.delete_named", "Delete {name}?", name=a.name) | tojson | forceescape }})">{{ t('admin.appearance.delete_lowercase', 'delete') }}</button>
                         </form>
                     </td>
                 </tr>

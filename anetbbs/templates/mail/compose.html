@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Compose Internet Mail - {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.compose_internet_mail", "Compose Internet Mail -") }} {{ config.BBS_NAME }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-pencil"></i> Compose Internet Mail</h1>
+    <h1><i class="bi bi-pencil"></i> {{ t("gks.web.compose_internet_mail_4eb3ca", "Compose Internet Mail") }}</h1>
 </div>
 <div class="row justify-content-center">
     <div class="col-md-8">
@@ -45,7 +45,7 @@
             const raw = localStorage.getItem(key); if (!raw) return;
             const data = JSON.parse(raw);
             fields.forEach(f => { if (f.name && data[f.name] && !f.value) f.value = data[f.name]; });
-            if (status) status.textContent = 'Draft restored';
+            if (status) status.textContent = {{ t("gks.web.mail.draft_restored", "Draft restored") | tojson }};
         } catch (e) {}
     }
     function save() {
@@ -53,7 +53,7 @@
             const out = {};
             fields.forEach(f => { if (f.name) out[f.name] = f.value; });
             localStorage.setItem(key, JSON.stringify(out));
-            if (status) status.textContent = 'Draft saved ' + new Date().toLocaleTimeString();
+            if (status) status.textContent = {{ t("gks.web.mail.draft_saved", "Draft saved ") | tojson }} + new Date().toLocaleTimeString();
         } catch (e) {}
     }
     load();

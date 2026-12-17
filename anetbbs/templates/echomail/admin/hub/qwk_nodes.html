@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}QWK Hub Nodes — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.qwk_hub_nodes_8dec89a', "QWK Hub Nodes —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
         <h1><i class="bi bi-archive"></i> {{ t('ui.heading.qwk_hub_nodes', 'QWK Hub Nodes') }}</h1>
-        <p>Downstream QWK nodes that download packets from this hub.</p>
+        <p>{{ t('gks.admin.copy.downstream_qwk_nodes_that_download_packets_from_this_hu_80b7f9e', "Downstream QWK nodes that download packets from this hub.") }}</p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ url_for('hub_admin.new_qwk_node') }}" class="btn btn-primary">
@@ -32,8 +32,8 @@
                     <th>{{ t('ui.packet_id', 'Packet ID') }}</th>
                     <th>{{ t('ui.bbs_name', 'BBS Name') }}</th>
                     {% if identity_count > 1 %}<th>{{ t('ui.identity', 'Identity') }}</th>{% endif %}
-                    <th>Sysop</th>
-                    <th>Confs</th>
+                    <th>{{ t('gks.admin.copy.sysop_e608085', "Sysop") }}</th>
+                    <th>{{ t('gks.admin.copy.confs_7555389', "Confs") }}</th>
                     <th>{{ t('ui.status', 'Status') }}</th>
                     <th>{{ t('ui.last_poll', 'Last Poll') }}</th>
                     <th></th>
@@ -49,7 +49,7 @@
                     <td>{{ node.last_sent.count() }}</td>
                     <td>
                         {% if node.is_active %}<span class="badge bg-success">{{ t('transfer.ui.active', 'active') }}</span>
-                        {% else %}<span class="badge bg-secondary">inactive</span>{% endif %}
+                        {% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.inactive_d102261', "inactive") }}</span>{% endif %}
                     </td>
                     <td style="font-size:0.8rem;">
                         {% if node.last_poll_at %}{{ node.last_poll_at|eastern('%Y-%m-%d %H:%M') }}
@@ -64,15 +64,15 @@
         </table>
         {% else %}
         <div class="text-center p-5">
-            <p class="text-muted">No QWK nodes registered yet.</p>
-            <a href="{{ url_for('hub_admin.new_qwk_node') }}" class="btn btn-primary">Register the first node</a>
+            <p class="text-muted">{{ t('gks.admin.copy.no_qwk_nodes_registered_yet_7da56bb', "No QWK nodes registered yet.") }}</p>
+            <a href="{{ url_for('hub_admin.new_qwk_node') }}" class="btn btn-primary">{{ t('gks.admin.copy.register_the_first_node_0fb98e6', "Register the first node") }}</a>
         </div>
         {% endif %}
     </div>
 </div>
 
 <div class="card mt-4">
-    <div class="card-header">QWK Hub Endpoints</div>
+    <div class="card-header">{{ t('gks.admin.copy.qwk_hub_endpoints_7d3aa15', "QWK Hub Endpoints") }}</div>
     <div class="card-body">
         <p>Nodes poll the following endpoints. Replace <code>NODEID</code> with the node's assigned Packet ID (lowercase for the URL).</p>
         <table class="table table-sm">
@@ -81,8 +81,8 @@
                 <td><code>GET /qwkhub/&lt;NODEID&gt;.qwk</code> — authenticate with packet_id + password via HTTP Basic Auth</td>
             </tr>
             <tr>
-                <th>Upload (HTTP)</th>
-                <td><code>POST /qwkhub/&lt;NODEID&gt;.rep</code> — multipart upload of REP packet</td>
+                <th>{{ t('gks.admin.copy.upload_http_5594af1', "Upload (HTTP)") }}</th>
+                <td><code>POST /qwkhub/&lt;NODEID&gt;.rep</code> {{ t('gks.admin.copy.multipart_upload_of_rep_packet_fb878be', "— multipart upload of REP packet") }}</td>
             </tr>
             <tr>
                 <th>{{ t('admin.ui.download_ftp', 'Download (FTP)') }}</th>

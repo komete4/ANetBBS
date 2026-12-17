@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}File Queue — Sysop{% endblock %}
+{% block title %}{{ t('gks.admin.copy.file_queue_sysop_9d1424a', "File Queue — Sysop") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-shield-check"></i> {{ t('ui.heading.file_moderation_queue', 'File Moderation Queue') }}</h1>
@@ -56,16 +56,16 @@
             </form>
             {% else %}
             <span class="badge bg-secondary">{{ e.status }}</span>
-            {% if e.reviewed_by %}<small class="text-muted">by {{ e.reviewed_by.username }}</small>{% endif %}
+            {% if e.reviewed_by %}<small class="text-muted">{{ t('gks.admin.copy.by_a7e2d26', "by") }} {{ e.reviewed_by.username }}</small>{% endif %}
             {% if e.status == 'approved' %}
             <form method="post" action="{{ url_for('file_queue.withdraw', entry_id=e.id) }}" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-sm btn-outline-warning" title="{{ t('file_queue.withdraw', 'Withdraw publication') }}">Withdraw</button>
+                <button class="btn btn-sm btn-outline-warning" title="{{ t('file_queue.withdraw', 'Withdraw publication') }}">{{ t('gks.admin.copy.withdraw_164546a', "Withdraw") }}</button>
             </form>
             {% endif %}
             {% endif %}
             <form method="post" action="{{ url_for('file_queue.delete', entry_id=e.id) }}" class="d-inline"
-                  onsubmit="return confirm('Permanently delete this queue entry?');">
+                  data-confirm-message="{{ t('gks.admin.confirm.permanently_delete_this_queue_entry_a4f00af', "Permanently delete this queue entry?") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-sm btn-outline-danger" title="{{ t('admin.ui.remove_from_queue', 'Remove from queue') }}">
                     <i class="bi bi-trash"></i>
@@ -74,7 +74,7 @@
         </td>
     </tr>
     {% if e.rejection_reason %}
-    <tr><td></td><td colspan="6"><small class="text-muted">Rejected: {{ e.rejection_reason }}</small></td></tr>
+    <tr><td></td><td colspan="6"><small class="text-muted">{{ t('gks.admin.copy.rejected_c616cab', "Rejected:") }} {{ e.rejection_reason }}</small></td></tr>
     {% endif %}
     {% endfor %}
     </tbody>

@@ -85,8 +85,8 @@ body {
 
 <div id="exit-overlay">
     <h2>{{ t('games.launch.dos_ended', '[ GAME OVER ]') }}</h2>
-    <p>{{ game.name }} has exited.</p>
-    <a class="exit-btn" href="javascript:window.close()">&#x2715; {{ t('games.launch.close_tab', 'Close Tab') }} &amp; Return</a>
+    <p>{{ game.name }} {{ t("gks.web.has_exited", "has exited.") }}</p>
+    <a class="exit-btn" href="javascript:window.close()">&#x2715; {{ t('games.launch.close_tab', 'Close Tab') }} {{ t("gks.web.return", "& Return") }}</a>
     <button class="resume-btn" onclick="hideOverlay()">&#x25B6; {{ t('games.launch.dos_prompt', 'Back to DOS Prompt') }}</button>
 </div>
 

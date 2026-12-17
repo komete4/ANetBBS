@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Search Results - {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.search_results", "Search Results -") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -40,11 +40,11 @@
 </form>
 
 {% if q %}
-<h5>Results for: "{{ q }}"</h5>
+<h5>{{ t("gks.web.results_for", 'Results for: "{query}"', query=q) }}</h5>
 
 <!-- Posts -->
 <div class="card mb-3">
-    <div class="card-header"><i class="bi bi-chat-left-text"></i> Posts ({{ results.posts | length }})</div>
+    <div class="card-header"><i class="bi bi-chat-left-text"></i> {{ t("gks.web.posts", "Posts (") }}{{ results.posts | length }})</div>
     <div class="card-body p-0">
         {% if results.posts %}
         <div class="list-group list-group-flush">
@@ -56,7 +56,8 @@
                     <strong>{{ post.subject }}</strong>
                     <small>{{ post.created_at|eastern('%Y-%m-%d') }}</small>
                 </div>
-                <small>by {{ post.author.username }} in {{ post.board.name }}</small>
+                <small>{{ t("gks.web.search_result_attribution", "by {author} in {board}",
+                           author=post.author.username, board=post.board.name) }}</small>
                 <p class="mb-0 small">{{ post.content[:150] }}{% if post.content|length > 150 %}...{% endif %}</p>
             </a>
             {% endfor %}
@@ -69,7 +70,7 @@
 
 <!-- Users -->
 <div class="card mb-3">
-    <div class="card-header"><i class="bi bi-people"></i> Users ({{ results.users | length }})</div>
+    <div class="card-header"><i class="bi bi-people"></i> {{ t("gks.web.users_6ae4a6", "Users (") }}{{ results.users | length }})</div>
     <div class="card-body">
         {% if results.users %}
         <div class="d-flex flex-wrap gap-2">
@@ -87,7 +88,7 @@
 
 <!-- Boards -->
 <div class="card mb-3">
-    <div class="card-header"><i class="bi bi-collection"></i> Boards ({{ results.boards | length }})</div>
+    <div class="card-header"><i class="bi bi-collection"></i> {{ t("gks.web.boards", "Boards (") }}{{ results.boards | length }})</div>
     <div class="card-body">
         {% if results.boards %}
         <div class="list-group">
@@ -108,7 +109,7 @@
 
 {% if results.echomail %}
 <div class="card mb-3">
-    <div class="card-header"><i class="bi bi-envelope-paper"></i> Echomail ({{ results.echomail | length }})</div>
+    <div class="card-header"><i class="bi bi-envelope-paper"></i> {{ t("gks.web.echomail", "Echomail (") }}{{ results.echomail | length }})</div>
     <div class="card-body p-0">
         <div class="list-group list-group-flush">
             {% for em in results.echomail %}
@@ -125,7 +126,7 @@
 
 {% if results.files %}
 <div class="card mb-3">
-    <div class="card-header"><i class="bi bi-file-earmark"></i> Files ({{ results.files | length }})</div>
+    <div class="card-header"><i class="bi bi-file-earmark"></i> {{ t("gks.web.files", "Files (") }}{{ results.files | length }})</div>
     <div class="card-body p-0">
         <div class="list-group list-group-flush">
             {% for f in results.files %}
@@ -144,7 +145,7 @@
 
 {% if results.shouts %}
 <div class="card mb-3">
-    <div class="card-header"><i class="bi bi-megaphone"></i> Shouts ({{ results.shouts | length }})</div>
+    <div class="card-header"><i class="bi bi-megaphone"></i> {{ t("gks.web.shouts", "Shouts (") }}{{ results.shouts | length }})</div>
     <div class="card-body p-0">
         <ul class="list-group list-group-flush">
             {% for s in results.shouts %}

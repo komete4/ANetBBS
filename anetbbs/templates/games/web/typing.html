@@ -21,20 +21,20 @@
 </style>
 
 <div id="typing-game">
-    <h4 style="color:#00ff00;"><i class="bi bi-keyboard"></i> TYPING SPEED TEST</h4>
-    <p style="color:#007700;">Type the text below as fast and accurately as possible!</p>
+    <h4 style="color:#00ff00;"><i class="bi bi-keyboard"></i> {{ t("gks.web.typing_speed_test", "TYPING SPEED TEST") }}</h4>
+    <p style="color:#007700;">{{ t("gks.web.type_the_text_below_as_fast_and_accurately", "Type the text below as fast and accurately as possible!") }}</p>
 
     <div id="typing-stats">
-        <div class="stat-box"><div class="stat-val" id="wpm-val">0</div><div class="stat-lbl">WPM</div></div>
-        <div class="stat-box"><div class="stat-val" id="acc-val">100</div><div class="stat-lbl">% Accuracy</div></div>
-        <div class="stat-box"><div class="stat-val" id="time-val">60</div><div class="stat-lbl">Seconds</div></div>
+        <div class="stat-box"><div class="stat-val" id="wpm-val">0</div><div class="stat-lbl">{{ t("gks.web.wpm", "WPM") }}</div></div>
+        <div class="stat-box"><div class="stat-val" id="acc-val">100</div><div class="stat-lbl">{{ t("gks.web.accuracy", "% Accuracy") }}</div></div>
+        <div class="stat-box"><div class="stat-val" id="time-val">60</div><div class="stat-lbl">{{ t("gks.web.seconds", "Seconds") }}</div></div>
     </div>
 
     <div id="typing-text" tabindex="0" onclick="document.getElementById('typing-input').focus();"></div>
     <input id="typing-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     <div id="typing-msg"></div>
     <button id="typing-new" class="btn btn-primary mt-3">
-        <i class="bi bi-arrow-clockwise"></i> New Test
+        <i class="bi bi-arrow-clockwise"></i> {{ t("gks.web.new_test", "New Test") }}
     </button>
 </div>
 
@@ -116,7 +116,7 @@
         var elapsed = (Date.now()-startTime)/1000/60 || 0.001;
         var wpm = Math.round((pos/5)/elapsed);
         var acc = total > 0 ? Math.round(((total-errors)/total)*100) : 100;
-        document.getElementById('typing-msg').textContent = '✓ WPM: ' + wpm + ' | Accuracy: ' + acc + '%';
+        document.getElementById('typing-msg').textContent = {{ t("gks.web.games.typing_rate", "✓ WPM: ") | tojson }} + wpm + {{ t("gks.web.games.typing_accuracy", " | Accuracy: ") | tojson }} + acc + '%';
         document.getElementById('typing-msg').style.color = '#00ff00';
         var score = wpm * (acc / 100);
         fetch(window.location.pathname.replace('/play','/') + 'score', {

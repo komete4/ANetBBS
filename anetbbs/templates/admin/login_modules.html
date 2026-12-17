@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Logon/Logoff Modules - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.logon_logoff_modules_admin_e1d238c', "Logon/Logoff Modules - Admin") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-lightning-charge-fill"></i> {{ t('ui.heading.logon_logoff_modules', 'Logon / Logoff Modules') }}</h1>
@@ -20,7 +20,7 @@
 </div>
 
 {% for event_label, mods in [('Logon', logon_mods), ('Logoff', logoff_mods)] %}
-<h5 class="mt-4">{{ event_label }} Modules</h5>
+<h5 class="mt-4">{{ event_label }} {{ t('gks.admin.copy.modules_76c86c4', "Modules") }}</h5>
 {% if mods %}
 <div class="table-responsive">
 <table class="table table-sm table-hover align-middle">
@@ -57,7 +57,7 @@
             <td>
                 <a href="{{ url_for('login_modules_admin.edit', mod_id=mod.id) }}" class="btn btn-sm btn-outline-primary">{{ t('ui.edit', 'Edit') }}</a>
                 <form method="post" action="{{ url_for('login_modules_admin.delete', mod_id=mod.id) }}" style="display:inline"
-                      onsubmit="return confirm('Delete module {{ mod.name }}?')">
+                      data-confirm-message="{{ t('gks.admin.confirm.delete_module_value_8ca8d27', "Delete module {value}?", value=mod.name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-sm btn-outline-danger">{{ t('admin.appearance.del', 'Del') }}</button>
                 </form>
@@ -68,7 +68,7 @@
 </table>
 </div>
 {% else %}
-<p class="text-muted">No {{ event_label.lower() }} modules configured.</p>
+<p class="text-muted">No {{ event_label.lower() }} {{ t('gks.admin.copy.modules_configured_cebe503', "modules configured.") }}</p>
 {% endif %}
 {% endfor %}
 

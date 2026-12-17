@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Address Book{% endblock %}
+{% block title %}{{ t("gks.web.address_book", "Address Book") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -77,7 +77,7 @@
                         <form method="post" action="{{ url_for('contacts.delete', entry_id=e.id) }}" style="display:inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-link btn-sm text-danger p-0"
-                                    onclick="return confirm('Delete {{ e.name }}?')">{{ t('admin.daily.delete_lower', 'delete') }}</button>
+                                    onclick="return confirm({{ t("gks.web.confirm.delete_named", "Delete {name}?", name=e.name) | tojson | forceescape }})">{{ t('admin.daily.delete_lower', 'delete') }}</button>
                         </form>
                     </td>
                 </tr>

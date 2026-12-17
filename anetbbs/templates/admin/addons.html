@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Add-ons - {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.add_ons_e170f5e', "Add-ons -") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -36,11 +36,11 @@
         <div class="card-header bg-light d-flex justify-content-between align-items-center">
           <strong>{{ item.name }}</strong>
           {% if item.installed %}
-            <span class="addon-status-installed"><i class="bi bi-check-circle"></i> Installed</span>
+            <span class="addon-status-installed"><i class="bi bi-check-circle"></i> {{ t('gks.admin.copy.installed_f8b32f4', "Installed") }}</span>
           {% elif item.configured %}
-            <span class="addon-status-missing">Not installed</span>
+            <span class="addon-status-missing">{{ t('gks.admin.copy.not_installed_d177cdc', "Not installed") }}</span>
           {% else %}
-            <span class="addon-status-unconfigured">Not configured</span>
+            <span class="addon-status-unconfigured">{{ t('gks.admin.copy.not_configured_dd1841d', "Not configured") }}</span>
           {% endif %}
         </div>
         <div class="card-body">
@@ -50,11 +50,11 @@
           {% endif %}
           {% if item.configured %}
             <button class="btn btn-sm btn-success addon-install-btn" data-id="{{ item.id }}">
-              <i class="bi bi-download"></i> {{ t('ui.download', 'Download') }} &amp; Install
+              <i class="bi bi-download"></i> {{ t('ui.download', 'Download') }} {{ t('gks.admin.copy.install_75b0a67', "& Install") }}
             </button>
           {% else %}
             <div class="small text-muted">
-              Set <code>{{ item.url_config_key }}</code> to a direct-download
+              {{ t('gks.admin.copy.set_b6f6f3a', "Set") }} <code>{{ item.url_config_key }}</code> to a direct-download
               URL (a GitHub Release asset) to enable this.
             </div>
           {% endif %}
@@ -98,8 +98,10 @@
     try {
       return {ok: r.ok, status: r.status, json: JSON.parse(text)};
     } catch (_) {
+      const notice = {{ t('gks.admin.fetch.not_json', 'HTTP {status} returned non-JSON ({detail})') | tojson }};
       return {ok: false, status: r.status,
-              json: {error: `HTTP ${r.status} returned non-JSON (${text.slice(0, 200)})`}};
+              json: {error: notice.replace(/\{(status|detail)\}/g,
+                (_, field) => field === 'status' ? r.status : text.slice(0, 200))}};
     }
   }
 
@@ -115,13 +117,13 @@
         });
         if (!ok) {
           toggle.checked = !wanted;
-          resultBox.textContent = json.error || 'Could not save the setting.';
+          resultBox.textContent = json.error || {{ t('gks.admin.addons.save_failed', 'Could not save the setting.') | tojson }};
         } else {
           resultBox.textContent = wanted ? toggle.dataset.onMsg : toggle.dataset.offMsg;
         }
       } catch (error) {
         toggle.checked = !wanted;
-        resultBox.textContent = 'Connection failed. Reload to check the saved setting.';
+        resultBox.textContent = {{ t('gks.admin.addons.connection_failed', 'Connection failed. Reload to check the saved setting.') | tojson }};
       } finally {
         toggle.disabled = false;
       }
@@ -133,19 +135,25 @@
       const id = btn.dataset.id;
       const card = btn.closest('[data-addon-id]');
       const resultBox = card.querySelector('.addon-result');
-      if (!confirm('Download and install ' + id + ' now?')) return;
+      const confirmation = {{ t('gks.admin.addons.confirm', 'Download and install {id} now?') | tojson }};
+      if (!confirm(confirmation.replace('{id}', () => id))) return;
       btn.disabled = true;
-      btn.textContent = 'Installing…';
+      btn.textContent = {{ t('admin.upgrades.installing', 'Installing…') | tojson }};
       resultBox.innerHTML = '';
       const {json: j} = await fetchJson('/admin/addons/' + id + '/install', {method: 'POST'});
       btn.disabled = false;
-      btn.innerHTML = '<i class="bi bi-download"></i> Download &amp; Install';
+      btn.innerHTML = '<i class="bi bi-download"></i>';
+      btn.append(' ', {{ t('admin.ui.download_install', 'Download & Install') | tojson }});
       if (j.error) {
         addonLine(resultBox, 'span', 'text-danger', j.error);
         return;
       }
-      let msg = 'Installed ' + j.installed + ' file(s)';
-      if (j.skipped) msg += ', skipped ' + j.skipped;
+      const installed = {{ t('gks.admin.addons.installed', 'Installed {count} file(s)') | tojson }};
+      let msg = installed.replace('{count}', () => j.installed);
+      if (j.skipped) {
+        const skipped = {{ t('gks.admin.addons.skipped', ', skipped {count}') | tojson }};
+        msg += skipped.replace('{count}', () => j.skipped);
+      }
       addonLine(resultBox, 'span', 'text-success', msg);
       if (j.restart_hint) {
         addonLine(resultBox, 'div', 'addon-restart-hint', j.restart_hint);
@@ -155,7 +163,8 @@
       const statusEl = card.querySelector('.card-header span');
       if (statusEl) {
         statusEl.className = 'addon-status-installed';
-        statusEl.innerHTML = '<i class="bi bi-check-circle"></i> Installed';
+        statusEl.innerHTML = '<i class="bi bi-check-circle"></i>';
+        statusEl.append(' ', {{ t('gks.admin.copy.installed_f8b32f4', 'Installed') | tojson }});
       }
     });
   });

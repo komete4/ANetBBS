@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}MOTD Pool{% endblock %}
+{% block title %}{{ t('gks.admin.copy.motd_pool_7e1fb90', "MOTD Pool") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-quote"></i> {{ t('ui.heading.message_of_the_day_pool', 'Message of the Day Pool') }}</h1>
-    <p>Each login picks one MOTD at random (weighted). Active rows only.</p>
+    <p>{{ t('gks.admin.copy.each_login_picks_one_motd_at_random_weighted_active_row_2d34b22', "Each login picks one MOTD at random (weighted). Active rows only.") }}</p>
 </div>
 
 <form method="post" class="card mb-3">
@@ -14,11 +14,11 @@
     <div class="card-body">
         <div class="row g-2 align-items-end">
             <div class="col-md-9">
-                <label class="form-label">MOTD text</label>
+                <label class="form-label">{{ t('gks.admin.copy.motd_text_1b9f015', "MOTD text") }}</label>
                 <input type="text" name="text" class="form-control" required maxlength="280">
             </div>
             <div class="col-md-2">
-                <label class="form-label">Weight</label>
+                <label class="form-label">{{ t('gks.admin.copy.weight_81d27ef', "Weight") }}</label>
                 <input type="number" name="weight" class="form-control" value="1" min="1">
             </div>
             <div class="col-md-1">
@@ -32,11 +32,11 @@
     <div class="card-body p-0">
     {% if motds %}
         <table class="table table-sm mb-0">
-            <thead><tr><th>On</th><th>Wt</th><th>{{ t('ui.text', 'Text') }}</th><th>{{ t('profile.key_date', 'Added') }}</th><th></th></tr></thead>
+            <thead><tr><th>{{ t('gks.admin.copy.on_1300117', "On") }}</th><th>{{ t('gks.admin.copy.wt_d3ad3de', "Wt") }}</th><th>{{ t('ui.text', 'Text') }}</th><th>{{ t('profile.key_date', 'Added') }}</th><th></th></tr></thead>
             <tbody>
             {% for m in motds %}
                 <tr {% if not m.is_active %}class="text-muted"{% endif %}>
-                    <td>{% if m.is_active %}<span class="badge bg-success">on</span>{% else %}<span class="badge bg-secondary">off</span>{% endif %}</td>
+                    <td>{% if m.is_active %}<span class="badge bg-success">{{ t('gks.admin.copy.on_b8d31e8', "on") }}</span>{% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.off_b4dc66d', "off") }}</span>{% endif %}</td>
                     <td>{{ m.weight }}</td>
                     <td>{{ m.text }}</td>
                     <td><small>{{ m.created_at|eastern('%Y-%m-%d') }}</small></td>
@@ -58,7 +58,7 @@
             {% endfor %}
             </tbody>
         </table>
-    {% else %}<div class="p-3 text-muted">No MOTDs yet — add one above.</div>{% endif %}
+    {% else %}<div class="p-3 text-muted">{{ t('gks.admin.copy.no_motds_yet_add_one_above_f6020cc', "No MOTDs yet — add one above.") }}</div>{% endif %}
     </div>
 </div>
 {% endblock %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ network.name }} Areas — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ network.name }} {{ t('gks.admin.copy.areas_85b2f86', "Areas —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -57,7 +57,7 @@
           <textarea name="body" rows="4" class="form-control form-control-sm font-monospace"
             placeholder="+TAG1&#10;-TAG2&#10;%RESCAN SOME.TAG&#10;%QUERY"></textarea>
           <div class="mt-2 d-flex gap-2">
-            <button class="btn btn-sm btn-secondary">Send to AreaFix</button>
+            <button class="btn btn-sm btn-secondary">{{ t('gks.admin.copy.send_to_areafix_92de9a2', "Send to AreaFix") }}</button>
             <input type="text" name="robot" value="AreaFix" class="form-control form-control-sm w-auto"
               title="Robot name (AreaFix or FileFix)">
           </div>
@@ -66,25 +66,25 @@
 
       {# Bulk network actions #}
       <div class="col-md-6">
-        <label class="form-label fw-bold">Network-Wide Actions</label>
+        <label class="form-label fw-bold">{{ t('gks.admin.copy.network_wide_actions_5ad7258', "Network-Wide Actions") }}</label>
         <div class="d-flex flex-column gap-2">
           <form method="POST" action="{{ url_for('echomail_admin.subscribe_all', network_id=network.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-sm btn-success w-100">
-              <i class="bi bi-check2-all"></i> Subscribe All (+ send AreaFix)
+              <i class="bi bi-check2-all"></i> {{ t('gks.admin.copy.subscribe_all_send_areafix_babd8a9', "Subscribe All (+ send AreaFix)") }}
             </button>
           </form>
           <form method="POST" action="{{ url_for('echomail_admin.unsubscribe_all', network_id=network.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-sm btn-outline-danger w-100"
               onclick="return confirm('Unsubscribe from ALL areas on this network?')">
-              <i class="bi bi-x-circle"></i> Unsubscribe All (+ send AreaFix)
+              <i class="bi bi-x-circle"></i> {{ t('gks.admin.copy.unsubscribe_all_send_areafix_a47606b', "Unsubscribe All (+ send AreaFix)") }}
             </button>
           </form>
           <form method="POST" action="{{ url_for('echomail_admin.rescan_all', network_id=network.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-sm btn-outline-secondary w-100">
-              <i class="bi bi-arrow-repeat"></i> %RESCAN All Subscribed
+              <i class="bi bi-arrow-repeat"></i> {{ t('gks.admin.copy.rescan_all_subscribed_e9765a8', "%RESCAN All Subscribed") }}
             </button>
           </form>
         </div>
@@ -99,13 +99,13 @@
 {% if network.network_type == 'qwk' %}
 <details class="mb-3">
   <summary class="btn btn-outline-secondary btn-sm">
-    <i class="bi bi-plus-square"></i> QWK Quick-Add Conferences
+    <i class="bi bi-plus-square"></i> {{ t('gks.admin.copy.qwk_quick_add_conferences_f3fbc79', "QWK Quick-Add Conferences") }}
   </summary>
   <div class="card mt-2">
     <div class="card-body">
       <form method="POST" action="{{ url_for('echomail_admin.qwk_quick_add', network_id=network.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label class="form-label">Paste lines as <code>confnum Name</code> {{ t('admin.advanced.one_per_line_lowercase', '(one per line)') }}</label>
+        <label class="form-label">{{ t('gks.admin.copy.paste_lines_as_f72d98e', "Paste lines as") }} <code>confnum Name</code> {{ t('admin.advanced.one_per_line_lowercase', '(one per line)') }}</label>
         <textarea name="entries" rows="5" class="form-control form-control-sm font-monospace"
           placeholder="2001 General Discussion&#10;2002 Technology&#10;2003 BBS Scene"></textarea>
         <button class="btn btn-sm btn-primary mt-2">
@@ -125,8 +125,8 @@
 
   <div class="card mb-3 border-primary">
     <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
-      <span class="fw-bold me-1">Bulk:</span>
-      <span id="selCount" class="badge bg-secondary">0 selected</span>
+      <span class="fw-bold me-1">{{ t('gks.admin.copy.bulk_48ad100', "Bulk:") }}</span>
+      <span id="selCount" class="badge bg-secondary">{{ t('gks.admin.copy.0_selected_08ff49a', "0 selected") }}</span>
 
       {# Quick-select buttons #}
       <button type="button" class="btn btn-outline-secondary btn-sm" id="selAll">{{ t('ui.all', 'All') }}</button>
@@ -138,22 +138,22 @@
 
       {# Action selector #}
       <select name="action" id="bulkAction" class="form-select form-select-sm w-auto">
-        <option value="">— choose action —</option>
+        <option value="">{{ t('gks.admin.copy.choose_action_3273539', "— choose action —") }}</option>
         <optgroup label="Active">
-          <option value="set_active">Set Active</option>
-          <option value="set_inactive">Set Inactive</option>
+          <option value="set_active">{{ t('gks.admin.copy.set_active_c59a5eb', "Set Active") }}</option>
+          <option value="set_inactive">{{ t('gks.admin.copy.set_inactive_d04c44c', "Set Inactive") }}</option>
         </optgroup>
         <optgroup label="Subscribed">
-          <option value="set_subscribed">Set Subscribed</option>
-          <option value="set_unsubscribed">Set Unsubscribed</option>
-          <option value="set_active_subscribed">Set Active + Subscribed</option>
+          <option value="set_subscribed">{{ t('gks.admin.copy.set_subscribed_60080d4', "Set Subscribed") }}</option>
+          <option value="set_unsubscribed">{{ t('gks.admin.copy.set_unsubscribed_fd95427', "Set Unsubscribed") }}</option>
+          <option value="set_active_subscribed">{{ t('gks.admin.copy.set_active_subscribed_14feca4', "Set Active + Subscribed") }}</option>
         </optgroup>
         <optgroup label="Sysop-Only">
-          <option value="set_sysop_only">Set Sysop-Only</option>
+          <option value="set_sysop_only">{{ t('gks.admin.copy.set_sysop_only_e9d095d', "Set Sysop-Only") }}</option>
           <option value="clear_sysop_only">{{ t('admin.ui.clear_sysop_only', 'Clear Sysop-Only') }}</option>
         </optgroup>
         <optgroup label="Access Level">
-          <option value="set_access_level">Set Access Level →</option>
+          <option value="set_access_level">{{ t('gks.admin.copy.set_access_level_a754107', "Set Access Level →") }}</option>
         </optgroup>
         <optgroup label="Danger">
           <option value="delete">{{ t('ui.delete_selected', 'Delete Selected') }}</option>
@@ -180,9 +180,9 @@
           <th>{{ t('ui.tag', 'Tag') }}</th>
           <th>{{ t('ui.name', 'Name') }}</th>
           <th class="text-center">{{ t('ui.active', 'Active') }}</th>
-          <th class="text-center">Sub'd</th>
+          <th class="text-center">{{ t('gks.admin.copy.sub_d_6384320', "Sub'd") }}</th>
           <th class="text-center">SysOp</th>
-          <th class="text-center">Lvl</th>
+          <th class="text-center">{{ t('gks.admin.copy.lvl_64ea4d8', "Lvl") }}</th>
           <th class="text-end">{{ t('ui.actions', 'Actions') }}</th>
         </tr>
       </thead>
@@ -207,7 +207,7 @@
             {% if area.is_active %}
               <i class="bi bi-check-circle-fill text-success" title="{{ t('ui.active', 'Active') }}"></i>
             {% else %}
-              <i class="bi bi-dash-circle text-secondary" title="Inactive"></i>
+              <i class="bi bi-dash-circle text-secondary" title="{{ t('gks.admin.copy.inactive_ac7c949', "Inactive") }}"></i>
             {% endif %}
           </td>
           <td class="text-center">
@@ -272,14 +272,14 @@
   </div>
 
   <div class="text-muted small mb-3">
-    {{ area_list|length }} area{% if area_list|length != 1 %}s{% endif %} in {{ groups|length }} group{% if groups|length != 1 %}s{% endif %}
+    {{ area_list|length }} area{% if area_list|length != 1 %}s{% endif %} {{ t('boards.in', "in") }} {{ groups|length }} group{% if groups|length != 1 %}s{% endif %}
   </div>
 </form>
 {% else %}
 <div class="alert alert-info">
-  No areas configured for this network yet.
+  {{ t('gks.admin.copy.no_areas_configured_for_this_network_yet_e0bc653', "No areas configured for this network yet.") }}
   <a href="{{ url_for('echomail_admin.new_area') }}">{{ t('admin.ui.add_an_area', 'Add an area') }}</a> {{ t('errors.or', 'or') }}
-  <a href="{{ url_for('echomail_admin.bulk_import') }}">bulk import</a> from a backbone file.
+  <a href="{{ url_for('echomail_admin.bulk_import') }}">{{ t('gks.admin.copy.bulk_import_92d58ab', "bulk import") }}</a> {{ t('gks.admin.copy.from_a_backbone_file_8b4b282', "from a backbone file.") }}
 </div>
 {% endif %}
 

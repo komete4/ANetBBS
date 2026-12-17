@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Journal — {{ unit }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.journal_c943814', "Journal —") }} {{ unit }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-list-task"></i> {{ unit }} — last 200 log lines</h1>
+    <h1><i class="bi bi-list-task"></i> {{ unit }} {{ t('gks.admin.copy.last_200_log_lines_7e0c9b1', "— last 200 log lines") }}</h1>
 </div>
 <div class="mb-2">
-    <a href="{{ url_for('control.index') }}" class="btn btn-sm btn-secondary">← Back</a>
+    <a href="{{ url_for('control.index') }}" class="btn btn-sm btn-secondary">{{ t('gks.admin.copy.back_aceb696', "← Back") }}</a>
     <a href="{{ url_for('control.service_journal', unit=unit) }}" class="btn btn-sm btn-outline-primary">{{ t('ui.refresh', 'Refresh') }}</a>
 </div>
 <pre style="background:#000;color:#0f0;padding:10px;font-size:0.8rem;

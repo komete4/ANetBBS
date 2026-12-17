@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{% if original %}Reply{% else %}Compose{% endif %} — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{% if original %}{{ t("gks.web.reply", "Reply") }}{% else %}{{ t("gks.web.compose", "Compose") }}{% endif %} — {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-pencil-square"></i> {% if original %}Reply to Message{% else %}Compose Echomail{% endif %}</h1>
-    <p>Area: {{ echo_area.name }} ({{ echo_area.tag }})</p>
+    <h1><i class="bi bi-pencil-square"></i> {% if original %}{{ t("gks.web.reply_to_message", "Reply to Message") }}{% else %}{{ t("gks.web.compose_echomail", "Compose Echomail") }}{% endif %}</h1>
+    <p>{{ t("gks.web.area", "Area:") }} {{ echo_area.name }} ({{ echo_area.tag }})</p>
 </div>
 
 <a href="{{ url_for('echomail.area', area_id=echo_area.id) }}" class="btn btn-primary btn-sm mb-3">
@@ -19,7 +19,7 @@
             {{ t('web.user.replying_to', 'Replying to') }} <strong>{{ original.from_name }}</strong> —
             <em>{{ original.subject or '(no subject)' }}</em>
             <small class="text-muted">({{ original.created_at|eastern('%Y-%m-%d %H:%M') }})</small>
-            <span class="float-end">click to {% if original %}collapse/expand{% endif %}</span>
+            <span class="float-end">{{ t("gks.web.click_to", "click to") }} {% if original %}{{ t("gks.web.collapse_expand", "collapse/expand") }}{% endif %}</span>
         </a>
     </div>
     <div id="parentCtx" class="collapse show">
@@ -70,7 +70,7 @@
             <div class="mb-2">
                 <label for="echo_tagline_id" class="form-label">{{ t('web.user.add_a_tagline_optional', 'Add a tagline (optional)') }}</label>
                 <select name="tagline_id" id="echo_tagline_id" class="form-select" size="6">
-                    <option value="">-- None --</option>
+                    <option value="">{{ t("gks.web.none", "-- None --") }}</option>
                     {% for t in taglines %}
                     <option value="{{ t.id }}">{{ t.localized_text() }}</option>
                     {% endfor %}

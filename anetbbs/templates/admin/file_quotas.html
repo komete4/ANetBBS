@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Daily File Download Quotas{% endblock %}
+{% block title %}{{ t('gks.admin.copy.daily_file_download_quotas_07c2aeb', "Daily File Download Quotas") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-cloud-download"></i> {{ t('ui.heading.daily_file_download_quotas', 'Daily File Download Quotas') }}</h1>
@@ -34,7 +34,7 @@
         <td>{{ quota_tier.min_access_level }}</td>
         <td>{{ '%.0f'|format(quota_tier.daily_quota_bytes / 1024 / 1024) }} MB</td>
         <td>
-            <form method="post" class="d-inline" onsubmit="return confirm('Delete this tier?');">
+            <form method="post" class="d-inline" data-confirm-message="{{ t('gks.admin.confirm.delete_this_tier_b127a43', "Delete this tier?") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="tier_id" value="{{ quota_tier.id }}">

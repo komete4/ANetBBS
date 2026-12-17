@@ -15,8 +15,8 @@
 </style>
 
 <div id="hangman-game">
-    <h4 style="color:#00ff00;"><i class="bi bi-alphabet"></i> HANGMAN</h4>
-    <p style="color:#007700;">Guess the word before the man is hanged!</p>
+    <h4 style="color:#00ff00;"><i class="bi bi-alphabet"></i> {{ t("gks.web.hangman", "HANGMAN") }}</h4>
+    <p style="color:#007700;">{{ t("gks.web.guess_the_word_before_the_man_is_hanged", "Guess the word before the man is hanged!") }}</p>
     <div id="hangman-category" style="color:#007700; font-size:.85rem; margin-bottom:4px;"></div>
 
     <svg id="hangman-svg" width="200" height="220" viewBox="0 0 200 220">
@@ -39,7 +39,7 @@
     <div class="hangman-msg" id="hangman-msg"></div>
     <div class="keyboard" id="keyboard"></div>
     <button id="hm-new-game" class="btn btn-primary mt-3" style="display:none;">
-        <i class="bi bi-arrow-clockwise"></i> New Game
+        <i class="bi bi-arrow-clockwise"></i> {{ t("gks.web.new_game", "New Game") }}
     </button>
 </div>
 

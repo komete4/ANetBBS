@@ -1,24 +1,24 @@
 {% extends "base.html" %}
-{% block title %}BinkP Node: {{ node.ftn_address }} — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.binkp_node_45e4826', "BinkP Node:") }} {{ node.ftn_address }} — {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
         <h1><i class="bi bi-hdd-network"></i> {{ node.ftn_address }}</h1>
-        <p>{{ node.name }}{% if node.sysop %} — Sysop: {{ node.sysop }}{% endif %}</p>
+        <p>{{ node.name }}{% if node.sysop %} {{ t('gks.admin.copy.sysop_f8936dd', "— Sysop:") }} {{ node.sysop }}{% endif %}</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
         {% if node.binkp_host %}
         <form method="post" action="{{ url_for('hub_admin.poll_binkp_node', node_id=node.id) }}" class="d-inline">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-primary" title="Dial out to this node now and push its hold queue">
-                <i class="bi bi-arrow-repeat"></i> Poll Now
+                <i class="bi bi-arrow-repeat"></i> {{ t('gks.admin.copy.poll_now_e54c920', "Poll Now") }}
             </button>
         </form>
         {% else %}
         <button type="button" class="btn btn-primary" disabled
                title="No BinkP host set on this node -- it can only poll in. Set a host on the edit form to enable this.">
-            <i class="bi bi-arrow-repeat"></i> Poll Now
+            <i class="bi bi-arrow-repeat"></i> {{ t('gks.admin.copy.poll_now_e54c920', "Poll Now") }}
         </button>
         {% endif %}
         <a href="{{ url_for('hub_admin.edit_binkp_node', node_id=node.id) }}" class="btn btn-secondary">{{ t('ui.edit', 'Edit') }}</a>
@@ -29,7 +29,7 @@
     {% if not node.binkp_host %}
     <div class="w-100"></div>
     <div class="text-muted small">
-        <i class="bi bi-info-circle"></i> Poll Now is disabled -- no BinkP host set on this node, so it can only poll in. <a href="{{ url_for('hub_admin.edit_binkp_node', node_id=node.id) }}">Set a host</a> to enable it.
+        <i class="bi bi-info-circle"></i> Poll Now is disabled -- no BinkP host set on this node, so it can only poll in. <a href="{{ url_for('hub_admin.edit_binkp_node', node_id=node.id) }}">{{ t('gks.admin.copy.set_a_host_dbfab2e', "Set a host") }}</a> {{ t('gks.admin.copy.to_enable_it_04a1a03', "to enable it.") }}
     </div>
     {% endif %}
 </div>
@@ -43,31 +43,31 @@
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="card h-100">
-            <div class="card-header">Node Info</div>
+            <div class="card-header">{{ t('gks.admin.copy.node_info_24a69f3', "Node Info") }}</div>
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tr><th>{{ t('ui.ftn_address', 'FTN Address') }}</th><td><code>{{ node.ftn_address }}</code></td></tr>
                     <tr><th>{{ t('ui.network', 'Network') }}</th><td>
                         {% if node.network %}{{ node.network.name }}
-                        {% else %}<span class="text-muted">(auto -- resolved from hub identity)</span>{% endif %}
+                        {% else %}<span class="text-muted">{{ t('gks.admin.copy.auto_resolved_from_hub_identity_66df34a', "(auto -- resolved from hub identity)") }}</span>{% endif %}
                     </td></tr>
                     <tr><th>{{ t('ui.system', 'System') }}</th><td>{{ node.system_name or '—' }}</td></tr>
                     <tr><th>{{ t('ui.location', 'Location') }}</th><td>{{ node.location or '—' }}</td></tr>
                     <tr><th>{{ t('ui.email', 'Email') }}</th><td>{{ node.email or '—' }}</td></tr>
                     <tr><th>{{ t('ui.password', 'Password') }}</th><td><code>{{ node.password }}</code></td></tr>
-                    <tr><th>Outbound Spool</th><td style="font-size:0.8rem;">
+                    <tr><th>{{ t('gks.admin.copy.outbound_spool_1e90c4b', "Outbound Spool") }}</th><td style="font-size:0.8rem;">
                         <code title="Drop a file here (e.g. from a door that writes its own netmail packets) and it's sent as-is to this node on the next BinkP session, then archived to a sent/ subfolder.">{{ outbound_dir }}</code>
                     </td></tr>
                     <tr><th>{{ t('ui.status', 'Status') }}</th><td>
                         {% if node.is_active %}<span class="badge bg-success">{{ t('transfer.ui.active', 'active') }}</span>
-                        {% else %}<span class="badge bg-secondary">inactive</span>{% endif %}
+                        {% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.inactive_d102261', "inactive") }}</span>{% endif %}
                     </td></tr>
                     <tr><th>{{ t('ui.last_seen', 'Last Seen') }}</th><td>
                         {% if node.last_seen_at %}{{ node.last_seen_at|eastern('%Y-%m-%d %H:%M %Z') }}
-                        {% else %}<span class="text-muted">never connected</span>{% endif %}
+                        {% else %}<span class="text-muted">{{ t('gks.admin.copy.never_connected_aed2a2a', "never connected") }}</span>{% endif %}
                     </td></tr>
-                    <tr><th>Areas</th><td>{{ node.subscriptions.count() }}</td></tr>
-                    <tr><th>Pending Queue</th><td>
+                    <tr><th>{{ t('gks.admin.copy.areas_2d36715', "Areas") }}</th><td>{{ node.subscriptions.count() }}</td></tr>
+                    <tr><th>{{ t('gks.admin.copy.pending_queue_429d4d9', "Pending Queue") }}</th><td>
                         <a href="{{ url_for('hub_admin.hold_queue', node_id=node.id) }}">{{ pending_count }}</a>
                     </td></tr>
                 </table>
@@ -78,7 +78,7 @@
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-chat-square-text"></i> {{ t('admin.ui.area_subscriptions', 'Area Subscriptions') }}</span>
-                <span class="badge bg-primary">{{ subscribed_ids|length }} subscribed</span>
+                <span class="badge bg-primary">{{ subscribed_ids|length }} {{ t('gks.admin.copy.subscribed_abc12f8', "subscribed") }}</span>
             </div>
             <div class="card-body p-0" style="max-height:360px; overflow-y:auto;">
                 {% if subscribed_ids %}
@@ -100,7 +100,7 @@
                                 <form method="POST" action="{{ url_for('hub_admin.binkp_catchup', node_id=node.id) }}" style="display:inline;">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="area_id" value="{{ area.id }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Queue all existing messages for catchup">Catchup</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Queue all existing messages for catchup">{{ t('gks.admin.copy.catchup_9ba1277', "Catchup") }}</button>
                                 </form>
                             </td>
                         </tr>
@@ -109,7 +109,7 @@
                     </tbody>
                 </table>
                 {% else %}
-                <div class="text-center p-3 text-muted">No subscriptions yet — add areas below.</div>
+                <div class="text-center p-3 text-muted">{{ t('gks.admin.copy.no_subscriptions_yet_add_areas_below_c6555af', "No subscriptions yet — add areas below.") }}</div>
                 {% endif %}
             </div>
         </div>
@@ -122,12 +122,12 @@
         <span>{{ t('admin.ui.add_area_subscription', 'Add Area Subscription') }}</span>
         <details class="d-inline-block">
             <summary class="btn btn-sm btn-outline-primary" style="list-style:none; cursor:pointer;">
-                <i class="bi bi-check2-all"></i> Subscribe to All
+                <i class="bi bi-check2-all"></i> {{ t('gks.admin.copy.subscribe_to_all_0c4bff6', "Subscribe to All") }}
             </summary>
             <form method="POST" action="{{ url_for('hub_admin.binkp_subscribe_all', node_id=node.id) }}"
                   class="p-2 mt-1 rounded" style="background:rgba(0,0,0,0.2); position:absolute; z-index:10; right:0;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="mb-2" style="font-size:0.85rem;">Pick which BinkP network(s):</div>
+                <div class="mb-2" style="font-size:0.85rem;">{{ t('gks.admin.copy.pick_which_binkp_network_s_8b112e2', "Pick which BinkP network(s):") }}</div>
                 {% for net in binkp_networks %}
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="network_ids"
@@ -135,7 +135,7 @@
                     <label class="form-check-label" for="binkpsuball_net_{{ net.id }}" style="font-size:0.85rem;">{{ net.name }}</label>
                 </div>
                 {% endfor %}
-                <button type="submit" class="btn btn-sm btn-primary mt-2">Subscribe to Selected</button>
+                <button type="submit" class="btn btn-sm btn-primary mt-2">{{ t('gks.admin.copy.subscribe_to_selected_6a3b0bc', "Subscribe to Selected") }}</button>
             </form>
         </details>
     </div>
@@ -146,7 +146,7 @@
             <div class="col-md-8">
                 <label class="form-label">{{ t('admin.ui.echo_area', 'Echo Area') }}</label>
                 <select name="area_id" class="form-select">
-                    <option value="">— choose area —</option>
+                    <option value="">{{ t('gks.admin.copy.choose_area_8fac9fe', "— choose area —") }}</option>
                     {% for area in all_areas %}
                     {% if area.id not in subscribed_ids %}
                     <option value="{{ area.id }}">{{ area.tag }} ({{ area.network.name }})</option>
@@ -165,7 +165,7 @@
 <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span><i class="bi bi-folder2-open"></i> {{ t('admin.ui.file_area_subscriptions', 'File Area Subscriptions') }}</span>
-        <span class="badge bg-primary">{{ file_subscribed_ids|length }} subscribed</span>
+        <span class="badge bg-primary">{{ file_subscribed_ids|length }} {{ t('gks.admin.copy.subscribed_abc12f8', "subscribed") }}</span>
     </div>
     <div class="card-body p-0" style="max-height:360px; overflow-y:auto;">
         {% if file_subscribed_ids %}
@@ -191,12 +191,12 @@
             </tbody>
         </table>
         {% else %}
-        <div class="text-center p-3 text-muted">No file-area subscriptions yet — add one below.</div>
+        <div class="text-center p-3 text-muted">{{ t('gks.admin.copy.no_file_area_subscriptions_yet_add_one_below_e7383e4', "No file-area subscriptions yet — add one below.") }}</div>
         {% endif %}
     </div>
     <div class="card-footer">
         <a href="{{ url_for('admin.file_echo_subs', peer_address=node.ftn_address) }}" class="small">
-            View/manage all subscriptions for this node in File-Echo Subscriptions →</a>
+            {{ t('gks.admin.copy.view_manage_all_subscriptions_for_this_node_in_file_ech_c1615cf', "View/manage all subscriptions for this node in File-Echo Subscriptions →") }}</a>
     </div>
 </div>
 
@@ -207,7 +207,7 @@
               onsubmit="return confirm('Subscribe {{ node.ftn_address }} to every active file area?');">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-sm btn-outline-primary">
-                <i class="bi bi-check2-all"></i> Subscribe to All
+                <i class="bi bi-check2-all"></i> {{ t('gks.admin.copy.subscribe_to_all_0c4bff6', "Subscribe to All") }}
             </button>
         </form>
     </div>
@@ -218,7 +218,7 @@
             <div class="col-md-8">
                 <label class="form-label">{{ t('admin.ui.file_area', 'File Area') }}</label>
                 <select name="area_id" class="form-select">
-                    <option value="">— choose area —</option>
+                    <option value="">{{ t('gks.admin.copy.choose_area_8fac9fe', "— choose area —") }}</option>
                     {% for area in all_file_areas %}
                     {% if area.id not in file_subscribed_ids %}
                     <option value="{{ area.id }}">{{ area.tag }}{% if area.name %} ({{ area.name }}){% endif %}</option>
@@ -236,7 +236,7 @@
 <!-- Hold queue controls -->
 {% if pending_count %}
 <div class="card mb-4 border-warning">
-    <div class="card-header text-warning"><i class="bi bi-clock-history"></i> Pending Hold Queue ({{ pending_count }} messages)</div>
+    <div class="card-header text-warning"><i class="bi bi-clock-history"></i> {{ t('gks.admin.copy.pending_hold_queue_b5e5afd', "Pending Hold Queue (") }}{{ pending_count }} {{ t('gks.admin.copy.messages_85ca39a', "messages)") }}</div>
     <div class="card-body">
         <p>These messages will be sent to {{ node.ftn_address }} on their next BinkP connection.</p>
         <form method="POST" action="{{ url_for('hub_admin.binkp_flush_queue', node_id=node.id) }}"
@@ -251,10 +251,10 @@
 <!-- Recent hold queue entries -->
 {% if hold_entries %}
 <div class="card">
-    <div class="card-header"><i class="bi bi-journal-text"></i> Recent Hold Queue Activity</div>
+    <div class="card-header"><i class="bi bi-journal-text"></i> {{ t('gks.admin.copy.recent_hold_queue_activity_7815a54', "Recent Hold Queue Activity") }}</div>
     <div class="card-body p-0">
         <table class="table table-striped table-sm mb-0">
-            <thead><tr><th>Message ID</th><th>{{ t('ui.area', 'Area') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.queued', 'Queued') }}</th><th>{{ t('ui.sent', 'Sent') }}</th></tr></thead>
+            <thead><tr><th>{{ t('gks.admin.copy.message_id_11d5959', "Message ID") }}</th><th>{{ t('ui.area', 'Area') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.queued', 'Queued') }}</th><th>{{ t('ui.sent', 'Sent') }}</th></tr></thead>
             <tbody>
                 {% for entry in hold_entries %}
                 <tr>

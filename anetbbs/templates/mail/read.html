@@ -2,7 +2,7 @@
 {% block title %}{{ message.subject }} - {{ config.BBS_NAME }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-envelope-open"></i> Internet Mail</h1>
+    <h1><i class="bi bi-envelope-open"></i> {{ t("gks.web.internet_mail", "Internet Mail") }}</h1>
 </div>
 <div class="card mb-3">
     <div class="card-header">
@@ -17,7 +17,7 @@
         {% else %}
         <p><strong>{{ t('messages.to_label', 'To:') }}</strong> {{ message.to_addr }}</p>
         <p><strong>{{ t('mrc.web.status', 'Status:') }}</strong>
-            {% if message.status == 'sent' %}<span class="badge bg-success">Accepted by relay</span>
+            {% if message.status == 'sent' %}<span class="badge bg-success">{{ t("gks.web.accepted_by_relay", "Accepted by relay") }}</span>
             {% elif message.status == 'failed' %}<span class="badge bg-danger">{{ t('ui.failed', 'Failed') }}</span>
             {% else %}<span class="badge bg-secondary">{{ message.status }}</span>{% endif %}
         </p>

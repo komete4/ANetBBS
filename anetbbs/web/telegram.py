@@ -23,6 +23,7 @@ from ..messaging.access import (netmail_inbound_owner_clause,
                                 netmail_outbound_owner_clause)
 from ..echomail.routing import (parse_address, find_network_for_address,
                                 find_aka_for_network)
+from ..features.i18n import translate
 
 
 telegram_bp = Blueprint('telegram', __name__, url_prefix='/telegram')
@@ -77,29 +78,29 @@ def send():
         body = (request.form.get('body') or '').strip()
 
         if not parse_address(to_address):
-            flash(f'Invalid FTN address: {to_address!r}', 'danger')
+            flash(translate('gks.web.telegram.address_invalid', 'Invalid FTN address: {address!r}', address=to_address), 'danger')
             return render_template('telegram/send.html',
                                    networks=networks, user_akas=user_akas,
                                    form=request.form)
         if not to_name:
-            flash('Recipient name required.', 'danger')
+            flash(translate('gks.web.telegram.recipient_required', 'Recipient name required.'), 'danger')
             return render_template('telegram/send.html',
                                    networks=networks, user_akas=user_akas,
                                    form=request.form)
         if not body:
-            flash('Empty telegram.', 'warning')
+            flash(translate('gks.web.telegram.empty', 'Empty telegram.'), 'warning')
             return render_template('telegram/send.html',
                                    networks=networks, user_akas=user_akas,
                                    form=request.form)
         if len(body) > 1000:
-            flash('Telegram too long (max 1000 chars).', 'danger')
+            flash(translate('gks.web.telegram.too_long', 'Telegram too long (max 1000 chars).'), 'danger')
             return render_template('telegram/send.html',
                                    networks=networks, user_akas=user_akas,
                                    form=request.form)
 
         network = find_network_for_address(to_address)
         if network is None:
-            flash(f'No active FTN network covers zone of {to_address}.', 'danger')
+            flash(translate('gks.web.telegram.network_unavailable', 'No active FTN network covers zone of {address}.', address=to_address), 'danger')
             return render_template('telegram/send.html',
                                    networks=networks, user_akas=user_akas,
                                    form=request.form)
@@ -153,7 +154,7 @@ def send():
         )
         db.session.add(m)
         db.session.commit()
-        flash('Telegram queued for next outbound poll.', 'success')
+        flash(translate('gks.web.telegram.queued', 'Telegram queued for next outbound poll.'), 'success')
         return redirect(url_for('telegram.sent'))
 
     return render_template('telegram/send.html',

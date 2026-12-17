@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Edit' if room else 'New' }} Room — Admin{% endblock %}
+{% block title %}{{ 'Edit' if room else 'New' }} {{ t('gks.admin.copy.room_admin_a2d00f4', "Room — Admin") }}{% endblock %}
 {% block content %}
-<h3>{{ 'Edit' if room else 'New' }} Room</h3>
+<h3>{{ 'Edit' if room else 'New' }} {{ t('admin.daily.room', "Room") }}</h3>
 <form method="post" class="mb-4">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if not room %}
   <div class="mb-3">
-    <label class="form-label">Slug (URL-safe, permanent)</label>
+    <label class="form-label">{{ t('gks.admin.copy.slug_url_safe_permanent_0b960cd', "Slug (URL-safe, permanent)") }}</label>
     <input type="text" class="form-control" name="slug" required>
   </div>
   {% endif %}
@@ -15,7 +15,7 @@
     <input type="text" class="form-control" name="name" value="{{ room.name if room else '' }}" required>
   </div>
   <div class="mb-3">
-    <label class="form-label">Zone</label>
+    <label class="form-label">{{ t('gks.admin.copy.zone_a8a06e4', "Zone") }}</label>
     <input type="text" class="form-control" name="zone" value="{{ room.zone if room else 'village' }}">
   </div>
   <div class="mb-3">
@@ -23,16 +23,16 @@
     <textarea class="form-control" name="description" rows="3">{{ room.description if room else '' }}</textarea>
   </div>
   <div class="mb-3">
-    <label class="form-label">Wandering mob (optional)</label>
+    <label class="form-label">{{ t('gks.admin.copy.wandering_mob_optional_bab8c24', "Wandering mob (optional)") }}</label>
     <select class="form-select" name="mob_template_id">
-      <option value="">— none —</option>
+      <option value="">{{ t('gks.admin.copy.none_13915b1', "— none —") }}</option>
       {% for mob in mobs %}
       <option value="{{ mob.id }}" {{ 'selected' if room and room.mob_template_id == mob.id }}>{{ mob.name }} (lvl {{ mob.level }})</option>
       {% endfor %}
     </select>
   </div>
   <div class="mb-3">
-    <label class="form-label">Special feature</label>
+    <label class="form-label">{{ t('gks.admin.copy.special_feature_5a9589a', "Special feature") }}</label>
     <select class="form-select" name="feature">
       {% for f in feature_choices %}
       <option value="{{ f }}" {{ 'selected' if room and (room.feature or '') == f }}>{{ f or '— none —' }}</option>
@@ -44,9 +44,9 @@
 </form>
 
 {% if room %}
-<h5>Exits</h5>
+<h5>{{ t('gks.admin.copy.exits_5e56101', "Exits") }}</h5>
 <table class="table table-sm table-striped">
-  <thead><tr><th>Direction</th><th>Target room</th><th></th></tr></thead>
+  <thead><tr><th>{{ t('gks.admin.copy.direction_9c8a957', "Direction") }}</th><th>{{ t('gks.admin.copy.target_room_1355d7a', "Target room") }}</th><th></th></tr></thead>
   <tbody>
     {% for e in room.exits %}
     <tr>
@@ -60,7 +60,7 @@
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="3" class="text-center" style="color:#007700;">No exits yet.</td></tr>
+    <tr><td colspan="3" class="text-center" style="color:#007700;">{{ t('gks.admin.copy.no_exits_yet_878242d', "No exits yet.") }}</td></tr>
     {% endfor %}
   </tbody>
 </table>
@@ -68,7 +68,7 @@
 <form method="post" action="{{ url_for('mud_admin.new_exit', room_id=room.id) }}" class="d-flex gap-2 align-items-end flex-wrap">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div>
-    <label class="form-label mb-0">Direction</label>
+    <label class="form-label mb-0">{{ t('gks.admin.copy.direction_9c8a957', "Direction") }}</label>
     <select class="form-select form-select-sm" name="direction">
       {% for d in ['north','south','east','west','up','down','northeast','northwest','southeast','southwest'] %}
       <option value="{{ d }}">{{ d }}</option>
@@ -76,14 +76,14 @@
     </select>
   </div>
   <div>
-    <label class="form-label mb-0">Target room</label>
+    <label class="form-label mb-0">{{ t('gks.admin.copy.target_room_1355d7a', "Target room") }}</label>
     <select class="form-select form-select-sm" name="target_room_id">
       {% for r in all_rooms %}
       <option value="{{ r.id }}">{{ r.zone }} / {{ r.name }}</option>
       {% endfor %}
     </select>
   </div>
-  <button type="submit" class="btn btn-sm btn-primary">Add Exit</button>
+  <button type="submit" class="btn btn-sm btn-primary">{{ t('gks.admin.copy.add_exit_1b4323b', "Add Exit") }}</button>
 </form>
 {% endif %}
 {% endblock %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Game Categories — Admin — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.game_categories_admin_b1f2814', "Game Categories — Admin —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -44,7 +44,7 @@
             <th>{{ t('ui.name', 'Name') }}</th>
             <th>{{ t('ui.slug', 'Slug') }}</th>
             <th>{{ t('ui.sort_order', 'Sort Order') }}</th>
-            <th>Menu</th>
+            <th>{{ t('gks.admin.copy.menu_99af660', "Menu") }}</th>
             <th>{{ t('ui.actions', 'Actions') }}</th>
         </tr>
     </thead>
@@ -57,9 +57,9 @@
             <td><code>{{ cat.sort_order }}</code></td>
             <td>
                 {% if cat.as_submenu %}
-                <span class="badge bg-primary">Submenu section</span>
+                <span class="badge bg-primary">{{ t('gks.admin.copy.submenu_section_9dfd2a5', "Submenu section") }}</span>
                 {% else %}
-                <span style="color:#007700;">Inline</span>
+                <span style="color:#007700;">{{ t('gks.admin.copy.inline_99ed40a', "Inline") }}</span>
                 {% endif %}
             </td>
             <td>
@@ -81,7 +81,7 @@
             </td>
         </tr>
         {% else %}
-        <tr><td colspan="6" class="text-center" style="color:#007700;">No categories yet.</td></tr>
+        <tr><td colspan="6" class="text-center" style="color:#007700;">{{ t('gks.admin.copy.no_categories_yet_7373b47', "No categories yet.") }}</td></tr>
         {% endfor %}
     </tbody>
 </table>

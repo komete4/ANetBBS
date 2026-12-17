@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Admin Dashboard - {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.admin_dashboard_9ce5ab7', "Admin Dashboard -") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -18,7 +18,7 @@
     <span class="text-muted ms-2">({{ update_banner.size_mb }} MB)</span>
   </div>
   <a href="{{ url_for('upgrades_admin.index') }}" class="btn btn-sm btn-success">
-    <i class="bi bi-download"></i> Review &amp; install
+    <i class="bi bi-download"></i> {{ t('gks.admin.copy.review_install_6d48e3f', "Review & install") }}
   </a>
 </div>
 {% endif %}
@@ -195,7 +195,7 @@
     <!-- Online Users -->
     <div class="col-md-4">
         <div class="card">
-            <div class="card-header"><i class="bi bi-circle-fill text-success"></i> Online Users ({{ stats.online_users }})</div>
+            <div class="card-header"><i class="bi bi-circle-fill text-success"></i> {{ t('gks.admin.copy.online_users_39675a6', "Online Users (") }}{{ stats.online_users }})</div>
             <div class="card-body">
                 {% if online_sessions %}
                     {% for session in online_sessions %}

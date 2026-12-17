@@ -12,18 +12,26 @@ from flask import (Blueprint, render_template, request, redirect, url_for,
 from flask_login import login_required, current_user
 from wtforms import StringField, IntegerField, TextAreaField, SubmitField
 from wtforms.validators import DataRequired, Length, NumberRange, Optional
-from flask_wtf import FlaskForm
 
 from ..models import db, InstantMessage
 from ..msp.client import send_msp
 from ..msp.protocol import MSP_DEFAULT_PORT
 from ..features.rate_limit import rate_limit, _user_or_ip
+from ..features.i18n import translate
+from .localized_form import LocalizedForm
 
 
 imsg_bp = Blueprint('imsg', __name__, url_prefix='/imsg')
 
 
-class SendForm(FlaskForm):
+class SendForm(LocalizedForm):
+    label_keys = {
+        'host': 'gks.web.form.remote_bbs_host',
+        'port': 'gks.web.form.msp_port',
+        'recipient': 'gks.web.form.msp_recipient',
+        'message': 'gks.web.form.message',
+        'submit': 'gks.web.form.send',
+    }
     # Either field can be empty if the other contains "user@host".
     host = StringField('Remote BBS Host',
                        validators=[Optional(), Length(max=120)])
@@ -88,7 +96,7 @@ def send():
             host_raw = possible_host
 
         if not recipient_raw or not host_raw:
-            flash('Need both a recipient and a host (or paste "user@host").',
+            flash(translate('gks.web.imsg.recipient_required', 'Need both a recipient and a host (or paste "user@host").'),
                   'danger')
             return render_template('imsg/send.html', form=form)
 
@@ -113,12 +121,10 @@ def send():
             sender_system=bbs_name,
         )
         if ok:
-            flash(f'Instant message sent to {recipient_raw} @ {host_raw}.',
+            flash(translate('gks.web.imsg.sent', 'Instant message sent to {recipient} @ {host}.', recipient=recipient_raw, host=host_raw),
                   'success')
             return redirect(url_for('imsg.inbox'))
-        flash(f'Could not deliver to {recipient_raw}@{host_raw}:'
-              f'{form.port.data or MSP_DEFAULT_PORT} — host unreachable, '
-              'MSP service not running, or firewalled.', 'danger')
+        flash(translate('gks.web.imsg.unreachable', 'Could not deliver to {recipient}@{host}:{port} — host unreachable, MSP service not running, or firewalled.', recipient=recipient_raw, host=host_raw, port=form.port.data or MSP_DEFAULT_PORT), 'danger')
     return render_template('imsg/send.html', form=form)
 
 
@@ -138,11 +144,11 @@ def mark_read(msg_id):
 def delete(msg_id):
     im = InstantMessage.query.get_or_404(msg_id)
     if im.recipient_id != current_user.id and not current_user.is_admin:
-        flash('Not your message.', 'warning')
+        flash(translate('gks.web.imsg.not_yours', 'Not your message.'), 'warning')
         return redirect(url_for('imsg.inbox'))
     db.session.delete(im)
     db.session.commit()
-    flash('Deleted.', 'success')
+    flash(translate('gks.web.imsg.deleted', 'Deleted.'), 'success')
     return redirect(url_for('imsg.inbox'))
 
 
@@ -210,11 +216,11 @@ def directory():
 def directory_refresh():
     """Manually re-pull sbbsimsg.lst from the master URL."""
     if not current_user.is_admin:
-        flash('Sysop only.', 'warning')
+        flash(translate('gks.web.imsg.sysop_only', 'Sysop only.'), 'warning')
         return redirect(url_for('imsg.directory'))
     from ..msp.directory import refresh as refresh_dir
     n = refresh_dir(current_app._get_current_object())
-    flash(f'Directory refreshed — {n} entries active.', 'success')
+    flash(translate('gks.web.imsg.directory_refreshed', 'Directory refreshed — {count} entries active.', count=n), 'success')
     return redirect(url_for('imsg.directory'))
 
 

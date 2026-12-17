@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Caller Log{% endblock %}
+{% block title %}{{ t('gks.admin.copy.caller_log_d980f3c', "Caller Log") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-list-ul"></i> {{ t('ui.caller_log', 'Caller Log') }}</h1>
-    <p>Recent connections across all protocols.</p>
+    <p>{{ t('gks.admin.copy.recent_connections_across_all_protocols_4cf9d0f', "Recent connections across all protocols.") }}</p>
 </div>
 
 <div class="card">
@@ -27,7 +27,7 @@
             {% endfor %}
             </tbody>
         </table>
-    {% else %}<div class="p-3 text-muted">No callers logged yet.</div>{% endif %}
+    {% else %}<div class="p-3 text-muted">{{ t('gks.admin.copy.no_callers_logged_yet_cfde9f0', "No callers logged yet.") }}</div>{% endif %}
     </div>
 </div>
 

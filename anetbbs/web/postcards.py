@@ -24,6 +24,7 @@ from ..features.ansi_png import render_grid_png
 from ..features.rate_limit import rate_limit, _user_or_ip
 from ..models import Postcard, db
 from .ansi_editor import _slugify, render_ansi_text
+from ..features.i18n import translate
 
 postcards_bp = Blueprint('postcards', __name__, url_prefix='/postcards')
 
@@ -142,7 +143,7 @@ def delete(slug):
     _require_owner_or_403(card)
     db.session.delete(card)
     db.session.commit()
-    flash(f'Deleted "{card.name}".', 'success')
+    flash(translate('gks.web.postcards.deleted', 'Deleted "{name}".', name=card.name), 'success')
     return redirect(url_for('postcards.index'))
 
 

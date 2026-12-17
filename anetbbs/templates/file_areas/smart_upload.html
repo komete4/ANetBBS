@@ -1,13 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Smart Upload{% endblock %}
+{% block title %}{{ t("gks.web.smart_upload", "Smart Upload") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-cloud-arrow-up"></i> {{ t('ui.heading.smart_upload', 'Smart Upload') }}</h1>
-    <p>Upload a file. We auto-detect the target file area from the filename
-       (e.g. <code>FILES.GAMES_lord.zip</code> {{ t('errors.or', 'or') }} <code>foo[FILES.UTILS].zip</code>),
-       or pick one manually.</p>
+    <p>{{ t("gks.web.upload_a_file_we_auto_detect_the_target", "Upload a file. We auto-detect the target file area from the filename (e.g.") }} <code>FILES.GAMES_lord.zip</code> {{ t('errors.or', 'or') }} <code>foo[FILES.UTILS].zip</code>{{ t("gks.web.or_pick_one_manually", "), or pick one manually.") }}</p>
 </div>
 
 <form method="post" enctype="multipart/form-data" class="card">
@@ -16,8 +14,7 @@
         <div class="mb-3">
             <label class="form-label">{{ t('ui.file', 'File') }}</label>
             <input type="file" name="file" class="form-control" required>
-            <div class="form-text">Tip: prefix with <code>AREATAG_</code> or
-                include <code>[AREATAG]</code> for auto-detection.</div>
+            <div class="form-text">{{ t("gks.web.tip_prefix_with", "Tip: prefix with") }} <code>AREATAG_</code> {{ t("gks.web.or_include", "or include") }} <code>[AREATAG]</code> {{ t("gks.web.for_auto_detection", "for auto-detection.") }}</div>
         </div>
         <div class="mb-3">
             <label class="form-label">{{ t('web.user.force_area_optional', 'Force area (optional)') }}</label>

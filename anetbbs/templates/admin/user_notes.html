@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 
-{% block title %}Notes — {{ target.username }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.notes_33d5aa6', "Notes —") }} {{ target.username }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-journal-text"></i> Sysop Notes — {{ target.username }}</h1>
+    <h1><i class="bi bi-journal-text"></i> {{ t('gks.admin.copy.sysop_notes_00aa66d', "Sysop Notes —") }} {{ target.username }}</h1>
     <p>{{ t('admin.daily.private_notes', 'Private notes visible only to admins.') }}</p>
 </div>
 

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Board Management - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.board_management_admin_8dffc10', "Board Management - Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -48,7 +48,7 @@
                             <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-arrow-down"></i></button>
                         </form>
                         <a href="{{ url_for('admin.edit_board', board_id=board.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i></a>
-                        <a href="{{ url_for('admin.board_moderators', board_id=board.id) }}" class="btn btn-sm btn-secondary" title="Moderators"><i class="bi bi-person-badge"></i></a>
+                        <a href="{{ url_for('admin.board_moderators', board_id=board.id) }}" class="btn btn-sm btn-secondary" title="{{ t('gks.admin.copy.moderators_0f118fc', "Moderators") }}"><i class="bi bi-person-badge"></i></a>
                         <a href="{{ url_for('admin.delete_board', board_id=board.id) }}" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></a>
                     </td>
                 </tr>

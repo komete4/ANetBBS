@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}RSS River — All Feeds{% endblock %}
+{% block title %}{{ t("gks.web.rss_river_all_feeds", "RSS River — All Feeds") }}{% endblock %}
 {% block content %}
 <style>
 .rss-item-card { transition: box-shadow .12s; }
@@ -19,7 +19,7 @@
 
 <div class="d-flex flex-wrap gap-2 mb-4">
   <a href="{{ url_for('rss.index') }}" class="btn btn-secondary">
-    <i class="bi bi-arrow-left"></i> Feeds
+    <i class="bi bi-arrow-left"></i> {{ t("gks.web.feeds", "Feeds") }}
   </a>
   <form method="post" action="{{ url_for('rss.mark_all_read') }}" class="d-inline">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -46,7 +46,7 @@
           <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
             <h6 class="mb-0 {{ 'fw-bold' if is_unread else 'text-muted' }}">
               {% if is_unread %}
-              <span class="badge bg-primary me-1" style="font-size:.6rem">NEW</span>
+              <span class="badge bg-primary me-1" style="font-size:.6rem">{{ t("gks.web.new_a253ff", "NEW") }}</span>
               {% endif %}
               <a href="{{ url_for('rss.view_feed', feed_id=item.feed.id) }}"
                  class="badge bg-secondary text-decoration-none me-1"
@@ -69,7 +69,7 @@
             {% if item.link %}
             <a href="{{ item.link }}" target="_blank" rel="noopener"
                class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem">
-              <i class="bi bi-box-arrow-up-right"></i> Original
+              <i class="bi bi-box-arrow-up-right"></i> {{ t("gks.web.original", "Original") }}
             </a>
             {% endif %}
           </div>

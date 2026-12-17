@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Security Updates{% endblock %}
+{% block title %}{{ t('gks.admin.copy.security_updates_d3b7222', "Security Updates") }}{% endblock %}
 
 {% block head %}
 {{ super() if super }}
@@ -26,12 +26,10 @@
         </h1>
         <div class="text-white-50 mt-1">
           {% if report %}
-            {{ report.apt_total }} apt updates pending
-            ({{ report.apt_security }} security),
-            {{ report.pip_total }} pip outdated.
-            Last scanned: {{ report.generated_at }}.
+            {{ report.apt_total }} {{ t('gks.admin.copy.apt_updates_pending_490dcdb', "apt updates pending (") }}{{ report.apt_security }} {{ t('gks.admin.copy.security_b8e4d75', "security),") }}
+            {{ report.pip_total }} {{ t('gks.admin.copy.pip_outdated_last_scanned_474c67e', "pip outdated. Last scanned:") }} {{ report.generated_at }}.
           {% else %}
-            No scan has run yet on this install.
+            {{ t('gks.admin.copy.no_scan_has_run_yet_on_this_install_19106ec', "No scan has run yet on this install.") }}
           {% endif %}
         </div>
       </div>
@@ -64,9 +62,9 @@
     <div class="card sec-card mb-3">
       <div class="card-header bg-light d-flex justify-content-between align-items-center">
         <strong><i class="bi bi-ubuntu"></i> {{ t('admin.security.apt', 'OS packages (apt)') }}</strong>
-        <span class="sec-meta">{{ report.apt_total }} total
+        <span class="sec-meta">{{ report.apt_total }} {{ t('gks.admin.copy.total_1123987', "total") }}
           {% if report.apt_security %}
-            · <span class="badge sec-pill-security">{{ report.apt_security }} security</span>
+            · <span class="badge sec-pill-security">{{ report.apt_security }} {{ t('gks.admin.copy.security_5d2d3ce', "security") }}</span>
           {% endif %}
         </span>
       </div>
@@ -110,7 +108,7 @@
     <div class="card sec-card">
       <div class="card-header bg-light d-flex justify-content-between align-items-center">
         <strong><i class="bi bi-filetype-py"></i> {{ t('admin.security.pip', 'Python packages (pip)') }}</strong>
-        <span class="sec-meta">{{ report.pip_total }} outdated</span>
+        <span class="sec-meta">{{ report.pip_total }} {{ t('gks.admin.copy.outdated_ee3cade', "outdated") }}</span>
       </div>
       <div class="card-body p-0">
         {% if not report.pip %}
@@ -134,7 +132,7 @@
       </div>
       {% if report.pip %}
         <div class="card-footer sec-meta">
-          To upgrade everything inside the install venv:
+          {{ t('gks.admin.copy.to_upgrade_everything_inside_the_install_venv_53dd8ac', "To upgrade everything inside the install venv:") }}
           <code>sudo -u anetbbs venv/bin/pip install -U &lt;package&gt;</code>.
           Pip doesn't expose CVE data — none of these are flagged as
           security by default. Install <code>pip-audit</code> for that.
@@ -146,13 +144,13 @@
     {% if report.pip_pinned %}
     <div class="card sec-card mt-3">
       <div class="card-header bg-light d-flex justify-content-between align-items-center">
-        <strong><i class="bi bi-lock"></i> Intentionally pinned packages</strong>
-        <span class="sec-meta">{{ report.pip_pinned | length }} pinned — do not upgrade</span>
+        <strong><i class="bi bi-lock"></i> {{ t('gks.admin.copy.intentionally_pinned_packages_cd4c682', "Intentionally pinned packages") }}</strong>
+        <span class="sec-meta">{{ report.pip_pinned | length }} {{ t('gks.admin.copy.pinned_do_not_upgrade_275fc11', "pinned — do not upgrade") }}</span>
       </div>
       <div class="card-body p-0">
         <table class="table table-sm mb-0 align-middle">
           <thead class="table-light">
-            <tr><th>{{ t('admin.security.package', 'Package') }}</th><th>{{ t('admin.security.current', 'Current') }}</th><th>Latest (ignored)</th><th>{{ t('ui.reason', 'Reason') }}</th></tr>
+            <tr><th>{{ t('admin.security.package', 'Package') }}</th><th>{{ t('admin.security.current', 'Current') }}</th><th>{{ t('gks.admin.copy.latest_ignored_130d52c', "Latest (ignored)") }}</th><th>{{ t('ui.reason', 'Reason') }}</th></tr>
           </thead>
           <tbody>
             {% for u in report.pip_pinned %}
@@ -170,9 +168,9 @@
     {% endif %}
 
     <div class="text-end mt-3 sec-meta">
-      Report file: <code>logs/security-report.json</code>.
+      {{ t('gks.admin.copy.report_file_4dec015', "Report file:") }} <code>logs/security-report.json</code>.
       Driven by the
-      {% if event_id %}<a href="{{ url_for('events_admin.edit', eid=event_id) }}">scheduled event</a>{% else %}<code>security_check</code> handler{% endif %}.
+      {% if event_id %}<a href="{{ url_for('events_admin.edit', eid=event_id) }}">{{ t('gks.admin.copy.scheduled_event_19c40f8', "scheduled event") }}</a>{% else %}<code>security_check</code> {{ t('gks.admin.copy.handler_3128389', "handler") }}{% endif %}.
     </div>
   {% endif %}
 </div>

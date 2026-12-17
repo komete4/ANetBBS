@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}The Shattered Realm — Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.the_shattered_realm_admin_edaa8b0', "The Shattered Realm — Admin") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
   <h1><i class="bi bi-map"></i> The Shattered Realm</h1>
@@ -14,28 +14,28 @@
     <div class="card p-3">
       <h5><i class="bi bi-door-open"></i> {{ t('home.index.rooms', 'Rooms') }}</h5>
       <p>{{ room_count }} room(s)</p>
-      <a href="{{ url_for('mud_admin.list_rooms') }}" class="btn btn-primary btn-sm">Manage Rooms</a>
+      <a href="{{ url_for('mud_admin.list_rooms') }}" class="btn btn-primary btn-sm">{{ t('gks.admin.copy.manage_rooms_7883c00', "Manage Rooms") }}</a>
     </div>
   </div>
   <div class="col-md-4">
     <div class="card p-3">
       <h5><i class="bi bi-bag"></i> {{ t('ui.items', 'Items') }}</h5>
       <p>{{ item_count }} item(s)</p>
-      <a href="{{ url_for('mud_admin.list_items') }}" class="btn btn-primary btn-sm">Manage Items</a>
+      <a href="{{ url_for('mud_admin.list_items') }}" class="btn btn-primary btn-sm">{{ t('gks.admin.copy.manage_items_3e468ff', "Manage Items") }}</a>
     </div>
   </div>
   <div class="col-md-4">
     <div class="card p-3">
-      <h5><i class="bi bi-bug"></i> Mobs</h5>
+      <h5><i class="bi bi-bug"></i> {{ t('gks.admin.copy.mobs_083013f', "Mobs") }}</h5>
       <p>{{ mob_count }} mob template(s)</p>
-      <a href="{{ url_for('mud_admin.list_mobs') }}" class="btn btn-primary btn-sm">Manage Mobs</a>
+      <a href="{{ url_for('mud_admin.list_mobs') }}" class="btn btn-primary btn-sm">{{ t('gks.admin.copy.manage_mobs_386bcaa', "Manage Mobs") }}</a>
     </div>
   </div>
   <div class="col-md-4">
     <div class="card p-3">
-      <h5><i class="bi bi-flag"></i> Quests</h5>
+      <h5><i class="bi bi-flag"></i> {{ t('gks.admin.copy.quests_60d40d9', "Quests") }}</h5>
       <p>{{ quest_count }} quest(s)</p>
-      <a href="{{ url_for('mud_admin.list_quests') }}" class="btn btn-primary btn-sm">Manage Quests</a>
+      <a href="{{ url_for('mud_admin.list_quests') }}" class="btn btn-primary btn-sm">{{ t('gks.admin.copy.manage_quests_4ac04bf', "Manage Quests") }}</a>
     </div>
   </div>
 </div>

@@ -7,6 +7,7 @@ lightbar returns exactly the same way it already did for the
 ascii/petscii branches' read_line()-based menus.
 """
 import asyncio
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -140,6 +141,23 @@ class LoginLightbarNavigationTests(unittest.TestCase):
         asyncio.run(session._login_lightbar_menu('Test BBS'))
         out = bytes(writer.written)
         self.assertTrue(out.endswith(b'\x1b[2J\x1b[H'))
+
+    def test_spanish_login_preserves_cp437_and_box_edges(self):
+        from anetbbs.features.i18n import DEFAULT_TRANSLATIONS
+
+        session, writer = _make_session(forced_term_mode='ansi')
+        session.config['terminal_language'] = 'es'
+        session._prompt_catalogue = ('es', DEFAULT_TRANSLATIONS['es'])
+        session.read_key_arrow = _queue_keys(['N'])
+        self.assertEqual(asyncio.run(session._login_lightbar_menu('¡BBS España!')), '2')
+        text = bytes(writer.written).decode('cp437')
+        self.assertIn('Bienvenido a ¡BBS España!', text)
+        self.assertIn('Iniciar sesión', text)
+        self.assertIn('Registro de usuario', text)
+        rows = [line for line in re.sub(r'\x1b\[[0-9;]*[a-zA-Z]', '', text).splitlines()
+                if line.startswith('║')]
+        self.assertTrue(rows)
+        self.assertTrue(all(row.endswith('║') and len(row) == 42 for row in rows))
 
 
 class LoginScreenLightbarDispatchTests(unittest.TestCase):

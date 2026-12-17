@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Time Budgets{% endblock %}
+{% block title %}{{ t('gks.admin.copy.time_budgets_2da130f', "Time Budgets") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-clock"></i> {{ t('ui.heading.time_budgets', 'Time Budgets') }}</h1>
@@ -19,7 +19,7 @@
             <input type="number" name="user_id" class="form-control" required>
         </div>
         <div class="col-md-3">
-            <label class="form-label small mb-0">Per-session limit (min)</label>
+            <label class="form-label small mb-0">{{ t('gks.admin.copy.per_session_limit_min_a204501', "Per-session limit (min)") }}</label>
             <input type="number" name="time_limit_min" class="form-control" value="0">
         </div>
         <div class="col-md-3">
@@ -34,7 +34,7 @@
             <button class="btn btn-primary w-100"><i class="bi bi-save"></i></button>
         </div>
     </div>
-    <div class="form-text small">0 = no limit. Bank carries unused daily minutes forward.</div>
+    <div class="form-text small">{{ t('gks.admin.copy.0_no_limit_bank_carries_unused_daily_minutes_forward_313d2a1', "0 = no limit. Bank carries unused daily minutes forward.") }}</div>
 </form>
 
 <table class="table table-sm">
@@ -42,7 +42,7 @@
         <tr>
             <th>ID</th>
             <th>{{ t('ui.user', 'User') }}</th>
-            <th>Per-session (min)</th>
+            <th>{{ t('gks.admin.copy.per_session_min_60df4c0', "Per-session (min)") }}</th>
             <th>{{ t('admin.ui.daily_min', 'Daily (min)') }}</th>
             <th>{{ t('admin.ui.bank_min', 'Bank (min)') }}</th>
         </tr>
@@ -57,7 +57,7 @@
         <td>{{ budget.bank_minutes if budget else 0 }}</td>
     </tr>
     {% else %}
-    <tr><td colspan="5" class="text-muted">No users.</td></tr>
+    <tr><td colspan="5" class="text-muted">{{ t('gks.admin.copy.no_users_5bf7617', "No users.") }}</td></tr>
     {% endfor %}
     </tbody>
 </table>

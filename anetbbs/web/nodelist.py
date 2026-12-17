@@ -141,8 +141,7 @@ def admin_bulk_import():
                 nl = import_from_path(path, domain=domain)
                 imported += 1
                 flash(
-                    f'{filename}: imported {nl.entry_count} entries '
-                    f'(day {nl.day_of_year}, domain {domain})',
+                    translate('gks.web.nodelist.imported', '{filename}: imported {count} entries (day {day}, domain {domain})', filename=filename, count=nl.entry_count, day=nl.day_of_year, domain=domain),
                     'success')
             except Exception as exc:
                 db.session.rollback()

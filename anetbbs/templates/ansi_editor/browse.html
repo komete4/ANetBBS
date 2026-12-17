@@ -1,18 +1,17 @@
 {% extends "base.html" %}
 
-{% block title %}Browse ANSI files{% endblock %}
+{% block title %}{{ t("gks.web.browse_ansi_files", "Browse ANSI files") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-folder2-open"></i> {{ t('ui.heading.browse_ansi_files_on_disk', 'Browse ANSI files on disk') }}</h1>
-    <p>Real <code>.ans</code> files under each configured directory (set via
-        <code>ANSI_EDITOR_BROWSE_DIRS</code>) — separate from, and in addition
-        to, the art library above.</p>
+    <p>{{ t("gks.web.real", "Real") }} <code>.ans</code> {{ t("gks.web.files_under_each_configured_directory_set_via", "files under each configured directory (set via") }}
+        <code>ANSI_EDITOR_BROWSE_DIRS</code>{{ t("gks.web.separate_from_and_in_addition_to_the_art", ") — separate from, and in addition to, the art library above.") }}</p>
 </div>
 
 {% if art_id %}
 <div class="alert alert-info">
-    Saving <strong>this piece</strong> to disk — pick a directory and filename below.
+    {{ t("gks.web.saving", "Saving") }} <strong>{{ t("gks.web.this_piece", "this piece") }}</strong> {{ t("gks.web.to_disk_pick_a_directory_and_filename_below", "to disk — pick a directory and filename below.") }}
 </div>
 {% endif %}
 

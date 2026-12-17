@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Playing {{ game.name }} — {{ config.BBS_NAME }}</title>
+<title>{{ t("gks.web.playing", "Playing") }} {{ game.name }} — {{ config.BBS_NAME }}</title>
 {% if csrf_token is defined %}
 <meta name="csrf-token" content="{{ csrf_token() }}">
 {% endif %}

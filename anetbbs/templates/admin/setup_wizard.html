@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 
-{% block title %}Setup Wizard{% endblock %}
+{% block title %}{{ t('gks.admin.copy.setup_wizard_13d1624', "Setup Wizard") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-magic"></i> {{ t('ui.heading.setup_wizard', 'Setup Wizard') }}</h1>
-    <p>One-stop checklist for new ANetBBS installs.</p>
+    <p>{{ t('gks.admin.copy.one_stop_checklist_for_new_anetbbs_installs_e4c9576', "One-stop checklist for new ANetBBS installs.") }}</p>
 </div>
 
 <div class="card mb-3">
-    <div class="card-header">Status checklist</div>
+    <div class="card-header">{{ t('gks.admin.copy.status_checklist_7adbdae', "Status checklist") }}</div>
     <div class="card-body">
         <ul class="list-unstyled mb-0">
-            <li>{{ '✅' if progress.has_admin else '⬜' }} Sysop user exists</li>
-            <li>{{ '✅' if progress.has_motd else '⬜' }} MOTD pool populated</li>
-            <li>{{ '✅' if progress.has_network else '⬜' }} Echomail network configured (<a href="{{ url_for('echomail_admin.dashboard') }}">configure</a>)</li>
-            <li>{{ '✅' if progress.has_areas else '⬜' }} Echo areas subscribed (<a href="{{ url_for('admin.default_echos') }}">configure</a>)</li>
-            <li>{{ '✅' if progress.has_menus else '⬜' }} BBS menus seeded (auto on first deploy)</li>
-            <li>{{ '✅' if progress.has_dial else '⬜' }} Dial-out directory populated</li>
+            <li>{{ '✅' if progress.has_admin else '⬜' }} {{ t('gks.admin.copy.sysop_user_exists_7885455', "Sysop user exists") }}</li>
+            <li>{{ '✅' if progress.has_motd else '⬜' }} {{ t('gks.admin.copy.motd_pool_populated_18d972b', "MOTD pool populated") }}</li>
+            <li>{{ '✅' if progress.has_network else '⬜' }} {{ t('gks.admin.copy.echomail_network_configured_a70d02f', "Echomail network configured (") }}<a href="{{ url_for('echomail_admin.dashboard') }}">{{ t('gks.admin.copy.configure_90d08e5', "configure") }}</a>)</li>
+            <li>{{ '✅' if progress.has_areas else '⬜' }} {{ t('gks.admin.copy.echo_areas_subscribed_9a8587f', "Echo areas subscribed (") }}<a href="{{ url_for('admin.default_echos') }}">{{ t('gks.admin.copy.configure_90d08e5', "configure") }}</a>)</li>
+            <li>{{ '✅' if progress.has_menus else '⬜' }} {{ t('gks.admin.copy.bbs_menus_seeded_auto_on_first_deploy_ed39c31', "BBS menus seeded (auto on first deploy)") }}</li>
+            <li>{{ '✅' if progress.has_dial else '⬜' }} {{ t('gks.admin.copy.dial_out_directory_populated_9c6a05a', "Dial-out directory populated") }}</li>
         </ul>
     </div>
 </div>
@@ -29,20 +29,20 @@
         <div class="row g-2 mb-3">
             <div class="col-md-6"><label class="form-label">{{ t('ui.bbs_name', 'BBS Name') }}</label>
                 <input type="text" name="bbs_name" class="form-control" value="{{ config.BBS_NAME or '' }}"></div>
-            <div class="col-md-6"><label class="form-label">Sysop Name</label>
+            <div class="col-md-6"><label class="form-label">{{ t('gks.admin.copy.sysop_name_d38c62e', "Sysop Name") }}</label>
                 <input type="text" name="sysop_name" class="form-control" value="{{ current_user.display_name or current_user.username }}"></div>
         </div>
 
-        <h6>Federation</h6>
+        <h6>{{ t('gks.admin.copy.federation_f8c6e80', "Federation") }}</h6>
         <div class="mb-3 text-muted small">
-            Register this BBS in the public <code>anetbbs.lst</code> so
+            {{ t('gks.admin.copy.register_this_bbs_in_the_public_d1b07ac', "Register this BBS in the public") }} <code>anetbbs.lst</code> so
             users of other ANetBBS installs can find you. The hub at
             <code>{{ config.REGISTRY_URL or 'https://bbs.a-net.fyi' }}</code>
             mails a verification link before listing — nothing goes live
             without your confirmation.
         </div>
         <div class="row g-2 mb-2">
-            <div class="col-md-6"><label class="form-label">Sysop Email</label>
+            <div class="col-md-6"><label class="form-label">{{ t('gks.admin.copy.sysop_email_72d1efe', "Sysop Email") }}</label>
                 <input type="email" name="sysop_email" class="form-control"
                        value="{{ config.SYSOP_EMAIL or '' }}"
                        placeholder="you@example.com"></div>
@@ -56,15 +56,13 @@
                    name="federation_register" id="cb_fed"
                    {% if not config.REGISTRY_SELF_REGISTER %}checked{% endif %}>
             <label for="cb_fed" class="form-check-label">
-                Register with the federation hub now (an email verification
-                link will be sent). Skip if you only intend to run this
-                privately.
+                {{ t('gks.admin.copy.register_with_the_federation_hub_now_an_email_verificat_fc1cf77', "Register with the federation hub now (an email verification link will be sent). Skip if you only intend to run this privately.") }}
             </label>
         </div>
         <div class="mb-3">
             <button type="button" id="cb_fed_test"
                     class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-broadcast"></i> Test hub connection
+                <i class="bi bi-broadcast"></i> {{ t('gks.admin.copy.test_hub_connection_86abd25', "Test hub connection") }}
             </button>
             <span id="cb_fed_result" class="ms-2 small text-muted"></span>
         </div>
@@ -98,7 +96,7 @@
         })();
         </script>
 
-        <h6>Seed some MOTDs (welcome messages shown at random)</h6>
+        <h6>{{ t('gks.admin.copy.seed_some_motds_welcome_messages_shown_at_random_ef49738', "Seed some MOTDs (welcome messages shown at random)") }}</h6>
         <div class="mb-3">
             <input type="text" name="motd" class="form-control mb-1" value="Welcome back to {{ config.BBS_NAME or 'the BBS' }}!">
             <input type="text" name="motd" class="form-control mb-1" value="Did you know we have door games? Press G from the main menu.">
@@ -107,7 +105,7 @@
             <input type="text" name="motd" class="form-control mb-1" placeholder="{{ t('admin.advanced.custom_motd', '(custom MOTD)') }}">
         </div>
 
-        <h6>Pre-load the dial-out directory</h6>
+        <h6>{{ t('gks.admin.copy.pre_load_the_dial_out_directory_5ab99b0', "Pre-load the dial-out directory") }}</h6>
         <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" name="seed_dial" id="cb_dial" {% if not progress.has_dial %}checked{% endif %}>
             <label for="cb_dial" class="form-check-label">
@@ -116,7 +114,7 @@
             </label>
         </div>
 
-        <h6>Seed sample ANSI art</h6>
+        <h6>{{ t('gks.admin.copy.seed_sample_ansi_art_3daabe5', "Seed sample ANSI art") }}</h6>
         <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" name="seed_ansi" id="cb_ansi" checked>
             <label for="cb_ansi" class="form-check-label">

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Who's online @ {{ entry.name }} — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.who_s_online_72ed6e", "Who's online @") }} {{ entry.name }} — {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container my-4">
@@ -29,9 +29,7 @@
          style="background:#0a0a0a; border:1px solid #00ff00; padding:16px;">{{ text }}</pre>
     {% else %}
     <div class="alert alert-warning">
-        {{ t('web.user.no_reply_from', 'No reply from') }} <code>{{ entry.hostname }}</code>:11 (UDP). The remote
-        BBS may not be online, may not run a SYSTAT/Finger UDP service,
-        or may be blocking inbound UDP at the firewall.
+        {{ t('web.user.no_reply_from', 'No reply from') }} <code>{{ entry.hostname }}</code>{{ t("gks.web.11_udp_the_remote_bbs_may_not_be", ":11 (UDP). The remote BBS may not be online, may not run a SYSTAT/Finger UDP service, or may be blocking inbound UDP at the firewall.") }}
     </div>
     {% endif %}
 </div>

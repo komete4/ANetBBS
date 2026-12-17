@@ -47,28 +47,28 @@
 <div id="he-wrap">
 <div id="he-broke" style="display:none;background:#7b1c1c;color:#ffe0e0;padding:9px 14px;border-radius:8px;margin-bottom:8px;text-align:center;font-weight:bold;"></div>
 <div id="he-info">
-    <span>Difficulty: <span id="he-diff-label">Medium</span></span>
-    <span>Hand #<span id="he-hand-num">1</span></span>
+    <span>{{ t("gks.web.difficulty", "Difficulty:") }} <span id="he-diff-label">{{ t("gks.web.medium", "Medium") }}</span></span>
+    <span>{{ t("gks.web.hand", "Hand #") }}<span id="he-hand-num">1</span></span>
 </div>
 <div id="he-diff">
-    <button id="he-d-easy">Easy</button>
-    <button id="he-d-med" class="active">Medium</button>
-    <button id="he-d-hard">Hard</button>
+    <button id="he-d-easy">{{ t("gks.web.easy", "Easy") }}</button>
+    <button id="he-d-med" class="active">{{ t("gks.web.medium", "Medium") }}</button>
+    <button id="he-d-hard">{{ t("gks.web.hard", "Hard") }}</button>
 </div>
 <div id="he-table">
     <div id="he-players"></div>
     <div id="he-community"></div>
-    <div id="he-pot">Pot: 0</div>
+    <div id="he-pot">{{ t("gks.web.pot_0", "Pot: 0") }}</div>
 </div>
 <div id="he-user-area">
     <div id="he-user-cards"></div>
-    <div id="he-msg">Starting game...</div>
+    <div id="he-msg">{{ t("gks.web.starting_game", "Starting game...") }}</div>
     <div id="he-action-row">
-        <button id="he-btn-fold" disabled>Fold</button>
-        <button id="he-btn-check" disabled>Check</button>
-        <button id="he-btn-call" disabled>Call</button>
-        <button id="he-btn-raise" disabled>Raise</button>
-        <button id="he-btn-allin" disabled>All-In</button>
+        <button id="he-btn-fold" disabled>{{ t("gks.web.fold", "Fold") }}</button>
+        <button id="he-btn-check" disabled>{{ t("gks.web.check", "Check") }}</button>
+        <button id="he-btn-call" disabled>{{ t("gks.web.call", "Call") }}</button>
+        <button id="he-btn-raise" disabled>{{ t("gks.web.raise", "Raise") }}</button>
+        <button id="he-btn-allin" disabled>{{ t("gks.web.all_in", "All-In") }}</button>
     </div>
 </div>
 </div>

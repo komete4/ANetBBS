@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if game %}Edit{% else %}Add{% endif %} Game — Admin — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{% if game %}{{ t('gks.admin.copy.edit_464c4ff', "Edit") }}{% else %}{{ t('gks.admin.copy.add_9fd728c', "Add") }}{% endif %} {{ t('gks.admin.copy.game_admin_401827e', "Game — Admin —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -17,8 +17,8 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h3>{% if game %}<i class="bi bi-pencil"></i> Edit: {{ game.name }}
-        {% else %}<i class="bi bi-plus-circle"></i> Add New Game{% endif %}</h3>
+    <h3>{% if game %}<i class="bi bi-pencil"></i> {{ t('gks.admin.copy.edit_ba4df2e', "Edit:") }} {{ game.name }}
+        {% else %}<i class="bi bi-plus-circle"></i> {{ t('gks.admin.copy.add_new_game_a633097', "Add New Game") }}{% endif %}</h3>
     <a href="{{ url_for('games_admin.list_games') }}" class="btn btn-primary btn-sm">
         <i class="bi bi-arrow-left"></i> {{ t('ui.back', 'Back') }}
     </a>
@@ -30,7 +30,7 @@
 
     {% if form.errors %}
     <div class="alert alert-danger">
-        <strong><i class="bi bi-exclamation-triangle"></i> Save failed — fix the errors below:</strong>
+        <strong><i class="bi bi-exclamation-triangle"></i> {{ t('gks.admin.copy.save_failed_fix_the_errors_below_d535018', "Save failed — fix the errors below:") }}</strong>
         <ul class="mb-0">
             {% for field_name, errs in form.errors.items() %}
                 {% for err in errs %}
@@ -42,7 +42,7 @@
     {% endif %}
 
     <!-- Common Fields -->
-    <div class="section-header"><i class="bi bi-info-circle"></i> General</div>
+    <div class="section-header"><i class="bi bi-info-circle"></i> {{ t('gks.admin.copy.general_c910d47', "General") }}</div>
     <div class="row g-3 mb-2">
         <div class="col-md-6">
             {{ form.name.label(class="form-label") }}
@@ -51,7 +51,7 @@
         <div class="col-md-6">
             {{ form.slug.label(class="form-label") }}
             {{ form.slug(class="form-control") }}
-            <small style="color:#007700;">URL-safe name, e.g. "my-game"</small>
+            <small style="color:#007700;">{{ t('gks.admin.copy.url_safe_name_e_g_my_game_db0cd6b', "URL-safe name, e.g. \"my-game\"") }}</small>
         </div>
         <div class="col-12">
             {{ form.description.label(class="form-label") }}
@@ -60,7 +60,7 @@
         <div class="col-md-3">
             {{ form.category.label(class="form-label") }}
             {{ form.category(class="form-control") }}
-            <small style="color:#007700;"><a href="{{ url_for('games_admin.list_categories') }}" style="color:#007700;">Manage categories</a></small>
+            <small style="color:#007700;"><a href="{{ url_for('games_admin.list_categories') }}" style="color:#007700;">{{ t('gks.admin.copy.manage_categories_49cf9ec', "Manage categories") }}</a></small>
         </div>
         <div class="col-md-3">
             {{ form.game_type.label(class="form-label") }}
@@ -142,9 +142,7 @@
     <div class="row g-3 mb-3">
         <div class="col-md-12">
             <small style="color:#007700;">
-                Web/Terminal switches only matter for games with a real,
-                independent implementation on both front ends (currently just the
-                Ebook Reader) — turning one off there won't affect anything else.
+                {{ t('gks.admin.game.frontends_help', 'Web/Terminal switches only matter for games with a real, independent implementation on both front ends (currently just the Ebook Reader) — turning one off there won’t affect anything else.') }}
             </small>
         </div>
     </div>
@@ -184,7 +182,7 @@
 
     <!-- dosemu2 Door -->
     <div id="section_door_dosemu" class="game-type-section">
-        <div class="section-header"><i class="bi bi-terminal"></i> dosemu2 Door Settings</div>
+        <div class="section-header"><i class="bi bi-terminal"></i> {{ t('gks.admin.copy.dosemu2_door_settings_ac165dd', "dosemu2 Door Settings") }}</div>
         <div class="row g-3 mb-2">
             <div class="col-md-6">
                 {{ form.executable_path.label(class="form-label") }}
@@ -212,21 +210,16 @@
                 <div class="form-check">
                     {{ form.needs_fossil_driver(class="form-check-input") }}
                     {{ form.needs_fossil_driver.label(class="form-check-label") }}
-                    <small class="text-muted d-block">Only enable if this game requires a FOSSIL serial driver loaded before launch. Do NOT enable for TW2002 — dosemu2 virtual COM1 conflicts with FOSSIL drivers.</small>
+                    <small class="text-muted d-block">{{ t('gks.admin.game.fossil_help', 'Only enable if this game requires a FOSSIL serial driver loaded before launch. Do NOT enable for TW2002 — dosemu2 virtual COM1 conflicts with FOSSIL drivers.') }}</small>
                 </div>
             </div>
         </div>
         <div class="row g-3 mb-2">
             <div class="col-12">
                 <small class="text-muted">
-                    Drives inside DOS: <strong>G:</strong> = FOSSIL bundle,
-                    <strong>H:</strong> = game dir, <strong>I:</strong> = per-node temp (drop files).
-                    Set your game's drop-file path to <code>I:\</code> in its config.
-                    Requires dosemu2 (<code>sudo apt install dosemu2</code> on
-                    Debian/Ubuntu; on Fedora/RHEL enable RPM Fusion or a COPR
-                    providing it, then <code>dnf install dosemu2</code>; on
-                    Arch it's AUR-only, <code>yay -S dosemu2</code>; on
-                    openSUSE check the Packman repo or build from source).
+                    {{ t('gks.admin.copy.drives_inside_dos_3a1ee28', "Drives inside DOS:") }}
+                    {{ t('gks.admin.game.dosemu_drives', 'G: = FOSSIL bundle, H: = game directory, I: = per-node temporary directory (drop files). Set the game’s drop-file path to I:\\ in its configuration.') }}
+                    {{ t('gks.admin.game.dosemu_install', 'Requires dosemu2 (sudo apt install dosemu2 on Debian/Ubuntu; on Fedora/RHEL enable RPM Fusion or a suitable COPR, then run dnf install dosemu2; on Arch use yay -S dosemu2 from the AUR; on openSUSE check Packman or build from source).') }}
                 </small>
             </div>
         </div>
@@ -234,7 +227,7 @@
 
     <!-- Native Door -->
     <div id="section_door_native" class="game-type-section">
-        <div class="section-header"><i class="bi bi-cpu"></i> Native Door Settings</div>
+        <div class="section-header"><i class="bi bi-cpu"></i> {{ t('gks.admin.copy.native_door_settings_07b7d7f', "Native Door Settings") }}</div>
         <div class="row g-3 mb-2">
             <div class="col-md-6">
                 {{ form.executable_path.label(class="form-label") }}
@@ -247,34 +240,18 @@
             <div class="col-md-6">
                 {{ form.command_line_args.label(class="form-label") }}
                 {{ form.command_line_args(class="form-control") }}
-                <small class="text-muted">Real bug found live: if you pass the drop file path on
-                the command line (e.g. to satisfy OpenDoors' own <code>-D</code> flag), it
-                <strong>must</strong> be a separate token from the flag &mdash;
-                <code>-D %f</code> (with a space) works, but <code>-D%f</code> (no space)
-                silently fails and the door hangs waiting on a dropfile it never finds.
-                OpenDoors' command-line parser does an exact match against just
-                <code>D</code> after stripping one leading dash/slash, so a combined
-                <code>-D&lt;path&gt;</code> token never matches at all &mdash; confirmed directly
-                against OpenDoors' own <code>ODGetCommandLineParameter()</code>, not guessed.
-                This isn't specific to <code>-D</code>: every OpenDoors flag (<code>-N</code>,
-                <code>-P</code>, <code>-B</code>, <code>-L</code>, etc.) needs the same
-                space-separated form.</small>
+                <small class="text-muted">
+                    {{ t('gks.admin.game.opendoors_args', 'When passing the drop-file path on the command line, put a space between the OpenDoors flag and its value. -D %f works. -D%f fails silently and the game waits for a drop file it cannot find. ODGetCommandLineParameter() strips one leading dash or slash and compares the flag name exactly, so -D<path> never matches. Use the same space-separated syntax for the other flags (-N, -P, -B and -L).') }}
+                </small>
             </div>
             <div class="col-md-3">
                 {{ form.drop_file_type.label(class="form-label") }}
                 {{ form.drop_file_type(class="form-control") }}
-                <small class="text-muted">A third-party door using stock/unmodified OpenDoors
-                (confirmed with <a href="https://bbsdev.net/" target="_blank" rel="noopener">Cepheus Trader</a>)
-                may not accept <code>DOOR32.SYS</code> here &mdash; DOOR32.SYS has no real
-                "stdio" communications type of its own, and the sentinel this BBS falls back
-                to for a native door (Comm Type 2 / Handle -1) isn't understood generically,
-                only by a few FreePascal door kits. This does <em>not</em> affect RDQ3/ANetCHESS/
-                ANetCRAFT &mdash; those already carry their own fix for this exact sentinel.
-                Also note: <code>CHAIN.TXT</code> and <code>BBSDEV.DRP</code> are currently the
-                only two drop file types here that report real terminal size &mdash; the rest
-                (including <code>DOOR32.SYS</code>) have no screen-width/height field in their
-                own spec at all. Prefer one of those two for this game type if the door doesn't
-                come up, or if it needs to know the caller's actual screen size.</small>
+                <small class="text-muted">
+                    {{ t('gks.admin.game.opendoors_drop_file', 'Third-party games with unmodified OpenDoors may reject DOOR32.SYS. That format has no stdio communication type and only some FreePascal toolkits recognize ANetBBS’s fallback (Comm Type 2 / Handle -1). RDQ3, ANetCHESS and ANetCRAFT handle it themselves. Only CHAIN.TXT and BBSDEV.DRP report the actual terminal size. Try one of those formats if the game fails to open or needs the user’s screen dimensions.') }}
+                    {{ t('gks.admin.game.opendoors_example', 'Confirmed example:') }}
+                    <a href="https://bbsdev.net/" target="_blank" rel="noopener">Cepheus Trader</a>.
+                </small>
             </div>
             <div class="col-md-3">
                 {{ form.drop_file_path.label(class="form-label") }}
@@ -285,7 +262,7 @@
 
     <!-- Mystic Python -->
     <div id="section_door_mystic" class="game-type-section">
-        <div class="section-header"><i class="bi bi-filetype-py"></i> Mystic BBS Python Settings</div>
+        <div class="section-header"><i class="bi bi-filetype-py"></i> {{ t('gks.admin.copy.mystic_bbs_python_settings_1c77f6e', "Mystic BBS Python Settings") }}</div>
         <div class="row g-3 mb-2">
             <div class="col-md-8">
                 {{ form.mystic_script_path.label(class="form-label") }}
@@ -296,40 +273,31 @@
 
     <!-- Mystic Pascal MPS -->
     <div id="section_door_mystic_mps" class="game-type-section">
-        <div class="section-header"><i class="bi bi-file-earmark-binary"></i> Mystic BBS Pascal Script (.mps) Settings</div>
+        <div class="section-header"><i class="bi bi-file-earmark-binary"></i> {{ t('gks.admin.copy.mystic_bbs_pascal_script_mps_settings_93c2a23', "Mystic BBS Pascal Script (.mps) Settings") }}</div>
         <div class="row g-3 mb-2">
             <div class="col-md-8">
-                {{ form.mystic_script_path.label(text="Mystic Script Path (.mps/.mpx)", class="form-label") }}
+                {{ form.mystic_script_path.label(text=t('gks.admin.game.mystic_script_path', 'Mystic Script Path (.mps/.mpx)'), class="form-label") }}
                 {{ form.mystic_script_path(class="form-control", placeholder="/games/dopewars.mps") }}
-                <small style="color:#007700;">Requires the Mystic BBS runtime (<code>mystic</code>) installed on the server.
-                Set <code>MYSTIC_BBS_PATH</code> env var if it is not at <code>/usr/local/bin/mystic</code>.</small>
+                <small style="color:#007700;">{{ t('gks.admin.game.mystic_runtime', 'Requires Mystic BBS (mystic) on the server. Set MYSTIC_BBS_PATH if the executable is outside /usr/local/bin/mystic.') }}</small>
             </div>
             <div class="col-md-4">
                 {{ form.working_directory.label(class="form-label") }}
                 {{ form.working_directory(class="form-control", placeholder="/opt/mystic") }}
-                <small class="text-muted">Defaults to the script's own directory. Set this to your real
-                Mystic BBS install directory so the script can find <code>mystic.dat</code> there
-                (confirmed live: fails with "Unable to read mystic.dat" when run from outside the
-                actual install directory).</small>
+                <small class="text-muted">{{ t('gks.admin.game.mystic_working_directory', 'Defaults to the script’s directory. Select the Mystic BBS installation directory so the script can read mystic.dat. Otherwise Mystic reports “Unable to read mystic.dat”.') }}</small>
             </div>
         </div>
         <div class="row g-3 mb-2">
             <div class="col-md-8">
-                {{ form.command_line_args.label(text="Mystic Username / Password", class="form-label") }}
+                {{ form.command_line_args.label(text=t('gks.admin.game.mystic_credentials', 'Mystic Username / Password'), class="form-label") }}
                 {{ form.command_line_args(class="form-control", placeholder="@USER@ mypassword") }}
-                <small class="text-muted">Format: <code>USERNAME PASSWORD</code>. Mystic requires a real,
-                already-created local user account to run a script under — there's no anonymous mode.
-                <code>@USER@</code> in the username substitutes the real ANetBBS caller's own username,
-                but only works if you've actually created a matching Mystic account for every caller
-                ahead of time. For most doors, a single shared account (e.g. a dedicated
-                <code>anetbbs</code> service user — fixed name, no <code>@USER@</code>) is simpler.</small>
+                <small class="text-muted">{{ t('gks.admin.game.mystic_credentials_help', 'Format: USERNAME PASSWORD. Mystic runs scripts under an existing local account and has no anonymous mode. @USER@ substitutes the ANetBBS username, so you need a matching Mystic account for each caller. Most games can use a dedicated service account such as anetbbs, with a fixed name and no @USER@.') }}</small>
             </div>
         </div>
     </div>
 
     <!-- Synchronet JS -->
     <div id="section_door_synchronet" class="game-type-section">
-        <div class="section-header"><i class="bi bi-filetype-js"></i> Synchronet JS Settings</div>
+        <div class="section-header"><i class="bi bi-filetype-js"></i> {{ t('gks.admin.copy.synchronet_js_settings_b297e8b', "Synchronet JS Settings") }}</div>
         <div class="row g-3 mb-2">
             <div class="col-md-6">
                 {{ form.synchronet_script_path.label(class="form-label") }}
@@ -338,14 +306,14 @@
             <div class="col-md-6">
                 {{ form.synchronet_exec_dir.label(class="form-label") }}
                 {{ form.synchronet_exec_dir(class="form-control", placeholder="/sbbs/exec") }}
-                <small style="color:#007700;">Path to Synchronet stdlib (frame.js, etc.)</small>
+                <small style="color:#007700;">{{ t('gks.admin.copy.path_to_synchronet_stdlib_frame_js_etc_b358ad4', "Path to Synchronet stdlib (frame.js, etc.)") }}</small>
             </div>
         </div>
         <div class="row g-3 mb-2">
             <div class="col-md-6">
                 {{ form.msgbase_area_id.label(class="form-label") }}
                 <select name="msgbase_area_id" id="msgbase_area_id" class="form-control">
-                    <option value="0" {% if not form.msgbase_area_id.data %}selected{% endif %}>— None —</option>
+                    <option value="0" {% if not form.msgbase_area_id.data %}selected{% endif %}>{{ t('gks.admin.copy.none_751c95b', "— None —") }}</option>
                     {% for net_name, areas in msgbase_area_groups %}
                     <optgroup label="{{ net_name }}">
                         {% for area_id, area_name in areas %}
@@ -361,7 +329,7 @@
 
     <!-- In-Browser DOS Game (js-dos) -->
     <div id="section_door_dos_browser" class="game-type-section">
-        <div class="section-header"><i class="bi bi-joystick"></i> In-Browser DOS Game Settings</div>
+        <div class="section-header"><i class="bi bi-joystick"></i> {{ t('gks.admin.copy.in_browser_dos_game_settings_2cc1956', "In-Browser DOS Game Settings") }}</div>
         <div class="row g-3 mb-2">
             <div class="col-md-8">
                 {{ form.web_game_url.label(class="form-label") }}
@@ -378,12 +346,12 @@
 
     <!-- Web Game -->
     <div id="section_builtin_web" class="game-type-section">
-        <div class="section-header"><i class="bi bi-browser-chrome"></i> Web Game Settings</div>
+        <div class="section-header"><i class="bi bi-browser-chrome"></i> {{ t('gks.admin.copy.web_game_settings_06cda40', "Web Game Settings") }}</div>
         <div class="row g-3 mb-2">
             <div class="col-md-4">
                 {{ form.web_game_module.label(class="form-label") }}
                 {{ form.web_game_module(class="form-control", placeholder="hangman") }}
-                <small style="color:#007700;">Template module name (hangman, snake, etc.)</small>
+                <small style="color:#007700;">{{ t('gks.admin.copy.template_module_name_hangman_snake_etc_08837f9', "Template module name (hangman, snake, etc.)") }}</small>
             </div>
             <div class="col-md-8">
                 {{ form.web_game_url.label(class="form-label") }}
@@ -397,15 +365,15 @@
         <div class="section-header"><i class="bi bi-cloud-arrow-up"></i> A-Net Game Server (rlogin)</div>
         <div class="row g-3 mb-2">
             <div class="col-md-6">
-                <label class="form-label" for="executable_path">Server (host:port)</label>
+                <label class="form-label" for="executable_path">{{ t('gks.admin.copy.server_host_port_5bd81c0', "Server (host:port)") }}</label>
                 {{ form.executable_path(class="form-control", placeholder="game.a-net-online.lol:513", id="executable_path") }}
-                <small style="color:#007700;">Default rlogin port is 513.</small>
+                <small style="color:#007700;">{{ t('gks.admin.copy.default_rlogin_port_is_513_222f1c5', "Default rlogin port is 513.") }}</small>
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="command_line_args">User-template &nbsp;PASSWORD&nbsp; [TERMINAL]</label>
                 {{ form.command_line_args(class="form-control", placeholder="@USER@ 8hf30n^! [xtrn=LORD408]", id="command_line_args") }}
                 <small style="color:#007700;">
-                    Three space-separated fields: <code>USER_TEMPLATE PASSWORD [TERMINAL]</code>.
+                    {{ t('gks.admin.copy.three_space_separated_fields_d4d92f8', "Three space-separated fields:") }} <code>USER_TEMPLATE PASSWORD [TERMINAL]</code>.
                 </small>
             </div>
         </div>
@@ -459,25 +427,18 @@
 
     <!-- Remote telnet game server -->
     <div id="section_door_telnet" class="game-type-section">
-        <div class="section-header"><i class="bi bi-terminal"></i> Telnet Door Server</div>
+        <div class="section-header"><i class="bi bi-terminal"></i> {{ t('gks.admin.copy.telnet_door_server_213b5be', "Telnet Door Server") }}</div>
         <div class="row g-3 mb-2">
             <div class="col-md-6">
-                <label class="form-label" for="executable_path_telnet">Server (host:port)</label>
+                <label class="form-label" for="executable_path_telnet">{{ t('gks.admin.copy.server_host_port_5bd81c0', "Server (host:port)") }}</label>
                 {{ form.executable_path(class="form-control", placeholder="twgs.example.com:23", id="executable_path_telnet") }}
-                <small style="color:#007700;">Default telnet port is 23.</small>
+                <small style="color:#007700;">{{ t('gks.admin.copy.default_telnet_port_is_23_f34b133', "Default telnet port is 23.") }}</small>
             </div>
         </div>
         <div class="row g-3 mb-2">
             <div class="col-md-12">
                 <small style="color:#444;">
-                    Plain telnet, no pre-authentication — the user logs in
-                    interactively on the remote side exactly as they would
-                    connecting with any telnet client directly. This is the
-                    right type for external game servers that only offer
-                    telnet, like a <strong>TWGS</strong> (Trade Wars Game
-                    Server) instance. No user template or password needed
-                    here — <code>Command Line Args</code> above is unused
-                    for this door type.
+                    {{ t('gks.admin.game.telnet_help', 'Use plain Telnet for external game servers such as TWGS (Trade Wars Game Server). The user signs in interactively on the remote server. This connection type does not use a username template, a stored password or the command-line arguments above.') }}
                 </small>
             </div>
         </div>

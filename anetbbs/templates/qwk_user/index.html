@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}QWK Offline Reader{% endblock %}
+{% block title %}{{ t("gks.web.qwk_offline_reader", "QWK Offline Reader") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-mailbox"></i> {{ t('ui.heading.qwk_offline_reader', 'QWK Offline Reader') }}</h1>
@@ -39,7 +39,7 @@
     <div class="card-header"><i class="bi bi-info-circle"></i> {{ t('web.user.how_to_use_a_qwk_reader', 'How to use a QWK reader') }}</div>
     <div class="card-body">
         <ol class="small">
-            <li>Click <strong>{{ t('ui.download', 'Download') }}</strong> above to grab the latest packet.</li>
+            <li>{{ t("gks.web.click", "Click") }} <strong>{{ t('ui.download', 'Download') }}</strong> {{ t("gks.web.above_to_grab_the_latest_packet", "above to grab the latest packet.") }}</li>
             <li>{{ t('network_ui.open_qwk', 'Open the .QWK file in MultiMail, BlueWave, OLX, etc.') }}</li>
             <li>{{ t('web.user.read_messages_hit_reply_write_your_response_sentence', 'Read messages, hit reply, write your response.') }}</li>
             <li>{{ t('network_ui.save_rep', 'Save the resulting .REP file.') }}</li>

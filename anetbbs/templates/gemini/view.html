@@ -3,7 +3,7 @@
 {% block content %}
 <div class="bbs-header">
     <h1>{{ capsule.title or user.username + "'s capsule" }}</h1>
-    <p class="text-muted">by {{ user.username }} — last updated
+    <p class="text-muted">by {{ user.username }} {{ t("gks.web.last_updated", "— last updated") }}
         {{ capsule.updated_at|eastern('%Y-%m-%d') }}
         — <a href="{{ url_for('gemini.raw_gemtext', username=user.username) }}">{{ t('web.user.raw_gmi_lowercase', 'raw .gmi') }}</a></p>
 </div>

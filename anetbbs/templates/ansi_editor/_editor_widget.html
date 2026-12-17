@@ -104,7 +104,7 @@
     <button id="btnImportImage" class="btn btn-outline-light btn-sm" title="{{ t('admin.appearance.convert_a_jpg_png_gif_into_cp437_art_filling_the_whole_canvas', 'Convert a .jpg/.png/.gif into CP437 art, filling the whole canvas') }}"><i class="bi bi-image"></i> {{ t('admin.appearance.import_image', 'Import Image') }}</button>
     <input type="file" id="importImageInput" accept="image/*" style="display:none;">
     <button id="btnPreview" class="btn btn-outline-info btn-sm" title="{{ t('admin.appearance.preview_as_terminal_would_render', 'Preview as terminal would render') }}"><i class="bi bi-eye"></i> {{ t('ui.preview', 'Preview') }}</button>
-    <span id="saveStatus" class="text-muted small">unsaved</span>
+    <span id="saveStatus" class="text-muted small">{{ t("gks.web.unsaved", "unsaved") }}</span>
     <span class="ms-3 text-muted small" id="cursorPos">{{ t('admin.appearance.row_0_col_0_lowercase', 'row 0 col 0') }}</span>
 </div>
 
@@ -176,7 +176,7 @@
         <div id="tdfInstallPanel" class="mb-1" style="display:none;">
             <p class="small text-muted mb-1">{{ t('admin.appearance.no_fonts_installed_yet', 'No fonts installed yet.') }}</p>
             <button id="btnTdfInstall" class="btn btn-sm btn-outline-light w-100">
-                <i class="bi bi-cloud-download"></i> {{ t('ui.download', 'Download') }} &amp; Install Fonts
+                <i class="bi bi-cloud-download"></i> {{ t('ui.download', 'Download') }} {{ t("gks.web.install_fonts", "& Install Fonts") }}
             </button>
             <div id="tdfInstallStatus" class="small text-muted mt-1"></div>
         </div>
@@ -340,7 +340,7 @@
         const idx = cursorR * W + cursorC;
         const node = cellNodes[idx];
         if (node) node.classList.add('cur');
-        cursorPos.textContent = `row ${cursorR} col ${cursorC}`;
+        cursorPos.textContent = {{ t("gks.web.ansi.row_column", "row {row} col {column}") | tojson }}.replace('{row}', cursorR).replace('{column}', cursorC);
     }
 
     function paint(r, c, ch, _isMirrorPass) {
@@ -369,7 +369,7 @@
             if (mc !== c) paint(r, mc, ch, true);
         }
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     function erase(r, c) {
@@ -468,7 +468,7 @@
             }
         }
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     // Colorize: recolors a cell (fg/bg only) without touching its
@@ -489,7 +489,7 @@
             }
         }
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     // Half-block pixel mode: a cell holds two independently-colored
@@ -526,7 +526,7 @@
         cells[i] = computeHalfBlockCell(cells[i], which, color);
         drawCell(i);
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     function cellHalfAtEvent(e, cellEl) {
@@ -578,7 +578,7 @@
             }
         }
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     // Pastes a TDF font render ({width,height,cells}, from /fonts/
@@ -600,7 +600,7 @@
             }
         }
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     // ---- Image -> ANSI import ----
@@ -651,7 +651,7 @@
         const im = new Image();
         im.onerror = () => {
             URL.revokeObjectURL(url);
-            alert('Could not read that image file.');
+            alert({{ t("gks.web.ansi.image_read_failed", "Could not read that image file.") | tojson }});
         };
         im.onload = () => {
             try {
@@ -678,9 +678,9 @@
                     }
                 }
                 dirty = true;
-                document.getElementById('saveStatus').textContent = 'unsaved';
+                document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
             } catch (e) {
-                alert('Image import failed: ' + e.message);
+                alert({{ t("gks.web.ansi.import_failed", "Image import failed: ") | tojson }} + e.message);
             } finally {
                 URL.revokeObjectURL(url);
             }
@@ -689,7 +689,7 @@
     }
 
     document.getElementById('btnImportImage').addEventListener('click', () => {
-        if (!confirm('Import an image? This replaces the entire canvas. (Undo will restore it.)')) return;
+        if (!confirm({{ t("gks.web.ansi.confirm_import", "Import an image? This replaces the entire canvas. (Undo will restore it.)") | tojson }})) return;
         document.getElementById('importImageInput').click();
     });
     document.getElementById('importImageInput').addEventListener('change', (e) => {
@@ -780,7 +780,7 @@
             }
         }
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     function flipSelectionVertical() {
@@ -797,7 +797,7 @@
             }
         }
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     function activeRegion() {
@@ -827,7 +827,7 @@
             }
         }
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     // Pure: new {c,fg,bg} with fg recolored from fromFg to toFg,
@@ -843,7 +843,7 @@
         if (fromStr === null) return;
         const fromFg = parseInt(fromStr, 10);
         if (isNaN(fromFg) || fromFg < 0 || fromFg > 15) {
-            alert('Enter a color number from 0 to 15.');
+            alert({{ t("gks.web.ansi.colour_number", "Enter a color number from 0 to 15.") | tojson }});
             return;
         }
         const region = activeRegion();
@@ -856,7 +856,7 @@
             }
         }
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     // Pure: given the leftmost/rightmost occupied columns (inclusive)
@@ -899,7 +899,7 @@
             }
         }
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     // Insert/delete a row or column at the cursor position -- shifts
@@ -916,7 +916,7 @@
         for (let c = 0; c < W; c++) cells[row * W + c] = { c: ' ', fg: 7, bg: 0 };
         for (let i = 0; i < cells.length; i++) drawCell(i);
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     function deleteRowAt(row) {
@@ -927,7 +927,7 @@
         for (let c = 0; c < W; c++) cells[(H - 1) * W + c] = { c: ' ', fg: 7, bg: 0 };
         for (let i = 0; i < cells.length; i++) drawCell(i);
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     function insertColAt(col) {
@@ -938,7 +938,7 @@
         }
         for (let i = 0; i < cells.length; i++) drawCell(i);
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     function deleteColAt(col) {
@@ -949,7 +949,7 @@
         }
         for (let i = 0; i < cells.length; i++) drawCell(i);
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     function fillFlood(r, c) {
@@ -1175,7 +1175,7 @@
         cells = snap.map(c => ({ c: c.c, fg: c.fg, bg: c.bg }));
         for (let i = 0; i < cells.length; i++) drawCell(i);
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     }
 
     function doUndo() {
@@ -1255,7 +1255,7 @@
                         `&fg=${curFg}&bg=${curBg}`;
             fetch(url).then(r => r.json()).then(result => {
                 if (result.error || !result.cells) {
-                    previewEl.textContent = result.error || '(no output)';
+                    previewEl.textContent = result.error || {{ t("gks.web.ansi.no_output", "(no output)") | tojson }};
                     lastResult = null;
                     insertBtn.disabled = true;
                     return;
@@ -1273,7 +1273,7 @@
                 }
                 previewEl.textContent = lines.join('\n');
             }).catch(() => {
-                previewEl.textContent = '(preview failed)';
+                previewEl.textContent = {{ t("gks.web.ansi.preview_failed", "(preview failed)") | tojson }};
                 lastResult = null;
                 insertBtn.disabled = true;
             });
@@ -1306,12 +1306,12 @@
                 fonts = data || [];
                 installPanel.style.display = fonts.length ? 'none' : '';
                 renderList('');
-            }).catch(() => { listEl.textContent = '(font list unavailable)'; });
+            }).catch(() => { listEl.textContent = {{ t("gks.web.ansi.font_unavailable", "(font list unavailable)") | tojson }}; });
         }
 
         installBtn.addEventListener('click', async () => {
             installBtn.disabled = true;
-            installStatus.textContent = 'Downloading and installing…';
+            installStatus.textContent = {{ t("gks.web.ansi.installing", "Downloading and installing…") | tojson }};
             try {
                 const csrfMeta = document.querySelector('meta[name="csrf-token"]');
                 const csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
@@ -1322,10 +1322,10 @@
                 });
                 const data = await r.json();
                 if (!r.ok || data.error) throw new Error(data.error || ('HTTP ' + r.status));
-                installStatus.textContent = `Installed ${data.installed} fonts.`;
+                installStatus.textContent = {{ t("gks.web.ansi.installed", "Installed {count} fonts.") | tojson }}.replace('{count}', data.installed);
                 loadFonts();
             } catch (e) {
-                installStatus.textContent = 'Install failed: ' + e.message;
+                installStatus.textContent = {{ t("gks.web.ansi.install_failed", "Install failed: ") | tojson }} + e.message;
             } finally {
                 installBtn.disabled = false;
             }
@@ -1368,14 +1368,14 @@
 
     // Clear canvas
     document.getElementById('btnClear').addEventListener('click', () => {
-        if (!confirm('Clear the entire canvas? (Undo will restore it.)')) return;
+        if (!confirm({{ t("gks.web.ansi.confirm_clear", "Clear the entire canvas? (Undo will restore it.)") | tojson }})) return;
         pushHistory();
         for (let i = 0; i < cells.length; i++) {
             cells[i] = { c: ' ', fg: 7, bg: 0 };
             drawCell(i);
         }
         dirty = true;
-        document.getElementById('saveStatus').textContent = 'unsaved';
+        document.getElementById('saveStatus').textContent = {{ t("gks.web.ansi.unsaved", "unsaved") | tojson }};
     });
 
     // Preview window — opens the rendered .ans in a new tab.
@@ -1421,7 +1421,7 @@
     // ---- Save ----
     document.getElementById('btnSave').addEventListener('click', async () => {
         const status = document.getElementById('saveStatus');
-        status.textContent = 'saving…';
+        status.textContent = {{ t("gks.web.ansi.saving", "saving…") | tojson }};
         try {
             const csrfMeta = document.querySelector('meta[name="csrf-token"]');
             const csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
@@ -1436,10 +1436,10 @@
             if (!r.ok) throw new Error('HTTP ' + r.status);
             const data = await r.json();
             if (!data.ok) throw new Error(data.error || 'save failed');
-            status.textContent = 'saved ' + new Date().toLocaleTimeString();
+            status.textContent = {{ t("gks.web.ansi.saved", "saved ") | tojson }} + new Date().toLocaleTimeString();
             dirty = false;
         } catch (e) {
-            status.textContent = 'save failed: ' + e.message;
+            status.textContent = {{ t("gks.web.ansi.save_failed", "save failed: ") | tojson }} + e.message;
         }
     });
 

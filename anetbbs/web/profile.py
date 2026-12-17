@@ -395,7 +395,7 @@ def view_user(username):
                          field_config=get_builtin_field_config())
 
 
-def _notify_email_change(old, new, username):
+def _notify_email_change(old, new, username, language='en'):
     """Tell both addresses about an email change (audit M-8)."""
     import threading
     app = current_app._get_current_object()
@@ -406,11 +406,14 @@ def _notify_email_change(old, new, username):
                 from ..mailer import smtp_enabled, send_email
                 if not smtp_enabled():
                     return
-                body = (f'The email address on the account {username} was changed '
-                        f'from {old} to {new}. If you did not do this, contact the '
-                        f'sysop and change your password.')
+                subject = _t('mail.address_changed.subject', 'Your account email address was changed',
+                             _language=language)
+                body = _t('mail.address_changed.body',
+                          'The email address on the account {username} was changed from {old} to {new}. '
+                          'If you did not do this, contact the sysop and change your password.',
+                          _language=language, username=username, old=old, new=new)
                 for addr in {old, new} - {None, ''}:
-                    send_email(addr, 'Your account email address was changed', body)
+                    send_email(addr, subject, body)
         except Exception:
             app.logger.exception('email-change notice failed')
     threading.Thread(target=_send, daemon=True).start()
@@ -435,7 +438,8 @@ def edit():
         current_user.email = form.email.data
         if email_changing:
             current_user.cancel_emailed_links()
-            _notify_email_change(old_email, form.email.data, current_user.username)
+            _notify_email_change(old_email, form.email.data, current_user.username,
+                                 current_user.language or 'en')
         current_user.bio = form.bio.data or None
         current_user.location = form.location.data or None
         current_user.website = form.website.data or None

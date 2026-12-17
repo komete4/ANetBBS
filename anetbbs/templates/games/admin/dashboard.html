@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Game Admin — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.game_admin_aaf5477', "Game Admin —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -12,7 +12,7 @@
         <div class="card text-center p-3">
             <div style="font-size:2rem;"><i class="bi bi-collection-play"></i></div>
             <div style="font-size:1.5rem;">{{ total_games }}</div>
-            <div class="small">Total Games</div>
+            <div class="small">{{ t('gks.admin.copy.total_games_9d7f74c', "Total Games") }}</div>
         </div>
     </div>
     <div class="col-md-3">
@@ -41,7 +41,7 @@
 <!-- Quick Links -->
 <div class="mb-4 d-flex gap-2 flex-wrap">
     <a href="{{ url_for('games_admin.list_games') }}" class="btn btn-primary">
-        <i class="bi bi-list"></i> Manage Games
+        <i class="bi bi-list"></i> {{ t('gks.admin.copy.manage_games_ebc5f37', "Manage Games") }}
     </a>
     <a href="{{ url_for('games_admin.add_game') }}" class="btn btn-primary">
         <i class="bi bi-plus-circle"></i> {{ t('admin.ui.add_game', 'Add Game') }}
@@ -53,7 +53,7 @@
         <i class="bi bi-people"></i> {{ t('admin.ui.active_sessions', 'Active Sessions') }}
     </a>
     <a href="{{ url_for('games_admin.config') }}" class="btn btn-primary">
-        <i class="bi bi-gear"></i> System Config
+        <i class="bi bi-gear"></i> {{ t('gks.admin.copy.system_config_b30a40d', "System Config") }}
     </a>
     <a href="{{ url_for('games_admin.anet_import') }}" class="btn btn-outline-primary">
         <i class="bi bi-cloud-download"></i> {{ t('ui.heading.add_games_from_a_net_game_server', 'Add games from A-Net Game Server') }}
@@ -64,10 +64,10 @@
 <div class="row">
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header"><i class="bi bi-bar-chart"></i> Top Games by Plays</div>
+            <div class="card-header"><i class="bi bi-bar-chart"></i> {{ t('gks.admin.copy.top_games_by_plays_87fb41f', "Top Games by Plays") }}</div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
-                    <thead><tr><th>{{ t('ui.game', 'Game') }}</th><th>{{ t('ui.type', 'Type') }}</th><th>Plays</th></tr></thead>
+                    <thead><tr><th>{{ t('ui.game', 'Game') }}</th><th>{{ t('ui.type', 'Type') }}</th><th>{{ t('gks.admin.copy.plays_725b66f', "Plays") }}</th></tr></thead>
                     <tbody>
                     {% for game in top_games %}
                     <tr>
@@ -83,7 +83,7 @@
     </div>
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header"><i class="bi bi-clock-history"></i> Recent Sessions</div>
+            <div class="card-header"><i class="bi bi-clock-history"></i> {{ t('gks.admin.copy.recent_sessions_f59b46c', "Recent Sessions") }}</div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
                     <thead><tr><th>{{ t('ui.user', 'User') }}</th><th>{{ t('ui.game', 'Game') }}</th><th>{{ t('ui.status', 'Status') }}</th></tr></thead>
@@ -124,7 +124,7 @@
               onsubmit="return confirm('Wipe ALL Trade Wars universe data? Every player record will be deleted. This cannot be undone.');">
           {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
           <button type="submit" class="btn btn-sm btn-outline-warning">
-            <i class="bi bi-arrow-clockwise"></i> Reset TW2 universe
+            <i class="bi bi-arrow-clockwise"></i> {{ t('gks.admin.copy.reset_tw2_universe_722e288', "Reset TW2 universe") }}
           </button>
         </form>
       </div>

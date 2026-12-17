@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Telegrams - {{ folder|capitalize }}{% endblock %}
+{% block title %}{{ t("gks.web.telegrams", "Telegrams -") }} {{ folder|capitalize }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-lightning-charge-fill"></i> {{ t('nav.telegrams', 'Telegrams') }}
         <small class="text-muted">{{ folder|capitalize }}</small></h1>
-    <p>One-line attention messages between BBSes (FidoNet crashmail).</p>
+    <p>{{ t("gks.web.one_line_attention_messages_between_bbses_fidonet_crashmail", "One-line attention messages between BBSes (FidoNet crashmail).") }}</p>
 </div>
 
 <div class="mb-3">
@@ -28,7 +28,7 @@
     {% if messages %}
         <table class="table table-sm table-hover mb-0">
             <thead><tr>
-                <th>{% if folder == 'inbox' %}From{% else %}To{% endif %}</th>
+                <th>{% if folder == 'inbox' %}{{ t("gks.web.from", "From") }}{% else %}{{ t("gks.web.to", "To") }}{% endif %}</th>
                 <th>{{ t('ui.address', 'Address') }}</th><th>{{ t('ui.message', 'Message') }}</th><th>{{ t('ui.date', 'Date') }}</th>
             </tr></thead>
             <tbody>
@@ -46,7 +46,7 @@
             </tbody>
         </table>
     {% else %}
-        <div class="p-3 text-muted">No telegrams in {{ folder }}.</div>
+        <div class="p-3 text-muted">{{ t("gks.web.no_telegrams_in", "No telegrams in") }} {{ folder }}.</div>
     {% endif %}
     </div>
 </div>

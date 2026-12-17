@@ -84,6 +84,20 @@ def test_local_page_has_one_fixed_connect_and_ignores_url_target(terminal_app):
     assert "sock.emit('term_open', {});" in html
 
 
+def test_local_page_renders_spanish_status_and_echo_label(terminal_app):
+    from anetbbs.features.i18n import DEFAULT_TRANSLATIONS
+
+    app, client, _ = terminal_app
+    app.config['WEB_TERMINAL_MODE'] = 'local'
+    app.jinja_env.globals['t'] = lambda key, english, **values: (
+        DEFAULT_TRANSLATIONS['es'].get(key, english).format(**values))
+    html = client.get('/terminal/').get_data(as_text=True)
+    assert 'Conecta con esta BBS desde el navegador.' in html
+    assert 'data-lost="Se perdió la conexión con el servidor"' in html
+    assert 'role="status">Desconectado' in html
+    assert '<label for="local_echo">Eco local:' in html
+
+
 def test_external_page_preserves_destination_form_and_login_gate(terminal_app):
     app, client, _ = terminal_app
     app.config['WEB_TERMINAL_MODE'] = 'external'

@@ -1297,9 +1297,9 @@ class BBSSession:
             remaining = min(remaining, daily_left)
         if remaining <= 0:
             try:
-                await self.write(
+                await self.write(_terminal_label(self, 'terminal.session.daily_exhausted',
                     "\r\n\x1b[1;31mYour daily time budget is exhausted. "
-                    "See you tomorrow!\x1b[0m\r\n")
+                    "See you tomorrow!\x1b[0m\r\n"))
             except Exception:
                 pass
             # Close the writer rather than raising — the start() loop
@@ -1551,15 +1551,17 @@ class BBSSession:
         if not getattr(self, '_prompt_catalogue', None) or self._prompt_catalogue[0] != language:
             from ..features.bbs_ui import _app
             from ..models import MenuTranslation
+            from sqlalchemy import or_
             from sqlalchemy.exc import SQLAlchemyError
 
+            prefixes = ('terminal.', 'files.', 'web.user.area_password')
             entries = {key: text for key, text in DEFAULT_TRANSLATIONS.get(language, {}).items()
-                       if key.startswith('terminal.')}
+                       if key.startswith(prefixes)}
             try:
                 with _app().app_context():
                     entries.update((row.key, row.text) for row in
                                    MenuTranslation.query.filter_by(lang=language)
-                                   .filter(MenuTranslation.key.startswith('terminal.')))
+                                   .filter(or_(*(MenuTranslation.key.startswith(prefix) for prefix in prefixes))))
             except SQLAlchemyError:
                 # Terminal access still works during a catalogue/schema outage.
                 pass
@@ -1967,9 +1969,9 @@ class BBSSession:
         try:
             from os import environ as _env
             timeout = int(_env.get('BOT_GATE_TIMEOUT', 30))
-            await self.write(
+            await self.write(_terminal_label(self, 'terminal.session.keyboard_check',
                 "\r\n\x1b[1;36mPress \x1b[33mESC\x1b[36m or "
-                "\x1b[33m*\x1b[36m twice to continue...\x1b[0m\r\n")
+                "\x1b[33m*\x1b[36m twice to continue...\x1b[0m\r\n"))
             seen = 0
             # Read up to 64 REAL bytes -- enough to absorb any leading
             # IAC negotiation noise but small enough to keep bots out.
@@ -2190,10 +2192,9 @@ class BBSSession:
             # @ANIMEND@ (inline in-place animation, see _SCREEN_ANIM_SPLIT_RE
             # above) — both survive _apply_codes as literal markers the same
             # way, since unknown @-codes are left in place, not stripped.
-            _PAUSE_PROMPT = (
-                b'\r\n[Press any key to continue]' if is_plain_text
-                else b'\r\n\x1b[33m[Press any key to continue]\x1b[0m'
-            )
+            pause = _terminal_label(self, 'terminal.session.pause', '[Press any key to continue]')
+            _PAUSE_PROMPT = ('\r\n' + (pause if is_plain_text else f'\x1b[33m{pause}\x1b[0m')).encode(
+                'cp437', errors='replace')
             segments = _SCREEN_ANIM_SPLIT_RE.split(body)
             parts = segments[0::2]
             markers = segments[1::2]
@@ -2269,7 +2270,7 @@ class BBSSession:
                     marker = markers[i]
                     if marker == '@PAUSE@':
                         if mode == 'enhanced':
-                            await self.write('\r\n[Press any key to continue]\r\n')
+                            await self.write(f'\r\n{pause}\r\n')
                         else:
                             self.writer.write(_PAUSE_PROMPT)
                             await self._drain_protected()
@@ -2286,7 +2287,7 @@ class BBSSession:
 
             if force_pause or db_pause:
                 if mode == 'enhanced':
-                    await self.write('\r\n[Press any key to continue]\r\n')
+                    await self.write(f'\r\n{pause}\r\n')
                 else:
                     self.writer.write(_PAUSE_PROMPT)
                     await self._drain_protected()
@@ -2365,6 +2366,12 @@ class BBSSession:
         from the ascii/petscii branches' read_line()-based menus, so
         the caller doesn't need to know which branch produced it.
         """
+        login_items = (
+            ('1', 'L', _terminal_label(self, 'terminal.login.enter', 'Login')),
+            ('2', 'N', _terminal_label(self, 'terminal.login.register', 'New User Registration')),
+            ('3', 'E', _terminal_label(self, 'terminal.login.exit', 'Exit')),
+        )
+        welcome = _terminal_label(self, 'terminal.login.title', 'Welcome to {bbs}', bbs=bbs_name)
         if self.term_mode == 'enhanced':
             # Real clickable buttons instead of an ANSI lightbar box --
             # Jerry's explicit ask (asked more than once on the Pi3
@@ -2378,12 +2385,10 @@ class BBSSession:
             # new dispatch mechanism, just the same one already proven
             # on the main menu.
             from ..features.enhanced_protocol import encode_menu
-            item_list = [('1', 'Login', '', ''),
-                         ('2', 'New User Registration', '', ''),
-                         ('3', 'Exit', '', '')]
+            item_list = [(number, label, '', '') for number, _, label in login_items]
             self._enhanced_vt_state = None
             self.writer.write(
-                encode_menu(f'Welcome to {bbs_name}', item_list).encode('utf-8'))
+                encode_menu(welcome, item_list).encode('utf-8'))
             await self._drain_protected()
             self._enhanced_menu_active = True
             while True:
@@ -2398,9 +2403,7 @@ class BBSSession:
                 # to act on in a pure click-or-direct-hotkey UI --
                 # ignored, not an error; loop back for a real choice.
 
-        items = (('1', 'L', 'Login'),
-                 ('2', 'N', 'New User Registration'),
-                 ('3', 'E', 'Exit'))
+        items = login_items
         sel = 0
         IW = 40  # inner content width -- matches the box border below
         B = '\x1b[1m'; R = '\x1b[0m'
@@ -2427,20 +2430,20 @@ class BBSSession:
         def _item_row(idx):
             _, _, label = items[idx]
             marker = CURSOR if idx == sel else ' '
-            text = f'  {marker} {label}'.ljust(IW)
+            text = f'  {marker} {label}'[:IW].ljust(IW)
             if idx == sel:
                 return f'{B}{CY}║{SEL}{text}{R}{B}{CY}║{R}{EOL}'
             return f'{B}{CY}║{R}{GR}{text}{B}{CY}║{R}{EOL}'
 
         async def _draw_full():
-            title = f'Welcome to {bbs_name}'[:IW - 2].center(IW - 2)
+            title = welcome[:IW - 2].center(IW - 2)
             # Must be <= IW - 1 visible chars (the row template below adds
             # one leading literal space before it) -- found live: the
             # earlier "Up/Down" wording was exactly IW chars, one over
             # budget, which overflowed the box border by a column.
-            hint_plain = 'Up/Dn Move   Enter Select   1-3 Direct'
-            hint = f'{YE}Up/Dn{R} Move   {YE}Enter{R} Select   {YE}1-3{R} Direct'
-            hint += ' ' * max(0, IW - 1 - len(hint_plain))
+            hint_label = _terminal_label(
+                self, 'terminal.login.hint', 'Up/Dn Move   Enter Select   1-3 Direct')
+            hint = f'{YE}{hint_label[:IW - 1].ljust(IW - 1)}{R}'
             lines = [
                 '',
                 f'{B}{CY}╔{"═" * IW}╗{R}',
@@ -2539,7 +2542,9 @@ class BBSSession:
                 self._prefill_password = None
 
             await self.clear_screen()
-            await self.write(f"\r\n=== Login as {self._prefill_username} ===\r\n\r\n")
+            await self.write(_terminal_label(
+                self, 'terminal.login.as_user', '\r\n=== Login as {name} ===\r\n',
+                name=self._prefill_username) + '\r\n')
             password = (await self.read_password(_terminal_label(self, 'terminal.login.password_for', 'Password for {name}: ', name=self._prefill_username)))
             if password:
                 user = self.user_manager.authenticate(
@@ -2569,19 +2574,24 @@ class BBSSession:
 
         while True:
             await self.clear_screen()
-            _title = f'Welcome to {_bbs_name}'[:38].center(38)
+            welcome = _terminal_label(self, 'terminal.login.title', 'Welcome to {bbs}', bbs=_bbs_name)
+            login = _terminal_label(self, 'terminal.login.enter', 'Login')
+            register = _terminal_label(self, 'terminal.login.register', 'New User Registration')
+            exit_label = _terminal_label(self, 'terminal.login.exit', 'Exit')
+            choose = _terminal_label(self, 'terminal.login.choice', 'Choice: ')
+            _title = welcome[:38].center(38)
             if self.term_mode == 'ascii':
                 menu = (
                     "\r\n"
                     f"+----------------------------------------+\r\n"
                     f"| {_title} |\r\n"
                     f"+----------------------------------------+\r\n"
-                    f"|  1. Login                              |\r\n"
-                    f"|  2. New User Registration              |\r\n"
-                    f"|  3. Exit                               |\r\n"
+                    f"|  1. {login[:34]:<34}|\r\n"
+                    f"|  2. {register[:34]:<34}|\r\n"
+                    f"|  3. {exit_label[:34]:<34}|\r\n"
                     f"+----------------------------------------+\r\n"
                     "\r\n"
-                    "Choice: "
+                    f"{choose}"
                 )
                 choice = await self.read_line(menu)
             elif self.term_mode == 'petscii':
@@ -2592,18 +2602,18 @@ class BBSSession:
                 def _row(s):
                     return '| ' + s[:inner].ljust(inner) + ' |'
 
-                title_p = f'Welcome to {_bbs_name}'[:inner].center(inner)
+                title_p = welcome[:inner].center(inner)
                 menu = (
                     "\r\n"
                     f"{bar}\r\n"
                     f"{_row(title_p)}\r\n"
                     f"{bar}\r\n"
-                    f"{_row(' 1. Login')}\r\n"
-                    f"{_row(' 2. New User Registration')}\r\n"
-                    f"{_row(' 3. Exit')}\r\n"
+                    f"{_row(' 1. ' + login)}\r\n"
+                    f"{_row(' 2. ' + register)}\r\n"
+                    f"{_row(' 3. ' + exit_label)}\r\n"
                     f"{bar}\r\n"
                     "\r\n"
-                    "Choice: "
+                    f"{choose}"
                 )
                 choice = await self.read_line(menu)
             else:
@@ -3976,7 +3986,8 @@ class BBSSession:
                        .limit(5).all())
             if not recents:
                 return
-            await self.write('\r\n\x1b[1;33m=== Sysop Broadcasts ===\x1b[0m\r\n')
+            heading = _terminal_label(self, 'terminal.session.broadcasts', 'Sysop Broadcasts')
+            await self.write(f'\r\n\x1b[1;33m=== {heading} ===\x1b[0m\r\n')
             from .text_safety import strip_untrusted_escapes
             for b in reversed(recents):  # oldest first
                 ts = fmt_eastern(b.created_at, '%m/%d %H:%M')
@@ -4091,21 +4102,29 @@ class BBSSession:
         return 'main'
 
     async def show_main_menu(self):
+        labels = [
+            _terminal_label(self, 'terminal.fallback.chat', 'Chat Menu'),
+            _terminal_label(self, 'terminal.fallback.games', 'Game Center'),
+            _terminal_label(self, 'terminal.fallback.main', 'Main BBS Menu (boards/PM/files)'),
+            _terminal_label(self, 'terminal.login.exit', 'Exit'),
+        ]
+        title = _terminal_label(self, 'terminal.login.title', 'Welcome to {bbs}', bbs='AnetBBS')
+        date = _terminal_label(self, 'terminal.fallback.date', 'Date: {date}', date=self.get_formatted_time())
+        user = _terminal_label(self, 'terminal.fallback.user', 'User: {name}', name=self.user['username'])
+        choices = ''.join(f'║  {index}. {label[:34]:<34}║\r\n'
+                          for index, label in enumerate(labels, 1))
         menu = (
             "\r\n"
             "╔════════════════════════════════════════╗\r\n"
-            "║           Welcome to AnetBBS           ║\r\n"
+            f"║{title[:40]:^40}║\r\n"
             "╚════════════════════════════════════════╝\r\n"
-            f" Date: {self.get_formatted_time()} \r\n"
-            f" User: {self.user['username']:<30} \r\n"
+            f" {date} \r\n"
+            f" {user} \r\n"
             "╔════════════════════════════════════════╗\r\n"
-            "║  1. Chat Menu                          ║\r\n"
-            "║  2. Game Center                        ║\r\n"
-            "║  3. Main BBS Menu (boards/PM/files)    ║\r\n"
-            "║  4. Exit                               ║\r\n"
+            f"{choices}"
             "╚════════════════════════════════════════╝\r\n"
             "\r\n"
-            "Choice: "
+            f"{_terminal_label(self, 'terminal.login.choice', 'Choice: ')}"
         )
         return await self.read_line(menu)
 
@@ -4229,9 +4248,9 @@ class BBSSession:
             except Exception:
                 self._node_entry = None
             if self._node_entry is None:
-                await self.write(
-                    f"\r\n\x1b[1;31mAll {max_nodes} nodes are "
-                    f"in use — try again later.\x1b[0m\r\n")
+                await self.write(_terminal_label(self, 'terminal.session.nodes_busy',
+                    "\r\n\x1b[1;31mAll {count} nodes are "
+                    "in use — try again later.\x1b[0m\r\n", count=max_nodes))
                 return
             try:
                 broadcast(self.user.get('username', '?'),
@@ -4386,8 +4405,9 @@ class BBSSession:
             if self.term_mode != 'petscii':
                 try:
                     if self._read_env_file_bool('FAST_LOGON_ENABLED'):
-                        _fl_resp = (await self.read_line(
-                            '\r\n\x1b[1;33m[F]ast logon — skip intro modules? [y/N]:\x1b[0m ') or '')
+                        _fl_resp = (await self.read_line(_terminal_label(
+                            self, 'terminal.session.fast_logon',
+                            '\r\n\x1b[1;33m[F]ast logon — skip intro modules? [y/N]:\x1b[0m ')) or '')
                         fast_logon = _fl_resp.strip().lower() == 'y'
                 except Exception:
                     pass
@@ -4450,8 +4470,8 @@ class BBSSession:
                 print(f"Menu error: {menu_exc}")
                 print(_tb.format_exc())
                 try:
-                    await self.write(
-                        f"\r\n\x1b[1;31mMenu error: {menu_exc}\x1b[0m\r\n")
+                    await self.write(_terminal_label(self, 'terminal.session.menu_error',
+                        "\r\n\x1b[1;31mMenu error: {error}\x1b[0m\r\n", error=menu_exc))
                 except Exception:
                     pass
         except (CarrierLost, BrokenPipeError, ConnectionResetError,
@@ -4465,8 +4485,8 @@ class BBSSession:
             print(f"Session error: {e}")
             print(_tb.format_exc())
             try:
-                await self.write(
-                    f"\r\n\x1b[1;31mSession error: {e}\x1b[0m\r\n")
+                await self.write(_terminal_label(self, 'terminal.session.error',
+                    "\r\n\x1b[1;31mSession error: {error}\x1b[0m\r\n", error=e))
             except Exception:
                 pass
         finally:

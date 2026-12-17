@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Pre-update backups{% endblock %}
+{% block title %}{{ t('gks.admin.copy.pre_update_backups_a73a308', "Pre-update backups") }}{% endblock %}
 
 {% block head %}
 {{ super() if super }}
@@ -30,15 +30,15 @@
 
   {% if last_restore %}
     <div id="last-restore" class="alert alert-{{ 'success' if last_restore.ok else 'danger' }}">
-      Last database restore ({{ last_restore.when }}):
+      {{ t('gks.admin.copy.last_database_restore_09bfca9', "Last database restore (") }}{{ last_restore.when }}):
       <strong>{{ 'ok' if last_restore.ok else 'FAILED' }}</strong> &mdash; {{ last_restore.message }}
     </div>
   {% endif %}
 
   {% if not rows %}
     <div class="alert alert-info">
-      No backups on disk yet. <code>update.sh</code> makes one under
-      <code>data/backups/</code> before every update.
+      {{ t('gks.admin.copy.no_backups_on_disk_yet_67c8f38', "No backups on disk yet.") }} <code>update.sh</code> {{ t('gks.admin.copy.makes_one_under_2c42c4a', "makes one under") }}
+      <code>data/backups/</code> {{ t('gks.admin.copy.before_every_update_73b5771', "before every update.") }}
     </div>
   {% else %}
   <div class="card bk-card">
@@ -69,7 +69,7 @@
             {% if restore_available %}
               {% if '.env.bak' in r.files %}
               <form method="POST" action="{{ url_for('backups_admin.restore_env', name=r.name) }}" style="display:inline"
-                    onsubmit="return confirm('Replace the live .env with the snapshot from {{ r.created_str }}? Restart anetbbs-web after.');">
+                    data-confirm-message="{{ t('gks.admin.confirm.replace_the_live_env_with_the_snapshot_from_valu_f2618c9', "Replace the live .env with the snapshot from {value}? Restart anetbbs-web after.", value=r.created_str) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                 {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
                 <button class="btn btn-sm btn-outline-warning" title="{{ t('admin.backups.restore_env', 'Restore .env') }}">
                   <i class="bi bi-arrow-counterclockwise"></i> .env
@@ -78,7 +78,7 @@
               {% endif %}
               {% if 'anetbbs.db.bak' in r.files %}
               <form method="POST" action="{{ url_for('backups_admin.restore_db', name=r.name) }}" style="display:inline"
-                    onsubmit="return confirm('Replace the live production DB with the snapshot from {{ r.created_str }}? Every ANetBBS service restarts (connected callers are dropped). ALL changes since then will be LOST; the current DB is kept beside it as anetbbs.db.pre-restore-*.');">
+                    data-confirm-message="{{ t('gks.admin.confirm.replace_the_live_production_db_with_the_snapshot_a1f531b', "Replace the live production DB with the snapshot from {value}? Every ANetBBS service restarts (connected callers are dropped). ALL changes since then will be LOST; the current DB is kept beside it as anetbbs.db.pre-restore-*.", value=r.created_str) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                 {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
                 <button class="btn btn-sm btn-outline-danger" title="{{ t('admin.backups.restore_db', 'Restore DB') }}">
                   <i class="bi bi-arrow-counterclockwise"></i> {{ t('admin.backups.db', 'DB') }}
@@ -87,7 +87,7 @@
               {% endif %}
             {% endif %}
             <form method="POST" action="{{ url_for('backups_admin.delete', name=r.name) }}" style="display:inline"
-                  onsubmit="return confirm('Delete backup {{ r.name }} permanently?');">
+                  data-confirm-message="{{ t('gks.admin.confirm.delete_backup_value_permanently_a86e978', "Delete backup {value} permanently?", value=r.name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
               {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
               <button class="btn btn-sm btn-outline-secondary" title="{{ t('admin.backups.delete', 'Delete') }}">
                 <i class="bi bi-trash"></i>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Scheduled Events{% endblock %}
+{% block title %}{{ t('gks.admin.copy.scheduled_events_cde83b5', "Scheduled Events") }}{% endblock %}
 
 {% block head %}
 {{ super() if super }}
@@ -59,7 +59,7 @@
               {% if ev.last_duration_ms %}<span class="ev-meta">({{ ev.last_duration_ms }} ms)</span>{% endif %}
               {% if ev.last_output %}
                 <button class="btn btn-link btn-sm p-0 ms-1 ev-show-out"
-                        data-target="ev-out-{{ ev.id }}">show</button>
+                        data-target="ev-out-{{ ev.id }}">{{ t('gks.admin.copy.show_1c63335', "show") }}</button>
                 <div class="ev-out" id="ev-out-{{ ev.id }}">{{ ev.last_output }}</div>
               {% endif %}
             {% else %}
@@ -87,7 +87,7 @@
               <i class="bi bi-pencil"></i>
             </a>
             <form method="POST" action="{{ url_for('events_admin.delete', eid=ev.id) }}" style="display:inline;"
-                  onsubmit="return confirm('Delete this event? Cannot be undone.');">
+                  data-confirm-message="{{ t('gks.admin.confirm.delete_this_event_cannot_be_undone_0857f22', "Delete this event? Cannot be undone.") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
               {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
               <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
             </form>

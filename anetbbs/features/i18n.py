@@ -17,6 +17,10 @@ import inspect
 import re
 
 from ..models import MenuTranslation
+from .i18n_castellano_admin import ES as _ES_ADMIN
+from .i18n_castellano_common import ES as _ES_COMMON
+from .i18n_castellano_terminal import ES as _ES_TERMINAL
+from .i18n_castellano_web import ES as _ES_WEB
 
 
 def current_language():
@@ -160,6 +164,10 @@ class FormTranslations:
         'Not a valid choice.': 'validation.choice',
         'Invalid Choice: could not coerce.': 'validation.choice',
         'Not a valid integer value.': 'validation.integer',
+        'Not a valid decimal value.': 'validation.decimal',
+        'Number must be at least %(min)s.': 'validation.number_min',
+        'Number must be at most %(max)s.': 'validation.number_max',
+        'Number must be between %(min)s and %(max)s.': 'validation.number_range',
         'Not a valid date value.': 'validation.date',
         'Field must be equal to %(other_name)s.': 'validation.equal',
         'Field must be between %(min)d and %(max)d characters long.': 'validation.length_range',
@@ -223,7 +231,7 @@ def get_translation(lang, key, default):
 
 # Shared web/terminal catalogue. English stays in the source; these rows
 # provide optional overrides. See docs/17-development.md for Spanish coverage.
-# SysOps can edit/add translations; seeding never replaces an existing row.
+# SysOps can edit/add translations. An upgrade only refreshes known stock values.
 DEFAULT_TRANSLATIONS = {
     'es': {
         'terminal.local_description': 'Conecta con esta BBS desde el navegador.',
@@ -4591,22 +4599,36 @@ DEFAULT_TRANSLATIONS['es'].update({
 })
 
 
+# Remember the exact shipped values before replacing them. Existing databases
+# may already contain those rows, or a SysOp's own wording for the same keys.
+_ES_REVISED = {**_ES_WEB, **_ES_ADMIN, **_ES_TERMINAL, **_ES_COMMON}
+_SPANISH_STOCK_REFRESH = {
+    key: DEFAULT_TRANSLATIONS['es'][key]
+    for key, text in _ES_REVISED.items()
+    if key in DEFAULT_TRANSLATIONS['es'] and DEFAULT_TRANSLATIONS['es'][key] != text
+}
+DEFAULT_TRANSLATIONS['es'].update(_ES_REVISED)
+
+
 def seed_default_translations():
-    """Idempotent: insert any (lang, key) pair from DEFAULT_TRANSLATIONS
-    that doesn't already have a MenuTranslation row. Never overwrites an
-    existing row -- including one a sysop edited away from the default
-    -- same "insert only if missing" convention as every other default-
-    data seeder in this codebase (achievements.ensure_seeded(),
-    web_app.py's default boards/MOTD seeding it's called alongside).
-    Called from web_app.py's _create_default_data() on every app start;
-    a fast no-op once every pair already exists."""
+    """Insert missing labels and refresh unchanged Spanish stock labels."""
     from ..models import db
-    existing = {(r.lang, r.key) for r in MenuTranslation.query.all()}
-    added = False
+
+    existing = {(r.lang, r.key): r.text for r in MenuTranslation.query.all()}
+    changed = False
+    for key, old_stock in _SPANISH_STOCK_REFRESH.items():
+        if existing.get(('es', key)) != old_stock:
+            continue
+        # Test the old value in the UPDATE as well, so an edit made after
+        # the initial read still wins.
+        refreshed = MenuTranslation.query.filter_by(
+            lang='es', key=key, text=old_stock,
+        ).update({'text': DEFAULT_TRANSLATIONS['es'][key]}, synchronize_session=False)
+        changed = bool(refreshed) or changed
     for lang, keys in DEFAULT_TRANSLATIONS.items():
         for key, text in keys.items():
             if (lang, key) not in existing:
                 db.session.add(MenuTranslation(lang=lang, key=key, text=text))
-                added = True
-    if added:
+                changed = True
+    if changed:
         db.session.commit()

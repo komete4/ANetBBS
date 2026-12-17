@@ -82,7 +82,7 @@ def delete(entry_id):
     entry = FileQueueEntry.query.get_or_404(entry_id)
     # Deleting history must never unlink a published binary.
     if entry.status == 'approved':
-        flash('Withdraw the publication before deleting its review history.', 'warning')
+        flash(translate('gks.web.file_queue.withdraw_before_delete', 'Withdraw the publication before deleting its review history.'), 'warning')
         return redirect(url_for('file_queue.index'))
     if entry.status == 'pending':
         try:

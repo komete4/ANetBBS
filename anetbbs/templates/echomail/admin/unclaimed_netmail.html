@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Unclaimed Netmail — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.unclaimed_netmail_f4dc981', "Unclaimed Netmail —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid my-3">
@@ -21,7 +21,7 @@
 
     {% if not rows %}
         <div class="alert alert-success">
-            No unclaimed netmail pending review.
+            {{ t('gks.admin.copy.no_unclaimed_netmail_pending_review_1f15efb', "No unclaimed netmail pending review.") }}
         </div>
     {% else %}
         <form method="post"
@@ -40,7 +40,7 @@
                 <tr>
                     <th>{{ t('ui.network', 'Network') }}</th>
                     <th>{{ t('ui.from', 'From') }}</th>
-                    <th>To (as received)</th>
+                    <th>{{ t('gks.admin.copy.to_as_received_f426e6c', "To (as received)") }}</th>
                     <th>{{ t('ui.subject', 'Subject') }}</th>
                     <th>{{ t('ui.received', 'Received') }}</th>
                     <th class="text-end">{{ t('admin.ui.assign_to', 'Assign to') }}</th>
@@ -62,13 +62,13 @@
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             {% endif %}
                             <select name="user_id" class="form-select form-select-sm" style="width:auto;" required>
-                                <option value="">— pick a user —</option>
+                                <option value="">{{ t('gks.admin.copy.pick_a_user_d3884ac', "— pick a user —") }}</option>
                                 {% for u in users %}
                                 <option value="{{ u.id }}">{{ u.username }}</option>
                                 {% endfor %}
                             </select>
                             <button class="btn btn-success btn-sm">
-                                <i class="bi bi-check-circle"></i> Assign
+                                <i class="bi bi-check-circle"></i> {{ t('gks.admin.copy.assign_8ece895', "Assign") }}
                             </button>
                         </form>
                     </td>

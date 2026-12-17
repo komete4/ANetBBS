@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Preflight — Ready to go public?{% endblock %}
+{% block title %}{{ t('gks.admin.copy.preflight_ready_to_go_public_a798aee', "Preflight — Ready to go public?") }}{% endblock %}
 
 {% block head %}
 {{ super() if super }}
@@ -29,8 +29,8 @@
   <div class="pf-banner pf-banner-{{ overall }}">
     <h1>
       <i class="bi bi-{% if overall=='ok' %}check-circle{% elif overall=='warn' %}exclamation-triangle{% else %}x-octagon{% endif %}"></i>
-      Preflight —
-      {% if overall=='ok' %}ready to go public{% elif overall=='warn' %}ready with caveats{% else %}not ready{% endif %}
+      {{ t('gks.admin.copy.preflight_4ee4101', "Preflight —") }}
+      {% if overall=='ok' %}{{ t('gks.admin.copy.ready_to_go_public_148f011', "ready to go public") }}{% elif overall=='warn' %}{{ t('gks.admin.copy.ready_with_caveats_0c59978', "ready with caveats") }}{% else %}{{ t('gks.admin.copy.not_ready_6b76aeb', "not ready") }}{% endif %}
     </h1>
     <div class="text-white-50 mt-1">
       {{ counts.ok }} ok &middot; {{ counts.warn }} warn &middot; {{ counts.fail }} fail
@@ -56,8 +56,7 @@
       {% endfor %}
     </div>
     <div class="card-footer pf-meta">
-      Re-run any time by reloading this page. Each check is independent —
-      a fix for one shouldn't surface new failures in others.
+      {{ t('gks.admin.copy.re_run_any_time_by_reloading_this_page_each_check_is_in_9e73ec5', "Re-run any time by reloading this page. Each check is independent — a fix for one shouldn't surface new failures in others.") }}
     </div>
   </div>
 </div>

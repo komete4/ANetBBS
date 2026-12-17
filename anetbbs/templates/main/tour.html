@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Tour — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.tour", "Tour —") }} {{ config.BBS_NAME }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-compass"></i> {{ t('ui.heading.welcome_tour', 'Welcome Tour') }}</h1>
-    <p class="lead">A 60-second guide to {{ config.BBS_NAME }}.</p>
+    <p class="lead">{{ t("gks.web.a_60_second_guide_to", "A 60-second guide to") }} {{ config.BBS_NAME }}.</p>
 </div>
 
 <div class="card mb-3">
-    <div class="card-header"><strong>{{ t('web.guide.boards', '1. Boards') }}</strong> &mdash; threaded discussions</div>
+    <div class="card-header"><strong>{{ t('web.guide.boards', '1. Boards') }}</strong> {{ t("gks.web.threaded_discussions", "— threaded discussions") }}</div>
     <div class="card-body">
         {{ t('web.guide.board_help', "Read and post in topic-grouped boards. Replies thread under their\n        parent so it's easy to follow conversations. Use") }} <code>@username</code>
-        to ping someone &mdash; they get an in-app notification.
+        {{ t("gks.web.to_ping_someone_they_get_an_in_app", "to ping someone — they get an in-app notification.") }}
         <div class="mt-2">
             <a href="{{ url_for('boards.list_boards') }}" class="btn btn-sm btn-primary">
                 <i class="bi bi-card-list"></i> {{ t('web.user.browse_boards', 'Browse boards') }}
@@ -20,7 +20,7 @@
 </div>
 
 <div class="card mb-3">
-    <div class="card-header"><strong>{{ t('web.guide.files', '2. Files') }}</strong> &mdash; uploads and file echoes</div>
+    <div class="card-header"><strong>{{ t('web.guide.files', '2. Files') }}</strong> {{ t("gks.web.uploads_and_file_echoes", "— uploads and file echoes") }}</div>
     <div class="card-body">
         {{ t('web.guide.file_help', 'File areas hold downloadable software, ANSI art, magazines, etc.\n        Some areas accept uploads (sysop may queue them for approval first).\n        Generate') }} <em>{{ t('web.user.shareable_links_lowercase', 'shareable links') }}</em> {{ t('web.guide.share', 'for friends without accounts.') }}
         <div class="mt-2">
@@ -32,7 +32,7 @@
 </div>
 
 <div class="card mb-3">
-    <div class="card-header"><strong>3. Chat</strong> &mdash; {{ t('web.guide.chat_subheading', 'MRC, IRC, real-time') }}</div>
+    <div class="card-header"><strong>{{ t("gks.web.3_chat", "3. Chat") }}</strong> &mdash; {{ t('web.guide.chat_subheading', 'MRC, IRC, real-time') }}</div>
     <div class="card-body">
         {{ t('web.guide.chat_help', 'Connect to the global MRC network (BBS-to-BBS), join IRC channels\n        directly from your browser, or use the local shoutbox.') }}
         <div class="mt-2">
@@ -54,8 +54,7 @@
 <div class="card mb-3">
     <div class="card-header"><strong>{{ t('web.guide.games', '4. Door games') }}</strong> &mdash; {{ t('web.guide.games_subheading', 'like the old days') }}</div>
     <div class="card-body">
-        Tradewars, LORD, Usurper-style games &mdash; play in your browser via
-        the web terminal. Some are built-in JS, others run as real DOS doors.
+        {{ t("gks.web.tradewars_lord_usurper_style_games_play_in_your", "Tradewars, LORD, Usurper-style games — play in your browser via the web terminal. Some are built-in JS, others run as real DOS doors.") }}
         <div class="mt-2">
             <a href="{{ url_for('games.lobby') }}" class="btn btn-sm btn-primary">
                 <i class="bi bi-controller"></i> {{ t('web.user.game_center', 'Game center') }}
@@ -65,7 +64,7 @@
 </div>
 
 <div class="card mb-3">
-    <div class="card-header"><strong>5. Profile</strong> &mdash; make yourself at home</div>
+    <div class="card-header"><strong>{{ t("gks.web.5_profile", "5. Profile") }}</strong> {{ t("gks.web.make_yourself_at_home", "— make yourself at home") }}</div>
     <div class="card-body">
         {{ t('web.guide.profile_help', 'Pick a theme, upload an avatar, write a tagline, set your AKAs.\n        You can also publish a Gemini capsule that shows up at') }}
         <code>/gemini/{username}</code>.
@@ -87,7 +86,7 @@
 </div>
 
 <div class="card mb-3">
-    <div class="card-header"><strong>6. Old-school access</strong></div>
+    <div class="card-header"><strong>{{ t("gks.web.6_old_school_access", "6. Old-school access") }}</strong></div>
     <div class="card-body">
         {{ t('web.guide.terminal_help', 'Prefer a real terminal? Telnet, SSH, and rlogin are all available.\n        See the') }} <a href="{{ url_for('main.about') }}">{{ t('home.about.about', 'About') }}</a> {{ t('web.guide.terminal_help_end', 'page for\n        ports, or talk to the sysop.') }}
     </div>

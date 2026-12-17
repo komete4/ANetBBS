@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Door errors{% endblock %}
+{% block title %}{{ t('gks.admin.copy.door_errors_0c26a11', "Door errors") }}{% endblock %}
 
 {% block head %}
 {{ super() if super }}
@@ -39,17 +39,16 @@
         </h1>
         <div class="text-white-50 mt-1">
           {% if entries %}
-            {{ entries | length }} error{{ '' if entries|length == 1 else 's' }} logged.
-            Most recent: {{ entries[0].relative_age }} ({{ entries[0].ts }}).
+            {{ entries | length }} {{ t('gks.admin.copy.error_ca00fcc', "error") }}{{ '' if entries|length == 1 else 's' }} {{ t('gks.admin.copy.logged_most_recent_9b7b42f', "logged. Most recent:") }} {{ entries[0].relative_age }} ({{ entries[0].ts }}).
           {% else %}
-            No door crashes have been recorded.
+            {{ t('gks.admin.copy.no_door_crashes_have_been_recorded_59ba6a8', "No door crashes have been recorded.") }}
           {% endif %}
           <code class="ms-2 text-white-50">{{ log_path }}</code>
         </div>
       </div>
       {% if entries %}
       <form method="POST" action="{{ url_for('door_errors.clear') }}"
-            onsubmit="return confirm('Clear all {{ entries | length }} entries? They will be removed from disk — copy what you need first.');">
+            data-confirm-message="{{ t('gks.admin.confirm.clear_all_value_entries_they_will_be_removed_fro_6c06fe4', "Clear all {value} entries? They will be removed from disk — copy what you need first.", value=entries | length) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
         {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
         <button class="btn btn-light"><i class="bi bi-trash"></i> {{ t('admin.ui.clear_log', 'Clear log') }}</button>
       </form>
@@ -66,8 +65,8 @@
         users having to report it.
       </p>
       <p class="mb-0 small text-muted">
-        Source: <code>{{ log_path }}</code>
-        ({% if log_size %}{{ log_size }} bytes, but no parseable entries{% else %}file not yet created{% endif %}).
+        {{ t('gks.admin.copy.source_c707ee4', "Source:") }} <code>{{ log_path }}</code>
+        ({% if log_size %}{{ log_size }} {{ t('gks.admin.copy.bytes_but_no_parseable_entries_d6fe81d', "bytes, but no parseable entries") }}{% else %}{{ t('gks.admin.copy.file_not_yet_created_4f662d0', "file not yet created") }}{% endif %}).
       </p>
     </div>
   {% else %}
@@ -78,9 +77,9 @@
           <summary class="de-summary">
             <strong>{{ e.ts|eastern('%H:%M:%S %Z') }}</strong>
             <span class="de-meta">{{ e.relative_age }} ·</span>
-            door <code>{{ e.slug }}</code>
-            user <code>{{ e.user }}</code>
-            <span class="de-meta">— click to expand</span>
+            {{ t('gks.admin.copy.door_2534e2d', "door") }} <code>{{ e.slug }}</code>
+            {{ t('gks.admin.copy.user_04f8996', "user") }} <code>{{ e.user }}</code>
+            <span class="de-meta">{{ t('gks.admin.copy.click_to_expand_970592a', "— click to expand") }}</span>
           </summary>
           <pre class="de-trace">{{ e.trace }}</pre>
         </details>

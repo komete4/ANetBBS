@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}New Social Post{% endblock %}
+{% block title %}{{ t('ui.heading.new_social_post', "New Social Post") }}{% endblock %}
 
 {% block content %}
 <div class="container py-3" style="max-width: 720px;">
@@ -14,17 +14,17 @@
   <form method="post" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-3">
-      <label class="form-label" for="text">Post text</label>
+      <label class="form-label" for="text">{{ t('gks.admin.copy.post_text_2137da3', "Post text") }}</label>
       <textarea id="text" name="text" class="form-control" rows="4"
                placeholder="e.g. ANetBBS v1.0.54 is live — fixed a real memory leak, plus...">{{ text or '' }}</textarea>
     </div>
     <div class="mb-3">
       <label class="form-label" for="image">{{ t('admin.ui.image_optional', 'Image (optional)') }}</label>
       <input type="file" id="image" name="image" class="form-control" accept="image/*">
-      <div class="form-text">PNG/JPG, up to 5MB. Leave blank to post text only.</div>
+      <div class="form-text">{{ t('gks.admin.copy.png_jpg_up_to_5mb_leave_blank_to_post_text_only_4489231', "PNG/JPG, up to 5MB. Leave blank to post text only.") }}</div>
     </div>
     <button type="submit" class="btn btn-primary">
-      <i class="bi bi-inbox-fill"></i> Queue for review
+      <i class="bi bi-inbox-fill"></i> {{ t('gks.admin.copy.queue_for_review_783e35c', "Queue for review") }}
     </button>
     <a href="{{ url_for('social_admin.index') }}" class="btn btn-outline-secondary">{{ t('ui.cancel', 'Cancel') }}</a>
   </form>

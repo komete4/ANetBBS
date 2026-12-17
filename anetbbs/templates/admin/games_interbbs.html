@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}InterBBS Game Scores Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.interbbs_game_scores_admin_e49f4c5', "InterBBS Game Scores Admin") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-trophy"></i> {{ t('ui.heading.interbbs_game_scores', 'InterBBS Game Scores') }}</h1>
@@ -8,7 +8,7 @@
 <div class="row g-3 mb-4">
     <div class="col-md-12">
         <div class="card p-3">
-            <h6 class="mb-2">InterBBS Sharing</h6>
+            <h6 class="mb-2">{{ t('gks.admin.copy.interbbs_sharing_dd180cc', "InterBBS Sharing") }}</h6>
             <form method="post" action="{{ url_for('games_interbbs_admin.settings') }}" class="d-flex gap-2 align-items-center flex-wrap">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-check">
@@ -40,7 +40,7 @@
     </div>
 </div>
 
-<h6 class="mb-2">Recently Imported Scores</h6>
+<h6 class="mb-2">{{ t('gks.admin.copy.recently_imported_scores_d4f332c', "Recently Imported Scores") }}</h6>
 {% if pagination.items %}
 <div class="table-responsive">
 <table class="table table-sm table-hover align-middle">
@@ -86,6 +86,6 @@
 {% endif %}
 
 {% else %}
-<p class="text-muted">No scores imported yet.</p>
+<p class="text-muted">{{ t('gks.admin.copy.no_scores_imported_yet_890df97', "No scores imported yet.") }}</p>
 {% endif %}
 {% endblock %}

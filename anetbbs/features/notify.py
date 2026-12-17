@@ -27,7 +27,7 @@ _MENTION_RE = re.compile(r'(?:^|[^a-zA-Z0-9_])@([a-zA-Z0-9_.-]{2,40})')
 _MAX_MENTIONS_PER_CALL = 50
 
 
-def notify(user_id, kind, title='', body='', target_url=''):
+def notify(user_id, kind, title='', body='', target_url='', *, title_key=None, title_values=None):
     """Insert a Notification row. Best-effort — never raises.
 
     Honors the recipient's notify_prefs JSON (per-kind on/off toggle).
@@ -44,6 +44,11 @@ def notify(user_id, kind, title='', body='', target_url=''):
                     return
             except (ValueError, TypeError):
                 pass
+        if title_key and target is not None:
+            from .i18n import translate
+
+            title = translate(title_key, title, _language=target.language or 'en',
+                              **(title_values or {}))
         db.session.add(Notification(
             user_id=user_id, kind=kind, title=title[:200],
             body=body, target_url=target_url[:500]))
@@ -221,7 +226,8 @@ def notify_mentions(text, sender_name, target_url='', min_access_level=None):
             except Exception:
                 pass
         notify(u.id, 'mention',
-               title=f'{sender_name} mentioned you',
+               title='{sender} mentioned you', title_key='notification.mention',
+               title_values={'sender': sender_name},
                body=text[:280],
                target_url=target_url)
         n += 1

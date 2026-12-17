@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Add A-Net Game Server games — Admin — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.add_a_net_game_server_games_admin_76ba91f', "Add A-Net Game Server games — Admin —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -18,9 +18,9 @@
 {% endwith %}
 
 <p class="small" style="color:#007700;">
-    Found <strong>{{ total_games }}</strong> games across <strong>{{ categories | length }}</strong>
+    {{ t('gks.admin.copy.found_b0ee315', "Found") }} <strong>{{ total_games }}</strong> games across <strong>{{ categories | length }}</strong>
     categories on A-Net Online's game server. Pick where each category should land on your
-    BBS, or leave a category set to <em>Skip</em> to not import it at all. Every imported game
+    BBS, or leave a category set to <em>{{ t('gks.admin.copy.skip_28d0359', "Skip") }}</em> to not import it at all. Every imported game
     reuses the host/password/tag already configured on the bundled
     <strong>A-Net Game Server</strong> entry — nothing else to set up. Re-running this later is
     safe; games already imported are skipped, not duplicated.
@@ -31,9 +31,9 @@
     <table class="table table-striped">
         <thead>
             <tr>
-                <th>Source category (A-Net Game Server)</th>
+                <th>{{ t('gks.admin.copy.source_category_a_net_game_server_9d024d1', "Source category (A-Net Game Server)") }}</th>
                 <th>{{ t('ui.games', 'Games') }}</th>
-                <th>Import into</th>
+                <th>{{ t('gks.admin.copy.import_into_99153be', "Import into") }}</th>
             </tr>
         </thead>
         <tbody>
@@ -43,13 +43,13 @@
                 <td>
                     {{ cat.count }}
                     {% if cat.new_count != cat.count %}
-                    <br><small style="color:#007700;">{{ cat.new_count }} new, {{ cat.count - cat.new_count }} already imported</small>
+                    <br><small style="color:#007700;">{{ cat.new_count }} {{ t('gks.admin.copy.new_c6bbb94', "new,") }} {{ cat.count - cat.new_count }} {{ t('gks.admin.copy.already_imported_3f66382', "already imported") }}</small>
                     {% endif %}
                 </td>
                 <td>
                     <select name="cat_{{ cat.key }}" class="form-select form-select-sm" style="max-width:320px;">
-                        <option value="">— Skip —</option>
-                        <option value="__new__">+ Create new category "{{ cat.name }}"</option>
+                        <option value="">{{ t('gks.admin.copy.skip_b47365a', "— Skip —") }}</option>
+                        <option value="__new__">{{ t('gks.admin.copy.create_new_category_6b26ea3', '+ Create new category "{name}"', name=cat.name) }}</option>
                         {% for lc in local_cats %}
                         <option value="{{ lc.slug }}">{{ lc.name }}</option>
                         {% endfor %}
@@ -57,14 +57,14 @@
                 </td>
             </tr>
             {% else %}
-            <tr><td colspan="3" class="text-center" style="color:#007700;">No categories found.</td></tr>
+            <tr><td colspan="3" class="text-center" style="color:#007700;">{{ t('gks.admin.copy.no_categories_found_2ed9c37', "No categories found.") }}</td></tr>
             {% endfor %}
         </tbody>
     </table>
 
     <button type="submit" class="btn btn-primary"
             onclick="return confirm('Import the selected categories now?');">
-        <i class="bi bi-cloud-download"></i> Import selected categories
+        <i class="bi bi-cloud-download"></i> {{ t('gks.admin.copy.import_selected_categories_09ae5d7', "Import selected categories") }}
     </button>
 </form>
 {% endblock %}

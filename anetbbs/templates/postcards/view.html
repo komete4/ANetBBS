@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>{{ card.name }} — ANetBBS Postcard</title>
+<title>{{ card.name }} {{ t("gks.web.anetbbs_postcard", "— ANetBBS Postcard") }}</title>
 <meta name="description" content="A retro ANSI/PETSCII postcard made on {{ card.created_by.username if card.created_by else 'ANetBBS' }}'s BBS.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:title" content="{{ card.name }}">
@@ -131,7 +131,7 @@
 <h1>{{ card.name }}</h1>
 <div class="byline">
   by {{ card.created_by.username if card.created_by else '?' }}
-  &middot; made with ANetBBS
+  {{ t("gks.web.made_with_anetbbs", "· made with ANetBBS") }}
 </div>
 
 <div class="art-wrap">

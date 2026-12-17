@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}AreaFix Log — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.areafix_log_9963ea4', "AreaFix Log —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid my-3">
@@ -22,7 +22,7 @@
     <form method="get" class="mb-3">
         <div class="row g-2 align-items-end">
             <div class="col-md-4">
-                <label class="form-label form-label-sm">Filter by network:</label>
+                <label class="form-label form-label-sm">{{ t('gks.admin.copy.filter_by_network_8d36f1e', "Filter by network:") }}</label>
                 <select name="network_id" class="form-select form-select-sm">
                     <option value="">{{ t('admin.ui.all_networks_sentence_case', 'All networks') }}</option>
                     {% for n in all_networks %}
@@ -34,15 +34,15 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label form-label-sm">Filter by bot:</label>
+                <label class="form-label form-label-sm">{{ t('gks.admin.copy.filter_by_bot_fe1f24a', "Filter by bot:") }}</label>
                 <select name="bot" class="form-select form-select-sm">
-                    <option value="">Both</option>
+                    <option value="">{{ t('gks.admin.copy.both_b6c1d86', "Both") }}</option>
                     <option value="areafix" {% if bot_filter == 'areafix' %}selected{% endif %}>AreaFix</option>
                     <option value="filefix" {% if bot_filter == 'filefix' %}selected{% endif %}>FileFix</option>
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label form-label-sm">Filter by node (From address):</label>
+                <label class="form-label form-label-sm">{{ t('gks.admin.copy.filter_by_node_from_address_0830fef', "Filter by node (From address):") }}</label>
                 <input type="text" name="from_address" value="{{ from_filter }}"
                        class="form-control form-control-sm" placeholder="e.g. 1200:1/2">
             </div>
@@ -55,7 +55,7 @@
     {% if not rows %}
         <div class="alert alert-info">
             No AreaFix activity yet. Use the
-            <a href="{{ url_for('echomail_admin.areas') }}">Send AreaFix Request</a>
+            <a href="{{ url_for('echomail_admin.areas') }}">{{ t('gks.admin.copy.send_areafix_request_0a5e63c', "Send AreaFix Request") }}</a>
             panel on the Areas page to trigger one.
         </div>
     {% else %}
@@ -67,9 +67,9 @@
                     <th>{{ t('ui.network', 'Network') }}</th>
                     <th>{{ t('ui.from', 'From') }}</th>
                     <th>{{ t('ui.type', 'Type') }}</th>
-                    <th>Tags</th>
+                    <th>{{ t('gks.admin.copy.tags_1331275', "Tags") }}</th>
                     <th>{{ t('ui.result', 'Result') }}</th>
-                    <th>Response</th>
+                    <th>{{ t('gks.admin.copy.response_9061383', "Response") }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -91,7 +91,7 @@
                         {% if row.success %}
                             <span class="badge bg-success">OK</span>
                         {% else %}
-                            <span class="badge bg-danger">FAIL</span>
+                            <span class="badge bg-danger">{{ t('gks.admin.copy.fail_425305e', "FAIL") }}</span>
                         {% endif %}
                     </td>
                     <td><pre style="margin:0; font-size:0.75rem; max-width:480px; white-space:pre-wrap;">{{ (row.response or '')[:300] }}</pre></td>
@@ -111,7 +111,7 @@
                 {% endif %}
                 <li class="page-item active">
                     <span class="page-link">
-                        Page {{ pagination.page }} of {{ pagination.pages }}
+                        {{ t('gks.admin.copy.page_0a30a81', "Page") }} {{ pagination.page }} {{ t('gks.admin.copy.of_28391d3', "of") }} {{ pagination.pages }}
                     </span>
                 </li>
                 {% if pagination.has_next %}

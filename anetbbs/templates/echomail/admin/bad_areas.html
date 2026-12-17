@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Bad Areas — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.bad_areas_2cc578c', "Bad Areas —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid my-3">
@@ -7,8 +7,8 @@
         <div>
             <h2 class="mb-1"><i class="bi bi-exclamation-triangle"></i> {{ t('ui.bad_areas', 'Bad Areas') }}</h2>
             <p class="text-muted mb-0">
-                Echomail dropped on import, grouped by tag. <strong>{{ t('ui.unknown', 'Unknown') }}</strong>
-                = a tag we don't recognize at all. <strong>Unsubscribed</strong>
+                {{ t('gks.admin.copy.echomail_dropped_on_import_grouped_by_tag_ecd1890', "Echomail dropped on import, grouped by tag.") }} <strong>{{ t('ui.unknown', 'Unknown') }}</strong>
+                = a tag we don't recognize at all. <strong>{{ t('gks.admin.copy.unsubscribed_ecd78e0', "Unsubscribed") }}</strong>
                 = an area we DO carry, but aren't currently subscribed to (or
                 have deactivated) -- mail for it is being silently dropped.
                 Subscribe to one to start carrying it, or dismiss to ignore.
@@ -36,7 +36,7 @@
 
     {% if not rows %}
         <div class="alert alert-success">
-            No bad areas pending review.
+            {{ t('gks.admin.copy.no_bad_areas_pending_review_b9ed8f9', "No bad areas pending review.") }}
         </div>
     {% else %}
         <table class="table table-sm table-hover">
@@ -45,10 +45,10 @@
                     <th>{{ t('ui.network', 'Network') }}</th>
                     <th>{{ t('ui.tag', 'Tag') }}</th>
                     <th>{{ t('ui.reason', 'Reason') }}</th>
-                    <th>Hits</th>
+                    <th>{{ t('gks.admin.copy.hits_f0dceea', "Hits") }}</th>
                     <th>{{ t('ui.last_seen', 'Last Seen') }}</th>
-                    <th>Sample From</th>
-                    <th>Sample Subject</th>
+                    <th>{{ t('gks.admin.copy.sample_from_b78e502', "Sample From") }}</th>
+                    <th>{{ t('gks.admin.copy.sample_subject_6cf4a84', "Sample Subject") }}</th>
                     <th class="text-end">{{ t('ui.actions', 'Actions') }}</th>
                 </tr>
             </thead>
@@ -59,7 +59,7 @@
                     <td><code>{{ row.tag }}</code></td>
                     <td>
                         {% if row.reason == 'unsubscribed' %}
-                        <span class="badge bg-warning text-dark">Unsubscribed</span>
+                        <span class="badge bg-warning text-dark">{{ t('gks.admin.copy.unsubscribed_ecd78e0', "Unsubscribed") }}</span>
                         {% else %}
                         <span class="badge bg-secondary">{{ t('ui.unknown', 'Unknown') }}</span>
                         {% endif %}
@@ -87,7 +87,7 @@
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             {% endif %}
                             <button class="btn btn-outline-secondary btn-sm">
-                                <i class="bi bi-x"></i> Dismiss
+                                <i class="bi bi-x"></i> {{ t('gks.admin.copy.dismiss_48845bf', "Dismiss") }}
                             </button>
                         </form>
                     </td>

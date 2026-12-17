@@ -46,7 +46,7 @@
     <i class="bi bi-arrow-left"></i> {{ t('web.user.all_feeds', 'All Feeds') }}
   </a>
   <a href="{{ url_for('rss.river') }}" class="btn btn-outline-secondary">
-    <i class="bi bi-water"></i> River
+    <i class="bi bi-water"></i> {{ t("gks.web.river", "River") }}
   </a>
   <form method="post" action="{{ url_for('rss.mark_feed_read', feed_id=feed.id) }}" class="d-inline">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -73,7 +73,7 @@
           <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
             <h6 class="mb-0 {{ 'fw-bold' if is_unread else 'text-muted' }}">
               {% if is_unread %}
-              <span class="badge bg-primary me-1" style="font-size:.6rem">NEW</span>
+              <span class="badge bg-primary me-1" style="font-size:.6rem">{{ t("gks.web.new_a253ff", "NEW") }}</span>
               {% endif %}
               <a href="{{ url_for('rss.view_item', item_id=item.id) }}"
                  class="rss-title-link">{{ item.title or '(no title)' }}</a>
@@ -93,7 +93,7 @@
             {% if item.link %}
             <a href="{{ item.link }}" target="_blank" rel="noopener"
                class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem">
-              <i class="bi bi-box-arrow-up-right"></i> Original
+              <i class="bi bi-box-arrow-up-right"></i> {{ t("gks.web.original", "Original") }}
             </a>
             {% endif %}
           </div>

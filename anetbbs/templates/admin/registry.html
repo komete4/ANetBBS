@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Federation Registry — Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.federation_registry_admin_caa1c19', "Federation Registry — Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -11,7 +11,7 @@
 {% if not is_hub %}
 <div class="alert alert-info">
     <strong>This BBS isn't a federation hub.</strong>
-    Set <code>REGISTRY_MODE_ENABLED=true</code> {{ t('boards.in', 'in') }} <code>.env</code> (or via
+    {{ t('gks.admin.copy.set_b6f6f3a', "Set") }} <code>REGISTRY_MODE_ENABLED=true</code> {{ t('boards.in', 'in') }} <code>.env</code> (or via
     Admin → Settings) to accept peer registrations on this host. The
     canonical hub is whoever publishes <code>anetbbs.lst</code> that
     your install pulls from — see <code>REGISTRY_URL</code>.
@@ -20,31 +20,31 @@
 
 <div class="card mb-3">
     <div class="card-header py-2">
-        <i class="bi bi-sliders"></i> Probe / Staleness Settings
+        <i class="bi bi-sliders"></i> {{ t('gks.admin.copy.probe_staleness_settings_02bc6a7', "Probe / Staleness Settings") }}
     </div>
     <div class="card-body">
         <form method="post" action="{{ url_for('admin.registry_probe_settings') }}" class="row g-3 align-items-end">
             {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
             <div class="col-md-3">
-                <label class="form-label small">Probe interval (seconds)</label>
+                <label class="form-label small">{{ t('gks.admin.copy.probe_interval_seconds_206eef7', "Probe interval (seconds)") }}</label>
                 <input type="number" min="60" step="1" name="probe_interval_sec" class="form-control form-control-sm"
                        value="{{ probe_settings.probe_interval_sec }}">
-                <small class="text-muted">How often each listed peer is SYSTAT-probed.</small>
+                <small class="text-muted">{{ t('gks.admin.copy.how_often_each_listed_peer_is_systat_probed_58f70f6', "How often each listed peer is SYSTAT-probed.") }}</small>
             </div>
             <div class="col-md-3">
-                <label class="form-label small">Delist after this many consecutive failed probes</label>
+                <label class="form-label small">{{ t('gks.admin.copy.delist_after_this_many_consecutive_failed_probes_64b7151', "Delist after this many consecutive failed probes") }}</label>
                 <input type="number" min="1" step="1" name="probe_failure_threshold" class="form-control form-control-sm"
                        value="{{ probe_settings.probe_failure_threshold }}">
-                <small class="text-muted">At the default interval, 72 ≈ 3 days before a peer drops off the public list.</small>
+                <small class="text-muted">{{ t('gks.admin.copy.at_the_default_interval_72_3_days_before_a_peer_drops_o_f8b4135', "At the default interval, 72 ≈ 3 days before a peer drops off the public list.") }}</small>
             </div>
             <div class="col-md-3">
                 <label class="form-label small">{{ t('admin.ui.heartbeat_staleness_hours', 'Heartbeat staleness (hours)') }}</label>
                 <input type="number" min="1" step="1" name="heartbeat_stale_hours" class="form-control form-control-sm"
                        value="{{ probe_settings.heartbeat_stale_hours }}">
-                <small class="text-muted">A peer's own daily heartbeat older than this is also treated as stale.</small>
+                <small class="text-muted">{{ t('gks.admin.copy.a_peer_s_own_daily_heartbeat_older_than_this_is_also_tr_a63c19a', "A peer's own daily heartbeat older than this is also treated as stale.") }}</small>
             </div>
             <div class="col-md-3">
-                <button class="btn btn-primary btn-sm">Save — takes effect immediately</button>
+                <button class="btn btn-primary btn-sm">{{ t('gks.admin.copy.save_takes_effect_immediately_532c690', "Save — takes effect immediately") }}</button>
             </div>
         </form>
     </div>
@@ -59,13 +59,12 @@
     <div class="col"><div class="card"><div class="card-body p-2 text-center"><strong>{{ rows | length }}</strong><br><small>Total</small></div></div></div>
     <div class="col"><div class="card border-warning"><div class="card-body p-2 text-center"><strong>{{ pending_verify | length }}</strong><br><small>{{ t('admin.ui.awaiting_email_verify', 'Awaiting email verify') }}</small></div></div></div>
     <div class="col"><div class="card border-info"><div class="card-body p-2 text-center"><strong>{{ pending_approve | length }}</strong><br><small>{{ t('admin.ui.awaiting_your_approval', 'Awaiting your approval') }}</small></div></div></div>
-    <div class="col"><div class="card border-success"><div class="card-body p-2 text-center"><strong>{{ listed | length }}</strong><br><small>Listed publicly</small></div></div></div>
+    <div class="col"><div class="card border-success"><div class="card-body p-2 text-center"><strong>{{ listed | length }}</strong><br><small>{{ t('gks.admin.copy.listed_publicly_3ace133', "Listed publicly") }}</small></div></div></div>
 </div>
 
 {% if not rows %}
 <div class="alert alert-secondary">
-    No registry entries yet. Peers register via <code>POST /registry/api/v1/register</code>,
-    then click their emailed verify link, then appear here for your approval.
+    {{ t('gks.admin.copy.no_registry_entries_yet_peers_register_via_e949533', "No registry entries yet. Peers register via") }} <code>POST /registry/api/v1/register</code>{{ t('gks.admin.copy.then_click_their_emailed_verify_link_then_appear_here_f_4f72202', ", then click their emailed verify link, then appear here for your approval.") }}
 </div>
 {% else %}
 <div class="card">
@@ -76,7 +75,7 @@
                 <th>{{ t('admin.ui.host_name', 'Host / Name') }}</th>
                 <th>{{ t('web.user.sysop_location', 'Sysop / Location') }}</th>
                 <th>Software</th>
-                <th>State</th>
+                <th>{{ t('gks.admin.copy.state_a3b50c4', "State") }}</th>
                 <th>{{ t('admin.ui.heartbeat_probe', 'Heartbeat / Probe') }}</th>
                 <th style="width:160px;">{{ t('ui.actions', 'Actions') }}</th>
             </tr>
@@ -101,15 +100,15 @@
                 </td>
                 <td>
                     {% if e.is_listed %}
-                        <span class="badge bg-success">listed</span>
+                        <span class="badge bg-success">{{ t('gks.admin.copy.listed_56547a7', "listed") }}</span>
                     {% elif e.is_approved %}
-                        <span class="badge bg-warning text-dark">delisted</span>
+                        <span class="badge bg-warning text-dark">{{ t('gks.admin.copy.delisted_d87064e', "delisted") }}</span>
                     {% elif e.is_verified %}
-                        <span class="badge bg-info text-dark">awaiting approval</span>
+                        <span class="badge bg-info text-dark">{{ t('gks.admin.copy.awaiting_approval_84e3eb9', "awaiting approval") }}</span>
                     {% else %}
-                        <span class="badge bg-secondary">awaiting verify</span>
+                        <span class="badge bg-secondary">{{ t('gks.admin.copy.awaiting_verify_2b6c146', "awaiting verify") }}</span>
                         {% if e.registration_token %}
-                        <br><small class="text-muted">verify URL:</small>
+                        <br><small class="text-muted">{{ t('gks.admin.copy.verify_url_e961944', "verify URL:") }}</small>
                         <br><a href="{{ url_for('registry.verify', token=e.registration_token, _external=true) }}"
                               class="small" target="_blank" rel="noopener"
                               style="word-break:break-all;">
@@ -117,16 +116,16 @@
                         </a>
                         {% endif %}
                     {% endif %}
-                    {% if not e.is_active %}<br><span class="badge bg-dark">inactive</span>{% endif %}
+                    {% if not e.is_active %}<br><span class="badge bg-dark">{{ t('gks.admin.copy.inactive_d102261', "inactive") }}</span>{% endif %}
                 </td>
                 <td>
                     <small>
-                        last hb: {% if e.last_heartbeat_at %}{{ e.last_heartbeat_at|eastern('%Y-%m-%d %H:%M') }}{% else %}never{% endif %}<br>
-                        last probe: {% if e.last_probe_at %}
+                        {{ t('gks.admin.copy.last_hb_0039a65', "last hb:") }} {% if e.last_heartbeat_at %}{{ e.last_heartbeat_at|eastern('%Y-%m-%d %H:%M') }}{% else %}{{ t('gks.admin.copy.never_6497e4b', "never") }}{% endif %}<br>
+                        {{ t('gks.admin.copy.last_probe_8de224c', "last probe:") }} {% if e.last_probe_at %}
                             {{ e.last_probe_at|eastern('%Y-%m-%d %H:%M') }}
                             {% if e.last_probe_ok %}<span class="text-success">✓</span>{% else %}<span class="text-danger">✗</span>{% endif %}
-                            {% if e.consecutive_probe_failures %}({{ e.consecutive_probe_failures }} fail){% endif %}
-                        {% else %}never{% endif %}
+                            {% if e.consecutive_probe_failures %}({{ e.consecutive_probe_failures }} {{ t('gks.admin.copy.fail_2993c83', "fail)") }}{% endif %}
+                        {% else %}{{ t('gks.admin.copy.never_6497e4b', "never") }}{% endif %}
                     </small>
                 </td>
                 <td class="text-nowrap">
@@ -139,12 +138,12 @@
                     {% if e.is_listed or e.is_approved %}
                     <form method="post" action="{{ url_for('admin.registry_reject', entry_id=e.id) }}" class="d-inline">
                         {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
-                        <button class="btn btn-warning btn-sm" title="Reject (delist, keep row)"><i class="bi bi-pause-fill"></i></button>
+                        <button class="btn btn-warning btn-sm" title="{{ t('gks.admin.copy.reject_delist_keep_row_93457e6', "Reject (delist, keep row)") }}"><i class="bi bi-pause-fill"></i></button>
                     </form>
                     {% endif %}
                     <button class="btn btn-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#edit-{{ e.id }}" title="{{ t('admin.ui.edit_metadata', 'Edit metadata') }}"><i class="bi bi-pencil"></i></button>
                     <form method="post" action="{{ url_for('admin.registry_delete', entry_id=e.id) }}" class="d-inline"
-                          onsubmit="return confirm('Delete registry entry for {{ e.host }}? They can re-register.');">
+                          data-confirm-message="{{ t('gks.admin.confirm.delete_registry_entry_for_value_they_can_re_regi_9da17c7', "Delete registry entry for {value}? They can re-register.", value=e.host) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                         {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
                         <button class="btn btn-danger btn-sm" title="{{ t('admin.ui.delete_row', 'Delete row') }}"><i class="bi bi-trash"></i></button>
                     </form>
@@ -155,14 +154,14 @@
                     <form method="post" action="{{ url_for('admin.registry_edit', entry_id=e.id) }}" class="row g-2">
                         {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
                         <div class="col-md-3"><label class="form-label small">{{ t('ui.name', 'Name') }}</label><input type="text" name="name" class="form-control form-control-sm" value="{{ e.name or '' }}"></div>
-                        <div class="col-md-2"><label class="form-label small">Sysop</label><input type="text" name="sysop" class="form-control form-control-sm" value="{{ e.sysop or '' }}"></div>
+                        <div class="col-md-2"><label class="form-label small">{{ t('gks.admin.copy.sysop_e608085', "Sysop") }}</label><input type="text" name="sysop" class="form-control form-control-sm" value="{{ e.sysop or '' }}"></div>
                         <div class="col-md-2"><label class="form-label small">{{ t('ui.location', 'Location') }}</label><input type="text" name="location" class="form-control form-control-sm" value="{{ e.location or '' }}"></div>
-                        <div class="col-md-1"><label class="form-label small">MSP port</label><input type="text" name="msp_port" class="form-control form-control-sm" value="{{ e.msp_port }}"></div>
-                        <div class="col-md-1"><label class="form-label small">SYSTAT port</label><input type="text" name="systat_port" class="form-control form-control-sm" value="{{ e.systat_port }}"></div>
-                        <div class="col-md-3"><label class="form-label small">Software / version</label>
+                        <div class="col-md-1"><label class="form-label small">{{ t('gks.admin.copy.msp_port_78b0c6c', "MSP port") }}</label><input type="text" name="msp_port" class="form-control form-control-sm" value="{{ e.msp_port }}"></div>
+                        <div class="col-md-1"><label class="form-label small">{{ t('gks.admin.copy.systat_port_fe5214b', "SYSTAT port") }}</label><input type="text" name="systat_port" class="form-control form-control-sm" value="{{ e.systat_port }}"></div>
+                        <div class="col-md-3"><label class="form-label small">{{ t('gks.admin.copy.software_version_69cbe41', "Software / version") }}</label>
                             <div class="input-group input-group-sm">
                                 <input type="text" name="software" class="form-control" value="{{ e.software or 'ANetBBS' }}">
-                                <input type="text" name="software_version" class="form-control" value="{{ e.software_version or '' }}" placeholder="version">
+                                <input type="text" name="software_version" class="form-control" value="{{ e.software_version or '' }}" placeholder="{{ t('gks.admin.copy.version_5ca4f38', "version") }}">
                             </div>
                         </div>
                         <div class="col-12"><label class="form-label small">{{ t('ui.notes', 'Notes') }}</label><textarea name="notes" class="form-control form-control-sm" rows="2">{{ e.notes or '' }}</textarea></div>
@@ -178,7 +177,7 @@
 {% endif %}
 
 <div class="mt-3"><small class="text-muted">
-    Public list URL: <a href="{{ url_for('registry.list_friendly') }}"><code>{{ url_for('registry.list_friendly', _external=true) }}</code></a>
+    {{ t('gks.admin.copy.public_list_url_7fc72ee', "Public list URL:") }} <a href="{{ url_for('registry.list_friendly') }}"><code>{{ url_for('registry.list_friendly', _external=true) }}</code></a>
 </small></div>
 
 {% endif %}

@@ -48,29 +48,29 @@
 <div id="vp-wrap">
 <div id="vp-broke" style="display:none;background:#7b1c1c;color:#ffe0e0;padding:9px 14px;border-radius:8px;margin-bottom:8px;text-align:center;font-weight:bold;"></div>
 <div id="vp-machine">
-    <div id="vp-title">VIDEO POKER</div>
-    <div id="vp-subtitle">Jacks or Better</div>
+    <div id="vp-title">{{ t("gks.web.video_poker", "VIDEO POKER") }}</div>
+    <div id="vp-subtitle">{{ t("gks.web.jacks_or_better", "Jacks or Better") }}</div>
 
     <div id="vp-paytable">
-        <span class="hand">Royal Flush</span><span class="pay" data-hand="royal">800</span>
-        <span class="hand">Straight Flush</span><span class="pay" data-hand="strflush">50</span>
-        <span class="hand">Four of a Kind</span><span class="pay" data-hand="quads">25</span>
-        <span class="hand">Full House</span><span class="pay" data-hand="fullhouse">9</span>
-        <span class="hand">Flush</span><span class="pay" data-hand="flush">6</span>
-        <span class="hand">Straight</span><span class="pay" data-hand="straight">4</span>
-        <span class="hand">Three of a Kind</span><span class="pay" data-hand="trips">3</span>
-        <span class="hand">Two Pair</span><span class="pay" data-hand="twopair">2</span>
-        <span class="hand">Jacks or Better</span><span class="pay" data-hand="jacks">1</span>
+        <span class="hand">{{ t("gks.web.royal_flush", "Royal Flush") }}</span><span class="pay" data-hand="royal">800</span>
+        <span class="hand">{{ t("gks.web.straight_flush", "Straight Flush") }}</span><span class="pay" data-hand="strflush">50</span>
+        <span class="hand">{{ t("gks.web.four_of_a_kind", "Four of a Kind") }}</span><span class="pay" data-hand="quads">25</span>
+        <span class="hand">{{ t("gks.web.full_house", "Full House") }}</span><span class="pay" data-hand="fullhouse">9</span>
+        <span class="hand">{{ t("gks.web.flush", "Flush") }}</span><span class="pay" data-hand="flush">6</span>
+        <span class="hand">{{ t("gks.web.straight", "Straight") }}</span><span class="pay" data-hand="straight">4</span>
+        <span class="hand">{{ t("gks.web.three_of_a_kind", "Three of a Kind") }}</span><span class="pay" data-hand="trips">3</span>
+        <span class="hand">{{ t("gks.web.two_pair", "Two Pair") }}</span><span class="pay" data-hand="twopair">2</span>
+        <span class="hand">{{ t("gks.web.jacks_or_better", "Jacks or Better") }}</span><span class="pay" data-hand="jacks">1</span>
     </div>
 
     <div id="vp-credits">
-        <span>CREDITS: <strong id="vp-credit-val">—</strong> &nbsp;<small style="color:#888;">Peak: <span id="vp-peak">—</span></small></span>
+        <span>{{ t("gks.web.credits", "CREDITS:") }} <strong id="vp-credit-val">—</strong> &nbsp;<small style="color:#888;">{{ t("gks.web.peak", "Peak:") }} <span id="vp-peak">—</span></small></span>
         <div id="vp-bet">
             <button id="vp-bet-minus">-</button>
-            <span>BET: <strong id="vp-bet-val">1</strong></span>
+            <span>{{ t("gks.web.bet_05afb7", "BET:") }} <strong id="vp-bet-val">1</strong></span>
             <button id="vp-bet-plus">+</button>
         </div>
-        <span>WIN: <strong id="vp-win-val">0</strong></span>
+        <span>{{ t("gks.web.win", "WIN:") }} <strong id="vp-win-val">0</strong></span>
     </div>
 
     <div id="vp-cards">
@@ -81,9 +81,9 @@
         <div class="vp-card face-down" id="vp-c4"></div>
     </div>
 
-    <div id="vp-status">Press DEAL to start</div>
+    <div id="vp-status">{{ t("gks.web.press_deal_to_start", "Press DEAL to start") }}</div>
     <div id="vp-controls">
-        <button id="vp-btn-deal">DEAL</button>
+        <button id="vp-btn-deal">{{ t("gks.web.deal_737e5c", "DEAL") }}</button>
     </div>
 </div>
 </div>

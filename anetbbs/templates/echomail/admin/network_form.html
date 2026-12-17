@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if network %}Edit{% else %}Add{% endif %} Network — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{% if network %}{{ t('gks.admin.copy.edit_464c4ff', "Edit") }}{% else %}{{ t('gks.admin.copy.add_9fd728c', "Add") }}{% endif %} {{ t('gks.admin.copy.network_a85a914', "Network —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -9,7 +9,7 @@
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-diagram-3"></i> {% if network %}Edit Network: {{ network.name }}{% else %}Add Network{% endif %}</h1>
+    <h1><i class="bi bi-diagram-3"></i> {% if network %}{{ t('gks.admin.copy.edit_network_2b471c1', "Edit Network:") }} {{ network.name }}{% else %}{{ t('gks.admin.copy.add_network_e9dcb1f', "Add Network") }}{% endif %}</h1>
 </div>
 
 <a href="{{ url_for('echomail_admin.networks') }}" class="btn btn-primary btn-sm mb-3">

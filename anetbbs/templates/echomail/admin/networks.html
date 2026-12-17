@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Echomail Networks — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.echomail_networks_eabb755', "Echomail Networks —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -21,8 +21,8 @@
         <table class="table table-striped mb-0">
             <thead>
                 <tr>
-                    <th>{{ t('ui.name', 'Name') }}</th><th>{{ t('ui.type', 'Type') }}</th><th>{{ t('ui.host', 'Host') }}</th><th>Outbound Spool</th><th>{{ t('ui.status', 'Status') }}</th>
-                    <th>{{ t('ui.last_poll', 'Last Poll') }}</th><th>Interval</th><th>{{ t('ui.actions', 'Actions') }}</th>
+                    <th>{{ t('ui.name', 'Name') }}</th><th>{{ t('ui.type', 'Type') }}</th><th>{{ t('ui.host', 'Host') }}</th><th>{{ t('gks.admin.copy.outbound_spool_1e90c4b', "Outbound Spool") }}</th><th>{{ t('ui.status', 'Status') }}</th>
+                    <th>{{ t('ui.last_poll', 'Last Poll') }}</th><th>{{ t('gks.admin.copy.interval_6f45b00', "Interval") }}</th><th>{{ t('ui.actions', 'Actions') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -30,7 +30,7 @@
                 <tr>
                     <td><strong>{{ net.name }}</strong>
                         {% if net.network_type == 'binkp' and not (net.binkp_password or '').strip() %}
-                        <br><span class="badge bg-warning text-dark" title="Inbound sessions claiming this hub's address cannot be authenticated, so they are treated as non-secure: netmail to local users only, no echomail, files or outbound mail.">No session password: link runs non-secure, so set one</span>
+                        <br><span class="badge bg-warning text-dark" title="Inbound sessions claiming this hub's address cannot be authenticated, so they are treated as non-secure: netmail to local users only, no echomail, files or outbound mail.">{{ t('gks.admin.copy.no_session_password_link_runs_non_secure_so_set_one_1fda5b5', "No session password: link runs non-secure, so set one") }}</span>
                         {% endif %}</td>
                     <td><span class="badge" style="background:#003300; color:#00ff00; border:1px solid #00ff00;">{{ net.network_type|upper }}</span></td>
                     <td style="font-size:0.85rem;">
@@ -44,9 +44,9 @@
                     </td>
                     <td>
                         {% if net.is_active %}
-                        <span style="color:#00ff00;">● Active</span>
+                        <span style="color:#00ff00;">{{ t('gks.admin.copy.active_597137f', "● Active") }}</span>
                         {% else %}
-                        <span style="color:#ff6600;">● Inactive</span>
+                        <span style="color:#ff6600;">{{ t('gks.admin.copy.inactive_70fe9c2', "● Inactive") }}</span>
                         {% endif %}
                     </td>
                     <td style="font-size:0.85rem;">
@@ -62,7 +62,7 @@
                         </form>
                         <form method="post" action="{{ url_for('echomail_admin.poll_now', network_id=net.id) }}" class="d-inline ms-1">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-primary btn-sm" title="Poll Now">
+                            <button type="submit" class="btn btn-primary btn-sm" title="{{ t('gks.admin.copy.poll_now_e54c920', "Poll Now") }}">
                                 <i class="bi bi-arrow-repeat"></i>
                             </button>
                         </form>
@@ -87,7 +87,7 @@
 <div class="card">
     <div class="card-body text-center p-4">
         <i class="bi bi-diagram-3" style="font-size:3rem;"></i>
-        <p class="mt-3">No networks configured yet.</p>
+        <p class="mt-3">{{ t('gks.admin.copy.no_networks_configured_yet_4e9c3cd', "No networks configured yet.") }}</p>
         <a href="{{ url_for('echomail_admin.new_network') }}" class="btn btn-primary">
             <i class="bi bi-plus-circle"></i> {{ t('admin.ui.add_first_network', 'Add First Network') }}
         </a>

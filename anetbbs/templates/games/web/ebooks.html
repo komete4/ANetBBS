@@ -89,19 +89,19 @@
 </style>
 
 <div id="ebook-app">
-    <h4 style="color: var(--theme-text);"><i class="bi bi-book"></i> Ebook Reader</h4>
+    <h4 style="color: var(--theme-text);"><i class="bi bi-book"></i> {{ t("gks.web.ebook_reader", "Ebook Reader") }}</h4>
 
     <div id="eb-shelf">
         <div class="eb-tabs">
-            <button class="eb-tab active" data-tab="classics">Classics</button>
+            <button class="eb-tab active" data-tab="classics">{{ t("gks.web.classics", "Classics") }}</button>
             <button class="eb-tab" data-tab="search">{{ t('ui.search', 'Search') }}</button>
-            <button class="eb-tab" data-tab="history">Continue Reading</button>
-            <button class="eb-tab" data-tab="bookmarks">Bookmarks</button>
+            <button class="eb-tab" data-tab="history">{{ t("gks.web.continue_reading", "Continue Reading") }}</button>
+            <button class="eb-tab" data-tab="bookmarks">{{ t("gks.web.bookmarks", "Bookmarks") }}</button>
         </div>
 
         <div id="eb-pane-search" class="eb-pane" style="display:none;">
             <div class="eb-search-row">
-                <input id="eb-search-input" type="text" placeholder="Search Project Gutenberg by title or author...">
+                <input id="eb-search-input" type="text" placeholder="{{ t("gks.web.search_project_gutenberg_by_title_or_author", "Search Project Gutenberg by title or author...") }}">
                 <button class="btn btn-primary" id="eb-search-btn"><i class="bi bi-search"></i> {{ t('ui.search', 'Search') }}</button>
             </div>
             <div id="eb-search-results" class="eb-grid"></div>
@@ -109,7 +109,7 @@
 
         <div id="eb-pane-classics" class="eb-pane">
             <div id="eb-classics-grid" class="eb-grid">
-                <div class="eb-empty">Loading classics…</div>
+                <div class="eb-empty">{{ t("gks.web.loading_classics", "Loading classics…") }}</div>
             </div>
         </div>
 
@@ -130,9 +130,9 @@
             </div>
             <div class="eb-toolbar-btns">
                 <select id="eb-chapter-select"></select>
-                <button id="eb-bookmark-btn" title="Add bookmark here"><i class="bi bi-bookmark-plus"></i></button>
-                <button id="eb-download-btn" title="Download as .txt"><i class="bi bi-download"></i></button>
-                <button id="eb-close-btn" title="Back to shelf"><i class="bi bi-x-lg"></i> {{ t('ui.close', 'Close') }}</button>
+                <button id="eb-bookmark-btn" title="{{ t("gks.web.add_bookmark_here", "Add bookmark here") }}"><i class="bi bi-bookmark-plus"></i></button>
+                <button id="eb-download-btn" title="{{ t("gks.web.download_as_txt", "Download as .txt") }}"><i class="bi bi-download"></i></button>
+                <button id="eb-close-btn" title="{{ t("gks.web.back_to_shelf", "Back to shelf") }}"><i class="bi bi-x-lg"></i> {{ t('ui.close', 'Close') }}</button>
             </div>
         </div>
 

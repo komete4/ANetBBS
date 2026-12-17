@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}MUD Quests — Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.mud_quests_admin_1debdbc', "MUD Quests — Admin") }}{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h3><i class="bi bi-flag"></i> Quests</h3>
+  <h3><i class="bi bi-flag"></i> {{ t('gks.admin.copy.quests_60d40d9', "Quests") }}</h3>
   <div class="d-flex gap-2">
-    <a href="{{ url_for('mud_admin.new_quest') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle"></i> Add Quest</a>
+    <a href="{{ url_for('mud_admin.new_quest') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle"></i> {{ t('gks.admin.copy.add_quest_3daf216', "Add Quest") }}</a>
     <a href="{{ url_for('mud_admin.index') }}" class="btn btn-primary btn-sm"><i class="bi bi-arrow-left"></i> {{ t('ui.back', 'Back') }}</a>
   </div>
 </div>
 <table class="table table-striped table-sm">
-  <thead><tr><th>{{ t('ui.name', 'Name') }}</th><th>{{ t('ui.slug', 'Slug') }}</th><th>Giver room</th><th>Target mob</th><th>{{ t('admin.dashboard.count', 'Count') }}</th><th>XP</th><th>Gold</th><th>Item</th><th></th></tr></thead>
+  <thead><tr><th>{{ t('ui.name', 'Name') }}</th><th>{{ t('ui.slug', 'Slug') }}</th><th>{{ t('gks.admin.copy.giver_room_b26f2b4', "Giver room") }}</th><th>{{ t('gks.admin.copy.target_mob_8cfd75c', "Target mob") }}</th><th>{{ t('admin.dashboard.count', 'Count') }}</th><th>{{ t('gks.admin.copy.xp_168aad3', "XP") }}</th><th>{{ t('gks.admin.copy.gold_6249df4', "Gold") }}</th><th>{{ t('gks.admin.copy.item_652bcc3', "Item") }}</th><th></th></tr></thead>
   <tbody>
     {% for quest in quests %}
     <tr>
@@ -24,14 +24,14 @@
       <td>
         <a href="{{ url_for('mud_admin.edit_quest', quest_id=quest.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i></a>
         <form method="post" action="{{ url_for('mud_admin.delete_quest', quest_id=quest.id) }}" style="display:inline;"
-              onsubmit="return confirm('Delete {{ quest.name }}?');">
+              data-confirm-message="{{ t('gks.admin.confirm.delete_value_3f218eb', "Delete {value}?", value=quest.name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn btn-sm" style="background:#330000;border:1px solid #ff0000;color:#ff0000;"><i class="bi bi-trash"></i></button>
         </form>
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="9" class="text-center" style="color:#007700;">No quests yet.</td></tr>
+    <tr><td colspan="9" class="text-center" style="color:#007700;">{{ t('gks.admin.copy.no_quests_yet_87574fc', "No quests yet.") }}</td></tr>
     {% endfor %}
   </tbody>
 </table>

@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-  <title>MRC Chat - ANetBBS</title>
+  <title>{{ t("gks.web.mrc_chat_anetbbs", "MRC Chat - ANetBBS") }}</title>
   <style>
     * { margin:0; padding:0; box-sizing:border-box; }
     
@@ -686,11 +686,10 @@
             <button id="leave-btn">{{ t('mrc.web.leave', 'Leave') }}</button>
           </div>
           <div class="help-hint">
-            Tip: /help, /whoon, /chatters, /join &lt;room&gt;, /identify &lt;pass&gt;,
-            /register &lt;pass&gt; [email], /t user msg, /me action, /ctcp target command, and helpers like !list
+            {{ t("gks.web.tip_help_whoon_chatters_join_room_identify_pass", "Tip: /help, /whoon, /chatters, /join <room>, /identify <pass>, /register <pass> [email], /t user msg, /me action, /ctcp target command, and helpers like !list") }}
             <div style="margin-top:4px;">
               {{ t('mrc.web.shortcuts', 'Shortcuts:') }} <code>Alt+H</code> {{ t('mrc.web.shortcut_history', 'history,') }} <code>Alt+T</code> {{ t('mrc.web.shortcut_dm', 'sticky DM toggle,') }}
-              <code>Alt+M</code> macros, <code>↑/↓</code> {{ t('mrc.web.shortcut_inputs', 'cycle recent inputs') }}
+              <code>Alt+M</code> {{ t("gks.web.macros", "macros,") }} <code>↑/↓</code> {{ t('mrc.web.shortcut_inputs', 'cycle recent inputs') }}
             </div>
           </div>
         </div>
@@ -738,7 +737,7 @@
             <span id="sticky-status" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
           </div>
           <div style="height:10px;"></div>
-          <label>Macros (Alt+M)</label>
+          <label>{{ t("gks.web.macros_alt_m", "Macros (Alt+M)") }}</label>
           <div class="help-hint">{{ t('mrc.web.macros_hint', 'Set up to 12 macros. Click to send. Use {room} and {handle} placeholders.') }}</div>
           <div id="macros-list"></div>
           <div class="panel-row" style="margin-top:8px;">
@@ -770,7 +769,7 @@
             <select id="theme-select">
               <option value="theme-green">{{ t('mrc.web.classic_green', 'Classic Green') }}</option>
               <option value="theme-amber">{{ t('mrc.web.amber', 'Amber') }}</option>
-              <option value="theme-cyan">Cyan</option>
+              <option value="theme-cyan">{{ t("gks.web.cyan", "Cyan") }}</option>
               <option value="theme-ibmblue">{{ t('mrc.web.ibm_blue', 'IBM Blue') }}</option>
               <option value="theme-mono">{{ t('mrc.web.mono', 'Mono') }}</option>
               <option value="theme-original">Original (Mystic)</option>
@@ -849,8 +848,7 @@
             <label for="shield-toggle" style="margin:0;">{{ t('mrc.web.broadcast_shield', 'Broadcast shield') }}</label>
           </div>
           <div class="help-hint" style="padding-bottom:6px;">
-            Blocks outgoing broadcasts and hides incoming ones
-            (<span id="shield-blocked-count">0</span> blocked this session).
+            {{ t("gks.web.blocks_outgoing_broadcasts_and_hides_incoming_ones", "Blocks outgoing broadcasts and hides incoming ones (") }}<span id="shield-blocked-count">0</span> {{ t("gks.web.blocked_this_session", "blocked this session).") }}
           </div>
           <label for="twit-input">{{ t('mrc.web.ignore_list', 'Twit / ignore list') }}</label>
           <div class="panel-row">
@@ -859,8 +857,7 @@
           </div>
           <div class="twit-list" id="twit-list"></div>
           <div class="help-hint" style="padding-top:4px;padding-bottom:6px;">
-            Messages from twitted users are hidden, not deleted
-            (<span id="twit-blocked-count">0</span> blocked this session).
+            {{ t("gks.web.messages_from_twitted_users_are_hidden_not_deleted", "Messages from twitted users are hidden, not deleted (") }}<span id="twit-blocked-count">0</span> {{ t("gks.web.blocked_this_session", "blocked this session).") }}
           </div>
           <hr style="border:0;border-top:1px solid var(--border);opacity:.35;margin:10px 0;">
           <div class="toggle-row">
@@ -879,11 +876,11 @@
             <input type="number" id="tzoffset-input" step="1" min="-720" max="840" placeholder="0" />
             <button id="tzoffset-apply">{{ t('mrc.web.apply', 'Apply') }}</button>
           </div>
-          <label for="entermsg-input">Enter-chat message (<code>{handle}</code> placeholder)</label>
+          <label for="entermsg-input">{{ t("gks.web.enter_chat_message", "Enter-chat message (") }}<code>{handle}</code> {{ t("gks.web.placeholder", "placeholder)") }}</label>
           <div class="panel-row">
             <input type="text" id="entermsg-input" maxlength="200" placeholder="{{ t('mrc.web.enter_example', 'e.g. - {handle} has arrived.') }}" />
           </div>
-          <label for="leavemsg-input">Leave-chat message (<code>{handle}</code> placeholder)</label>
+          <label for="leavemsg-input">{{ t("gks.web.leave_chat_message", "Leave-chat message (") }}<code>{handle}</code> {{ t("gks.web.placeholder", "placeholder)") }}</label>
           <div class="panel-row">
             <input type="text" id="leavemsg-input" maxlength="200" placeholder="{{ t('mrc.web.leave_example', 'e.g. - {handle} has left chat.') }}" />
           </div>
@@ -903,7 +900,7 @@
 
       <h3>{{ t('mrc.web.users', 'Users') }}</h3>
       <div class="sidebar-item" style="padding:0;margin:0 0 6px 0;color:#555;">
-        Click a name to DM-sticky toggle (<code>/t user</code>{{ t('mrc.web.dm_keys', '). Click again to stop. Tab autocompletes.') }}
+        {{ t("gks.web.click_a_name_to_dm_sticky_toggle", "Click a name to DM-sticky toggle (") }}<code>/t user</code>{{ t('mrc.web.dm_keys', '). Click again to stop. Tab autocompletes.') }}
       </div>
       <div class="userlist" id="userlist"></div>
 
@@ -1112,7 +1109,7 @@
       }
       const active = getSelectedServerChoice();
       if (serverSelectHint) {
-        serverSelectHint.textContent = 'Selected network: ' + (active.label || 'MRC');
+        serverSelectHint.textContent = {{ t("gks.web.mrc.selected_network", "Selected network: ") | tojson }} + (active.label || 'MRC');
       }
     }
 
@@ -1513,7 +1510,7 @@
 
     function renderStickyStatus() {
       if (!stickyStatus) return;
-      stickyStatus.textContent = stickyDmUser ? ('ON → ' + stickyDmUser) : 'OFF';
+      stickyStatus.textContent = stickyDmUser ? ({{ t("gks.web.mrc.sticky_on", "ON → ") | tojson }} + stickyDmUser) : {{ t("gks.web.mrc.sticky_off", "OFF") | tojson }};
     }
 
     // -----------------------------------------------------------------------
@@ -1536,14 +1533,14 @@
         div.addEventListener('click', () => {
           if (stickyDmUser && stickyDmUser.toLowerCase() === key) {
             clearStickyDm();
-            addMessage('ℹ Sticky DM off', 'notice');
+            addMessage({{ t("gks.web.mrc.sticky_disabled", "ℹ Sticky DM off") | tojson }}, 'notice');
             return;
           }
           clearStickyDm();
           stickyDmUser = u;
           div.classList.add('selected');
           renderStickyStatus();
-          addMessage('ℹ Sticky DM → ' + u + ' (click again to stop)', 'notice');
+          addMessage({{ t("gks.web.mrc.sticky_user", "ℹ Sticky DM → ") | tojson }} + u + {{ t("gks.web.mrc.sticky_end", " (click again to stop)") | tojson }}, 'notice');
           messageInput.focus();
         });
         userListDiv.appendChild(div);
@@ -1677,7 +1674,7 @@
       const count = mentionItems.length;
       mentionsCount.textContent = count ? '(' + count + ')' : '';
       mentionsHeader.classList.toggle('attn', count > 0);
-      if (!count) { mentionsList.innerHTML = '<div class="mention-empty">No mentions yet.</div>'; return; }
+      if (!count) { mentionsList.innerHTML = '<div class="mention-empty">' + escapeHtml({{ t("gks.web.mrc.no_mentions", "No mentions yet.") | tojson }}) + '</div>'; return; }
       mentionsList.innerHTML = '';
       for (const item of mentionItems.slice().reverse()) {
         const div = document.createElement('div');
@@ -1731,7 +1728,7 @@
     function renderHistoryList() {
       if (!historyList) return;
       if (!sentHistory.length) {
-        historyList.innerHTML = '<div class="mention-empty">No sent messages this session.</div>';
+        historyList.innerHTML = '<div class="mention-empty">' + escapeHtml({{ t("gks.web.mrc.no_sent", "No sent messages this session.") | tojson }}) + '</div>';
         return;
       }
       historyList.innerHTML = '';
@@ -1782,7 +1779,7 @@
 
     function renderMacros() {
       macrosList.innerHTML = '';
-      if (!macros.length) { macrosList.innerHTML = '<div class="help-hint">No macros set.</div>'; return; }
+      if (!macros.length) { macrosList.innerHTML = '<div class="help-hint">' + escapeHtml({{ t("gks.web.mrc.no_macros", "No macros set.") | tojson }}) + '</div>'; return; }
       for (const m of macros) {
         const row = document.createElement('div'); row.className = 'panel-row';
         const b   = document.createElement('button');
@@ -1962,7 +1959,7 @@
 
       if (parsed.kind === 'server_cmd') {
         if (broadcastShield && /^broadcast\b/i.test(parsed.value)) {
-          addMessage('Broadcast shield is on -- disable it in Chat Prefs to send one.', 'error', true);
+          addMessage({{ t("gks.web.mrc.broadcast_shield", "Broadcast shield is on -- disable it in Chat Prefs to send one.") | tojson }}, 'error', true);
           messageInput.value = ''; secureMode = null; return;
         }
         addMessage('> ' + maskSensitiveCommandForEcho(parsed.value), 'info');
@@ -2049,7 +2046,7 @@
     }
 
     function addLocalStyleTestLine() {
-      addMessage(styledHandleString() + ' This is a local style test (not sent)', 'info', true);
+      addMessage(styledHandleString() + {{ t("gks.web.mrc.style_test", " This is a local style test (not sent)") | tojson }}, 'info', true);
     }
 
     function sendPrefsUpdate(partial) {
@@ -2168,7 +2165,7 @@
       if (!users.length) {
         const empty = document.createElement('div');
         empty.className = 'twit-empty';
-        empty.textContent = '(empty)';
+        empty.textContent = {{ t("gks.web.mrc.empty", "(empty)") | tojson }};
         twitListEl.appendChild(empty);
         return;
       }
@@ -2178,7 +2175,7 @@
         const name = document.createElement('span');
         name.textContent = u;
         const removeBtn = document.createElement('button');
-        removeBtn.textContent = 'Remove';
+        removeBtn.textContent = {{ t("gks.web.mrc.remove", "Remove") | tojson }};
         removeBtn.addEventListener('click', () => {
           const next = new Set(twitList);
           next.delete(u);
@@ -2295,30 +2292,34 @@
         // ---- Reconnect lifecycle (events emitted by client.js) ----------
         case 'reconnecting':
           stopWsKeepalive();
-          updateStatus('Reconnecting… (attempt ' + data.attempt + ')', 'var(--error)');
-          addMessage('⚠ Connection lost — reconnecting in ' +
-            Math.round((data.delayMs || 0) / 1000) + 's (attempt ' + data.attempt + ')…', 'error');
+          updateStatus({{ t("gks.web.mrc.reconnect_attempt", "Reconnecting… (attempt {attempt})") | tojson }}
+            .replace('{attempt}', String(data.attempt)), 'var(--error)');
+          addMessage({{ t("gks.web.mrc.connection_lost", "⚠ Connection lost — reconnecting in {seconds}s (attempt {attempt})…") | tojson }}
+            .replace('{seconds}', String(Math.round((data.delayMs || 0) / 1000)))
+            .replace('{attempt}', String(data.attempt)), 'error');
           chatPanel.style.opacity       = '0.5';
           chatPanel.style.pointerEvents = 'none';
           break;
 
         case 'rejoining':
-          addMessage('↺ Reconnected — rejoining ' + data.room + ' as ' + data.handle + '…', 'system');
-          updateStatus('Rejoining ' + data.room + '…', '');
+          addMessage({{ t("gks.web.mrc.reconnected", "↺ Reconnected — rejoining {room} as {handle}…") | tojson }}
+            .replace('{room}', () => data.room).replace('{handle}', () => data.handle), 'system');
+          updateStatus({{ t("gks.web.mrc.rejoining", "Rejoining {room}…") | tojson }}
+            .replace('{room}', () => data.room), '');
           break;
         // ---------------------------------------------------------------
 
         case 'welcome':
           addMessage('✓ ' + data.message, 'system');
-          updateStatus('Connected', '');
+          updateStatus({{ t("gks.web.mrc.status_connected", "Connected") | tojson }}, '');
           document.getElementById('server-info').textContent = (getSelectedServerChoice().label || data.server || 'MRC');
           break;
 
         case 'bridge_status':
           if (data.status === 'upstream_connected')
-            addMessage('✓ MRC upstream connected', 'system');
+            addMessage({{ t("gks.web.mrc.connected", "✓ MRC upstream connected") | tojson }}, 'system');
           if (data.status === 'upstream_disconnected')
-            addMessage('✗ MRC upstream disconnected (reconnecting…)', 'error');
+            addMessage({{ t("gks.web.mrc.reconnecting", "✗ MRC upstream disconnected (reconnecting…)") | tojson }}, 'error');
           break;
 
         case 'room_changed': {
@@ -2326,7 +2327,7 @@
           currentRoom = r;
           document.getElementById('current-room').textContent = data.room || '-';
           setTopic('-');
-          addMessage('ℹ Room changed to ' + data.room, 'notice');
+          addMessage({{ t("gks.web.mrc.room_changed", "ℹ Room changed to ") | tojson }} + data.room, 'notice');
           break;
         }
 
@@ -2358,7 +2359,8 @@
           document.getElementById('current-room').textContent   = data.room;
           document.getElementById('current-handle').textContent = data.handle;
           addMessage('✓ ' + data.message, 'system');
-          updateStatus('Ready as ' + data.handle, '');
+          updateStatus({{ t("gks.web.mrc.ready_as", "Ready as {handle}") | tojson }}
+            .replace('{handle}', () => data.handle), '');
 
           _setInRoomUi(true);
 
@@ -2410,13 +2412,13 @@
           _handleOverheadChars = (typeof data.handle_overhead === 'number') ? data.handle_overhead : _handleOverheadChars;
           _dmOverheadChars     = (typeof data.dm_overhead     === 'number') ? data.dm_overhead     : _dmOverheadChars;
           updateStylePreview();
-          addMessage('✓ ' + (data.message || 'Style updated'), 'system');
+          addMessage('✓ ' + (data.message || {{ t("gks.web.mrc.style_updated", "Style updated") | tojson }}), 'system');
           break;
         }
 
         case 'prefs_updated': {
           applyPrefs(data.prefs);
-          addMessage('✓ ' + (data.message || 'Preferences updated'), 'system');
+          addMessage('✓ ' + (data.message || {{ t("gks.web.mrc.preferences_updated", "Preferences updated") | tojson }}), 'system');
           break;
         }
 
@@ -2497,8 +2499,8 @@
           stopClockTimer();
           stopTickerRotation();
           if (tickerBar) tickerBar.style.display = 'none';
-          addMessage('✓ ' + (data.message || 'Left'), 'system');
-          updateStatus('Connected (not in room)', '');
+          addMessage('✓ ' + (data.message || {{ t("gks.web.mrc.left", "Left") | tojson }}), 'system');
+          updateStatus({{ t("gks.web.mrc.status_connected_no_room", "Connected (not in room)") | tojson }}, '');
           currentHandle        = '';
           currentRoom          = '';
           _handleOverheadChars = 0;
@@ -2511,7 +2513,7 @@
           break;
 
         case 'error':
-          addMessage('✗ Error: ' + data.message, 'error');
+          addMessage({{ t("gks.web.mrc.error", "✗ Error: ") | tojson }} + data.message, 'error');
           flashNotice('✗ ' + data.message);
           break;
 
@@ -2521,8 +2523,8 @@
             stopClockTimer();
             stopTickerRotation();
             if (tickerBar) tickerBar.style.display = 'none';
-            updateStatus('Disconnected', '');
-            addMessage('✗ Disconnected from server', 'error');
+            updateStatus({{ t("gks.web.mrc.status_disconnected", "Disconnected") | tojson }}, '');
+            addMessage({{ t("gks.web.mrc.disconnected", "✗ Disconnected from server") | tojson }}, 'error');
             _handleOverheadChars = 0;
             _dmOverheadChars     = 0;
             _actionOverheadChars = 0;
@@ -2549,8 +2551,8 @@
         setTimeout(startWsKeepalive, 250);
       } catch (e) {
         stopWsKeepalive();
-        updateStatus('Connection failed', '');
-        addMessage('✗ Failed to connect: ' + (e.message || e), 'error');
+        updateStatus({{ t("gks.web.mrc.status_failed", "Connection failed") | tojson }}, '');
+        addMessage({{ t("gks.web.mrc.connection_failed", "✗ Failed to connect: ") | tojson }} + (e.message || e), 'error');
       }
     }
 
@@ -2563,14 +2565,14 @@
       const choice = getSelectedServerChoice();
       client = new window.MRCClient(getSelectedWsUrl());
       client.addMessageHandler(handleIncomingMessage);
-      if (showNotice) addMessage('ℹ Switching to ' + (choice.label || 'MRC') + '…', 'notice');
+      if (showNotice) addMessage({{ t("gks.web.mrc.switching", "ℹ Switching to ") | tojson }} + (choice.label || 'MRC') + '…', 'notice');
       try {
         await client.connect();
         document.getElementById('server-info').textContent = choice.label || 'MRC';
         setTimeout(startWsKeepalive, 250);
       } catch (e) {
-        updateStatus('Connection failed', '');
-        addMessage('✗ Failed to connect: ' + (e.message || e), 'error');
+        updateStatus({{ t("gks.web.mrc.status_failed", "Connection failed") | tojson }}, '');
+        addMessage({{ t("gks.web.mrc.connection_failed", "✗ Failed to connect: ") | tojson }} + (e.message || e), 'error');
       }
     }
 
@@ -2605,7 +2607,7 @@
       serverSelect.addEventListener('change', async () => {
         const nextId = serverSelect.value || 'primary';
         if (currentHandle || currentRoom) {
-          addMessage('✗ Leave the current room before switching servers.', 'error');
+          addMessage({{ t("gks.web.mrc.leave_before_switch", "✗ Leave the current room before switching servers.") | tojson }}, 'error');
           populateServerSelect();
           return;
         }
@@ -2637,7 +2639,7 @@
       const name = twitInput.value.trim().toLowerCase();
       if (!name) return;
       if (['server', 'client', 'notme'].includes(name)) {
-        addMessage('Cannot twit a reserved name.', 'error', true);
+        addMessage({{ t("gks.web.mrc.reserved_name", "Cannot twit a reserved name.") | tojson }}, 'error', true);
         return;
       }
       const next = new Set(twitList);
@@ -2730,15 +2732,15 @@
       sentHistoryIdx     = -1;
       sentHistoryDraft   = '';
       renderHistoryList();
-      addMessage('ℹ Session history cleared', 'notice');
+      addMessage({{ t("gks.web.mrc.history_cleared", "ℹ Session history cleared") | tojson }}, 'notice');
     });
 
     stickyToggleBtn.addEventListener('click', () => {
       if (stickyDmUser) {
         clearStickyDm();
-        addMessage('ℹ Sticky DM off', 'notice');
+        addMessage({{ t("gks.web.mrc.sticky_disabled", "ℹ Sticky DM off") | tojson }}, 'notice');
       } else {
-        addMessage('ℹ Sticky DM is OFF. Click a user in the userlist to turn it on.', 'notice');
+        addMessage({{ t("gks.web.mrc.sticky_hint", "ℹ Sticky DM is OFF. Click a user in the userlist to turn it on.") | tojson }}, 'notice');
       }
     });
 
@@ -2765,9 +2767,9 @@
           .slice(0, MACROS_MAX);
         saveMacros(cleaned);
         macrosEditor.style.display = 'none';
-        addMessage('ℹ Macros saved', 'notice');
+        addMessage({{ t("gks.web.mrc.macros_saved", "ℹ Macros saved") | tojson }}, 'notice');
       } catch (e) {
-        addMessage('✗ Macro save failed: ' + (e.message || e), 'error');
+        addMessage({{ t("gks.web.mrc.macros_error", "✗ Macro save failed: ") | tojson }} + (e.message || e), 'error');
       }
     });
 
@@ -2786,7 +2788,7 @@
       // never matched a single room broadcast again. Matching the
       // hub's own case here, not a general case-fold.
       const room   = roomInput.value.trim() || 'lobby';
-      if (!handle) return addMessage('✗ Please enter a handle', 'error');
+      if (!handle) return addMessage({{ t("gks.web.mrc.handle_required", "✗ Please enter a handle") | tojson }}, 'error');
       client.joinRoom(handle, room);
     });
 
@@ -2966,9 +2968,9 @@
         e.preventDefault();
         if (stickyDmUser) {
           clearStickyDm();
-          addMessage('ℹ Sticky DM off', 'notice');
+          addMessage({{ t("gks.web.mrc.sticky_disabled", "ℹ Sticky DM off") | tojson }}, 'notice');
         } else {
-          addMessage('ℹ Sticky DM is OFF. Click a user in the userlist to turn it on.', 'notice');
+          addMessage({{ t("gks.web.mrc.sticky_hint", "ℹ Sticky DM is OFF. Click a user in the userlist to turn it on.") | tojson }}, 'notice');
         }
       }
       if (e.key === 'm' || e.key === 'M') {

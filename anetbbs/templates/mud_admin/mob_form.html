@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Edit' if mob else 'New' }} Mob — Admin{% endblock %}
+{% block title %}{{ 'Edit' if mob else 'New' }} {{ t('gks.admin.copy.mob_admin_d6458cc', "Mob — Admin") }}{% endblock %}
 {% block content %}
-<h3>{{ 'Edit' if mob else 'New' }} Mob Template</h3>
+<h3>{{ 'Edit' if mob else 'New' }} {{ t('gks.admin.copy.mob_template_90cad49', "Mob Template") }}</h3>
 <form method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if not mob %}
   <div class="mb-3">
-    <label class="form-label">Slug (URL-safe, permanent)</label>
+    <label class="form-label">{{ t('gks.admin.copy.slug_url_safe_permanent_0b960cd', "Slug (URL-safe, permanent)") }}</label>
     <input type="text" class="form-control" name="slug" required>
   </div>
   {% endif %}
@@ -20,27 +20,27 @@
   </div>
   <div class="row">
     <div class="col-md-2 mb-3">
-      <label class="form-label">Level</label>
+      <label class="form-label">{{ t('gks.admin.copy.level_1709305', "Level") }}</label>
       <input type="number" class="form-control" name="level" value="{{ mob.level if mob else 1 }}">
     </div>
     <div class="col-md-2 mb-3">
-      <label class="form-label">HP</label>
+      <label class="form-label">{{ t('gks.admin.copy.hp_9449a7a', "HP") }}</label>
       <input type="number" class="form-control" name="hp" value="{{ mob.hp if mob else 10 }}">
     </div>
     <div class="col-md-2 mb-3">
-      <label class="form-label">Attack</label>
+      <label class="form-label">{{ t('gks.admin.copy.attack_4cd548f', "Attack") }}</label>
       <input type="number" class="form-control" name="attack" value="{{ mob.attack if mob else 3 }}">
     </div>
     <div class="col-md-2 mb-3">
-      <label class="form-label">Defense</label>
+      <label class="form-label">{{ t('gks.admin.copy.defense_6d3b491', "Defense") }}</label>
       <input type="number" class="form-control" name="defense" value="{{ mob.defense if mob else 0 }}">
     </div>
     <div class="col-md-2 mb-3">
-      <label class="form-label">XP reward</label>
+      <label class="form-label">{{ t('gks.admin.copy.xp_reward_77eedee', "XP reward") }}</label>
       <input type="number" class="form-control" name="xp_reward" value="{{ mob.xp_reward if mob else 10 }}">
     </div>
     <div class="col-md-2 mb-3">
-      <label class="form-label">Gold reward</label>
+      <label class="form-label">{{ t('gks.admin.copy.gold_reward_790725e', "Gold reward") }}</label>
       <input type="number" class="form-control" name="gold_reward" value="{{ mob.gold_reward if mob else 5 }}">
     </div>
   </div>

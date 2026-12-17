@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Block List — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.block_list", "Block List —") }} {{ config.BBS_NAME }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-slash-circle"></i> {{ t('ui.heading.block_list', 'Block List') }}</h1>
@@ -13,7 +13,7 @@
             <input type="text" name="username" class="form-control" placeholder="{{ t('web.user.username_to_block', 'Username to block') }}" required>
         </div>
         <div class="col-md-6">
-            <input type="text" name="reason" class="form-control" placeholder="Reason (optional, private)">
+            <input type="text" name="reason" class="form-control" placeholder="{{ t("gks.web.reason_optional_private", "Reason (optional, private)") }}">
         </div>
         <div class="col-md-2">
             <button class="btn btn-danger w-100"><i class="bi bi-slash-circle"></i> {{ t('ui.block', 'Block') }}</button>

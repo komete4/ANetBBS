@@ -46,14 +46,14 @@
 <div id="slots-wrap">
 <div id="slots-broke" style="display:none;background:#7b1c1c;color:#ffe0e0;padding:9px 14px;border-radius:8px;margin-bottom:8px;text-align:center;font-weight:bold;"></div>
 <div id="slots-tab-bar">
-    <div class="slots-tab active" data-machine="classic">Classic Bars</div>
-    <div class="slots-tab" data-machine="fruit">Lucky Fruits</div>
-    <div class="slots-tab" data-machine="retro">Retro BBS</div>
+    <div class="slots-tab active" data-machine="classic">{{ t("gks.web.classic_bars", "Classic Bars") }}</div>
+    <div class="slots-tab" data-machine="fruit">{{ t("gks.web.lucky_fruits", "Lucky Fruits") }}</div>
+    <div class="slots-tab" data-machine="retro">{{ t("gks.web.retro_bbs", "Retro BBS") }}</div>
 </div>
 
 <!-- CLASSIC BARS -->
 <div class="slots-machine active" id="machine-classic">
-    <div class="machine-title classic">★ CLASSIC BARS ★</div>
+    <div class="machine-title classic">{{ t("gks.web.classic_bars_283dc3", "★ CLASSIC BARS ★") }}</div>
     <div class="slots-reels">
         <div class="reel-wrap"><div class="win-line" id="cl-wl"></div><div class="reel-strip" id="cl-r0"></div></div>
         <div class="reel-wrap"><div class="win-line" id="cl-wl1"></div><div class="reel-strip" id="cl-r1"></div></div>
@@ -61,13 +61,13 @@
     </div>
     <div class="slots-win-label" id="cl-msg"></div>
     <div class="slots-controls">
-        <div class="slots-info">Balance: <strong id="cl-bal">200</strong> &nbsp; Bet: </div>
+        <div class="slots-info">{{ t("gks.web.balance", "Balance:") }} <strong id="cl-bal">200</strong> {{ t("gks.web.bet", "  Bet:") }} </div>
         <div class="slots-bet-row">
             <button id="cl-bet-m">-</button>
             <strong id="cl-bet-v" style="color:#ffe000;min-width:2rem;text-align:center;">1</strong>
             <button id="cl-bet-p">+</button>
         </div>
-        <button class="btn-spin" id="cl-spin">SPIN</button>
+        <button class="btn-spin" id="cl-spin">{{ t("gks.web.spin", "SPIN") }}</button>
     </div>
     <div class="slots-paytable">
         <table id="cl-pay-table">
@@ -75,16 +75,16 @@
             <tr><td>🔔 🔔 🔔</td><td>x50</td></tr>
             <tr><td>⭐ ⭐ ⭐</td><td>x25</td></tr>
             <tr><td>BAR BAR BAR</td><td>x15</td></tr>
-            <tr><td>BAR BAR any</td><td>x5</td></tr>
-            <tr><td>Any 3 match</td><td>x5</td></tr>
-            <tr><td>Any 2 match</td><td>x2</td></tr>
+            <tr><td>{{ t("gks.web.bar_bar_any", "BAR BAR any") }}</td><td>x5</td></tr>
+            <tr><td>{{ t("gks.web.any_3_match", "Any 3 match") }}</td><td>x5</td></tr>
+            <tr><td>{{ t("gks.web.any_2_match", "Any 2 match") }}</td><td>x2</td></tr>
         </table>
     </div>
 </div>
 
 <!-- FRUIT -->
 <div class="slots-machine" id="machine-fruit">
-    <div class="machine-title fruit">🍒 LUCKY FRUITS 🍒</div>
+    <div class="machine-title fruit">{{ t("gks.web.lucky_fruits_8b3f9a", "🍒 LUCKY FRUITS 🍒") }}</div>
     <div class="slots-reels">
         <div class="reel-wrap"><div class="win-line" id="fr-wl"></div><div class="reel-strip" id="fr-r0"></div></div>
         <div class="reel-wrap"><div class="win-line" id="fr-wl1"></div><div class="reel-strip" id="fr-r1"></div></div>
@@ -92,13 +92,13 @@
     </div>
     <div class="slots-win-label" id="fr-msg"></div>
     <div class="slots-controls">
-        <div class="slots-info">Balance: <strong id="fr-bal">200</strong> &nbsp; Bet: </div>
+        <div class="slots-info">{{ t("gks.web.balance", "Balance:") }} <strong id="fr-bal">200</strong> {{ t("gks.web.bet", "  Bet:") }} </div>
         <div class="slots-bet-row">
             <button id="fr-bet-m">-</button>
             <strong id="fr-bet-v" style="color:#ffe000;min-width:2rem;text-align:center;">1</strong>
             <button id="fr-bet-p">+</button>
         </div>
-        <button class="btn-spin" id="fr-spin">SPIN</button>
+        <button class="btn-spin" id="fr-spin">{{ t("gks.web.spin", "SPIN") }}</button>
     </div>
     <div class="slots-paytable">
         <table>
@@ -107,15 +107,15 @@
             <tr><td>🍋 🍋 🍋</td><td>x40</td></tr>
             <tr><td>🍊 🍊 🍊</td><td>x30</td></tr>
             <tr><td>🍇 🍇 🍇</td><td>x20</td></tr>
-            <tr><td>Any 3 match</td><td>x8</td></tr>
-            <tr><td>🍒 anywhere</td><td>x2</td></tr>
+            <tr><td>{{ t("gks.web.any_3_match", "Any 3 match") }}</td><td>x8</td></tr>
+            <tr><td>{{ t("gks.web.anywhere", "🍒 anywhere") }}</td><td>x2</td></tr>
         </table>
     </div>
 </div>
 
 <!-- RETRO BBS -->
 <div class="slots-machine" id="machine-retro">
-    <div class="machine-title retro">💾 RETRO BBS 💾</div>
+    <div class="machine-title retro">{{ t("gks.web.retro_bbs_cc25bf", "💾 RETRO BBS 💾") }}</div>
     <div class="slots-reels">
         <div class="reel-wrap"><div class="win-line" id="rt-wl"></div><div class="reel-strip" id="rt-r0"></div></div>
         <div class="reel-wrap"><div class="win-line" id="rt-wl1"></div><div class="reel-strip" id="rt-r1"></div></div>
@@ -123,13 +123,13 @@
     </div>
     <div class="slots-win-label" id="rt-msg"></div>
     <div class="slots-controls">
-        <div class="slots-info">Balance: <strong id="rt-bal">200</strong> &nbsp; Bet: </div>
+        <div class="slots-info">{{ t("gks.web.balance", "Balance:") }} <strong id="rt-bal">200</strong> {{ t("gks.web.bet", "  Bet:") }} </div>
         <div class="slots-bet-row">
             <button id="rt-bet-m">-</button>
             <strong id="rt-bet-v" style="color:#ffe000;min-width:2rem;text-align:center;">1</strong>
             <button id="rt-bet-p">+</button>
         </div>
-        <button class="btn-spin" id="rt-spin">SPIN</button>
+        <button class="btn-spin" id="rt-spin">{{ t("gks.web.spin", "SPIN") }}</button>
     </div>
     <div class="slots-paytable">
         <table>
@@ -138,8 +138,8 @@
             <tr><td>📟 📟 📟</td><td>x50</td></tr>
             <tr><td>⌨️ ⌨️ ⌨️</td><td>x25</td></tr>
             <tr><td>🖥️ 🖥️ 🖥️</td><td>x15</td></tr>
-            <tr><td>Any 3 match</td><td>x5</td></tr>
-            <tr><td>👾 anywhere</td><td>x2</td></tr>
+            <tr><td>{{ t("gks.web.any_3_match", "Any 3 match") }}</td><td>x5</td></tr>
+            <tr><td>{{ t("gks.web.anywhere_e4b0a0", "👾 anywhere") }}</td><td>x2</td></tr>
         </table>
     </div>
 </div>

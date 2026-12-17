@@ -903,7 +903,8 @@ async def _pm_compose(session, reply_to_username=None, reply_subject=None):
         db.session.commit()
         try:
             from ..features.notify import notify
-            notify(recipient.id, 'pm', title=f'New PM from {my_username}',
+            notify(recipient.id, 'pm', title='New PM from {sender}',
+                  title_key='notification.pm', title_values={'sender': my_username},
                   body=subject[:120], target_url=f'/messages/{pm.id}')
         except Exception:
             pass

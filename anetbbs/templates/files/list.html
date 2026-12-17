@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}File Gallery - {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.file_gallery", "File Gallery -") }} {{ config.BBS_NAME }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-folder"></i> {{ t('files.gallery', 'File Gallery') }}</h1>
@@ -63,7 +63,7 @@
         <li class="page-item disabled"><span class="page-link">{{ t('files.next', 'Next ›') }}</span></li>
         {% endif %}
     </ul>
-    <p class="text-center text-muted small">Page {{ pagination.page }} of {{ pagination.pages }} — {{ pagination.total }} file{{ '' if pagination.total == 1 else 's' }} total</p>
+    <p class="text-center text-muted small">{{ t("gks.web.page", "Page") }} {{ pagination.page }} {{ t("gks.web.of", "of") }} {{ pagination.pages }} — {{ pagination.total }} {{ t("gks.web.file", "file") }}{{ '' if pagination.total == 1 else 's' }} {{ t("gks.web.total", "total") }}</p>
 </nav>
 {% endif %}
 {% endblock %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ peer.name }} — BBS Directory{% endblock %}
+{% block title %}{{ peer.name }} {{ t("gks.web.bbs_directory_cbf90d", "— BBS Directory") }}{% endblock %}
 
 {% block content %}
 <div class="container my-4" style="max-width:640px;">
@@ -36,7 +36,7 @@
         <dd class="col-sm-8">{% if _web_safe %}<a href="{{ _web }}" target="_blank" rel="noopener">{{ _web }}</a>{% else %}{{ _web }}{% endif %}</dd>
         {% endif %}
         {% if peer.software %}
-        <dt class="col-sm-4">Software</dt>
+        <dt class="col-sm-4">{{ t("gks.web.software", "Software") }}</dt>
         <dd class="col-sm-8">{{ peer.software }}</dd>
         {% endif %}
         {% if peer.ftn_address %}

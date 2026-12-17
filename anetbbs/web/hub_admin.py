@@ -1565,45 +1565,49 @@ def _send_join_approval_email(req):
     qwk_password = req.generated_qwk_password
     binkp_network = binkp_node.network if binkp_node else None
 
-    lines = [f'Hi {req.name},', '',
-             f'Your application to join as {req.bbs_name} has been approved!', '']
+    lines = [translate('gks.admin.mail.join.greeting', 'Hi {name},', name=req.name), '',
+             translate('gks.admin.mail.join.approved',
+                       'Your application to join as {bbs} has been approved!', bbs=req.bbs_name), '']
     if binkp_node and binkp_password:
         _parsed = parse_address(binkp_node.ftn_address)
         node_number = _parsed[2] if _parsed else None
         port = binkp_network.binkp_port if binkp_network else 24554
-        lines += [f'BinkP address: {binkp_node.ftn_address}']
+        lines += [translate('gks.admin.mail.join.binkp_address', 'BinkP address: {address}',
+                            address=binkp_node.ftn_address)]
         if node_number is not None:
-            lines.append(f'Assigned node number: {node_number}')
-        lines += [f'BinkP port: {port}',
-                 f'BinkP session password: {binkp_password}', '']
+            lines.append(translate('gks.admin.mail.join.node_number', 'Assigned node number: {number}',
+                                   number=node_number))
+        lines += [translate('gks.admin.mail.join.binkp_port', 'BinkP port: {port}', port=port),
+                  translate('gks.admin.mail.join.binkp_password', 'BinkP session password: {password}',
+                            password=binkp_password), '']
         hub_addr = binkp_network.our_address if binkp_network else None
         if hub_addr:
             areafix_pw = ((binkp_network.areafix_password or binkp_password)
                          if binkp_network else binkp_password)
-            lines += [
+            lines += [translate('gks.admin.mail.join.areafix',
                 'You start with NO echo/file area subscriptions -- send '
-                'these to get areas flowing:',
-                '',
-                f'To subscribe to echomail areas, send a netmail to '
-                f'"AreaFix" at {hub_addr}',
-                f'with your AreaFix password ({areafix_pw}) in the '
-                f'Subject line, and one command',
-                'per line in the body, e.g.:',
-                '',
-                '  +ALL            subscribe to every available echo area',
-                '  +FIDO.GENERAL   subscribe to one area by tag',
-                '  %LIST           list your current subscriptions',
-                '  %HELP           full command list',
-                '',
-                f'For file echoes, send the same kind of netmail to '
-                f'"FileFix" at {hub_addr}',
-                'instead -- same password, same command syntax.', '',
-            ]
+                'these to get areas flowing:\n\n'
+                'To subscribe to echomail areas, send a netmail to '
+                '"AreaFix" at {address}\n'
+                'with your AreaFix password ({password}) in the '
+                'Subject line, and one command\n'
+                'per line in the body, e.g.:\n\n'
+                '  +ALL            subscribe to every available echo area\n'
+                '  +FIDO.GENERAL   subscribe to one area by tag\n'
+                '  %LIST           list your current subscriptions\n'
+                '  %HELP           full command list\n\n'
+                'For file echoes, send the same kind of netmail to '
+                '"FileFix" at {address}\n'
+                'instead -- same password, same command syntax.',
+                address=hub_addr, password=areafix_pw), '']
     if qwk_node and qwk_password:
-        lines += [f'QWK packet ID: {qwk_node.packet_id}',
-                  f'QWK password: {qwk_password}', '']
+        lines += [translate('gks.admin.mail.join.qwk_packet', 'QWK packet ID: {packet}',
+                            packet=qwk_node.packet_id),
+                  translate('gks.admin.mail.join.qwk_password', 'QWK password: {password}',
+                            password=qwk_password), '']
 
-    ok, err = send_email(req.email, 'Your network join application was approved',
+    ok, err = send_email(req.email, translate('gks.admin.mail.join.approved_subject',
+                         'Your network join application was approved'),
                          '\n'.join(lines))
     now = datetime.datetime.utcnow()
     req.email_last_attempt_at = now
@@ -1793,10 +1797,13 @@ def deny_join_request(req_id):
 
     from ..mailer import smtp_enabled, send_email
     if smtp_enabled():
-        body = (f'Hi {req.name},\n\nYour application to join as '
-                f'{req.bbs_name} was not approved.'
-                + (f'\n\nReason: {reason}' if reason else ''))
-        send_email(req.email, 'Your network join application', body)
+        lines = [translate('gks.admin.mail.join.greeting', 'Hi {name},', name=req.name),
+                 translate('gks.admin.mail.join.denied', 'Your application to join as {bbs} was not approved.',
+                           bbs=req.bbs_name)]
+        if reason:
+            lines.append(translate('gks.admin.mail.join.reason', 'Reason: {reason}', reason=reason))
+        send_email(req.email, translate('gks.admin.mail.join.denied_subject',
+                                       'Your network join application'), '\n\n'.join(lines))
 
     flash(f'Request from {req.bbs_name} denied.', 'info')
     return redirect(url_for('hub_admin.join_requests'))

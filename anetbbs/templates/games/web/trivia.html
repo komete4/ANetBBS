@@ -16,7 +16,7 @@
 </style>
 
 <div id="trivia-game">
-    <h4 style="color:#00ff00;"><i class="bi bi-question-circle"></i> TRIVIA CHALLENGE</h4>
+    <h4 style="color:#00ff00;"><i class="bi bi-question-circle"></i> {{ t("gks.web.trivia_challenge", "TRIVIA CHALLENGE") }}</h4>
     <div class="d-flex justify-content-between mb-1">
         <span id="q-counter" style="color:#007700;"></span>
         <span id="t-score" style="color:#00ff00;font-weight:bold;"></span>
@@ -25,7 +25,7 @@
     <div id="trivia-question" style="font-size:1.2rem; margin: 12px 0; min-height:3rem;"></div>
     <div id="trivia-options"></div>
     <div id="trivia-feedback" class="mt-3"></div>
-    <button id="trivia-next" class="btn btn-primary mt-3" style="display:none;">Next Question →</button>
+    <button id="trivia-next" class="btn btn-primary mt-3" style="display:none;">{{ t("gks.web.next_question", "Next Question →") }}</button>
     <div id="trivia-end" style="display:none; text-align:center; font-size:1.3rem;"></div>
 </div>
 
@@ -69,8 +69,8 @@
         document.getElementById('trivia-next').style.display = 'none';
         document.getElementById('trivia-feedback').textContent = '';
         var q = questions[idx];
-        document.getElementById('q-counter').textContent = 'Q ' + (idx+1) + ' / ' + questions.length;
-        document.getElementById('t-score').textContent = 'Score: ' + score;
+        document.getElementById('q-counter').textContent = {{ t("gks.web.games.question_counter", "Q ") | tojson }} + (idx+1) + ' / ' + questions.length;
+        document.getElementById('t-score').textContent = {{ t("gks.web.games.score", "Score: ") | tojson }} + score;
         document.getElementById('progress-fill').style.width = ((idx/questions.length)*100)+'%';
         document.getElementById('trivia-question').textContent = q.q;
         var opts = document.getElementById('trivia-options');
@@ -96,13 +96,13 @@
         var fb = document.getElementById('trivia-feedback');
         if (chosen === correct) {
             score += 10;
-            fb.textContent = '✓ Correct!';
+            fb.textContent = {{ t("gks.web.games.correct", "✓ Correct!") | tojson }};
             fb.style.color = '#00ff00';
         } else {
-            fb.textContent = '✗ Wrong! Correct: ' + questions[idx].o[correct];
+            fb.textContent = {{ t("gks.web.games.incorrect", "✗ Wrong! Correct: ") | tojson }} + questions[idx].o[correct];
             fb.style.color = '#ff4444';
         }
-        document.getElementById('t-score').textContent = 'Score: ' + score;
+        document.getElementById('t-score').textContent = {{ t("gks.web.games.score", "Score: ") | tojson }} + score;
         document.getElementById('trivia-next').style.display = '';
     }
 

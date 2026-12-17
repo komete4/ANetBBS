@@ -30,6 +30,7 @@ from flask_socketio import emit
 
 from ..core.net_safety import resolve_safe_destination as _resolve_safe_destination_impl
 from ..core.web_terminal_policy import web_terminal_mode, local_destination
+from ..features.i18n import translate as _t
 from .telnet_client import TelnetNegotiator, escape_iac
 
 
@@ -155,7 +156,8 @@ class _TermSession:
             else:
                 family, sockaddr, error = _resolve_safe_destination(self.host, self.port)
             if error:
-                self._emit('term_error', {'message': error})
+                self._emit('term_error', {
+                    'message': _t('terminal.connection.destination_denied', error)})
                 return False
             sock = socket.socket(family, socket.SOCK_STREAM)
             sock.settimeout(15)
@@ -182,7 +184,8 @@ class _TermSession:
                 self.connected = opened = True
             return True
         except (OSError, EOFError) as exc:
-            self._emit('term_error', {'message': f'Connect failed: {exc}'})
+            self._emit('term_error', {
+                'message': _t('terminal.connection.failed', 'Connect failed: {error}', error=exc)})
             return False
         except (AttributeError, ValueError):
             # SSL shutdown can clear its internal wrapper before a racing
@@ -212,7 +215,8 @@ class _TermSession:
         try:
             self._send(data)
         except (OSError, EOFError) as exc:
-            self._emit('term_error', {'message': f'Write failed: {exc}'})
+            self._emit('term_error', {
+                'message': _t('terminal.connection.write_failed', 'Write failed: {error}', error=exc)})
             self.close()
 
     def close(self):
@@ -424,7 +428,9 @@ def register_socketio_handlers(socketio):
         # database, and other well-known service ports. Sysops can widen or
         # narrow this with WEB_TERMINAL_BLOCKED_PORTS.
         if not (1 <= port <= 65535) or port in _blocked_ports():
-            emit('term_error', {'message': f'Port {port} is not allowed for the web terminal.'})
+            emit('term_error', {'message': _t(
+                'terminal.connection.port_denied',
+                'Port {port} is not allowed for the web terminal.', port=port)})
             return False
         sess = _TermSession(sid, host, port, use_ssl, telnet=telnet,
                             local_only=mode == 'local')

@@ -21,6 +21,7 @@ from markupsafe import Markup
 
 from ..models import db, RssFeed, RssItem, RssReadStatus
 from ..features.access_control import evaluate_access
+from ..features.i18n import translate
 
 # Tags and attributes we allow through when rendering feed HTML bodies.
 _ALLOWED_TAGS = list(bleach.sanitizer.ALLOWED_TAGS) + [
@@ -204,7 +205,7 @@ def mark_feed_read(feed_id):
     for (iid,) in unread:
         db.session.add(RssReadStatus(user_id=current_user.id, item_id=iid))
     db.session.commit()
-    flash(f'Marked {len(unread)} item(s) read in {feed.name}.', 'success')
+    flash(translate('gks.web.rss.feed_marked', 'Marked {count} item(s) read in {feed}.', count=len(unread), feed=feed.name), 'success')
     return redirect(url_for('rss.view_feed', feed_id=feed.id))
 
 
@@ -219,5 +220,5 @@ def mark_all_read():
     for (iid,) in unread:
         db.session.add(RssReadStatus(user_id=current_user.id, item_id=iid))
     db.session.commit()
-    flash(f'Marked {len(unread)} items read.', 'success')
+    flash(translate('gks.web.rss.all_marked', 'Marked {count} items read.', count=len(unread)), 'success')
     return redirect(url_for('rss.index'))

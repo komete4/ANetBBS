@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}ANetBBS Upgrades{% endblock %}
+{% block title %}{{ t('gks.admin.copy.anetbbs_upgrades_f9ea89b', "ANetBBS Upgrades") }}{% endblock %}
 
 {% block head %}
 {{ super() if super }}
@@ -110,7 +110,7 @@
           <button id="upg-install-btn" class="btn btn-success"
                   data-version="{{ upstream.version }}">
             <i class="bi bi-download"></i>
-            {{ t('ui.download', 'Download') }} &amp; install {{ upstream.version }}
+            {{ t('ui.download', 'Download') }} {{ t('gks.admin.copy.install_5fdccdb', "& install") }} {{ upstream.version }}
           </button>
           <div class="upg-meta mt-2">
             {{ t('admin.upgrades.runs', 'Runs') }} <code>update.sh</code>{{ t('admin.upgrades.restart_help', '. Web service restarts mid-flight —\n            the log panel below stays accessible after gunicorn comes back.') }}
@@ -145,7 +145,7 @@
             <td class="text-end">
               <button class="btn btn-sm btn-outline-warning upg-rollback-btn"
                       data-version="{{ r.version }}">
-                Roll back to {{ r.version }}
+                {{ t('gks.admin.copy.roll_back_to_96ffe41', "Roll back to") }} {{ r.version }}
               </button>
             </td>
           </tr>
@@ -166,7 +166,7 @@
       <span id="upg-log-status" class="upg-meta"></span>
     </div>
     <div class="card-body p-2">
-      <div id="upg-log" class="upg-log">(no install in progress)</div>
+      <div id="upg-log" class="upg-log">{{ t('gks.admin.copy.no_install_in_progress_7e369a6', "(no install in progress)") }}</div>
     </div>
   </div>
 </div>
@@ -197,9 +197,10 @@
     try {
       return {ok: r.ok, status: r.status, json: JSON.parse(text)};
     } catch (_) {
+      const notice = {{ t('gks.admin.fetch.not_json', 'HTTP {status} returned non-JSON ({detail})') | tojson }};
       return {ok: false, status: r.status,
-              json: {ok: false,
-                     error: `HTTP ${r.status} returned non-JSON (${text.slice(0, 200)})`}};
+              json: {ok: false, error: notice.replace(/\{(status|detail)\}/g,
+                (_, field) => field === 'status' ? r.status : text.slice(0, 200))}};
     }
   }
 
@@ -236,6 +237,14 @@
       .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
 
+  function showLogStatus(type, text) {
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + type;
+    badge.textContent = text;
+    logStatus.replaceChildren(badge);
+  }
+
+  const emptyLog = logBox.textContent;
   function setLog(text, running) {
     if (text && text.length) {
       // Render line by line. Empty trailing line from .split keeps
@@ -244,9 +253,9 @@
       logBox.innerHTML = lines.map(classifyLine).join('');
     }
     if (running) {
-      logStatus.innerHTML = '<span class="badge bg-warning text-dark">installing…</span>';
-    } else if (logBox.textContent && logBox.textContent !== '(no install in progress)') {
-      logStatus.innerHTML = '<span class="badge bg-secondary">idle</span>';
+      showLogStatus('bg-warning text-dark', {{ t('admin.upgrades.installing', 'Installing…') | tojson }});
+    } else if (logBox.textContent && logBox.textContent !== emptyLog) {
+      showLogStatus('bg-secondary', {{ t('admin.upgrades.idle', 'Idle') | tojson }});
     } else {
       logStatus.innerHTML = '';
     }
@@ -269,7 +278,8 @@
           // gunicorn mid-restart returns 502 from nginx, 5xx if it
           // happens to be down outside of nginx, etc. Stay calm,
           // try again in a moment.
-          logStatus.innerHTML = '<span class="badge bg-warning text-dark">web restarting (HTTP ' + status + ')…</span>';
+          const message = {{ t('admin.upgrades.restarting', 'Web restarting (HTTP {status})…') | tojson }};
+          showLogStatus('bg-warning text-dark', message.replace('{status}', () => status));
           throw new Error('http ' + status);
         }
         const j = JSON.parse(text);
@@ -288,7 +298,7 @@
             /\[upgrade\] FAIL:/.test(log_)
         );
         if (done) {
-          logStatus.innerHTML = '<span class="badge bg-success">install complete — reload to see new version</span>';
+          showLogStatus('bg-success', {{ t('admin.upgrades.complete', 'Install complete — reload to see new version') | tojson }});
           return;  // stop polling
         }
         setTimeout(pollLog, 2000);
@@ -296,7 +306,7 @@
       .catch(_ => {
         // Network or HTTP error — keep retrying until the ceiling.
         if (Date.now() - _pollStart > 30 * 60 * 1000) {
-          logStatus.innerHTML = '<span class="badge bg-danger">gave up polling after 30 min — check the server</span>';
+          showLogStatus('bg-danger', {{ t('admin.upgrades.poll_timeout', 'Stopped polling after 30 minutes — check the server') | tojson }});
           return;
         }
         setTimeout(pollLog, 3000);
@@ -318,19 +328,19 @@
 
   if (installBtn) {
     installBtn.addEventListener('click', async () => {
-      if (!confirm('Install ' + installBtn.dataset.version + ' now? '
-                 + 'The web service will restart and you may need to '
-                 + 'reload this page when it comes back up.')) return;
+      const message = {{ t('admin.upgrades.install_confirm', 'Install {version} now? The web service will restart and you may need to reload this page when it comes back up.') | tojson }};
+      if (!confirm(message.replace('{version}', () => installBtn.dataset.version))) return;
       installBtn.disabled = true;
-      installBtn.textContent = 'Installing…';
+      installBtn.textContent = {{ t('admin.upgrades.installing', 'Installing…') | tojson }};
       const fd = new FormData();
       fd.append('version', installBtn.dataset.version);
       const {json: j} = await fetchJson('{{ url_for("upgrades_admin.install") }}',
                                         {method: 'POST', body: fd});
       if (!j.ok) {
-        alert('Install refused: ' + (j.error || 'unknown'));
+        const message = {{ t('admin.upgrades.install_refused', 'Install refused: {error}') | tojson }};
+        alert(message.replace('{error}', () => j.error || {{ t('admin.upgrades.unknown', 'unknown') | tojson }}));
         installBtn.disabled = false;
-        installBtn.textContent = 'Download & install';
+        installBtn.textContent = {{ t('admin.upgrades.download_install', 'Download & install') | tojson }};
         return;
       }
       // Start polling — the request returns immediately and the
@@ -342,19 +352,19 @@
   document.querySelectorAll('.upg-rollback-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
       const v = btn.dataset.version;
-      if (!confirm('Roll back to ' + v + '? '
-                 + 'The web service will restart. Your data is unchanged; '
-                 + 'only the code reverts.')) return;
+      const message = {{ t('admin.upgrades.rollback_confirm', 'Roll back to {version}? The web service will restart. Only the code reverts; your data is unchanged.') | tojson }};
+      if (!confirm(message.replace('{version}', () => v))) return;
       btn.disabled = true;
-      btn.textContent = 'Rolling back…';
+      btn.textContent = {{ t('admin.upgrades.rolling_back', 'Rolling back…') | tojson }};
       const fd = new FormData();
       fd.append('version', v);
       const {json: j} = await fetchJson('{{ url_for("upgrades_admin.rollback") }}',
                                         {method: 'POST', body: fd});
       if (!j.ok) {
-        alert('Rollback refused: ' + (j.error || 'unknown'));
+        const message = {{ t('admin.upgrades.rollback_refused', 'Rollback refused: {error}') | tojson }};
+        alert(message.replace('{error}', () => j.error || {{ t('admin.upgrades.unknown', 'unknown') | tojson }}));
         btn.disabled = false;
-        btn.textContent = 'Roll back to ' + v;
+        btn.textContent = {{ t('admin.upgrades.roll_back_to', 'Roll back to') | tojson }} + ' ' + v;
         return;
       }
       pollLog();

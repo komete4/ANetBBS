@@ -33,7 +33,7 @@
                 </div>
             {% endfor %}
             <button class="btn btn-primary mt-2">
-                <i class="bi bi-check2"></i> {% if user_vote %}Change Vote{% else %}Vote{% endif %}
+                <i class="bi bi-check2"></i> {% if user_vote %}{{ t("gks.web.change_vote", "Change Vote") }}{% else %}{{ t("gks.web.vote", "Vote") }}{% endif %}
             </button>
         </form>
     {% else %}
@@ -55,7 +55,7 @@
     {% if poll.is_active and (current_user.is_admin or poll.creator_id == current_user.id) %}
         <form method="post" action="{{ url_for('polls.close', poll_id=poll.id) }}" style="display:inline;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-outline-danger btn-sm" onclick="return confirm('Close this poll?')">
+            <button class="btn btn-outline-danger btn-sm" onclick="return confirm({{ t("gks.web.confirm.close_poll", "Close this poll?") | tojson | forceescape }})">
                 <i class="bi bi-x-circle"></i> {{ t('web.user.close_poll', 'Close Poll') }}
             </button>
         </form>
@@ -63,7 +63,7 @@
     {% if current_user.is_admin %}
         <form method="post" action="{{ url_for('polls.delete', poll_id=poll.id) }}" style="display:inline;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-outline-danger btn-sm" onclick="return confirm('Delete this poll permanently, including all votes? This cannot be undone.')">
+            <button class="btn btn-outline-danger btn-sm" onclick="return confirm({{ t("gks.web.confirm.delete_poll", "Delete this poll permanently, including all votes? This cannot be undone.") | tojson | forceescape }})">
                 <i class="bi bi-trash"></i> {{ t('web.user.delete_poll', 'Delete Poll') }}
             </button>
         </form>

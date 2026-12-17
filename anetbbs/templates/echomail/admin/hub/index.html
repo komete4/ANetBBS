@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Hub Management — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.hub_management_5cdd5e5', "Hub Management —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-broadcast"></i> {{ t('ui.heading.hub_management', 'Hub Management') }}</h1>
-    <p>Manage downstream BinkP nodes and QWK nodes connected to this BBS as a hub.</p>
+    <p>{{ t('gks.admin.copy.manage_downstream_binkp_nodes_and_qwk_nodes_connected_t_bff327e', "Manage downstream BinkP nodes and QWK nodes connected to this BBS as a hub.") }}</p>
 </div>
 
 <div class="row g-3 mb-4">
@@ -63,15 +63,15 @@
                     <i class="bi bi-plus-circle"></i> {{ t('admin.ui.add_qwk_node', 'Add QWK Node') }}
                 </a>
                 <a href="{{ url_for('hub_admin.hold_queue') }}" class="btn btn-warning">
-                    <i class="bi bi-clock-history"></i> Hold Queue
+                    <i class="bi bi-clock-history"></i> {{ t('gks.admin.copy.hold_queue_e7ccb2b', "Hold Queue") }}
                     {% if pending_hold %}<span class="badge bg-danger">{{ pending_hold }}</span>{% endif %}
                 </a>
                 <a href="{{ url_for('hub_admin.qwk_node_requests') }}" class="btn btn-{% if pending_requests %}danger{% else %}secondary{% endif %}">
-                    <i class="bi bi-person-plus"></i> Node Requests
+                    <i class="bi bi-person-plus"></i> {{ t('gks.admin.copy.node_requests_cd8b7b0', "Node Requests") }}
                     {% if pending_requests %}<span class="badge bg-light text-dark">{{ pending_requests }}</span>{% endif %}
                 </a>
                 <a href="{{ url_for('hub_admin.join_requests') }}" class="btn btn-{% if pending_join_requests %}danger{% else %}secondary{% endif %}">
-                    <i class="bi bi-file-earmark-person"></i> Join Requests
+                    <i class="bi bi-file-earmark-person"></i> {{ t('gks.admin.copy.join_requests_26fe033', "Join Requests") }}
                     {% if pending_join_requests %}<span class="badge bg-light text-dark">{{ pending_join_requests }}</span>{% endif %}
                 </a>
                 <a href="{{ url_for('echomail_admin.dashboard') }}" class="btn btn-secondary">
@@ -109,7 +109,7 @@
                             <td>{{ qwk_nodes|selectattr('hub_identity_id', 'equalto', i.id)|list|length }}</td>
                             <td>
                                 {% if i.is_active %}<span class="badge bg-success">{{ t('transfer.ui.active', 'active') }}</span>
-                                {% else %}<span class="badge bg-secondary">inactive</span>{% endif %}
+                                {% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.inactive_d102261', "inactive") }}</span>{% endif %}
                             </td>
                             <td class="text-end">
                                 <a href="{{ url_for('hub_admin.edit_hub_identity', identity_id=i.id) }}"
@@ -128,7 +128,7 @@
 <div class="row g-3 mb-4">
     <div class="col-12">
         <div class="card">
-            <div class="card-header"><i class="bi bi-gear-wide-connected"></i> Generation &amp; Distribution</div>
+            <div class="card-header"><i class="bi bi-gear-wide-connected"></i> {{ t('gks.admin.copy.generation_distribution_b733c66', "Generation & Distribution") }}</div>
             <div class="card-body">
                 <ul class="nav nav-tabs mb-3" id="genTabs">
                     <li class="nav-item">
@@ -140,13 +140,13 @@
                     <li class="nav-item">
                         <a class="nav-link {% if gen_tab == 'qwk' %}active{% endif %}"
                            href="{{ url_for('hub_admin.index', gen_tab='qwk') }}#genTabs">
-                            <i class="bi bi-archive"></i> QWK Packets
+                            <i class="bi bi-archive"></i> {{ t('gks.admin.copy.qwk_packets_72ead10', "QWK Packets") }}
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if gen_tab == 'tic' %}active{% endif %}"
                            href="{{ url_for('hub_admin.index', gen_tab='tic') }}#genTabs">
-                            <i class="bi bi-file-earmark-arrow-up"></i> TIC / File Distribution
+                            <i class="bi bi-file-earmark-arrow-up"></i> {{ t('gks.admin.copy.tic_file_distribution_1e04dee', "TIC / File Distribution") }}
                             {% if hatch_pending %}<span class="badge bg-warning text-dark ms-1">{{ hatch_pending }}</span>{% endif %}
                             {% if hatch_failed %}<span class="badge bg-danger ms-1">{{ hatch_failed }}</span>{% endif %}
                         </a>
@@ -154,7 +154,7 @@
                     <li class="nav-item">
                         <a class="nav-link {% if gen_tab == 'join' %}active{% endif %}"
                            href="{{ url_for('hub_admin.index', gen_tab='join') }}#genTabs">
-                            <i class="bi bi-file-earmark-person"></i> Join Form
+                            <i class="bi bi-file-earmark-person"></i> {{ t('gks.admin.copy.join_form_efa5fe9', "Join Form") }}
                             {% if pending_join_requests %}<span class="badge bg-danger ms-1">{{ pending_join_requests }}</span>{% endif %}
                         </a>
                     </li>
@@ -162,17 +162,14 @@
 
                 {% if gen_tab == 'nodelist' %}
                 <p class="text-muted small">
-                    Publishes the ANotherNetwork nodelist into the
-                    <code>ANN.FILES.NODELIST</code> file area, replacing the
-                    prior copy, so peers can pull it like any other file-echo
-                    entry (BinkP/FTP/web).
+                    {{ t('gks.admin.hub.publish_nodelist_help', 'Publishes the ANotherNetwork nodelist to the ANN.FILES.NODELIST file area and replaces the previous copy. Peer nodes can download it over BinkP, FTP or web.') }}
                 </p>
                 {% if nodelist_event %}
                 <table class="table table-sm">
                     <tr><th style="width:160px;">{{ t('ui.schedule', 'Schedule') }}</th>
                         <td>{{ nodelist_event.schedule_human }}
-                            {% if not nodelist_event.row.is_enabled %}<span class="badge bg-secondary ms-1">disabled</span>{% endif %}
-                            — <a href="{{ url_for('events_admin.edit', eid=nodelist_event.row.id) }}">edit schedule</a>
+                            {% if not nodelist_event.row.is_enabled %}<span class="badge bg-secondary ms-1">{{ t('gks.admin.copy.disabled_17eb3c0', "disabled") }}</span>{% endif %}
+                            — <a href="{{ url_for('events_admin.edit', eid=nodelist_event.row.id) }}">{{ t('gks.admin.copy.edit_schedule_7e51674', "edit schedule") }}</a>
                         </td></tr>
                     <tr><th>{{ t('admin.events.last', 'Last run') }}</th>
                         <td>
@@ -181,15 +178,15 @@
                                 {% if nodelist_event.row.last_status == 'ok' %}<span class="badge bg-success ms-1">{{ t('admin.dashboard.ok', 'ok') }}</span>
                                 {% else %}<span class="badge bg-danger ms-1">{{ nodelist_event.row.last_status }}</span>{% endif %}
                             {% else %}
-                                never
+                                {{ t('gks.admin.copy.never_6497e4b', "never") }}
                             {% endif %}
                         </td></tr>
                     {% if nodelist_event.row.last_output %}
-                    <tr><th>Last output</th><td><code>{{ nodelist_event.row.last_output }}</code></td></tr>
+                    <tr><th>{{ t('gks.admin.copy.last_output_f75e771', "Last output") }}</th><td><code>{{ nodelist_event.row.last_output }}</code></td></tr>
                     {% endif %}
                 </table>
                 {% else %}
-                <div class="alert alert-warning">No nodelist-generation event found — enable REGISTRY_MODE_ENABLED and restart to seed it.</div>
+                <div class="alert alert-warning">{{ t('gks.admin.hub.nodelist_event_missing', 'No nodelist-generation event found. Enable REGISTRY_MODE_ENABLED and restart to create it.') }}</div>
                 {% endif %}
                 <form method="post" action="{{ url_for('hub_admin.nodelist_generate_now') }}" class="d-inline">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -199,31 +196,24 @@
                 </form>
 
                 <hr>
-                <h6>Direct Download</h6>
+                <h6>{{ t('gks.admin.copy.direct_download_33149d5', "Direct Download") }}</h6>
                 <p class="text-muted small mb-1">
-                    Auto-publishing into the file area above only covers the
-                    default hub identity. Every active identity's nodelist is
-                    always available directly here:
+                    {{ t('gks.admin.hub.nodelist_download_help', 'Only the default hub identity is published to the file area. You can download the nodelist of any active identity here:') }}
                 </p>
                 <ul class="mb-0">
                     {% for i in identities if i.is_active %}
                     <li>
                         {{ i.name }}
-                        {% if i.is_default %}<span class="badge bg-secondary">default</span>{% endif %}
+                        {% if i.is_default %}<span class="badge bg-secondary">{{ t('gks.admin.hub.default', 'default') }}</span>{% endif %}
                         — <a href="{{ url_for('hub_admin.nodelist', slug=(i.slug if not i.is_default else None)) }}">
-                            <i class="bi bi-download"></i> download</a>
+                            <i class="bi bi-download"></i> {{ t('ui.download', 'Download') }}</a>
                     </li>
                     {% endfor %}
                 </ul>
 
                 {% elif gen_tab == 'qwk' %}
                 <p class="text-muted small">
-                    QWK packets are already built fresh automatically every
-                    time a node's FTP client connects or hits the download
-                    URL — nothing to schedule. Use "Preview" to build and
-                    download a packet on demand for testing; this does
-                    <strong>not</strong> mark messages as sent, so the node's
-                    real next download is unaffected.
+                    {{ t('gks.admin.hub.qwk_preview_help', 'The hub builds a new QWK packet when a node connects by FTP or requests the download URL. Use Preview to download a test packet. Messages stay pending for the node’s next real download.') }}
                 </p>
                 {% if qwk_nodes %}
                 <table class="table table-sm table-striped mb-0">
@@ -235,7 +225,7 @@
                             <td>{{ node.name }}</td>
                             <td>
                                 {% if node.is_active %}<span class="badge bg-success">{{ t('transfer.ui.active', 'active') }}</span>
-                                {% else %}<span class="badge bg-secondary">inactive</span>{% endif %}
+                                {% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.inactive_d102261', "inactive") }}</span>{% endif %}
                             </td>
                             <td>
                                 <a href="{{ url_for('hub_admin.qwk_preview', node_id=node.id) }}" class="btn btn-sm btn-outline-primary">
@@ -247,16 +237,12 @@
                     </tbody>
                 </table>
                 {% else %}
-                <div class="text-center p-3 text-muted">No QWK nodes registered yet.</div>
+                <div class="text-center p-3 text-muted">{{ t('gks.admin.copy.no_qwk_nodes_registered_yet_7da56bb', "No QWK nodes registered yet.") }}</div>
                 {% endif %}
 
                 {% elif gen_tab == 'tic' %}
                 <p class="text-muted small">
-                    Files uploaded to any ANN.FILES.* area are automatically
-                    queued for TIC distribution to subscribed peers — no
-                    manual step needed. This shows the outbound queue's
-                    current state; delivery happens on the next BinkP poll
-                    per peer.
+                    {{ t('gks.admin.hub.tic_distribution_help', 'Uploads to an ANN.FILES.* area automatically enter the TIC distribution queue for subscribed nodes. The queue status appears below. Each node receives its files on its next BinkP poll.') }}
                 </p>
                 <div class="row g-3">
                     <div class="col-6 col-md-3">
@@ -287,19 +273,15 @@
 
                 {% elif gen_tab == 'join' %}
                 <p class="text-muted small">
-                    Lets anyone apply to join your network from a public
-                    web page — read the rules, download the full
-                    infopack, check a box confirming they read the
-                    rules, then submit. Applications land in
-                    <a href="{{ url_for('hub_admin.join_requests') }}">Join Requests</a>
-                    for you to review.
+                    {{ t('gks.admin.hub.join_application_help', 'The public page lets applicants read the rules, download the information pack, confirm that they read the rules, and apply to join the network. Review submissions in') }}
+                    <a href="{{ url_for('hub_admin.join_requests') }}">{{ t('gks.admin.copy.join_requests_26fe033', "Join Requests") }}</a>.
                 </p>
 
                 {% if identities|length > 1 %}
                 <form method="get" class="row g-2 mb-3 align-items-end">
                     <input type="hidden" name="gen_tab" value="join">
                     <div class="col-auto">
-                        <label class="form-label small mb-0">Editing join form for</label>
+                        <label class="form-label small mb-0">{{ t('gks.admin.hub.join_identity_label', 'Editing join form for') }}</label>
                         <select name="join_identity" class="form-select form-select-sm" onchange="this.form.submit()">
                             {% for i in identities %}
                             <option value="{{ i.id }}" {% if i.id == join_identity.id %}selected{% endif %}>{{ i.name }}</option>
@@ -317,17 +299,17 @@
                             <input type="checkbox" id="join_enabled" name="enabled" class="form-check-input"
                                    {% if join_cfg.enabled %}checked{% endif %}>
                             <label class="form-check-label" for="join_enabled">
-                                Enable the public join form
+                                {{ t('gks.admin.copy.enable_the_public_join_form_485d889', "Enable the public join form") }}
                                 {% if join_cfg.enabled %}
                                 <a href="{{ url_for('network_join.apply', slug=(join_identity.slug if not join_identity.is_default else None)) }}" target="_blank" class="ms-1">
-                                    <i class="bi bi-box-arrow-up-right"></i> view live
+                                    <i class="bi bi-box-arrow-up-right"></i> {{ t('gks.admin.copy.view_live_1ac9149', "view live") }}
                                 </a>
                                 {% endif %}
                             </label>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Network Name</label>
+                        <label class="form-label">{{ t('gks.admin.copy.network_name_fc9a2e2', "Network Name") }}</label>
                         <input type="text" name="network_name" class="form-control"
                                value="{{ join_cfg.network_name or '' }}" placeholder="e.g. ANotherNetwork">
                     </div>
@@ -340,13 +322,10 @@
                         <label class="form-label">{{ t('admin.ui.binkp_net', 'BinkP Net') }}</label>
                         <input type="number" name="binkp_net" class="form-control"
                                value="{{ join_cfg.binkp_net or '' }}" placeholder="e.g. 1">
-                        <div class="form-text">Both set: auto-assign sequential node numbers
-                            ({{ join_cfg.binkp_zone or 'Z' }}:{{ join_cfg.binkp_net or 'N' }}/2, /3, ...)
-                            at approval, node 1 reserved for the hub. Leave blank to use
-                            whatever BinkP address the applicant typed in, unchanged.</div>
+                        <div class="form-text">{{ t('gks.admin.hub.node_assignment', 'If both fields are set, approval assigns sequential node numbers ({zone}:{net}/2, /3, …). Node 1 is reserved for the hub. Leave the fields blank to use the BinkP address entered by the applicant.', zone=join_cfg.binkp_zone or 'Z', net=join_cfg.binkp_net or 'N') }}</div>
                     </div>
                     <div class="col-12">
-                        <label class="form-label">Intro Text (shown above the rules)</label>
+                        <label class="form-label">{{ t('gks.admin.copy.intro_text_shown_above_the_rules_b401439', "Intro Text (shown above the rules)") }}</label>
                         <textarea name="intro_text" class="form-control" rows="2">{{ join_cfg.intro_text or '' }}</textarea>
                     </div>
                     <div class="col-12">
@@ -361,8 +340,8 @@
                 <h6>Infopack</h6>
                 {% if join_cfg.infopack_filename %}
                 <p class="small">
-                    Current: <code>{{ join_cfg.infopack_original_filename }}</code>
-                    ({{ join_cfg.infopack_size }} bytes, uploaded
+                    {{ t('gks.admin.copy.current_c09f632', "Current:") }} <code>{{ join_cfg.infopack_original_filename }}</code>
+                    ({{ join_cfg.infopack_size }} {{ t('gks.admin.copy.bytes_uploaded_4856c82', "bytes, uploaded") }}
                     {{ join_cfg.infopack_uploaded_at|eastern('%Y-%m-%d %H:%M %Z', '?') }})
                     — <a href="{{ url_for('network_join.download_infopack', slug=(join_identity.slug if not join_identity.is_default else None)) }}">download</a>
                 </p>
@@ -371,7 +350,7 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="hub_identity_id" value="{{ join_identity.id }}">
                     <div class="col-auto">
-                        <label class="form-label small mb-0">Rules text source</label>
+                        <label class="form-label small mb-0">{{ t('gks.admin.copy.rules_text_source_db8a59e', "Rules text source") }}</label>
                         <select name="member_name" class="form-select form-select-sm">
                             {% for member_name, size in join_txt_members %}
                             <option value="{{ member_name }}" {% if member_name == join_cfg.rules_member_name %}selected{% endif %}>
@@ -381,20 +360,20 @@
                         </select>
                     </div>
                     <div class="col-auto">
-                        <button type="submit" class="btn btn-sm btn-outline-primary">Use This File</button>
+                        <button type="submit" class="btn btn-sm btn-outline-primary">{{ t('gks.admin.copy.use_this_file_ea42422', "Use This File") }}</button>
                     </div>
                 </form>
                 {% endif %}
                 {% if join_cfg.rules_text %}
                 <div class="card mb-3">
-                    <div class="card-header small">Rules preview (from <code>{{ join_cfg.rules_member_name }}</code>)</div>
+                    <div class="card-header small">{{ t('gks.admin.copy.rules_preview_from_7b3aebf', "Rules preview (from") }} <code>{{ join_cfg.rules_member_name }}</code>)</div>
                     <div class="card-body" style="max-height:250px; overflow-y:auto;">
                         <pre style="white-space:pre-wrap; font-family:inherit; font-size:0.85rem;">{{ join_cfg.rules_text }}</pre>
                     </div>
                 </div>
                 {% endif %}
                 {% else %}
-                <p class="text-muted small">No infopack uploaded yet.</p>
+                <p class="text-muted small">{{ t('gks.admin.copy.no_infopack_uploaded_yet_986ce5b', "No infopack uploaded yet.") }}</p>
                 {% endif %}
 
                 <form method="post" action="{{ url_for('hub_admin.join_upload_infopack') }}"
@@ -406,7 +385,7 @@
                     </div>
                     <div class="col-auto">
                         <button type="submit" class="btn btn-sm btn-primary">
-                            <i class="bi bi-upload"></i> Upload Infopack
+                            <i class="bi bi-upload"></i> {{ t('gks.admin.copy.upload_infopack_0cce1f5', "Upload Infopack") }}
                         </button>
                     </div>
                 </form>
@@ -431,7 +410,7 @@
                             <td>{{ node.name }}</td>
                             <td>
                                 {% if node.is_active %}<span class="badge bg-success">{{ t('transfer.ui.active', 'active') }}</span>
-                                {% else %}<span class="badge bg-secondary">inactive</span>{% endif %}
+                                {% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.inactive_d102261', "inactive") }}</span>{% endif %}
                             </td>
                             <td style="font-size:0.8rem;">
                                 {% if node.last_seen_at %}{{ node.last_seen_at|eastern('%Y-%m-%d %H:%M') }}{% else %}—{% endif %}
@@ -441,7 +420,7 @@
                     </tbody>
                 </table>
                 {% else %}
-                <div class="text-center p-4 text-muted">No BinkP nodes registered yet.</div>
+                <div class="text-center p-4 text-muted">{{ t('gks.admin.copy.no_binkp_nodes_registered_yet_966c2b6', "No BinkP nodes registered yet.") }}</div>
                 {% endif %}
             </div>
         </div>
@@ -460,7 +439,7 @@
                             <td>{{ node.name }}</td>
                             <td>
                                 {% if node.is_active %}<span class="badge bg-success">{{ t('transfer.ui.active', 'active') }}</span>
-                                {% else %}<span class="badge bg-secondary">inactive</span>{% endif %}
+                                {% else %}<span class="badge bg-secondary">{{ t('gks.admin.copy.inactive_d102261', "inactive") }}</span>{% endif %}
                             </td>
                             <td style="font-size:0.8rem;">
                                 {% if node.last_poll_at %}{{ node.last_poll_at|eastern('%Y-%m-%d %H:%M') }}{% else %}—{% endif %}
@@ -470,7 +449,7 @@
                     </tbody>
                 </table>
                 {% else %}
-                <div class="text-center p-4 text-muted">No QWK nodes registered yet.</div>
+                <div class="text-center p-4 text-muted">{{ t('gks.admin.copy.no_qwk_nodes_registered_yet_7da56bb', "No QWK nodes registered yet.") }}</div>
                 {% endif %}
             </div>
         </div>

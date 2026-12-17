@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Saved Messages{% endblock %}
+{% block title %}{{ t("gks.web.saved_messages", "Saved Messages") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -13,7 +13,7 @@
     {% if items %}
         <table class="table table-sm table-hover mb-0">
             <thead><tr>
-                <th>Kind</th><th>{{ t('ui.subject', 'Subject') }}</th><th>{{ t('ui.from', 'From') }}</th><th>{{ t('ui.saved', 'Saved') }}</th>
+                <th>{{ t("gks.web.kind", "Kind") }}</th><th>{{ t('ui.subject', 'Subject') }}</th><th>{{ t('ui.from', 'From') }}</th><th>{{ t('ui.saved', 'Saved') }}</th>
                 <th>{{ t('ui.notes', 'Notes') }}</th><th></th>
             </tr></thead>
             <tbody>
@@ -24,7 +24,7 @@
                         {% if it.exists %}
                             <a href="{{ it.link }}">{{ it.subject }}</a>
                         {% else %}
-                            <span class="text-muted">{{ it.subject }} (deleted)</span>
+                            <span class="text-muted">{{ it.subject }} {{ t("gks.web.deleted", "(deleted)") }}</span>
                         {% endif %}
                     </td>
                     <td>{{ it.sender }}</td>

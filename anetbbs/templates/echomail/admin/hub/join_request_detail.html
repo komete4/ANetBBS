@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Application: {{ req.bbs_name }} — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.application_8503c90', "Application:") }} {{ req.bbs_name }} — {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
         <h1><i class="bi bi-file-earmark-person"></i> {{ req.bbs_name }}</h1>
-        <p>Applied {{ req.created_at|eastern('%Y-%m-%d %H:%M %Z', '?') }}
+        <p>{{ t('gks.admin.copy.applied_0c79a9c', "Applied") }} {{ req.created_at|eastern('%Y-%m-%d %H:%M %Z', '?') }}
            {% if req.status == 'pending' %}<span class="badge bg-warning text-dark">{{ t('transfer.ui.pending', 'pending') }}</span>
-           {% elif req.status == 'approved' %}<span class="badge bg-success">approved</span>
-           {% else %}<span class="badge bg-danger">denied</span>{% endif %}
+           {% elif req.status == 'approved' %}<span class="badge bg-success">{{ t('gks.admin.copy.approved_2687f86', "approved") }}</span>
+           {% else %}<span class="badge bg-danger">{{ t('gks.admin.copy.denied_62d6c23', "denied") }}</span>{% endif %}
         </p>
     </div>
     <a href="{{ url_for('hub_admin.join_requests') }}" class="btn btn-secondary">
@@ -38,7 +38,7 @@
           <tr><th>{{ t('admin.ui.bbs_software', 'BBS Software') }}</th><td>{{ req.bbs_software or '—' }}</td></tr>
           <tr><th>BBS OS</th><td>{{ req.bbs_os or '—' }}</td></tr>
           <tr><th>{{ t('web.user.telnet_address', 'Telnet Address') }}</th><td>{{ req.telnet_address or '—' }}</td></tr>
-          <tr><th>Website</th><td>{{ req.website_url or '—' }}</td></tr>
+          <tr><th>{{ t('gks.admin.copy.website_b5a229a', "Website") }}</th><td>{{ req.website_url or '—' }}</td></tr>
         </table>
       </div>
     </div>
@@ -46,26 +46,26 @@
 
   <div class="col-md-6">
     <div class="card h-100">
-      <div class="card-header">Requested Transports</div>
+      <div class="card-header">{{ t('gks.admin.copy.requested_transports_a4856ff', "Requested Transports") }}</div>
       <div class="card-body">
         <table class="table table-sm mb-0">
           <tr><th>{{ t('admin.ui.binkp_address', 'BinkP Address') }}</th><td class="font-monospace">{{ req.binkp_ftn_address or '—' }}</td></tr>
           <tr><th>Crash/Hold</th><td>{{ req.binkp_crash_or_hold or '—' }}</td></tr>
-          <tr><th>QWK Packet ID</th><td class="font-monospace">{{ req.qwk_packet_id or '—' }}</td></tr>
+          <tr><th>{{ t('gks.admin.copy.qwk_packet_id_5302d43', "QWK Packet ID") }}</th><td class="font-monospace">{{ req.qwk_packet_id or '—' }}</td></tr>
         </table>
         {% if req.status == 'approved' %}
         <hr>
         <table class="table table-sm mb-0">
           {% if req.binkp_node_id %}
           <tr><th>{{ t('admin.ui.binkp_node', 'BinkP Node') }}</th><td>
-            <a href="{{ url_for('hub_admin.binkp_node_detail', node_id=req.binkp_node_id) }}">view node</a>
-            — pwd: <code>{{ req.generated_binkp_password }}</code>
+            <a href="{{ url_for('hub_admin.binkp_node_detail', node_id=req.binkp_node_id) }}">{{ t('gks.admin.copy.view_node_11b9c77', "view node") }}</a>
+            {{ t('gks.admin.copy.pwd_4702aec', "— pwd:") }} <code>{{ req.generated_binkp_password }}</code>
           </td></tr>
           {% endif %}
           {% if req.qwk_node_id %}
-          <tr><th>QWK Node</th><td>
-            <a href="{{ url_for('hub_admin.qwk_node_detail', node_id=req.qwk_node_id) }}">view node</a>
-            — pwd: <code>{{ req.generated_qwk_password }}</code>
+          <tr><th>{{ t('gks.admin.copy.qwk_node_4af0c72', "QWK Node") }}</th><td>
+            <a href="{{ url_for('hub_admin.qwk_node_detail', node_id=req.qwk_node_id) }}">{{ t('gks.admin.copy.view_node_11b9c77', "view node") }}</a>
+            {{ t('gks.admin.copy.pwd_4702aec', "— pwd:") }} <code>{{ req.generated_qwk_password }}</code>
           </td></tr>
           {% endif %}
         </table>
@@ -83,14 +83,14 @@
 
   <div class="col-12">
     <div class="card">
-      <div class="card-header">Submission Metadata</div>
+      <div class="card-header">{{ t('gks.admin.copy.submission_metadata_0fe64fc', "Submission Metadata") }}</div>
       <div class="card-body">
         <table class="table table-sm mb-0">
-          <tr><th>Rules Acknowledged</th><td>{{ 'Yes' if req.rules_ack else 'No' }}</td></tr>
+          <tr><th>{{ t('gks.admin.copy.rules_acknowledged_c9caf5e', "Rules Acknowledged") }}</th><td>{{ 'Yes' if req.rules_ack else 'No' }}</td></tr>
           <tr><th>{{ t('admin.ui.ip_address', 'IP Address') }}</th><td class="font-monospace">{{ req.ip_address or '—' }}</td></tr>
-          <tr><th>User Agent</th><td class="small">{{ req.user_agent or '—' }}</td></tr>
+          <tr><th>{{ t('gks.admin.copy.user_agent_62e0134', "User Agent") }}</th><td class="small">{{ req.user_agent or '—' }}</td></tr>
           {% if req.status != 'pending' %}
-          <tr><th>Reviewed</th><td>{{ req.reviewed_at|eastern('%Y-%m-%d %H:%M %Z', '?') }} by {{ req.reviewed_by or '—' }}</td></tr>
+          <tr><th>{{ t('gks.admin.copy.reviewed_fad6057', "Reviewed") }}</th><td>{{ req.reviewed_at|eastern('%Y-%m-%d %H:%M %Z', '?') }} {{ t('gks.admin.copy.by_a7e2d26', "by") }} {{ req.reviewed_by or '—' }}</td></tr>
           {% if req.status == 'denied' %}
           <tr><th>{{ t('admin.ui.deny_reason', 'Deny Reason') }}</th><td>{{ req.deny_reason or '—' }}</td></tr>
           {% endif %}
@@ -105,14 +105,14 @@
               <span class="badge bg-success"><i class="bi bi-envelope-check"></i> {{ t('ui.sent', 'Sent') }}</span>
               <span class="small text-muted">{{ req.email_sent_at|eastern('%Y-%m-%d %H:%M %Z') }}</span>
             {% else %}
-              <span class="badge bg-secondary">Not sent</span>
+              <span class="badge bg-secondary">{{ t('gks.admin.copy.not_sent_cd5f943', "Not sent") }}</span>
             {% endif %}
             <form method="POST"
                   action="{{ url_for('hub_admin.resend_join_request_email', req_id=req.id) }}"
                   class="d-inline">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button class="btn btn-sm btn-outline-secondary ms-2">
-                <i class="bi bi-arrow-repeat"></i> Resend
+                <i class="bi bi-arrow-repeat"></i> {{ t('gks.admin.copy.resend_1f94843', "Resend") }}
               </button>
             </form>
           </td></tr>
@@ -142,11 +142,11 @@
       <form method="POST" action="{{ url_for('hub_admin.deny_join_request', req_id=req.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-header">
-          <h5 class="modal-title">Deny {{ req.bbs_name }}</h5>
+          <h5 class="modal-title">{{ t('gks.admin.copy.deny_05a2d73', "Deny") }} {{ req.bbs_name }}</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <label class="form-label">Reason (emailed to applicant if SMTP is set up, optional)</label>
+          <label class="form-label">{{ t('gks.admin.copy.reason_emailed_to_applicant_if_smtp_is_set_up_optional_d540eee', "Reason (emailed to applicant if SMTP is set up, optional)") }}</label>
           <input type="text" name="reason" class="form-control"
             placeholder="e.g. Address already taken, try a different one">
         </div>

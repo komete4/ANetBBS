@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Forbidden — {{ config.BBS_NAME or 'ANetBBS' }}{% endblock %}
+{% block title %}{{ t("gks.web.forbidden", "Forbidden —") }} {{ config.BBS_NAME or 'ANetBBS' }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-lock"></i> 403 — Forbidden</h1>
+    <h1><i class="bi bi-lock"></i> {{ t("gks.web.403_forbidden", "403 — Forbidden") }}</h1>
 </div>
 
 <div class="card p-3">

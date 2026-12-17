@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-{% block title %}New User Questionnaire{% endblock %}
+{% block title %}{{ t('gks.admin.copy.new_user_questionnaire_f7916c3', "New User Questionnaire") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-question-circle"></i> {{ t('ui.heading.new_user_questionnaire', 'New User Questionnaire') }}</h1>
     <p class="small text-muted">
-        Questions shown to users on the telnet/SSH/rlogin BBS right after
-        registration. Answers are stored per user.
+        {{ t('gks.admin.copy.questions_shown_to_users_on_the_telnet_ssh_rlogin_bbs_r_86605c8', "Questions shown to users on the telnet/SSH/rlogin BBS right after registration. Answers are stored per user.") }}
     </p>
 </div>
 
@@ -15,7 +14,7 @@
     <div class="row g-2">
         <div class="col-md-7">
             <label class="form-label small mb-0">{{ t('ui.prompt', 'Prompt') }}</label>
-            <input type="text" name="prompt" class="form-control" placeholder="Where did you hear about us?" required>
+            <input type="text" name="prompt" class="form-control" placeholder="{{ t('gks.admin.copy.where_did_you_hear_about_us_a1061e4', "Where did you hear about us?") }}" required>
         </div>
         <div class="col-md-2">
             <label class="form-label small mb-0">{{ t('ui.sort', 'Sort') }}</label>
@@ -45,12 +44,12 @@
                 <input type="hidden" name="action" value="toggle">
                 <input type="hidden" name="qid" value="{{ q.id }}">
                 <button class="btn btn-sm {% if q.is_active %}btn-success{% else %}btn-outline-secondary{% endif %}">
-                    {% if q.is_active %}On{% else %}Off{% endif %}
+                    {% if q.is_active %}{{ t('gks.admin.copy.on_1300117', "On") }}{% else %}{{ t('gks.admin.copy.off_ca7981b', "Off") }}{% endif %}
                 </button>
             </form>
         </td>
         <td>
-            <form method="post" class="d-inline" onsubmit="return confirm('Delete?');">
+            <form method="post" class="d-inline" data-confirm-message="{{ t('gks.admin.confirm.delete_18b77e4', "Delete?") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="qid" value="{{ q.id }}">

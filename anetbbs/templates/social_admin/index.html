@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Auto-Social-Posting Queue{% endblock %}
+{% block title %}{{ t('ui.heading.auto_social_posting_queue', "Auto-Social-Posting Queue") }}{% endblock %}
 
 {% block head %}
 {{ super() if super }}
@@ -62,26 +62,26 @@
           </div>
           <div class="col-md-8">
             <div class="text-muted small mb-1">
-              {{ p.trigger_label }} &middot; queued {{ p.created_at|eastern('%Y-%m-%d %H:%M', '—') }}
+              {{ p.trigger_label }} {{ t('gks.admin.copy.queued_56befc5', "· queued") }} {{ p.created_at|eastern('%Y-%m-%d %H:%M', '—') }}
             </div>
             <form method="post" action="{{ url_for('social_admin.save', post_id=p.id) }}" class="mb-2">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <textarea name="text" class="form-control" rows="3">{{ p.text }}</textarea>
               <button class="btn btn-sm btn-outline-secondary mt-1">
-                <i class="bi bi-save"></i> Save edits
+                <i class="bi bi-save"></i> {{ t('gks.admin.copy.save_edits_54dfca8', "Save edits") }}
               </button>
             </form>
             <form method="post" action="{{ url_for('social_admin.approve', post_id=p.id) }}" style="display:inline;">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button class="btn btn-success btn-sm"
                       onclick="return confirm('Post this now to every configured platform? This is real and public.')">
-                <i class="bi bi-send-fill"></i> {{ t('ui.approve', 'Approve') }} &amp; Post
+                <i class="bi bi-send-fill"></i> {{ t('ui.approve', 'Approve') }} {{ t('gks.admin.copy.post_2f0a68a', "& Post") }}
               </button>
             </form>
             <form method="post" action="{{ url_for('social_admin.skip', post_id=p.id) }}" style="display:inline;">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-x-lg"></i> Skip
+                <i class="bi bi-x-lg"></i> {{ t('gks.admin.copy.skip_28d0359', "Skip") }}
               </button>
             </form>
           </div>
@@ -91,21 +91,21 @@
     {% endfor %}
   {% endif %}
 
-  <h5 class="mt-4">Recent history</h5>
+  <h5 class="mt-4">{{ t('gks.admin.copy.recent_history_aba8db7', "Recent history") }}</h5>
   {% if not history %}
-    <div class="text-muted">Nothing posted or skipped yet.</div>
+    <div class="text-muted">{{ t('gks.admin.copy.nothing_posted_or_skipped_yet_d498a1f', "Nothing posted or skipped yet.") }}</div>
   {% else %}
     <table class="table table-sm">
-      <thead><tr><th>{{ t('ui.when', 'When') }}</th><th>Trigger</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.result', 'Result') }}</th></tr></thead>
+      <thead><tr><th>{{ t('ui.when', 'When') }}</th><th>{{ t('gks.admin.copy.trigger_8b9c643', "Trigger") }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.result', 'Result') }}</th></tr></thead>
       <tbody>
         {% for p in history %}
         <tr>
           <td><small>{{ (p.posted_at or p.created_at)|eastern('%Y-%m-%d %H:%M', '—') }}</small></td>
           <td>{{ p.trigger_label }}</td>
           <td>
-            {% if p.status == 'posted' %}<span class="badge bg-success">posted</span>
-            {% elif p.status == 'skipped' %}<span class="badge bg-secondary">skipped</span>
-            {% elif p.status == 'failed' %}<span class="badge bg-danger">failed</span>
+            {% if p.status == 'posted' %}<span class="badge bg-success">{{ t('gks.admin.copy.posted_1637cc6', "posted") }}</span>
+            {% elif p.status == 'skipped' %}<span class="badge bg-secondary">{{ t('gks.admin.copy.skipped_389595a', "skipped") }}</span>
+            {% elif p.status == 'failed' %}<span class="badge bg-danger">{{ t('gks.admin.copy.failed_5d28a90', "failed") }}</span>
             {% else %}<span class="badge bg-light text-dark">{{ p.status }}</span>{% endif %}
           </td>
           <td><small class="text-muted">

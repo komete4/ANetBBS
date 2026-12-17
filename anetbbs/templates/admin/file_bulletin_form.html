@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Edit File Bulletin - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.edit_file_bulletin_admin_811484b', "Edit File Bulletin - Admin") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-file-earmark-text-fill"></i> {{ t('ui.heading.edit_file_bulletin', 'Edit File Bulletin') }}</h1>
@@ -14,8 +14,7 @@
         <label class="form-label">{{ t('ui.file', 'File') }}</label>
         <input type="text" class="form-control" value="{{ row.filename }}" disabled>
         {% if not on_disk %}
-        <small class="text-danger">This file was not found in the bulletins
-            directory — it may have been removed or renamed.</small>
+        <small class="text-danger">{{ t('gks.admin.copy.this_file_was_not_found_in_the_bulletins_directory_it_m_c6a5978', "This file was not found in the bulletins directory — it may have been removed or renamed.") }}</small>
         {% endif %}
     </div>
 
@@ -23,7 +22,7 @@
         <label class="form-label">{{ t('ui.title', 'Title') }} <span class="text-danger">*</span></label>
         <input type="text" name="title" class="form-control" required
                value="{{ row.title }}">
-        <small class="text-muted">Shown in the terminal's ANSI/File Bulletins list.</small>
+        <small class="text-muted">{{ t('gks.admin.copy.shown_in_the_terminal_s_ansi_file_bulletins_list_7a216d3', "Shown in the terminal's ANSI/File Bulletins list.") }}</small>
     </div>
 
     <div class="row g-3 mb-3">
@@ -31,7 +30,7 @@
             <label class="form-label">{{ t('ui.sort_order', 'Sort Order') }}</label>
             <input type="number" name="sort_order" class="form-control"
                    value="{{ row.sort_order }}">
-            <small class="text-muted">Lower shows first</small>
+            <small class="text-muted">{{ t('gks.admin.copy.lower_shows_first_c9b6a46', "Lower shows first") }}</small>
         </div>
         <div class="col-md-6">
             <label class="form-label">{{ t('admin.appearance.min_access_level', 'Min Access Level') }}</label>

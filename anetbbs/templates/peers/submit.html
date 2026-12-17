@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Add Your BBS — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.add_your_bbs", "Add Your BBS —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="container my-4" style="max-width:640px;">
   <h2><i class="bi bi-plus-circle"></i> {{ t('ui.heading.add_your_bbs', 'Add Your BBS') }}</h2>
-  <p class="text-muted">Submit your BBS to the local directory.
-    {% if not current_user.is_admin %}The sysop will review and approve it before it appears.{% endif %}
+  <p class="text-muted">{{ t("gks.web.submit_your_bbs_to_the_local_directory", "Submit your BBS to the local directory.") }}
+    {% if not current_user.is_admin %}{{ t("gks.web.the_sysop_will_review_and_approve_it_before", "The sysop will review and approve it before it appears.") }}{% endif %}
   </p>
 
   <div class="card shadow-sm">
@@ -54,12 +54,12 @@
         <div class="mb-3">
           <label class="form-label fw-semibold">{{ t('ui.description', 'Description') }}</label>
           <textarea name="description" class="form-control" rows="3" maxlength="500"
-                    placeholder="A short description of your BBS — themes, focus areas, special features."></textarea>
+                    placeholder="{{ t("gks.web.a_short_description_of_your_bbs_themes_focus", "A short description of your BBS — themes, focus areas, special features.") }}"></textarea>
         </div>
 
         <div class="d-flex gap-2">
           <button type="submit" class="btn btn-success">
-            <i class="bi bi-send"></i> Submit
+            <i class="bi bi-send"></i> {{ t("gks.web.submit", "Submit") }}
           </button>
           <a href="{{ url_for('peers.index') }}" class="btn btn-outline-secondary">{{ t('ui.cancel', 'Cancel') }}</a>
         </div>

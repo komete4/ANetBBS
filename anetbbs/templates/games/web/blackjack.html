@@ -35,7 +35,7 @@
 <div id="bj-wrap">
 <div id="bj-broke" style="display:none;background:#7b1c1c;color:#ffe0e0;padding:9px 14px;border-radius:8px;margin-bottom:8px;text-align:center;font-weight:bold;"></div>
 <div id="bj-chips">
-    <span>Balance: <strong id="bj-balance">—</strong> &nbsp;<small style="color:#888;">Peak: <span id="bj-peak">—</span></small></span>
+    <span>{{ t("gks.web.balance", "Balance:") }} <strong id="bj-balance">—</strong> &nbsp;<small style="color:#888;">{{ t("gks.web.peak", "Peak:") }} <span id="bj-peak">—</span></small></span>
     <div>
         <span class="bj-chip-btn" style="background:#c0392b;" data-val="5">5</span>
         <span class="bj-chip-btn" style="background:#1a5276;" data-val="10">10</span>
@@ -43,24 +43,24 @@
         <span class="bj-chip-btn" style="background:#5a3a1a;" data-val="50">50</span>
         <span class="bj-chip-btn" style="background:#4a235a;" data-val="100">100</span>
     </div>
-    <span>Bet: <strong id="bj-bet-display">0</strong> <a href="#" id="bj-clear-bet" style="font-size:.75rem;color:#aaa;">clear</a></span>
+    <span>{{ t("gks.web.bet", "Bet:") }} <strong id="bj-bet-display">0</strong> <a href="#" id="bj-clear-bet" style="font-size:.75rem;color:#aaa;">{{ t("gks.web.clear", "clear") }}</a></span>
 </div>
 <div id="bj-table">
-    <div class="bj-zone-label">Dealer</div>
+    <div class="bj-zone-label">{{ t("gks.web.dealer", "Dealer") }}</div>
     <div id="bj-dealer-cards"></div>
     <div id="bj-totals">
-        <span>Dealer: <span id="bj-dealer-total">0</span></span>
-        <span>You: <span id="bj-user-total">0</span></span>
+        <span>{{ t("gks.web.dealer_1eb4b1", "Dealer:") }} <span id="bj-dealer-total">0</span></span>
+        <span>{{ t("gks.web.you", "You:") }} <span id="bj-user-total">0</span></span>
     </div>
-    <div class="bj-zone-label">You</div>
+    <div class="bj-zone-label">{{ t("gks.web.you_08b041", "You") }}</div>
     <div id="bj-user-cards"></div>
-    <div id="bj-status">Place your bet and click Deal</div>
+    <div id="bj-status">{{ t("gks.web.place_your_bet_and_click_deal", "Place your bet and click Deal") }}</div>
     <div id="bj-controls">
-        <button id="bj-btn-deal">Deal</button>
-        <button id="bj-btn-hit" disabled>Hit</button>
-        <button id="bj-btn-stand" disabled>Stand</button>
-        <button id="bj-btn-double" disabled>Double</button>
-        <button id="bj-btn-split" disabled>Split</button>
+        <button id="bj-btn-deal">{{ t("gks.web.deal", "Deal") }}</button>
+        <button id="bj-btn-hit" disabled>{{ t("gks.web.hit", "Hit") }}</button>
+        <button id="bj-btn-stand" disabled>{{ t("gks.web.stand", "Stand") }}</button>
+        <button id="bj-btn-double" disabled>{{ t("gks.web.double", "Double") }}</button>
+        <button id="bj-btn-split" disabled>{{ t("gks.web.split", "Split") }}</button>
     </div>
 </div>
 </div>

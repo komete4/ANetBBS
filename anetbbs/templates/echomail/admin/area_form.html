@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{% if area %}Edit Area{% else %}Add Area{% endif %} — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{% if area %}{{ t('gks.admin.copy.edit_area_085f743', "Edit Area") }}{% else %}{{ t('gks.admin.copy.add_area_f4cb40f', "Add Area") }}{% endif %} — {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
-    <h1><i class="bi bi-chat-square-text"></i> {% if area %}Edit Area: {{ area.name }}{% else %}Add Echo Area{% endif %}</h1>
+    <h1><i class="bi bi-chat-square-text"></i> {% if area %}{{ t('gks.admin.copy.edit_area_b93c65d', "Edit Area:") }} {{ area.name }}{% else %}{{ t('gks.admin.copy.add_echo_area_430d605', "Add Echo Area") }}{% endif %}</h1>
 </div>
 
 <a href="{{ url_for('echomail_admin.areas') }}" class="btn btn-primary btn-sm mb-3">

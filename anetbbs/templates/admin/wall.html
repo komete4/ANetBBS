@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Graffiti Wall Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.graffiti_wall_admin_2d5472b', "Graffiti Wall Admin") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-pen-fill"></i> {{ t('ui.heading.graffiti_wall', 'Graffiti Wall') }}</h1>
@@ -46,10 +46,10 @@
     <div class="col-md-4 d-flex align-items-end">
         <div class="d-flex gap-2">
             <a href="{{ url_for('wall_admin.index') }}" class="btn btn-sm {{ 'btn-primary' if not show_deleted else 'btn-outline-secondary' }}">{{ t('ui.active', 'Active') }}</a>
-            <a href="{{ url_for('wall_admin.index', deleted=1) }}" class="btn btn-sm {{ 'btn-primary' if show_deleted else 'btn-outline-secondary' }}">Show Deleted</a>
+            <a href="{{ url_for('wall_admin.index', deleted=1) }}" class="btn btn-sm {{ 'btn-primary' if show_deleted else 'btn-outline-secondary' }}">{{ t('gks.admin.copy.show_deleted_6aee8a7', "Show Deleted") }}</a>
             {% if not show_deleted %}
             <form method="post" action="{{ url_for('wall_admin.clear_all') }}"
-                  onsubmit="return confirm('Soft-delete ALL active wall posts?')">
+                  data-confirm-message="{{ t('gks.admin.confirm.soft_delete_all_active_wall_posts_474323a', "Soft-delete ALL active wall posts?") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-sm btn-danger">{{ t('admin.ui.clear_all', 'Clear All') }}</button>
             </form>
@@ -67,8 +67,8 @@
             <th>{{ t('ui.user', 'User') }}</th>
             <th>{{ t('ui.node', 'Node') }}</th>
             <th>{{ t('ui.source', 'Source') }}</th>
-            <th>Line 1</th>
-            <th>Line 2</th>
+            <th>{{ t('gks.admin.copy.line_1_f65eb55', "Line 1") }}</th>
+            <th>{{ t('gks.admin.copy.line_2_3e11232', "Line 2") }}</th>
             <th>{{ t('ui.posted', 'Posted') }}</th>
             <th>{{ t('ui.action', 'Action') }}</th>
         </tr>
@@ -79,7 +79,7 @@
             <td>{{ post.id }}</td>
             <td>{{ post.display_name or post.username }}</td>
             <td>{{ post.node }}</td>
-            <td>{% if post.origin_bbs %}<span class="badge bg-info text-dark" title="Imported via InterBBS Wall">{{ post.origin_bbs }}</span>{% else %}<span class="text-muted small">local</span>{% endif %}</td>
+            <td>{% if post.origin_bbs %}<span class="badge bg-info text-dark" title="Imported via InterBBS Wall">{{ post.origin_bbs }}</span>{% else %}<span class="text-muted small">{{ t('gks.admin.copy.local_25bf8e1', "local") }}</span>{% endif %}</td>
             <td><code>{{ post.line1 }}</code></td>
             <td><code>{{ post.line2 or '' }}</code></td>
             <td><small>{{ post.created_at|eastern('%Y-%m-%d %H:%M') }}</small></td>
@@ -87,11 +87,11 @@
                 {% if post.is_deleted %}
                 <form method="post" action="{{ url_for('wall_admin.restore', post_id=post.id) }}" style="display:inline">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button class="btn btn-sm btn-outline-success">Restore</button>
+                    <button class="btn btn-sm btn-outline-success">{{ t('gks.admin.copy.restore_a76e13b', "Restore") }}</button>
                 </form>
                 {% else %}
                 <form method="post" action="{{ url_for('wall_admin.delete', post_id=post.id) }}" style="display:inline"
-                      onsubmit="return confirm('Delete post #{{ post.id }}?')">
+                      data-confirm-message="{{ t('gks.admin.confirm.delete_post_value_85ea150', "Delete post #{value}?", value=post.id) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-sm btn-outline-danger">{{ t('ui.delete', 'Delete') }}</button>
                 </form>
@@ -120,6 +120,6 @@
 {% endif %}
 
 {% else %}
-<p class="text-muted">No wall posts found.</p>
+<p class="text-muted">{{ t('gks.admin.copy.no_wall_posts_found_68f95df', "No wall posts found.") }}</p>
 {% endif %}
 {% endblock %}

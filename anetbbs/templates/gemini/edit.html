@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Edit My Capsule{% endblock %}
+{% block title %}{{ t("gks.web.edit_my_capsule", "Edit My Capsule") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-pencil-square"></i> {{ t('ui.heading.edit_my_gemini_capsule', 'Edit My Gemini Capsule') }}</h1>
-    <p>{{ t('web.user.gemtext_is_line_oriented_label', 'Gemtext is line-oriented:') }} <code># Heading</code>, <code>## Sub</code>,
-       <code>* List item</code>, <code>=&gt; URL Description</code>,
-       <code>&gt; Quote</code>, <code>```</code> for preformatted blocks.</p>
+    <p>{{ t('web.user.gemtext_is_line_oriented_label', 'Gemtext is line-oriented:') }} <code>{{ t("gks.web.heading", "# Heading") }}</code>, <code>{{ t("gks.web.sub", "## Sub") }}</code>,
+       <code>{{ t("gks.web.list_item", "* List item") }}</code>, <code>{{ t("gks.web.url_description", "=> URL Description") }}</code>,
+       <code>{{ t("gks.web.quote_e6e839", "> Quote") }}</code>, <code>```</code> {{ t("gks.web.for_preformatted_blocks", "for preformatted blocks.") }}</p>
 </div>
 <form method="post" class="card">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -25,7 +25,7 @@
                    class="form-check-input"
                    {% if capsule.is_published %}checked{% endif %}>
             <label for="cb_pub" class="form-check-label">
-                Publish (anyone can view at /gemini/{{ current_user.username }})
+                {{ t("gks.web.publish_anyone_can_view_at_gemini", "Publish (anyone can view at /gemini/") }}{{ current_user.username }})
             </label>
         </div>
         <button class="btn btn-primary"><i class="bi bi-save"></i> {{ t('ui.save', 'Save') }}</button>

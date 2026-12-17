@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}User Management - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.user_management_admin_a54e2c9', "User Management - Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -50,9 +50,9 @@
                         <td>{{ user.email }}</td>
                         <td>
                             {% if user.is_active %}
-                                <i class="bi bi-circle-fill text-success"></i> Active
+                                <i class="bi bi-circle-fill text-success"></i> {{ t('gks.admin.copy.active_9234069', "Active") }}
                             {% else %}
-                                <i class="bi bi-circle-fill text-danger"></i> Banned
+                                <i class="bi bi-circle-fill text-danger"></i> {{ t('gks.admin.copy.banned_05eb210', "Banned") }}
                             {% endif %}
                         </td>
                         <td>{{ user.created_at|eastern('%Y-%m-%d') }}</td>

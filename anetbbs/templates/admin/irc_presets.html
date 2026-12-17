@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}IRC Server Presets{% endblock %}
+{% block title %}{{ t('gks.admin.copy.irc_server_presets_bc9083b', "IRC Server Presets") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -89,7 +89,7 @@
                             onclick="document.getElementById('edit-{{ p.id }}').hidden=!document.getElementById('edit-{{ p.id }}').hidden">{{ t('admin.irc_presets.edit', 'Edit') }}</button>
                     <!-- Delete -->
                     <form method="post" class="d-inline"
-                          onsubmit="return confirm('Delete {{ p.name }}?')">
+                          data-confirm-message="{{ t('gks.admin.confirm.delete_value_3f218eb', "Delete {value}?", value=p.name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="preset_id" value="{{ p.id }}">

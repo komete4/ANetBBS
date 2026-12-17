@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}WaZOO FREQ — Echomail Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.wazoo_freq_echomail_admin_2c40667', "WaZOO FREQ — Echomail Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -18,12 +18,12 @@
 </div>
 
 <div class="card mb-3">
-    <div class="card-header"><i class="bi bi-list"></i> Requests</div>
+    <div class="card-header"><i class="bi bi-list"></i> {{ t('gks.admin.copy.requests_ada2759', "Requests") }}</div>
     <div class="card-body p-0">
     {% if requests_list %}
         <table class="table table-sm mb-0">
             <thead><tr>
-                <th>Target</th><th>{{ t('admin.daily.pattern', 'Pattern') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.queued', 'Queued') }}</th><th>{{ t('ui.sent', 'Sent') }}</th><th></th>
+                <th>{{ t('gks.admin.copy.target_978354d', "Target") }}</th><th>{{ t('admin.daily.pattern', 'Pattern') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('ui.queued', 'Queued') }}</th><th>{{ t('ui.sent', 'Sent') }}</th><th></th>
             </tr></thead>
             <tbody>
             {% for r in requests_list %}
@@ -34,7 +34,7 @@
                         {% if r.status == 'sent' %}
                             <span class="badge bg-success">{{ t('transfer.ui.sent', 'sent') }}</span>
                         {% elif r.status == 'failed' %}
-                            <span class="badge bg-danger" title="{{ r.error_message or '' }}">failed</span>
+                            <span class="badge bg-danger" title="{{ r.error_message or '' }}">{{ t('gks.admin.copy.failed_5d28a90', "failed") }}</span>
                         {% else %}
                             <span class="badge bg-secondary">{{ t('transfer.ui.pending', 'pending') }}</span>
                         {% endif %}
@@ -53,13 +53,13 @@
             </tbody>
         </table>
     {% else %}
-        <div class="p-3 text-muted">No FREQs queued.</div>
+        <div class="p-3 text-muted">{{ t('gks.admin.copy.no_freqs_queued_1899dcf', "No FREQs queued.") }}</div>
     {% endif %}
     </div>
 </div>
 
 <div class="card">
-    <div class="card-header"><i class="bi bi-plus-square"></i> Queue a Request</div>
+    <div class="card-header"><i class="bi bi-plus-square"></i> {{ t('gks.admin.copy.queue_a_request_8059301', "Queue a Request") }}</div>
     <div class="card-body">
         <form method="post" class="row g-2 align-items-end">
             {{ form.csrf_token }}
@@ -83,6 +83,6 @@
 </div>
 
 <div class="mt-3">
-    <a href="{{ url_for('echomail_admin.dashboard') }}" class="btn btn-link">← Back to Echomail Admin</a>
+    <a href="{{ url_for('echomail_admin.dashboard') }}" class="btn btn-link">{{ t('gks.admin.copy.back_to_echomail_admin_8fc31d2', "← Back to Echomail Admin") }}</a>
 </div>
 {% endblock %}

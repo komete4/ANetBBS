@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Activity Log - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.activity_log_admin_f0f2d7a', "Activity Log - Admin") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -71,7 +71,7 @@
         {% if pagination.has_prev %}
             <li class="page-item"><a class="page-link" href="?page={{ pagination.prev_num }}&type={{ current_type }}&user={{ current_user_filter }}&ip={{ current_ip }}">{{ t('ui.prev', 'Prev') }}</a></li>
         {% endif %}
-        <li class="page-item disabled"><span class="page-link">Page {{ pagination.page }} of {{ pagination.pages }}</span></li>
+        <li class="page-item disabled"><span class="page-link">{{ t('gks.admin.copy.page_0a30a81', "Page") }} {{ pagination.page }} {{ t('gks.admin.copy.of_28391d3', "of") }} {{ pagination.pages }}</span></li>
         {% if pagination.has_next %}
             <li class="page-item"><a class="page-link" href="?page={{ pagination.next_num }}&type={{ current_type }}&user={{ current_user_filter }}&ip={{ current_ip }}">{{ t('ui.next', 'Next') }}</a></li>
         {% endif %}

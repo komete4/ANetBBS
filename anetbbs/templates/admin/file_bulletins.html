@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}File Bulletins - Admin{% endblock %}
+{% block title %}{{ t('gks.admin.copy.file_bulletins_admin_6436462', "File Bulletins - Admin") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-file-earmark-text-fill"></i> {{ t('ui.heading.file_bulletins', 'File Bulletins') }}</h1>
@@ -36,7 +36,7 @@
             <td>
                 <code>{{ row.filename }}</code>
                 {% if row.filename not in on_disk %}
-                <span class="badge bg-danger ms-1" title="{{ t('admin.ui.file_no_longer_found_on_disk', 'File no longer found on disk') }}">missing</span>
+                <span class="badge bg-danger ms-1" title="{{ t('admin.ui.file_no_longer_found_on_disk', 'File no longer found on disk') }}">{{ t('gks.admin.copy.missing_ffa6358', "missing") }}</span>
                 {% endif %}
             </td>
             <td>{{ row.min_access_level }}</td>
@@ -51,7 +51,7 @@
             <td>
                 <a href="{{ url_for('file_bulletins_admin.edit', row_id=row.id) }}" class="btn btn-sm btn-outline-primary">{{ t('ui.edit', 'Edit') }}</a>
                 <form method="post" action="{{ url_for('file_bulletins_admin.delete', row_id=row.id) }}" style="display:inline"
-                      onsubmit="return confirm('Remove {{ row.title }} from the list? The file itself is not deleted.')">
+                      data-confirm-message="{{ t('gks.admin.confirm.remove_value_from_the_list_the_file_itself_is_no_3f010be', "Remove {value} from the list? The file itself is not deleted.", value=row.title) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-sm btn-outline-danger">{{ t('admin.appearance.del', 'Del') }}</button>
                 </form>
@@ -63,6 +63,6 @@
 </div>
 {% else %}
 <p class="text-muted">No files found yet — drop a .txt/.asc/.ans file into
-    <code>{{ bulletins_dir }}</code> and reload this page.</p>
+    <code>{{ bulletins_dir }}</code> {{ t('gks.admin.copy.and_reload_this_page_465c3ee', "and reload this page.") }}</p>
 {% endif %}
 {% endblock %}

@@ -16,15 +16,15 @@
 </style>
 
 <div id="ttt-game">
-    <h4 style="color:#00ff00;"><i class="bi bi-grid-3x3"></i> TIC TAC TOE</h4>
-    <p style="color:#007700;">You are <strong style="color:#00ff00;">X</strong>. Computer is <strong style="color:#ff6600;">O</strong>.</p>
+    <h4 style="color:#00ff00;"><i class="bi bi-grid-3x3"></i> {{ t("gks.web.tic_tac_toe", "TIC TAC TOE") }}</h4>
+    <p style="color:#007700;">{{ t("gks.web.you_are", "You are") }} <strong style="color:#00ff00;">X</strong>{{ t("gks.web.computer_is", ". Computer is") }} <strong style="color:#ff6600;">O</strong>.</p>
     <div id="ttt-score" style="color:#007700; margin-bottom:8px;">
-        You: <span id="you-wins">0</span> | Computer: <span id="cpu-wins">0</span> | Draws: <span id="draws">0</span>
+        {{ t("gks.web.you", "You:") }} <span id="you-wins">0</span> {{ t("gks.web.computer", "| Computer:") }} <span id="cpu-wins">0</span> {{ t("gks.web.draws", "| Draws:") }} <span id="draws">0</span>
     </div>
     <div id="ttt-board"></div>
     <div id="ttt-status"></div>
     <button id="ttt-new" class="btn btn-primary mt-3">
-        <i class="bi bi-arrow-clockwise"></i> New Game
+        <i class="bi bi-arrow-clockwise"></i> {{ t("gks.web.new_game", "New Game") }}
     </button>
 </div>
 

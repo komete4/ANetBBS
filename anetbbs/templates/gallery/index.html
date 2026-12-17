@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Image Galleries — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.image_galleries", "Image Galleries —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -14,7 +14,7 @@
             <div class="card-body">
                 <h3 class="card-title"><i class="bi bi-folder2-open"></i> {{ g.label }}</h3>
                 {% if g.exists %}
-                    <p class="text-muted">{{ g.count }} image{{ 's' if g.count != 1 else '' }}</p>
+                    <p class="text-muted">{{ g.count }} {{ t("gks.web.image", "image") }}{{ 's' if g.count != 1 else '' }}</p>
                     <a href="{{ url_for('gallery.browse', slug=g.slug) }}"
                        class="btn btn-primary btn-sm">
                         <i class="bi bi-grid-3x3"></i> {{ t('web.user.open_gallery', 'Open Gallery') }}

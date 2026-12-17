@@ -113,7 +113,7 @@ def approve_event(event_id):
     ev = CalendarEvent.query.get_or_404(event_id)
     ev.is_published = True
     db.session.commit()
-    flash(f'Event "{ev.title}" approved and published.', 'success')
+    flash(translate('gks.web.calendar.approved', 'Event "{title}" approved and published.', title=ev.title), 'success')
     return redirect(url_for('calendar.pending_events'))
 
 
@@ -127,5 +127,5 @@ def reject_event(event_id):
     title = ev.title
     db.session.delete(ev)
     db.session.commit()
-    flash(f'Event "{title}" rejected and removed.', 'success')
+    flash(translate('gks.web.calendar.rejected', 'Event "{title}" rejected and removed.', title=title), 'success')
     return redirect(url_for('calendar.pending_events'))

@@ -682,7 +682,7 @@ def rescan_descriptions(area_id):
     area = FileArea.query.get_or_404(area_id)
     _invalidate_listing(area, rescan=True)
     _cached_area(area)
-    flash('File descriptions will be refreshed in the background.', 'success')
+    flash(translate('gks.web.file_areas.descriptions_refreshing', 'File descriptions will be refreshed in the background.'), 'success')
     return redirect(url_for('file_areas.view_area', area_id=area.id))
 
 
@@ -729,9 +729,7 @@ def download(area_id, filename):
             projected_dl = dl + file_size
             if projected_dl > 0 and (ul / projected_dl) < ratio_min:
                 flash(
-                    f'Your upload/download ratio is below the required '
-                    f'{ratio_min:.2f}. Upload some files first to unlock '
-                    f'downloads.', 'danger')
+                    translate('gks.web.file_areas.below_ratio', 'Your upload/download ratio is below the required {ratio:.2f}. Upload some files first to unlock downloads.', ratio=ratio_min), 'danger')
                 return redirect(url_for('file_areas.view_area',
                                         area_id=area.id))
         except Exception:

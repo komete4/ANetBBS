@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Network Join Requests — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.network_join_requests_2ee1546', "Network Join Requests —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-file-earmark-person"></i> {{ t('ui.heading.network_join_requests', 'Network Join Requests') }}</h1>
-    <p>Applications submitted through the public "apply to join" web form.</p>
+    <p>{{ t('gks.admin.copy.applications_submitted_through_the_public_apply_to_join_a10895e', "Applications submitted through the public \"apply to join\" web form.") }}</p>
 </div>
 
 <div class="mb-3 d-flex align-items-center gap-2">
@@ -13,7 +13,7 @@
     </a>
     {% if identities|length > 1 %}
     <form method="GET" class="d-inline-flex align-items-center gap-2 ms-2">
-        <label class="form-label mb-0 small">Hub Identity:</label>
+        <label class="form-label mb-0 small">{{ t('gks.admin.copy.hub_identity_5cdd518', "Hub Identity:") }}</label>
         <select name="identity" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
             <option value="">{{ t('ui.all', 'All') }}</option>
             {% for i in identities %}
@@ -34,7 +34,7 @@
 
 {# ── Pending ─────────────────────────────────────────────────── #}
 <h5 class="mt-3">
-  Pending
+  {{ t('gks.admin.copy.pending_331551b', "Pending") }}
   {% if pending %}
     <span class="badge bg-danger ms-1">{{ pending|length }}</span>
   {% endif %}
@@ -47,12 +47,12 @@
     <tr>
       <th>{{ t('ui.bbs_name', 'BBS Name') }}</th>
       {% if identities|length > 1 %}<th>{{ t('ui.identity', 'Identity') }}</th>{% endif %}
-      <th>Applicant</th>
+      <th>{{ t('gks.admin.copy.applicant_0a1ce11', "Applicant") }}</th>
       <th>{{ t('ui.email', 'Email') }}</th>
       <th>BinkP</th>
       <th>QWK</th>
       <th>{{ t('ui.notes', 'Notes') }}</th>
-      <th>Applied</th>
+      <th>{{ t('gks.admin.copy.applied_0c79a9c', "Applied") }}</th>
       <th class="text-end">{{ t('ui.actions', 'Actions') }}</th>
     </tr>
   </thead>
@@ -101,11 +101,11 @@
                     action="{{ url_for('hub_admin.deny_join_request', req_id=r.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-header">
-                  <h5 class="modal-title">Deny {{ r.bbs_name }}</h5>
+                  <h5 class="modal-title">{{ t('gks.admin.copy.deny_05a2d73', "Deny") }} {{ r.bbs_name }}</h5>
                   <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                  <label class="form-label">Reason (emailed to applicant if SMTP is set up, optional)</label>
+                  <label class="form-label">{{ t('gks.admin.copy.reason_emailed_to_applicant_if_smtp_is_set_up_optional_d540eee', "Reason (emailed to applicant if SMTP is set up, optional)") }}</label>
                   <input type="text" name="reason" class="form-control"
                     placeholder="e.g. Address already taken, try a different one">
                 </div>
@@ -124,12 +124,12 @@
 </table>
 </div>
 {% else %}
-<p class="text-muted">No pending requests.</p>
+<p class="text-muted">{{ t('gks.admin.copy.no_pending_requests_4c963f0', "No pending requests.") }}</p>
 {% endif %}
 
 {# ── Recently reviewed ────────────────────────────────────────── #}
 {% if reviewed %}
-<h5 class="mt-4">Recently Reviewed</h5>
+<h5 class="mt-4">{{ t('gks.admin.copy.recently_reviewed_8afb8be', "Recently Reviewed") }}</h5>
 <div class="table-responsive">
 <table class="table table-sm table-hover align-middle">
   <thead class="table-secondary">
@@ -137,9 +137,9 @@
       <th>{{ t('ui.bbs_name', 'BBS Name') }}</th>
       {% if identities|length > 1 %}<th>{{ t('ui.identity', 'Identity') }}</th>{% endif %}
       <th>{{ t('ui.status', 'Status') }}</th>
-      <th>Reviewed</th>
-      <th>Reviewed by</th>
-      <th>Reason / Credentials</th>
+      <th>{{ t('gks.admin.copy.reviewed_fad6057', "Reviewed") }}</th>
+      <th>{{ t('gks.admin.copy.reviewed_by_031cc20', "Reviewed by") }}</th>
+      <th>{{ t('gks.admin.copy.reason_credentials_5460ff2', "Reason / Credentials") }}</th>
       <th>{{ t('ui.email', 'Email') }}</th>
     </tr>
   </thead>
@@ -150,9 +150,9 @@
       {% if identities|length > 1 %}<td class="small">{{ r.hub_identity.name if r.hub_identity else '—' }}</td>{% endif %}
       <td>
         {% if r.status == 'approved' %}
-          <span class="badge bg-success">Approved</span>
+          <span class="badge bg-success">{{ t('gks.admin.copy.approved_87b42e4', "Approved") }}</span>
         {% else %}
-          <span class="badge bg-danger">Denied</span>
+          <span class="badge bg-danger">{{ t('gks.admin.copy.denied_da404de', "Denied") }}</span>
         {% endif %}
       </td>
       <td class="small text-muted">
@@ -162,12 +162,12 @@
       <td class="small text-muted">
         {% if r.status == 'approved' %}
           {% if r.binkp_node_id %}
-            BinkP: <a href="{{ url_for('hub_admin.binkp_node_detail', node_id=r.binkp_node_id) }}">view node</a>
+            BinkP: <a href="{{ url_for('hub_admin.binkp_node_detail', node_id=r.binkp_node_id) }}">{{ t('gks.admin.copy.view_node_11b9c77', "view node") }}</a>
             (<code>{{ r.generated_binkp_password }}</code>)
           {% endif %}
           {% if r.qwk_node_id %}
             {% if r.binkp_node_id %}·{% endif %}
-            QWK: <a href="{{ url_for('hub_admin.qwk_node_detail', node_id=r.qwk_node_id) }}">view node</a>
+            QWK: <a href="{{ url_for('hub_admin.qwk_node_detail', node_id=r.qwk_node_id) }}">{{ t('gks.admin.copy.view_node_11b9c77', "view node") }}</a>
             (<code>{{ r.generated_qwk_password }}</code>)
           {% endif %}
         {% else %}
@@ -188,7 +188,7 @@
               <i class="bi bi-envelope-check"></i> {{ t('ui.sent', 'Sent') }}
             </span>
           {% else %}
-            <span class="badge bg-secondary">Not sent</span>
+            <span class="badge bg-secondary">{{ t('gks.admin.copy.not_sent_cd5f943', "Not sent") }}</span>
           {% endif %}
           <form method="POST"
                 action="{{ url_for('hub_admin.resend_join_request_email', req_id=r.id) }}"

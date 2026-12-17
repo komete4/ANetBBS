@@ -24,8 +24,8 @@
     <a href="{{ url_for('games.dos_frame', slug=game.slug) }}"
        target="_blank"
        class="btn btn-lg btn-success">
-        <i class="bi bi-play-fill"></i> Launch {{ game.name }}
+        <i class="bi bi-play-fill"></i> {{ t("gks.web.launch", "Launch") }} {{ game.name }}
     </a>
-    <div class="mt-3 text-muted small">Opens in a new tab &mdash; allow pop-ups if prompted</div>
+    <div class="mt-3 text-muted small">{{ t("gks.web.opens_in_a_new_tab_allow_pop_ups", "Opens in a new tab — allow pop-ups if prompted") }}</div>
 </div>
 {% endblock %}

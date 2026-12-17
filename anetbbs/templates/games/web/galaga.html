@@ -20,10 +20,10 @@ canvas#galaga-canvas { background:#000; display:block; margin:0 auto; border:1px
 
 <div id="galaga-wrap">
     <div id="galaga-hud">
-        <div><span class="label">SCORE</span><span class="val" id="g-score">0</span></div>
-        <div><span class="label">HI</span><span class="val" id="g-hi">0</span></div>
-        <div><span class="label">LEVEL</span><span class="val" id="g-level">1</span></div>
-        <div class="lives-row"><span class="label">SHIPS</span>
+        <div><span class="label">{{ t("gks.web.score_a60ffb", "SCORE") }}</span><span class="val" id="g-score">0</span></div>
+        <div><span class="label">{{ t("gks.web.hi", "HI") }}</span><span class="val" id="g-hi">0</span></div>
+        <div><span class="label">{{ t("gks.web.level_d81674", "LEVEL") }}</span><span class="val" id="g-level">1</span></div>
+        <div class="lives-row"><span class="label">{{ t("gks.web.ships", "SHIPS") }}</span>
             <span class="val" id="g-lives">●●●</span>
         </div>
     </div>
@@ -31,12 +31,12 @@ canvas#galaga-canvas { background:#000; display:block; margin:0 auto; border:1px
         <canvas id="galaga-canvas" width="480" height="520"></canvas>
         <div id="galaga-overlay">
             <h2>GALAGA</h2>
-            <p style="color:#0ff;">DEFEND EARTH</p>
-            <p style="margin-top:10px;font-size:.85rem;color:#aaa;">← → Arrow Keys / A D to move<br>Space to fire</p>
-            <button class="btn-start" id="g-start-btn">START GAME</button>
+            <p style="color:#0ff;">{{ t("gks.web.defend_earth", "DEFEND EARTH") }}</p>
+            <p style="margin-top:10px;font-size:.85rem;color:#aaa;">{{ t("gks.web.arrow_keys_a_d_to_move", "← → Arrow Keys / A D to move") }}<br>{{ t("gks.web.space_to_fire", "Space to fire") }}</p>
+            <button class="btn-start" id="g-start-btn">{{ t("gks.web.start_game_edc89c", "START GAME") }}</button>
         </div>
     </div>
-    <div id="galaga-controls-hint">Arrow keys / WASD to move · Space to fire</div>
+    <div id="galaga-controls-hint">{{ t("gks.web.arrow_keys_wasd_to_move_space_to_fire", "Arrow keys / WASD to move · Space to fire") }}</div>
 </div>
 
 <script>

@@ -159,7 +159,7 @@
     </div>
 
     <div class="irc-channels" id="channels">
-        <div class="channel-item active" data-channel="(server)">(server)</div>
+        <div class="channel-item active" data-channel="(server)">{{ t("gks.web.server", "(server)") }}</div>
     </div>
 
     <div class="irc-log" id="log">
@@ -167,12 +167,12 @@
     </div>
 
     <div class="irc-users" id="users">
-        <div class="header" id="usersHeader">Users</div>
+        <div class="header" id="usersHeader">{{ t("gks.web.users", "Users") }}</div>
         <div id="usersList"></div>
     </div>
 
     <div class="irc-input">
-        <span id="current_channel" class="text-muted">(server)</span>
+        <span id="current_channel" class="text-muted">{{ t("gks.web.server", "(server)") }}</span>
         <input id="input_line" class="form-control form-control-sm" type="text"
                placeholder="{{ t('irc.message_placeholder', 'Message or /command…') }}"
                aria-label="{{ t('irc.message', 'Message') }}" disabled>
@@ -257,8 +257,9 @@
         if (!header || !list) return;
         const set = channelNames[currentChannel];
         if (!set || !currentChannel.startsWith('#')) {
-            header.textContent = 'Users';
-            list.innerHTML = '<div class="text-muted small">— pick a channel —</div>';
+            header.textContent = {{ t("gks.web.users", "Users") | tojson }};
+            list.innerHTML = '<div class="text-muted small">' +
+                escapeHtml({{ t("gks.web.irc.pick_channel", "— pick a channel —") | tojson }}) + '</div>';
             return;
         }
         const modes = channelModes[currentChannel] || {};
@@ -270,7 +271,8 @@
             if (r) return r;
             return a.toLowerCase().localeCompare(b.toLowerCase());
         });
-        header.textContent = `Users in ${currentChannel} (${arr.length})`;
+        header.textContent = ircLabel({{ t("gks.web.irc.channel_users", "Users in {channel} ({count})") | tojson }},
+            {channel: currentChannel, count: arr.length});
         list.innerHTML = arr.map(n => {
             const m = modes[n] || '';
             const cls = m === '@' ? 'op' : m === '+' ? 'voice' : '';
@@ -304,7 +306,9 @@
 
     function switchChannel(channel) {
         currentChannel = channel;
-        currentChannelLabel.textContent = channel;
+        currentChannelLabel.textContent = channel === '(server)'
+            ? {{ t("gks.web.server", "(server)") | tojson }}
+            : channel;
         log.innerHTML = (channelLines[channel] || []).join('');
         log.scrollTop = log.scrollHeight;
         document.querySelectorAll('.channel-item').forEach(el => {
@@ -318,25 +322,35 @@
             '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
 
+    function ircLabel(label, fields) {
+        return label.replace(/\{(\w+)\}/g, (original, key) =>
+            Object.hasOwn(fields, key) ? String(fields[key] ?? '') : original);
+    }
+
     // --- Socket events ---
-    socket.on('connect', () => addLine('(server)', '[socketio connected]', 'system'));
+    socket.on('connect', () => addLine('(server)',
+        escapeHtml({{ t("gks.web.irc.socket_connected", "[socketio connected]") | tojson }}), 'system'));
     socket.on('disconnect', reason => {
-        addLine('(server)', '[socketio disconnected: ' + reason + ']', 'error');
+        addLine('(server)', escapeHtml({{ t("gks.web.irc.socket_disconnected", "[socketio disconnected: {reason}]") | tojson }}
+            .replace('{reason}', () => reason)), 'error');
         input.disabled = true; btnSend.disabled = true;
         btnConnect.disabled = false; btnDisconnect.disabled = true;
     });
     socket.on('connect_error', err => {
-        addLine('(server)', '[socketio connect error: ' + (err.message || err) + ']', 'error');
+        addLine('(server)', escapeHtml({{ t("gks.web.irc.socket_connection_error", "[socketio connect error: {error}]") | tojson }}
+            .replace('{error}', () => err.message || err)), 'error');
     });
     socket.io.on('reconnect_attempt', n => {
-        addLine('(server)', `[reconnecting… attempt ${n}]`, 'system');
+        addLine('(server)', escapeHtml({{ t("gks.web.irc.reconnect_attempt", "[reconnecting… attempt {count}]") | tojson }}
+            .replace('{count}', String(n))), 'system');
     });
     socket.io.on('reconnect', n => {
-        addLine('(server)', `[reconnected after ${n} attempts]`, 'system');
+        addLine('(server)', escapeHtml({{ t("gks.web.irc.reconnected", "[reconnected after {count} attempts]") | tojson }}
+            .replace('{count}', String(n))), 'system');
     });
     socket.io.on('reconnect_failed', () => {
         addLine('(server)',
-            '[reconnect failed — auto-refreshing page in 30s…]', 'error');
+            escapeHtml({{ t("gks.web.irc.reconnect_failed", "[reconnect failed — auto-refreshing page in 30s…]") | tojson }}), 'error');
         // After 50 backoff'd attempts (~5+ minutes total) failed, the
         // network is genuinely down or our worker is stuck. Auto-refresh
         // so the user gets a fresh socketio handshake without manual
@@ -348,7 +362,7 @@
     socket.on('irc_system', d => addLine('(server)', escapeHtml(d.text), 'system'));
     socket.on('irc_error', d => addLine(currentChannel, '⚠ ' + escapeHtml(d.message), 'error'));
     socket.on('irc_connected', d => {
-        addLine('(server)', `Connected to ${escapeHtml(d.server)}:${d.port} as ${escapeHtml(d.nick)}`, 'system');
+        addLine('(server)', escapeHtml(ircLabel({{ t("gks.web.irc.connected", "Connected to {server}:{port} as {nick}") | tojson }}, d)), 'system');
         myNick = d.nick;
         input.disabled = false; btnSend.disabled = false;
         btnConnect.disabled = true; btnDisconnect.disabled = false;
@@ -359,7 +373,7 @@
                 notifyEnabled = (p === 'granted');
                 if (notifyEnabled) {
                     addLine('(server)',
-                        '[notifications enabled — you will be alerted on mention]',
+                        escapeHtml({{ t("gks.web.irc.notifications_enabled", "[notifications enabled — you will be alerted on mention]") | tojson }}),
                         'system');
                 }
             });
@@ -369,7 +383,8 @@
         if (d.old === myNick) myNick = d.new;
     });
     socket.on('irc_disconnected', d => {
-        addLine('(server)', `Disconnected: ${escapeHtml(d.reason || '')}`, 'system');
+        addLine('(server)', escapeHtml({{ t("gks.web.irc.disconnected", "Disconnected: {reason}") | tojson }}
+            .replace('{reason}', () => d.reason || '')), 'system');
         input.disabled = true; btnSend.disabled = true;
         btnConnect.disabled = false; btnDisconnect.disabled = true;
     });
@@ -405,30 +420,34 @@
         ensureChannel(d.channel);
         if (!channelNames[d.channel]) channelNames[d.channel] = new Set();
         channelNames[d.channel].add(d.nick);
-        addLine(d.channel, `→ ${escapeHtml(d.nick)} joined ${escapeHtml(d.channel)}`, 'joinpart');
+        addLine(d.channel, escapeHtml(ircLabel({{ t("gks.web.irc.joined", "→ {nick} joined {channel}") | tojson }}, d)), 'joinpart');
         if (d.channel === currentChannel) refreshUsersPanel();
     });
     socket.on('irc_part', d => {
-        const r = d.reason ? ` (${escapeHtml(d.reason)})` : '';
+        const reason = d.reason ? ` (${d.reason})` : '';
         if (channelNames[d.channel]) channelNames[d.channel].delete(d.nick);
         if (channelModes[d.channel]) delete channelModes[d.channel][d.nick];
-        addLine(d.channel, `← ${escapeHtml(d.nick)} left ${escapeHtml(d.channel)}${r}`, 'joinpart');
+        addLine(d.channel, escapeHtml(ircLabel({{ t("gks.web.irc.parted", "← {nick} left {channel}{reason}") | tojson }},
+            {nick: d.nick, channel: d.channel, reason})), 'joinpart');
         if (d.channel === currentChannel) refreshUsersPanel();
     });
     socket.on('irc_kick', d => {
         if (channelNames[d.channel]) channelNames[d.channel].delete(d.victim);
         if (channelModes[d.channel]) delete channelModes[d.channel][d.victim];
-        addLine(d.channel, `‼ ${escapeHtml(d.kicker)} kicked ${escapeHtml(d.victim)}: ${escapeHtml(d.reason || '')}`, 'error');
+        addLine(d.channel, escapeHtml(ircLabel({{ t("gks.web.irc.kicked", "‼ {kicker} kicked {victim}: {reason}") | tojson }}, d)), 'error');
         if (d.channel === currentChannel) refreshUsersPanel();
     });
     socket.on('irc_mode', d => {
         addLine(d.target.startsWith('#') ? d.target : '(server)',
-                `MODE ${escapeHtml(d.target)} ${escapeHtml(d.modes)} (by ${escapeHtml(d.by)})`, 'system');
+                escapeHtml(ircLabel({{ t("gks.web.irc.mode", "MODE {target} {modes} (by {author})") | tojson }},
+                    {target: d.target, modes: d.modes, author: d.by})), 'system');
     });
     socket.on('irc_topic', d => {
         ensureChannel(d.channel);
-        const by = d.by ? ` (set by ${escapeHtml(d.by)})` : '';
-        addLine(d.channel, `Topic for ${escapeHtml(d.channel)}: ${escapeHtml(d.topic)}${by}`, 'system');
+        const by = d.by ? {{ t("gks.web.irc.topic_author", " (set by {author})") | tojson }}
+            .replace('{author}', () => d.by) : '';
+        addLine(d.channel, escapeHtml(ircLabel({{ t("gks.web.irc.topic", "Topic for {channel}: {topic}{by}") | tojson }},
+            {channel: d.channel, topic: d.topic, by})), 'system');
     });
     socket.on('irc_whois', d => {
         addLine('(server)', `WHOIS ${escapeHtml(d.target)}: ${escapeHtml(d.text)}`, 'system');
@@ -446,7 +465,8 @@
         if (listTimer) { clearTimeout(listTimer); listTimer = null; }
         renderListPanel();
         listAccum = [];
-        addLine('(server)', `— end of /list (${arguments[0]?.count ?? ''}) —`, 'system');
+        addLine('(server)', escapeHtml({{ t("gks.web.irc.channel_list_end", "— end of /list ({count}) —") | tojson }}
+            .replace('{count}', String(d?.count ?? ''))), 'system');
     });
 
     function renderListPanel() {
@@ -454,7 +474,8 @@
         const sorted = [...listAccum].sort((a, b) =>
             (parseInt(b.users) || 0) - (parseInt(a.users) || 0));
         let html = '<div class="card mb-2"><div class="card-header py-1">' +
-                   `Channel list (${sorted.length}) — click to /join` +
+                   escapeHtml({{ t("gks.web.irc.channel_list", "Channel list ({count}) — click to /join") | tojson }}
+                       .replace('{count}', String(sorted.length))) +
                    '</div><div class="card-body p-0" style="max-height:300px;overflow-y:auto;">' +
                    '<table class="table table-sm table-hover mb-0">';
         for (const r of sorted.slice(0, 200)) {
@@ -489,14 +510,15 @@
         });
         channelNames[d.channel] = new Set(cleanNames);
         channelModes[d.channel] = modes;
-        addLine(d.channel, `Users in ${escapeHtml(d.channel)}: ${escapeHtml(d.names.join(', '))}`, 'system');
+        addLine(d.channel, escapeHtml(ircLabel({{ t("gks.web.irc.names", "Users in {channel}: {names}") | tojson }},
+            {channel: d.channel, names: d.names.join(', ')})), 'system');
         if (d.channel === currentChannel) refreshUsersPanel();
     });
     socket.on('irc_quit', d => {
         // Quit removes nick from every channel
         Object.values(channelNames).forEach(s => s.delete(d.nick));
         Object.values(channelModes).forEach(m => delete m[d.nick]);
-        addLine('(server)', `← ${escapeHtml(d.nick)} quit (${escapeHtml(d.reason || '')})`, 'joinpart');
+        addLine('(server)', escapeHtml(ircLabel({{ t("gks.web.irc.quit", "← {nick} quit ({reason})") | tojson }}, d)), 'joinpart');
         refreshUsersPanel();
     });
     socket.on('irc_nick', d => {
@@ -506,7 +528,8 @@
         Object.values(channelModes).forEach(m => {
             if (m[d.old] !== undefined) { m[d.new] = m[d.old]; delete m[d.old]; }
         });
-        addLine('(server)', `${escapeHtml(d.old)} is now ${escapeHtml(d.new)}`, 'system');
+        addLine('(server)', escapeHtml(ircLabel({{ t("gks.web.irc.nick_changed", "{previous} is now {current}") | tojson }},
+            {previous: d.old, current: d.new})), 'system');
         refreshUsersPanel();
     });
     socket.on('irc_raw', d => {

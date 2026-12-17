@@ -1,25 +1,23 @@
 {% extends "base.html" %}
-{% block title %}BinkP Session Transcript — {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t('gks.admin.copy.binkp_session_transcript_03fd24a', "BinkP Session Transcript —") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-file-text"></i> {{ t('ui.heading.binkp_session_transcript', 'BinkP Session Transcript') }}</h1>
     <p>{{ log.network.name }} — {{ log.started_at|eastern('%Y-%m-%d %H:%M:%S') }}
-       {% if log.status == 'success' %}<span style="color:#00ff00;">✓ success</span>
-       {% elif log.status == 'error' %}<span style="color:#ff0000;">✗ error</span>
+       {% if log.status == 'success' %}<span style="color:#00ff00;">{{ t('gks.admin.copy.success_b13f546', "✓ success") }}</span>
+       {% elif log.status == 'error' %}<span style="color:#ff0000;">{{ t('gks.admin.copy.error_54e82dd', "✗ error") }}</span>
        {% else %}<span style="color:#ffff00;">~ {{ log.status }}</span>{% endif %}
     </p>
 </div>
 
 {% if log.session_completed is not none or log.messages_pending is not none %}
-<p>Session: {{ 'completed' if log.session_completed is sameas true else 'incomplete' if log.session_completed is sameas false else 'not recorded' }}.
-   Acknowledged messages: {{ log.messages_sent or 0 }}.
-   Pending for this peer: {{ log.messages_pending if log.messages_pending is not none else 'not recorded' }}.</p>
+<p>{{ t('gks.admin.copy.session_35706b2', "Session:") }} {{ 'completed' if log.session_completed is sameas true else 'incomplete' if log.session_completed is sameas false else 'not recorded' }}{{ t('gks.admin.copy.acknowledged_messages_ab1974b', ". Acknowledged messages:") }} {{ log.messages_sent or 0 }}{{ t('gks.admin.copy.pending_for_this_peer_49bc141', ". Pending for this peer:") }} {{ log.messages_pending if log.messages_pending is not none else 'not recorded' }}.</p>
 {% endif %}
 
 <div class="mb-3">
     <a href="{{ url_for('echomail_admin.logs') }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-arrow-left"></i> Poll Logs
+        <i class="bi bi-arrow-left"></i> {{ t('gks.admin.copy.poll_logs_c5225c8', "Poll Logs") }}
     </a>
 </div>
 
@@ -33,7 +31,7 @@
     This poll is still in progress and hasn't reached a transcript checkpoint
     yet (checkpoints land at a couple of natural points in the session, not
     every single frame). Refresh this page in a few seconds, or check back
-    from the <a href="{{ url_for('echomail_admin.logs') }}">Poll Logs</a> list.
+    from the <a href="{{ url_for('echomail_admin.logs') }}">{{ t('gks.admin.copy.poll_logs_c5225c8', "Poll Logs") }}</a> list.
 </div>
 {% else %}
 <div class="card">
@@ -42,7 +40,7 @@
             {% if log.status == 'running' %}<span class="badge bg-warning text-dark ms-2">🔄 partial — poll still in progress</span>{% endif %}
         </span>
         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('transcript-box').scrollTop = 0;">
-            <i class="bi bi-arrow-up"></i> Jump to start
+            <i class="bi bi-arrow-up"></i> {{ t('gks.admin.copy.jump_to_start_0bb044f', "Jump to start") }}
         </button>
     </div>
     <div class="card-body">

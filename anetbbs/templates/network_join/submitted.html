@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Application Submitted - {{ config.BBS_NAME }}{% endblock %}
+{% block title %}{{ t("gks.web.application_submitted", "Application Submitted -") }} {{ config.BBS_NAME }}{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -8,14 +8,13 @@
         <div class="card">
             <div class="card-header"><i class="bi bi-check-circle text-success"></i> {{ t('web.user.application_submitted', 'Application Submitted') }}</div>
             <div class="card-body">
-                <p>Thanks, {{ req.name }} — your application to join
+                <p>{{ t("gks.web.thanks", "Thanks,") }} {{ req.name }} {{ t("gks.web.your_application_to_join", "— your application to join") }}
                    {{ cfg.network_name or 'the network' }} as
-                   <strong>{{ req.bbs_name }}</strong> has been submitted
-                   and is waiting for the hub sysop to review.</p>
-                <p class="text-muted small">You'll hear back at
-                   {{ req.email }} once it's been reviewed.</p>
+                   <strong>{{ req.bbs_name }}</strong> {{ t("gks.web.has_been_submitted_and_is_waiting_for_the", "has been submitted and is waiting for the hub sysop to review.") }}</p>
+                <p class="text-muted small">{{ t("gks.web.you_ll_hear_back_at", "You'll hear back at") }}
+                   {{ req.email }} {{ t("gks.web.once_it_s_been_reviewed", "once it's been reviewed.") }}</p>
                 <a href="{{ url_for('main.index') }}" class="btn btn-primary">
-                    <i class="bi bi-house"></i> Back to {{ config.BBS_NAME }}
+                    <i class="bi bi-house"></i> {{ t("gks.web.back_to_cd9182", "Back to") }} {{ config.BBS_NAME }}
                 </a>
             </div>
         </div>

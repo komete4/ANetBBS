@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Sysop Broadcast{% endblock %}
+{% block title %}{{ t('gks.admin.copy.sysop_broadcast_b7aeb51', "Sysop Broadcast") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -18,10 +18,10 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label">{{ t('admin.daily.ttl_minutes', 'TTL (minutes)') }}</label>
-                <input type="number" name="ttl_minutes" class="form-control" min="0" placeholder="permanent">
+                <input type="number" name="ttl_minutes" class="form-control" min="0" placeholder="{{ t('gks.admin.copy.permanent_0dd1b6d', "permanent") }}">
             </div>
             <div class="col-md-1 d-flex align-items-end">
-                <button class="btn btn-warning w-100" onclick="return confirm('Send broadcast to all online users?')">
+                <button class="btn btn-warning w-100" data-confirm-message="{{ t('gks.admin.confirm.send_broadcast_to_all_online_users_63d739a', "Send broadcast to all online users?") }}" onclick="return confirm(this.dataset.confirmMessage);">
                     <i class="bi bi-send"></i>
                 </button>
             </div>

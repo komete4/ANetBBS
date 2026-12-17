@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Connection Test{% endblock %}
+{% block title %}{{ t('gks.admin.copy.connection_test_b269377', "Connection Test") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-broadcast"></i> {{ t('ui.heading.connection_test', 'Connection Test') }}</h1>
-    <p>Probe a remote BBS for telnet/SSH/finger/IRC/web availability.</p>
+    <p>{{ t('gks.admin.copy.probe_a_remote_bbs_for_telnet_ssh_finger_irc_web_availa_e89730a', "Probe a remote BBS for telnet/SSH/finger/IRC/web availability.") }}</p>
 </div>
 
 <form method="post" class="card mb-3">
@@ -17,8 +17,8 @@
                 <input type="text" name="host" class="form-control" value="{{ host }}" required>
             </div>
             <div class="col-md-5">
-                <label class="form-label">Ports (optional override, e.g. <code>Telnet:2233,IRC:6667</code>)</label>
-                <input type="text" name="ports" class="form-control" placeholder="(blank = standard probes)">
+                <label class="form-label">{{ t('gks.admin.copy.ports_optional_override_e_g_9f4e5ad', "Ports (optional override, e.g.") }} <code>Telnet:2233,IRC:6667</code>)</label>
+                <input type="text" name="ports" class="form-control" placeholder="{{ t('gks.admin.copy.blank_standard_probes_e512ef1', "(blank = standard probes)") }}">
             </div>
             <div class="col-md-2">
                 <button class="btn btn-primary w-100">{{ t('ui.test', 'Test') }}</button>
@@ -29,11 +29,11 @@
 
 {% if results %}
 <div class="card">
-    <div class="card-header">Results for <code>{{ host }}</code></div>
+    <div class="card-header">{{ t('gks.admin.copy.results_for_f638764', "Results for") }} <code>{{ host }}</code></div>
     <div class="card-body p-0">
         <table class="table table-sm mb-0">
             <thead><tr>
-                <th>{{ t('ui.service', 'Service') }}</th><th>{{ t('ui.port', 'Port') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>Latency</th><th>{{ t('admin.ui.banner_note', 'Banner / Note') }}</th>
+                <th>{{ t('ui.service', 'Service') }}</th><th>{{ t('ui.port', 'Port') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('gks.admin.copy.latency_e0e7d29', "Latency") }}</th><th>{{ t('admin.ui.banner_note', 'Banner / Note') }}</th>
             </tr></thead>
             <tbody>
             {% for r in results %}
@@ -42,7 +42,7 @@
                     <td><code>{{ r.port }}</code></td>
                     <td>
                         {% if r.ok %}
-                            <span class="badge bg-success">open</span>
+                            <span class="badge bg-success">{{ t('gks.admin.copy.open_2348f99', "open") }}</span>
                         {% else %}
                             <span class="badge bg-danger">{{ t('polls.closed_badge', 'closed') }}</span>
                         {% endif %}

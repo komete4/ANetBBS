@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Sysop Service Control Center{% endblock %}
+{% block title %}{{ t('gks.admin.copy.sysop_service_control_center_3c2f399', "Sysop Service Control Center") }}{% endblock %}
 
 {% block head %}
 {{ super() if super }}
@@ -239,7 +239,7 @@
         <div class="scc-meta">
             PID <code data-role="pid">{{ s.pid if s.pid != '0' else '—' }}</code>
             {% if s.since %}
-            · since <span data-role="since">{{ s.since[:19] }}</span>
+            · {{ t('gks.admin.control.since', 'since') }} <span data-role="since">{{ s.since[:19] }}</span>
             {% endif %}
         </div>
 
@@ -259,14 +259,14 @@
              data-role="listener-status">
             {% if not _down %}
                 <i class="bi bi-check-circle-fill"></i>
-                <span data-role="listener-summary-text">All listeners up ({{ _up|length }}/{{ s.ports|length }})</span>
+                <span data-role="listener-summary-text">{{ t('gks.admin.copy.all_listeners_up_cc1fbdf', "All listeners up (") }}{{ _up|length }}/{{ s.ports|length }})</span>
             {% else %}
                 <i class="bi bi-exclamation-triangle-fill"></i>
                 <span data-role="listener-summary-text">
-                    {{ _up|length }}/{{ s.ports|length }} listening
+                    {{ _up|length }}/{{ s.ports|length }} {{ t('gks.admin.copy.listening_8560878', "listening") }}
                 </span>
                 <span class="scc-down-list">
-                    — down:
+                    {{ t('gks.admin.copy.down_7976100', "— down:") }}
                     {% for p in _down %}{{ p.name }}:{{ p.port }}{% if not loop.last %}, {% endif %}{% endfor %}
                 </span>
             {% endif %}
@@ -274,7 +274,7 @@
         <div class="scc-ports" data-role="ports">
         {% for p in s.ports %}
             <span class="scc-port {{ 'up' if p.up else ('down' if p.up is false else 'unknown') }}"
-                  title="{{ p.proto }} :{{ p.port }} — {{ 'listening' if p.up else ('not listening' if p.up is false else 'unknown') }}">
+                  title="{{ p.proto }} :{{ p.port }} — {{ t('gks.admin.copy.listening_8560878', 'listening') if p.up else (t('gks.admin.control.not_listening', 'not listening') if p.up is false else t('gks.admin.control.unknown', 'unknown')) }}">
                 <span class="scc-dot"></span>{{ p.name }}:{{ p.port }}/{{ p.proto }}
             </span>
         {% endfor %}
@@ -285,7 +285,7 @@
             <form method="post" action="{{ url_for('control.service_action', unit=s.unit, action='restart') }}" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-primary" title="{{ t('admin.daily.restart', 'Restart') }}"
-                        onclick="return confirm('Restart {{ s.unit }}?');">
+                        data-confirm-message="{{ t('gks.admin.confirm.restart_value_3db46b1', "Restart {value}?", value=s.unit) }}" onclick="return confirm(this.dataset.confirmMessage);">
                     <i class="bi bi-arrow-clockwise"></i> {{ t('admin.daily.restart', 'Restart') }}
                 </button>
             </form>
@@ -293,7 +293,7 @@
             <form method="post" action="{{ url_for('control.service_action', unit=s.unit, action='stop') }}" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-outline-warning" title="{{ t('admin.daily.stop', 'Stop') }}"
-                        onclick="return confirm('Stop {{ s.unit }}? It will not auto-restart until you click Start.');">
+                        data-confirm-message="{{ t('gks.admin.confirm.stop_value_it_will_not_auto_restart_until_you_cl_04a5e5a', "Stop {value}? It will not auto-restart until you click Start.", value=s.unit) }}" onclick="return confirm(this.dataset.confirmMessage);">
                     <i class="bi bi-stop-fill"></i> {{ t('admin.daily.stop', 'Stop') }}
                 </button>
             </form>
@@ -356,7 +356,7 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ t('ui.close', 'Close') }}"></button>
             </div>
             <div class="modal-body">
-                <pre id="scc-journal-body">Loading…</pre>
+                <pre id="scc-journal-body">{{ t('gks.admin.copy.loading_ba3bbbe', 'Loading…') }}</pre>
             </div>
         </div>
     </div>
@@ -374,7 +374,7 @@
             <th>{{ t('admin.daily.last_action', 'Last action') }}</th><th>{{ t('admin.daily.idle', 'Idle') }}</th><th></th>
         </tr></thead>
         <tbody id="nodespy-body">
-            <tr><td colspan="7" class="text-muted">Loading…</td></tr>
+            <tr><td colspan="7" class="text-muted">{{ t('gks.admin.copy.loading_ba3bbbe', "Loading…") }}</td></tr>
         </tbody>
     </table>
 </div>
@@ -390,7 +390,7 @@
             <th>{{ t('ui.user', 'User') }}</th><th>{{ t('ui.page', 'Page') }}</th><th>IP</th><th>UA</th><th>{{ t('admin.daily.last_seen', 'Last seen') }}</th><th></th>
         </tr></thead>
         <tbody id="who-body">
-            <tr><td colspan="6" class="text-muted">Loading…</td></tr>
+            <tr><td colspan="6" class="text-muted">{{ t('gks.admin.copy.loading_ba3bbbe', "Loading…") }}</td></tr>
         </tbody>
     </table>
 </div>
@@ -470,9 +470,10 @@ async function refreshServices() {
             if (portsEl && s.ports) {
                 portsEl.innerHTML = s.ports.map(p => {
                     const cls = portClass(p);
-                    const desc = (p.up === true) ? 'listening'
-                               : (p.up === false ? 'not listening' : 'unknown');
-                    return `<span class="scc-port ${cls}" title="${p.proto} :${p.port} — ${desc}">
+                    const desc = (p.up === true) ? {{ t('gks.admin.copy.listening_8560878', 'listening') | tojson }}
+                               : (p.up === false ? {{ t('gks.admin.control.not_listening', 'not listening') | tojson }}
+                                                : {{ t('gks.admin.control.unknown', 'unknown') | tojson }});
+                    return `<span class="scc-port ${cls}" title="${p.proto} :${p.port} — ${escapeHtml(desc)}">
                               <span class="scc-dot"></span>${p.name}:${p.port}/${p.proto}
                             </span>`;
                 }).join('');
@@ -487,13 +488,13 @@ async function refreshServices() {
                 if (down.length === 0) {
                     statusEl.classList.add('ok');
                     statusEl.innerHTML = `<i class="bi bi-check-circle-fill"></i>
-                        <span>All listeners up (${up.length}/${s.ports.length})</span>`;
+                        <span>${escapeHtml({{ t('gks.admin.copy.all_listeners_up_cc1fbdf', 'All listeners up (') | tojson }})}${up.length}/${s.ports.length})</span>`;
                 } else {
                     statusEl.classList.add(up.length ? 'partial' : 'down');
                     const downList = down.map(p => `${p.name}:${p.port}`).join(', ');
                     statusEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i>
-                        <span>${up.length}/${s.ports.length} listening</span>
-                        <span class="scc-down-list">— down: ${downList}</span>`;
+                        <span>${up.length}/${s.ports.length} ${escapeHtml({{ t('gks.admin.copy.listening_8560878', 'listening') | tojson }})}</span>
+                        <span class="scc-down-list">${escapeHtml({{ t('gks.admin.copy.down_7976100', '— down:') | tojson }})} ${downList}</span>`;
                 }
             }
         }
@@ -667,8 +668,9 @@ async function refreshMetrics() {
         // Totals in the chart headers
         const cpuTotalEl = document.getElementById('scc-cpu-total');
         const memTotalEl = document.getElementById('scc-mem-total');
-        if (cpuTotalEl) cpuTotalEl.textContent = 'total ' + totalCpu.toFixed(1) + '%';
-        if (memTotalEl) memTotalEl.textContent = 'total ' + totalMem.toFixed(0) + ' MB';
+        const totalLabel = {{ t('gks.admin.copy.total_1123987', 'total') | tojson }};
+        if (cpuTotalEl) cpuTotalEl.textContent = totalLabel + ' ' + totalCpu.toFixed(1) + '%';
+        if (memTotalEl) memTotalEl.textContent = totalLabel + ' ' + totalMem.toFixed(0) + ' MB';
     } catch (e) { /* silent */ }
 }
 
@@ -710,7 +712,7 @@ async function reloadJournal() {
     if (!u) return;
     const n = document.getElementById('scc-journal-n').value;
     const body = document.getElementById('scc-journal-body');
-    body.textContent = 'Loading…';
+    body.textContent = {{ t('gks.admin.copy.loading_ba3bbbe', 'Loading…') | tojson }};
     const dl = document.getElementById('scc-journal-dl');
     dl.href = SCC_JOURNAL_DL.replace('UNIT', encodeURIComponent(u)) + '?n=' + n;
     try {
@@ -719,11 +721,11 @@ async function reloadJournal() {
         const html = await r.text();
         // The journal route returns the full template; extract <pre>
         const m = html.match(/<pre[^>]*>([\s\S]*?)<\/pre>/);
-        body.textContent = m ? m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>') : '(no log)';
+        body.textContent = m ? m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>') : {{ t('admin.daily.empty_log', '(no log)') | tojson }};
         // Scroll to bottom
         body.scrollTop = body.scrollHeight;
     } catch (e) {
-        body.textContent = 'Failed to load journal: ' + e;
+        body.textContent = {{ t('gks.admin.control.journal_error', 'Failed to load journal:') | tojson }} + ' ' + e;
     }
 }
 document.getElementById('scc-journal-n').addEventListener('change', reloadJournal);
@@ -747,7 +749,9 @@ async function refreshNodeSpy() {
         const body = document.getElementById('nodespy-body');
         if (!body) return;
         if (!data.length) {
-            body.innerHTML = '<tr><td colspan="7" class="text-muted">No terminal sessions.</td></tr>';
+            body.innerHTML = '<tr><td colspan="7" class="text-muted">'
+                + escapeHtml({{ t('gks.admin.control.no_terminal_sessions', 'No terminal sessions.') | tojson }})
+                + '</td></tr>';
             return;
         }
         const now = Date.now();
@@ -762,8 +766,8 @@ async function refreshNodeSpy() {
                 <td><small>${escapeHtml(d.action||'')}</small></td>
                 <td><small>${idle}</small></td>
                 <td>
-                    <a class="btn btn-sm btn-outline-primary" href="/admin/control/nodespy/${d.slot}" title="View screen"><i class="bi bi-eye"></i></a>
-                    <button class="btn btn-sm btn-outline-danger" data-slot="${d.slot}" data-username="${escapeHtml(d.username||'')}" onclick="kickNode(this)" title="Kick / disconnect">
+                    <a class="btn btn-sm btn-outline-primary" href="/admin/control/nodespy/${d.slot}" title="${escapeHtml({{ t('gks.admin.control.view_screen', 'View screen') | tojson }})}"><i class="bi bi-eye"></i></a>
+                    <button class="btn btn-sm btn-outline-danger" data-slot="${d.slot}" data-username="${escapeHtml(d.username||'')}" onclick="kickNode(this)" title="${escapeHtml({{ t('gks.admin.control.disconnect', 'Kick / disconnect') | tojson }})}">
                         <i class="bi bi-box-arrow-right"></i>
                     </button>
                 </td>
@@ -777,7 +781,8 @@ setInterval(refreshNodeSpy, 4000);
 async function kickNode(btn) {
     const slot = btn.dataset.slot;
     const username = btn.dataset.username;
-    const reason = prompt(`Disconnect ${username} on slot ${slot}?\n\nOptional reason (shown to user before disconnect):`, '');
+    const message = {{ t('gks.admin.control.disconnect_prompt', 'Disconnect {username} on slot {slot}?\n\nOptional reason (shown to user before disconnect):') | tojson }};
+    const reason = prompt(message.replace(/\{(username|slot)\}/g, (_, key) => ({username, slot})[key]), '');
     if (reason === null) return;
     try {
         const fd = new FormData();
@@ -790,8 +795,8 @@ async function kickNode(btn) {
         });
         const j = await r.json();
         if (j.ok) refreshNodeSpy();
-        else alert(j.error || j.message || 'Kick failed');
-    } catch (e) { alert('Kick request failed: ' + e); }
+        else alert(j.error || j.message || {{ t('gks.admin.control.kick_failed', 'Kick failed') | tojson }});
+    } catch (e) { alert({{ t('gks.admin.control.kick_request_failed', 'Kick request failed:') | tojson }} + ' ' + e); }
 }
 
 // ===== Who's online =====
@@ -801,10 +806,12 @@ async function refreshWho() {
         const data = await r.json();
         const body = document.getElementById('who-body');
         const count = document.getElementById('who-count');
-        if (count) count.textContent = data.length + ' online';
+        if (count) count.textContent = data.length + ' ' + {{ t('gks.admin.control.online', 'online') | tojson }};
         if (!body) return;
         if (!data.length) {
-            body.innerHTML = '<tr><td colspan="6" class="text-muted">Nobody online.</td></tr>';
+            body.innerHTML = '<tr><td colspan="6" class="text-muted">'
+                + escapeHtml({{ t('admin.daily.empty_online', 'Nobody online.') | tojson }})
+                + '</td></tr>';
             return;
         }
         body.innerHTML = data.map(d => `
@@ -814,7 +821,7 @@ async function refreshWho() {
                 <td><small><code>${escapeHtml(d.ip||'')}</code></small></td>
                 <td><small>${escapeHtml(d.agent||'')}</small></td>
                 <td><small>${(d.last_seen||'').slice(11, 19)}</small></td>
-                <td>${d.kickable ? `<button class="btn btn-sm btn-outline-danger" data-id="${d.id}" data-username="${escapeHtml(d.username||'')}" onclick="kickWho(this)" title="Kick / log out"><i class="bi bi-box-arrow-right"></i></button>` : ''}</td>
+                <td>${d.kickable ? `<button class="btn btn-sm btn-outline-danger" data-id="${d.id}" data-username="${escapeHtml(d.username||'')}" onclick="kickWho(this)" title="${escapeHtml({{ t('gks.admin.control.logout', 'Kick / log out') | tojson }})}"><i class="bi bi-box-arrow-right"></i></button>` : ''}</td>
             </tr>`).join('');
     } catch (e) {}
 }
@@ -824,7 +831,8 @@ setInterval(refreshWho, 5000);
 async function kickWho(btn) {
     const id = btn.dataset.id;
     const username = btn.dataset.username;
-    const reason = prompt(`Log out ${username}'s web session?\n\nOptional reason (shown to user before logout):`, '');
+    const message = {{ t('gks.admin.control.logout_prompt', "Log out {username}'s web session?\n\nOptional reason (shown to user before logout):") | tojson }};
+    const reason = prompt(message.replace('{username}', () => username), '');
     if (reason === null) return;
     try {
         const fd = new FormData();
@@ -837,8 +845,8 @@ async function kickWho(btn) {
         });
         const j = await r.json();
         if (j.ok) refreshWho();
-        else alert(j.error || j.message || 'Kick failed');
-    } catch (e) { alert('Kick request failed: ' + e); }
+        else alert(j.error || j.message || {{ t('gks.admin.control.kick_failed', 'Kick failed') | tojson }});
+    } catch (e) { alert({{ t('gks.admin.control.kick_request_failed', 'Kick request failed:') | tojson }} + ' ' + e); }
 }
 </script>
 {% endblock %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Add' if not g else 'Edit' }} Gallery{% endblock %}
+{% block title %}{{ 'Add' if not g else 'Edit' }} {{ t('gks.admin.copy.gallery_352cfc7', "Gallery") }}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -22,14 +22,14 @@
            placeholder="e.g. 90s GIFs Galore">
 </div>
 <div class="mb-3">
-    <label class="form-label">URL Slug
-        <span class="text-muted small">(URL-safe; auto-derived from label if blank)</span>
+    <label class="form-label">{{ t('gks.admin.copy.url_slug_98f8df1', "URL Slug") }}
+        <span class="text-muted small">{{ t('gks.admin.copy.url_safe_auto_derived_from_label_if_blank_917b9f9', "(URL-safe; auto-derived from label if blank)") }}</span>
     </label>
     <input type="text" name="slug" class="form-control"
            value="{{ g.slug if g else '' }}"
            {% if g %}readonly{% endif %}
            placeholder="gifs">
-    {% if g %}<div class="form-text">Slug cannot be changed after creation.</div>{% endif %}
+    {% if g %}<div class="form-text">{{ t('gks.admin.copy.slug_cannot_be_changed_after_creation_88037da', "Slug cannot be changed after creation.") }}</div>{% endif %}
 </div>
 <div class="mb-3">
     <label class="form-label">{{ t('admin.ui.filesystem_path', 'Filesystem Path') }}</label>
