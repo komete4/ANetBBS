@@ -201,6 +201,23 @@ def _remove_download_snapshot(private, directory):
     if directory is not None and os.path.isdir(directory):
         os.rmdir(directory)
 
+def _list_hotkeys(session, *entries):
+    from .ansi_ui import FG, RESET
+
+    text = partial(terminal_label, session)
+    key_labels = {
+        'Up/Dn': text('terminal.list.key.arrow', 'Up/Dn'),
+        'Up/Dn PgUp/PgDn': text('terminal.list.key.scroll', 'Up/Dn PgUp/PgDn'),
+        'Enter': text('terminal.list.key.enter', 'Enter'),
+    }
+    labels = []
+    for key, action in entries:
+        action_key = re.sub(r'[^a-z0-9]+', '_', action.lower()).strip('_')
+        label = text(f'terminal.list.action.{action_key}', action)
+        labels.append(f"{FG['cyan']}{key_labels.get(key, key)}{RESET}={label}")
+    return text('terminal.list.key.separator', '  ').join(labels)
+
+
 class BBSMenuUI:
     """Reusable menu helpers attached to a BBSSession."""
 
@@ -259,6 +276,7 @@ class BBSMenuUI:
 
     async def show_online(self):
         from anetbbs.models import UserSession, User
+        label = partial(terminal_label, self.session)
         with _app().app_context():
             five_min_ago = datetime.utcnow() - timedelta(minutes=5)
             sessions = (UserSession.query
@@ -293,8 +311,10 @@ class BBSMenuUI:
                 f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.online_empty', '(no one is online right now)')}{RESET}\r\n")
         else:
             await self.session.write(
-                f"  {FG['cyan']}{BOLD}{'User':<16} {'Proto':<8} "
-                f"{'Where':<{_where_w}} {'Last seen':<12}{RESET}\r\n"
+                f"  {FG['cyan']}{BOLD}{label('terminal.list.column.user', 'User'):<16} "
+                f"{label('terminal.list.column.protocol', 'Proto'):<8} "
+                f"{label('terminal.list.column.location', 'Where'):<{_where_w}} "
+                f"{label('terminal.list.column.last_seen', 'Last seen'):<12}{RESET}\r\n"
                 f"  {FG['gry']}{'─' * _sep_w}{RESET}\r\n")
             for u, proto, where, ts in rows:
                 tstr = fmt_eastern(ts, '%H:%M:%S', '?')
@@ -324,6 +344,7 @@ class BBSMenuUI:
         from anetbbs.models import Board, Post, db
         from sqlalchemy import func
         from datetime import datetime as _dt
+        label = partial(terminal_label, self.session)
         from .ansi_ui import banner, FG, RESET, ui_width
         with _app().app_context():
             _user_level = int((self.session.user or {}).get('access_level', 10))
@@ -377,13 +398,18 @@ class BBSMenuUI:
 
             async def render_header():
                 await self.session.write(banner(terminal_label(self.session, 'terminal.ui.message_boards', 'Message Boards'), _w))
-                sort_label = 'Recent Activity' if sort_by_activity else 'Category'
+                sort_label = (
+                    label('terminal.list.boards.recent', 'Recent Activity') if sort_by_activity
+                    else label('terminal.list.column.category', 'Category'))
+                sort_hint = label(
+                    'terminal.list.boards.sort_hint', 'Sort: {sort} (A to toggle)', sort=sort_label)
                 await self.session.write(
-                    f"  {FG['gry']}Sort: {sort_label} (A to toggle){RESET}\r\n"
+                    f"  {FG['gry']}{sort_hint}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
             def render_row(idx, b, selected):
                 _, name, desc, count, _last = b
+                thread_count = label('terminal.list.boards.count', '({count:4d} threads)', count=count)
                 if selected:
                     # _rss_lightbar's reverse-video SEL wrapper doesn't
                     # render visibly on the user's real terminal client
@@ -394,17 +420,17 @@ class BBSMenuUI:
                     # bright marker instead of depending on reverse-video
                     # working at all.
                     extra = f"  {desc[:_desc_w]}" if desc else ''
-                    text = f"{name[:_name_w]:<{_name_w}} ({count:4d} threads){extra}"
+                    text = f"{name[:_name_w]:<{_name_w}} {thread_count}{extra}"
                     return f"\x1b[0m{FG['yel']}> {text}{RESET}"
                 extra = f"  {FG['dim']}{desc[:_desc_w]}{RESET}" if desc else ''
                 return (f"  {FG['grn']}{name[:_name_w]:<{_name_w}}{RESET} "
-                        f"{FG['cyan']}({count:4d} threads){RESET}{extra}")
+                        f"{FG['cyan']}{thread_count}{RESET}{extra}")
 
             def render_hint(s, tot):
-                return (f"  {FG['cyan']}{s+1}/{tot}{RESET} "
-                        f"{FG['cyan']}Up/Dn{RESET}=Move  {FG['cyan']}Enter{RESET}=Open  "
-                        f"{FG['cyan']}A{RESET}=Sort  {FG['cyan']}S{RESET}=Search  "
-                        f"{FG['cyan']}Q{RESET}=Back")
+                navigation = _list_hotkeys(
+                    self.session, ('Up/Dn', 'Move'), ('Enter', 'Open'), ('A', 'Sort'),
+                    ('S', 'Search'), ('Q', 'Back'))
+                return f"  {FG['cyan']}{s+1}/{tot}{RESET} {navigation}"
 
             result = await self._rss_lightbar(
                 board_list, render_header, render_row, render_hint,
@@ -431,6 +457,7 @@ class BBSMenuUI:
         need to make ANetBBS more message/forum/reading friendly"),
         extended to cover echomail too per Jerry's follow-up
         confirmation the same day."""
+        label = partial(terminal_label, self.session)
         from anetbbs.models import Board, Post, User, EchoArea, EchomailMessage, db
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
@@ -511,8 +538,8 @@ class BBSMenuUI:
         if not results:
             await self.session.write('\x1b[2J\x1b[H')
             await self.session.write(banner(terminal_label(self.session, 'terminal.ui.search_results', 'Search Results'), _w))
-            await self.session.write(
-                f"  {FG['gry']}No matches for \"{term}\".{RESET}\r\n")
+            empty = label('terminal.list.search.empty', 'No matches for "{term}".', term=term)
+            await self.session.write(f"  {FG['gry']}{empty}{RESET}\r\n")
             await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
             return
 
@@ -522,23 +549,25 @@ class BBSMenuUI:
 
             async def render_header():
                 await self.session.write(
-                    banner(f'Search: {term[:30]}', _w))
+                    banner(label('terminal.list.search.title', 'Search: {term}', term=term[:30]), _w))
                 await self.session.write(
-                    f"  {FG['cyan']}{BOLD}{'':6}{'Subject':<{_subj_w}}  "
-                    f"{'Board/Area':<16}  {'Author':<12}{RESET}\r\n"
+                    f"  {FG['cyan']}{BOLD}{'':6}{label('terminal.list.column.subject', 'Subject'):<{_subj_w}}  "
+                    f"{label('terminal.list.column.board_area', 'Board/Area'):<16}  {label('terminal.list.column.author', 'Author'):<12}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
             def render_row(idx, r, selected):
-                tag = f"{FG['yel']}[Echo]{RESET}" if r['kind'] == 'echo' else f"{FG['cyan']}[Brd] {RESET}"
+                tag = (f"{FG['yel']}{label('terminal.list.search.echo_tag', '[Echo]')}{RESET}"
+                       if r['kind'] == 'echo'
+                       else f"{FG['cyan']}{label('terminal.list.search.board_tag', '[Brd]')} {RESET}")
                 return (f"  {tag} "
                         f"{FG['wht']}{r['subject'][:_subj_w]:<{_subj_w}}{RESET}  "
                         f"{FG['cyan']}{r['source'][:16]:<16}{RESET}  "
                         f"{FG['grn']}{r['who'][:12]:<12}{RESET}")
 
             def render_hint(s, tot):
-                return (f"  {FG['cyan']}{s+1}/{tot}{RESET} "
-                        f"{FG['cyan']}Up/Dn{RESET}=Move  {FG['cyan']}Enter{RESET}=Read  "
-                        f"{FG['cyan']}Q{RESET}=Back")
+                navigation = _list_hotkeys(
+                    self.session, ('Up/Dn', 'Move'), ('Enter', 'Read'), ('Q', 'Back'))
+                return f"  {FG['cyan']}{s+1}/{tot}{RESET} {navigation}"
 
             result = await self._rss_lightbar(
                 results, render_header, render_row, render_hint,
@@ -590,6 +619,7 @@ class BBSMenuUI:
             return
 
         from .ansi_ui import banner, footer, prompt as _prompt, FG, RESET, BOLD, ui_width
+        by = terminal_label(self.session, 'terminal.list.bulletin.by', 'by')
         while True:
             _w = ui_width(self.session)
             _title_w = max(40, _w - 34)
@@ -601,7 +631,7 @@ class BBSMenuUI:
                 await self.session.write(
                     f"  {FG['yel']}{BOLD}{i:2d}{RESET}{FG['gry']}.{RESET}{pin} "
                     f"{FG['wht']}{title[:_title_w]:<{_title_w}}{RESET} "
-                    f"{FG['gry']}by{RESET} {FG['grn']}{who[:12]:<12}{RESET} "
+                    f"{FG['gry']}{by}{RESET} {FG['grn']}{who[:12]:<12}{RESET} "
                     f"{FG['cyan']}{ts}{RESET}\r\n")
             await self.session.write('\r\n' + footer(_w) + '\r\n')
             choice = (await self.session.read_line(
@@ -635,20 +665,21 @@ class BBSMenuUI:
         bulletin (sysop-authored colored announcements) still render.
         """
         from .anedit import ANView
+        label = partial(terminal_label, self.session)
         col_w = max(40, (getattr(self.session, 'window_size', (80, 24))[0] or 80) - 2)
         lines = [
-            f'\x1b[36mBy:  \x1b[0m{who or "?"}',
-            f'\x1b[36mDate:\x1b[0m{ts}',
+            f"\x1b[36m{label('terminal.list.bulletin.author', 'By:  ')}\x1b[0m{who or '?'}",
+            f"\x1b[36m{label('terminal.list.column.date', 'Date')}:\x1b[0m{ts}",
             '\x1b[36m' + '─' * col_w + '\x1b[0m',
             '',
         ]
-        raw_lines = content.splitlines() or ['(empty)']
+        raw_lines = content.splitlines() or [label('terminal.list.bulletin.empty_body', '(empty)')]
         for _ln in raw_lines:
             if '\x1b' in _ln:
                 lines.append(_ln)
             else:
                 lines.extend(self._wrap_text(_ln, col_w) or [''])
-        viewer = ANView(self.session, lines, subject=title or '(no subject)')
+        viewer = ANView(self.session, lines, subject=title or label('terminal.list.no_subject', '(no subject)'))
         await viewer.run()
 
     # ------------------------------------------------------------------
@@ -664,6 +695,7 @@ class BBSMenuUI:
         Files. Real files are auto-registered (inactive until the sysop
         confirms) the moment this menu -- or the admin list -- is
         opened; see file_bulletins.sync_bulletin_rows()."""
+        label = partial(terminal_label, self.session)
         from . import file_bulletins as _fb
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width as _ui_width
 
@@ -695,7 +727,7 @@ class BBSMenuUI:
         async def render_header():
             await self.session.write(banner(terminal_label(self.session, 'terminal.ui.ansi_file_bulletins', 'ANSI/File Bulletins'), _w))
             await self.session.write(
-                f"  {FG['cyan']}{BOLD}{'#':>3}  {'Title':<{_title_w}} {'File':<12}{RESET}\r\n"
+                f"  {FG['cyan']}{BOLD}{'#':>3}  {label('terminal.list.column.title', 'Title'):<{_title_w}} {label('terminal.list.column.file', 'File'):<12}{RESET}\r\n"
                 f"  {FG['gry']}{'─' * max(50, _w - 4)}{RESET}\r\n")
 
         def render_row(idx, row, selected):
@@ -705,10 +737,9 @@ class BBSMenuUI:
                     f"{FG['gry']}{row['filename'][:12]:<12}{RESET}")
 
         def render_hint(sel, total):
-            return (f"  {FG['cyan']}{sel + 1}/{total}{RESET}  "
-                    f"{FG['cyan']}Up/Dn PgUp/PgDn{RESET}=scroll  "
-                    f"{FG['cyan']}Enter{RESET}=read  "
-                    f"{FG['cyan']}Q{RESET}=back")
+            navigation = _list_hotkeys(
+                self.session, ('Up/Dn PgUp/PgDn', 'scroll'), ('Enter', 'read'), ('Q', 'back'))
+            return f"  {FG['cyan']}{sel+1}/{total}{RESET}  {navigation}"
 
         sel = 0
         while True:
@@ -816,6 +847,7 @@ class BBSMenuUI:
         widget as the file-area browser and board thread list)."""
         from anetbbs.models import db, PrivateMessage, User
         from .ansi_ui import banner, ui_width, FG, RESET, BOLD
+        label = partial(terminal_label, self.session)
         my_id = self.session.user['id']
         sel = 0
 
@@ -855,8 +887,9 @@ class BBSMenuUI:
             async def render_header():
                 await self.session.write(banner(terminal_label(self.session, 'terminal.ui.pm_inbox', 'PM Inbox'), _w))
                 await self.session.write(
-                    f"  {FG['cyan']}{BOLD}{'':2}{'Subject':<{_subj_w}}  "
-                    f"{'From':<12}  {'When':<12}{RESET}\r\n"
+                    f"  {FG['cyan']}{BOLD}{'':2}{label('terminal.list.column.subject', 'Subject'):<{_subj_w}}  "
+                    f"{label('terminal.list.column.from', 'From'):<12}  "
+                    f"{label('terminal.list.column.when', 'When'):<12}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
             def render_row(idx, m, selected):
@@ -884,9 +917,9 @@ class BBSMenuUI:
                         f"{FG['gry']}{ts}{RESET}")
 
             def render_hint(s, tot):
-                return (f"  {FG['cyan']}{s+1}/{tot}{RESET} "
-                        f"{FG['cyan']}Up/Dn{RESET}=Move  {FG['cyan']}Enter{RESET}=Read  "
-                        f"{FG['cyan']}Q{RESET}=Back")
+                navigation = _list_hotkeys(
+                    self.session, ('Up/Dn', 'Move'), ('Enter', 'Read'), ('Q', 'Back'))
+                return f"  {FG['cyan']}{s+1}/{tot}{RESET} {navigation}"
 
             result = await self._rss_lightbar(
                 i_list, render_header, render_row, render_hint,
@@ -909,7 +942,7 @@ class BBSMenuUI:
             from .anedit import launch_aneview, launch_anedit
             view_result = await launch_aneview(
                 self.session, body or '',
-                subject=subj or '(no subject)', from_name=who,
+                subject=subj or label('terminal.list.no_subject', '(no subject)'), from_name=who,
                 to_name=self.session.user.get('username', 'guest'),
                 date_str=ts,
             )
@@ -974,6 +1007,8 @@ class BBSMenuUI:
                                          sender_warning)
         from anetbbs.mail.presentation import display_lines
         from .ansi_ui import banner, ui_width, FG, RESET, BOLD
+        label = partial(terminal_label, self.session)
+        title = label('terminal.list.mail.title', 'Internet Mail Inbox')
         my_id = self.session.user['id']
         sel = 0
 
@@ -996,17 +1031,18 @@ class BBSMenuUI:
 
             if not i_list:
                 await self.session.write('\x1b[2J\x1b[H')
-                await self.session.write(banner('Internet Mail Inbox', _w))
+                await self.session.write(banner(title, _w))
                 await self.session.write(
                     f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.inbox_empty', 'Your inbox is empty.')}{RESET}\r\n")
-                await self.session.read_line("\r\nPress Enter...")
+                await self.session.read_line('\r\n' + label('terminal.ui.press_enter_ellipsis', 'Press Enter...'))
                 return
 
             async def render_header():
-                await self.session.write(banner('Internet Mail Inbox', _w))
+                await self.session.write(banner(title, _w))
                 await self.session.write(
-                    f"  {FG['cyan']}{BOLD}{'':2}{'Subject':<{_subj_w}}  "
-                    f"{'From':<24}  {'When':<12}{RESET}\r\n"
+                    f"  {FG['cyan']}{BOLD}{'':2}{label('terminal.list.column.subject', 'Subject'):<{_subj_w}}  "
+                    f"{label('terminal.list.column.from', 'From'):<24}  "
+                    f"{label('terminal.list.column.when', 'When'):<12}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
             def render_row(idx, m, selected):
@@ -1026,10 +1062,10 @@ class BBSMenuUI:
                         f"{FG['gry']}{ts}{RESET}")
 
             def render_hint(s, tot):
-                return (f"  {FG['cyan']}{s+1}/{tot}{RESET} "
-                        f"{FG['cyan']}Up/Dn{RESET}=Move  {FG['cyan']}Enter{RESET}=Read  "
-                        f"{FG['cyan']}R{RESET}=Reply  {FG['cyan']}D{RESET}=Delete  "
-                        f"{FG['cyan']}Q{RESET}=Back")
+                navigation = _list_hotkeys(
+                    self.session, ('Up/Dn', 'Move'), ('Enter', 'Read'),
+                    ('R', 'Reply'), ('D', 'Delete'), ('Q', 'Back'))
+                return f"  {FG['cyan']}{s+1}/{tot}{RESET} {navigation}"
 
             result = await self._rss_lightbar(
                 i_list, render_header, render_row, render_hint,
@@ -1052,11 +1088,13 @@ class BBSMenuUI:
                 await self.session.write("\r\n" + "═" * _w + "\r\n")
                 ts = fmt_eastern(when, '%Y-%m-%d %H:%M', '?')
                 if warn:
-                    for wl in self._wrap_text(warn, _w - 2):
+                    for wl in self._wrap_text(label('terminal.list.mail.unverified', warn), _w - 2):
                         await self.session.write(f"  {FG['red']}{BOLD}{wl}{RESET}\r\n")
                 await self.session.write(
-                    f"  From: {who}\r\n  {terminal_label(self.session, 'terminal.copy.subject', 'Subject:')} {subj or '(no subject)'}\r\n"
-                    f"  Date: {ts}\r\n")
+                    f"  {label('terminal.list.column.from', 'From')}: {who}\r\n"
+                    f"  {label('terminal.copy.subject', 'Subject:')} "
+                    f"{subj or label('terminal.list.no_subject', '(no subject)')}\r\n"
+                    f"  {label('terminal.list.column.date', 'Date')}: {ts}\r\n")
                 await self.session.write("─" * _w + "\r\n")
                 display = []
                 for raw_line, quoted in display_lines(body or ''):
@@ -1085,7 +1123,7 @@ class BBSMenuUI:
                         db.session.delete(m)
                         db.session.commit()
                 i_list.pop(sel)
-                await self.session.write("\r\nDeleted.\r\n")
+                await self.session.write('\r\n' + label('terminal.screen.deleted', 'Deleted.') + '\r\n')
                 if not i_list:
                     return
                 sel = min(sel, len(i_list) - 1)
@@ -1109,6 +1147,7 @@ class BBSMenuUI:
         from anetbbs.msp.client import send_msp
         from anetbbs.msp.protocol import MSP_DEFAULT_PORT
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
+        label = partial(terminal_label, self.session)
         my_id = self.session.user['id']
 
         with _app().app_context():
@@ -1146,8 +1185,9 @@ class BBSMenuUI:
             async def render_header():
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.inter_bbs_instant_messages', 'Inter-BBS Instant Messages'), _w))
                 await self.session.write(
-                    f"  {FG['cyan']}{BOLD}{'':2}{'From':<18}  {'When':<12}  "
-                    f"{'Preview':<{_prev_w}}{RESET}\r\n"
+                    f"  {FG['cyan']}{BOLD}{'':2}{label('terminal.list.column.from', 'From'):<18}  "
+                    f"{label('terminal.list.column.when', 'When'):<12}  "
+                    f"{label('terminal.list.column.preview', 'Preview'):<{_prev_w}}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
             def render_row(idx, row, selected):
@@ -1160,10 +1200,10 @@ class BBSMenuUI:
                         f"{FG['gry']}{ts:<12}{RESET}  {preview}")
 
             def render_hint(s, tot):
-                return (f"  {FG['cyan']}{s+1}/{tot}{RESET} "
-                        f"{FG['cyan']}Up/Dn{RESET}=Move  {FG['cyan']}Enter{RESET}=Read  "
-                        f"{FG['cyan']}R{RESET}=Reply  {FG['cyan']}D{RESET}=Delete  "
-                        f"{FG['cyan']}Q{RESET}=Back")
+                navigation = _list_hotkeys(
+                    self.session, ('Up/Dn', 'Move'), ('Enter', 'Read'),
+                    ('R', 'Reply'), ('D', 'Delete'), ('Q', 'Back'))
+                return f"  {FG['cyan']}{s+1}/{tot}{RESET} {navigation}"
 
             result = await self._rss_lightbar(
                 rows, render_header, render_row, render_hint,
@@ -1185,7 +1225,10 @@ class BBSMenuUI:
                 await self.session.write('\x1b[2J\x1b[H')
                 await self.session.write("\r\n" + "═" * _w + "\r\n")
                 ts = fmt_eastern(when, '%Y-%m-%d %H:%M', '?')
-                await self.session.write(f"  From: {who}\r\n  Host: {host}\r\n  Date: {ts}\r\n")
+                await self.session.write(
+                    f"  {label('terminal.list.column.from', 'From')}: {who}\r\n"
+                    f"  {label('terminal.list.column.host', 'Host')}: {host}\r\n"
+                    f"  {label('terminal.list.column.date', 'Date')}: {ts}\r\n")
                 await self.session.write("─" * _w + "\r\n")
                 await self._page_lines(
                     [self._linkify_url_line(l) for l in self._wrap_text(body or '', _w)])
@@ -1248,6 +1291,7 @@ class BBSMenuUI:
         live 80x24 feedback 2026-09-29 ("this could also use a search
         option at the top, like we offer on the webUI"), directed at
         this exact 99-entry picker screen."""
+        label = partial(terminal_label, self.session)
         from anetbbs.models import BbsDirectoryEntry
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
@@ -1278,12 +1322,12 @@ class BBSMenuUI:
             if not rows:
                 await self.session.write('\x1b[2J\x1b[H')
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.pick_a_bbs', 'Pick a BBS'), ui_width(self.session)))
-                await self.session.write(
-                    f"  {FG['gry']}No matches for \"{search_term}\".{RESET}\r\n\r\n")
-                ans = (await self.session.read_line(
-                    f"  {FG['cyan']}S{RESET}=New search  {FG['cyan']}C{RESET}=Clear  "
-                    f"{FG['cyan']}M{RESET}=Manual entry  {FG['cyan']}Q{RESET}=Cancel: "
-                ) or '').strip().upper()
+                empty = label('terminal.list.search.empty', 'No matches for "{term}".', term=search_term)
+                await self.session.write(f"  {FG['gry']}{empty}{RESET}\r\n\r\n")
+                options = _list_hotkeys(
+                    self.session, ('S', 'New search'), ('C', 'Clear'),
+                    ('M', 'Manual entry'), ('Q', 'Cancel'))
+                ans = (await self.session.read_line(f"  {options}: ") or '').strip().upper()
                 if ans == 'S':
                     search_term = (await self.session.read_line(
                         '  ' + terminal_label(self.session, 'terminal.screen.search_name_hostname_sysop_location_prompt', 'Search name/hostname/sysop/location:') + ' '
@@ -1300,11 +1344,12 @@ class BBSMenuUI:
                 _w = ui_width(self.session)
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.pick_a_bbs', 'Pick a BBS'), _w))
                 if search_term:
-                    await self.session.write(
-                        f"  {FG['gry']}Search: \"{search_term}\" "
-                        f"({len(rows)} of {len(all_rows)}, C=clear){RESET}\r\n")
+                    status = label(
+                        'terminal.list.search.status', 'Search: "{term}" ({shown} of {total}, C=clear)',
+                        term=search_term, shown=len(rows), total=len(all_rows))
+                    await self.session.write(f"  {FG['gry']}{status}{RESET}\r\n")
                 await self.session.write(
-                    f"  {FG['cyan']}{BOLD}{'#':>2}  {'Name':<24}  {'Sysop':<18}  {'Location':<16}{RESET}\r\n"
+                    f"  {FG['cyan']}{BOLD}{'#':>2}  {label('terminal.list.column.name', 'Name'):<24}  {'Sysop':<18}  {label('terminal.list.column.location', 'Location'):<16}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
             def render_row(idx, row, selected):
@@ -1321,10 +1366,10 @@ class BBSMenuUI:
                         f"{FG['dim']}{row['sysop'][:18]:<18}{RESET}  {row['location'][:16]:<16}")
 
             def render_hint(sel, total):
-                return (f"  {FG['cyan']}{sel+1}/{total}{RESET} "
-                        f"{FG['cyan']}Up/Dn{RESET}=move  {FG['cyan']}Enter{RESET}=pick  "
-                        f"{FG['cyan']}S{RESET}=Search  "
-                        f"{FG['cyan']}M{RESET}=Manual entry  {FG['cyan']}Q{RESET}=Cancel")
+                navigation = _list_hotkeys(
+                    self.session, ('Up/Dn', 'move'), ('Enter', 'pick'), ('S', 'Search'),
+                    ('M', 'Manual entry'), ('Q', 'Cancel'))
+                return f"  {FG['cyan']}{sel+1}/{total}{RESET} {navigation}"
 
             result = await self._rss_lightbar(rows, render_header, render_row, render_hint)
             if result[0] == 'enter':
@@ -1347,6 +1392,7 @@ class BBSMenuUI:
         currently-online user there. Returns the picked username, or
         None to fall back to manual entry (probe failed/empty/timed
         out, or the user picked the manual-entry row, or backed out)."""
+        label = partial(terminal_label, self.session)
         from anetbbs.msp.systat import query_systat, parse_systat_response
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
@@ -1381,14 +1427,15 @@ class BBSMenuUI:
 
         async def render_header():
             _w = ui_width(self.session)
-            await self.session.write(banner(f"Online at {bbs_row['hostname']}", _w))
             await self.session.write(
-                f"  {FG['cyan']}{BOLD}{'User':<22}  {'Action':<24}{RESET}\r\n"
+                banner(label('terminal.list.directory.online_at', 'Online at {bbs}', bbs=bbs_row['hostname']), _w))
+            await self.session.write(
+                f"  {FG['cyan']}{BOLD}{label('terminal.list.column.user', 'User'):<22}  {label('terminal.list.column.action', 'Action'):<24}{RESET}\r\n"
                 f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
         def render_row(idx, row, selected):
             if row is MANUAL:
-                text = '[Manual entry -- type user@host]'
+                text = label('terminal.list.directory.manual_handle', '[Manual entry -- type user@host]')
                 if selected:
                     return f"\x1b[0m{FG['yel']}> {text}{RESET}"
                 return f"  {FG['yel']}{text}{RESET}"
@@ -1403,9 +1450,9 @@ class BBSMenuUI:
                     f"{FG['dim']}{row['action'][:24]}{RESET}")
 
         def render_hint(sel, total):
-            return (f"  {FG['cyan']}{sel+1}/{total}{RESET} "
-                    f"{FG['cyan']}Up/Dn{RESET}=move  {FG['cyan']}Enter{RESET}=pick  "
-                    f"{FG['cyan']}Q{RESET}=cancel")
+            navigation = _list_hotkeys(
+                self.session, ('Up/Dn', 'move'), ('Enter', 'pick'), ('Q', 'cancel'))
+            return f"  {FG['cyan']}{sel+1}/{total}{RESET} {navigation}"
 
         result = await self._rss_lightbar(display_rows, render_header, render_row, render_hint)
         if result[0] != 'enter':
@@ -1448,6 +1495,7 @@ class BBSMenuUI:
         just as a standalone read-only browser (Enter shows a full
         detail screen per entry and returns to the list, rather than
         picking-and-continuing into a send flow)."""
+        label = partial(terminal_label, self.session)
         from anetbbs.models import BbsDirectoryEntry
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
@@ -1492,11 +1540,10 @@ class BBSMenuUI:
             if not rows:
                 await self.session.write('\x1b[2J\x1b[H')
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.bbs_directory', 'BBS Directory'), ui_width(self.session)))
-                await self.session.write(
-                    f"  {FG['gry']}No matches for \"{search_term}\".{RESET}\r\n\r\n")
-                ans = (await self.session.read_line(
-                    f"  {FG['cyan']}S{RESET}=New search  {FG['cyan']}C{RESET}=Clear  "
-                    f"{FG['cyan']}Q{RESET}=Back: ") or '').strip().upper()
+                empty = label('terminal.list.search.empty', 'No matches for "{term}".', term=search_term)
+                await self.session.write(f"  {FG['gry']}{empty}{RESET}\r\n\r\n")
+                options = _list_hotkeys(self.session, ('S', 'New search'), ('C', 'Clear'), ('Q', 'Back'))
+                ans = (await self.session.read_line(f"  {options}: ") or '').strip().upper()
                 if ans == 'S':
                     search_term = (await self.session.read_line(
                         '  ' + terminal_label(self.session, 'terminal.screen.search_name_hostname_sysop_location_prompt', 'Search name/hostname/sysop/location:') + ' '
@@ -1509,14 +1556,16 @@ class BBSMenuUI:
 
             async def render_header():
                 _w = ui_width(self.session)
-                await self.session.write(banner('BBS Directory', _w))
-                if search_term:
-                    await self.session.write(
-                        f"  {FG['gry']}Search: \"{search_term}\" "
-                        f"({len(rows)} of {len(all_rows)}, C=clear){RESET}\r\n")
                 await self.session.write(
-                    f"  {FG['cyan']}{BOLD}{'#':>3}  {'Name':<22}  {'Sysop':<16}  "
-                    f"{'Software':<16}  {'Last Seen':<16}{RESET}\r\n"
+                    banner(label('terminal.screen.bbs_directory', 'BBS Directory'), _w))
+                if search_term:
+                    status = label(
+                        'terminal.list.search.status', 'Search: "{term}" ({shown} of {total}, C=clear)',
+                        term=search_term, shown=len(rows), total=len(all_rows))
+                    await self.session.write(f"  {FG['gry']}{status}{RESET}\r\n")
+                await self.session.write(
+                    f"  {FG['cyan']}{BOLD}{'#':>3}  {label('terminal.list.column.name', 'Name'):<22}  {'Sysop':<16}  "
+                    f"{'Software':<16}  {label('terminal.list.column.last_seen', 'Last Seen'):<16}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
             def render_row(idx, row, selected):
@@ -1538,9 +1587,10 @@ class BBSMenuUI:
                         f"{sw[:16]:<16}  {row['last_seen'][:16]:<16}")
 
             def render_hint(s, total):
-                return (f"  {FG['cyan']}{s+1}/{total}{RESET} "
-                        f"{FG['cyan']}Up/Dn{RESET}=move  {FG['cyan']}Enter{RESET}=details  "
-                        f"{FG['cyan']}S{RESET}=Search  {FG['cyan']}Q{RESET}=back")
+                navigation = _list_hotkeys(
+                    self.session, ('Up/Dn', 'move'), ('Enter', 'details'), ('S', 'Search'),
+                    ('Q', 'back'))
+                return f"  {FG['cyan']}{s+1}/{total}{RESET} {navigation}"
 
             result = await self._rss_lightbar(rows, render_header, render_row,
                                               render_hint,
@@ -1651,6 +1701,7 @@ class BBSMenuUI:
         boards, for parity with the boards-list search entry point. The
         old bare "A=apply" hotkey label is now explicit about what it
         applies for (a QWK node), per the same feedback."""
+        label = partial(terminal_label, self.session)
         from anetbbs.models import EchoArea, EchomailNetwork
         from .ansi_ui import banner, prompt as _prompt, FG, RESET, BOLD, ui_width
 
@@ -1707,10 +1758,11 @@ class BBSMenuUI:
 
             async def render_header():
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.echomail_networks', 'Echomail Networks'), _w))
+                apply = label('terminal.list.echo.apply', 'A = Apply for ANotherNetwork QWK node')
                 await self.session.write(
-                    f"  {FG['gry']}A = Apply for ANotherNetwork QWK node{RESET}\r\n"
-                    f"  {FG['cyan']}{BOLD}{'#':>2}  {'Network':<{_net_w}} "
-                    f"{'Type':<6} {'Areas':>5}{RESET}\r\n"
+                    f"  {FG['gry']}{apply}{RESET}\r\n"
+                    f"  {FG['cyan']}{BOLD}{'#':>2}  {label('terminal.list.column.network', 'Network'):<{_net_w}} "
+                    f"{label('terminal.list.column.type', 'Type'):<6} {label('terminal.list.column.areas', 'Areas'):>5}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(50, _w - 4)}{RESET}\r\n")
 
             def render_row(idx, row, selected):
@@ -1731,10 +1783,10 @@ class BBSMenuUI:
                         f"{FG['grn']}{count:5d}{RESET}")
 
             def render_hint(s, tot):
-                return (f"  {FG['cyan']}{s+1}/{tot}{RESET} "
-                        f"{FG['cyan']}Up/Dn{RESET}=Move  {FG['cyan']}Enter{RESET}=Open  "
-                        f"{FG['cyan']}A{RESET}=Apply(QWK Node)  "
-                        f"{FG['cyan']}S{RESET}=Search  {FG['cyan']}Q{RESET}=Back")
+                navigation = _list_hotkeys(
+                    self.session, ('Up/Dn', 'Move'), ('Enter', 'Open'), ('A', 'Apply(QWK Node)'),
+                    ('S', 'Search'), ('Q', 'Back'))
+                return f"  {FG['cyan']}{s+1}/{tot}{RESET} {navigation}"
 
             result = await self._rss_lightbar(
                 net_rows, render_header, render_row, render_hint,
@@ -1756,6 +1808,7 @@ class BBSMenuUI:
     async def _list_network_areas(self, network_id, net_name,
                                    user_level, is_admin):
         """Show areas for one network as a scrollable lightbar."""
+        label = partial(terminal_label, self.session)
         from anetbbs.models import EchoArea, EchomailMessage
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
@@ -1798,8 +1851,8 @@ class BBSMenuUI:
             await self.session.write(banner(net_name, _w))
             await self.session.write(
                 f"  {FG['cyan']}{BOLD}"
-                f"{'#':>3}  {'Tag':<{COL_TAG}} {'Name':<{_cn}} "
-                f"{'Category':<{COL_CAT}} {'Msgs':>5}{RESET}\r\n"
+                f"{'#':>3}  {label('terminal.list.column.tag', 'Tag'):<{COL_TAG}} {label('terminal.list.column.name', 'Name'):<{_cn}} "
+                f"{label('terminal.list.column.category', 'Category'):<{COL_CAT}} {label('terminal.list.column.messages', 'Msgs'):>5}{RESET}\r\n"
                 f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
         def render_row_area(idx, row, selected):
@@ -1812,10 +1865,9 @@ class BBSMenuUI:
                     f"{FG['grn']}{n:>5}{RESET}")
 
         def render_hint_area(sel, total):
-            return (f"  {FG['cyan']}{sel+1}/{total}{RESET}  "
-                    f"{FG['cyan']}Up/Dn PgUp/PgDn{RESET}=scroll  "
-                    f"{FG['cyan']}Enter{RESET}=open  "
-                    f"{FG['cyan']}Q{RESET}=back")
+            navigation = _list_hotkeys(
+                self.session, ('Up/Dn PgUp/PgDn', 'scroll'), ('Enter', 'open'), ('Q', 'back'))
+            return f"  {FG['cyan']}{sel+1}/{total}{RESET}  {navigation}"
 
         last_sel = 0
         while True:
@@ -2228,6 +2280,7 @@ class BBSMenuUI:
         of starting at the top of the list -- used by search_messages()
         so a matching echomail hit opens with that message already
         highlighted rather than making the caller scroll to find it."""
+        label = partial(terminal_label, self.session)
         from anetbbs.models import EchomailMessage, EchoArea
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
@@ -2265,8 +2318,8 @@ class BBSMenuUI:
             await self.session.write(banner(tag, _w))
             await self.session.write(
                 f"  {FG['cyan']}{BOLD}"
-                f"{'#':>3}  {'Subject':<{_cs}} "
-                f"{'From':<{COL_FROM}} {'Date':<5}{RESET}\r\n"
+                f"{'#':>3}  {label('terminal.list.column.subject', 'Subject'):<{_cs}} "
+                f"{label('terminal.list.column.from', 'From'):<{COL_FROM}} {label('terminal.list.column.date', 'Date'):<5}{RESET}\r\n"
                 f"  {FG['gry']}{'─' * max(74, _w - 4)}{RESET}\r\n")
 
         def render_row_msg(idx, row, selected):
@@ -2277,7 +2330,7 @@ class BBSMenuUI:
             # an inbound message's subject/from_name) -- strip before
             # they land in this lightbar row. See _strip_untrusted()'s
             # module-level docstring for the finding.
-            safe_subj = _strip_untrusted_raw_cp437(subj or '(no subject)')
+            safe_subj = _strip_untrusted_raw_cp437(subj) or label('terminal.list.no_subject', '(no subject)')
             safe_who = _strip_untrusted_raw_cp437(who or '?')
             return (f"  {FG['yel']}{idx+1:>3}{RESET}  "
                     f"{s_col}{safe_subj[:COL_SUBJ]:<{COL_SUBJ}}{RESET} "
@@ -2285,10 +2338,9 @@ class BBSMenuUI:
                     f"{FG['cyan']}{ts:<5}{RESET}")
 
         def render_hint_msgs(sel, total):
-            return (f"  {FG['cyan']}{sel+1}/{total}{RESET}  "
-                    f"{FG['cyan']}Up/Dn PgUp/PgDn{RESET}=scroll  "
-                    f"{FG['cyan']}Enter{RESET}=read  "
-                    f"{FG['cyan']}Q{RESET}=back")
+            navigation = _list_hotkeys(
+                self.session, ('Up/Dn PgUp/PgDn', 'scroll'), ('Enter', 'read'), ('Q', 'back'))
+            return f"  {FG['cyan']}{sel+1}/{total}{RESET}  {navigation}"
 
         last_sel = 0
         if jump_to_msg_id is not None:
@@ -3077,7 +3129,7 @@ class BBSMenuUI:
                             or not os.path.isfile(source)):
                         raise UploadError('File is no longer available.', 'files.area.missing', 404)
                     size = os.path.getsize(source)
-                    ok, message = check_quota(user, size)
+                    ok, message = check_quota(user, size, translate=partial(terminal_label, self.session))
                     if not ok:
                         raise UploadError(message, 'files.intake.quota', 429)
                     directory = tempfile.mkdtemp(prefix='.download-', dir=_private_directory())
@@ -3147,7 +3199,7 @@ class BBSMenuUI:
             # the batch here rather than check-and-skip each one. Wrapped
             # in app_context() like every other DB-touching block here.
             with _app().app_context():
-                quota_ok, quota_msg = check_quota(self.session.user, size)
+                quota_ok, quota_msg = check_quota(self.session.user, size, translate=text)
             if not quota_ok:
                 stopped = text('terminal.transfer.batch_stopped', 'Stopping batch -- {count} file(s) not sent.',
                                count=len(files) - idx + 1)
@@ -3282,7 +3334,7 @@ class BBSMenuUI:
         from .file_quota import check_quota, consume_quota
         quota_size = size if isinstance(size, int) else 0
         with _app().app_context():
-            quota_ok, quota_msg = check_quota(self.session.user, quota_size)
+            quota_ok, quota_msg = check_quota(self.session.user, quota_size, translate=text)
         if not quota_ok:
             await self.session.write(f"\r\n{FG['red']}{quota_msg}{RESET}\r\n")
             await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
@@ -3661,8 +3713,9 @@ class BBSMenuUI:
                 await self.session.write(banner(title, ui_width(self.session)))
 
             def render_hint(sel, total):
-                return (f"  {FG['cyan']}{sel+1}/{total}{RESET} "
-                        f"{FG['cyan']}Up/Dn{RESET}=move  "
+                navigation = _list_hotkeys(self.session, ('Up/Dn', 'move'))
+                spacing = terminal_label(self.session, 'terminal.list.key.separator', '  ')
+                return (f"  {FG['cyan']}{sel+1}/{total}{RESET} {navigation}{spacing}"
                         + render_hint_extra(sel, total))
 
             result = await self._rss_lightbar(rows, render_header, render_row,
@@ -3703,8 +3756,8 @@ class BBSMenuUI:
             return f"  {FG['grn']}{row[0]}{RESET}"
 
         def render_hint(sel, total):
-            return (f"  {FG['cyan']}{sel+1}/{total}{RESET} "
-                    f"{FG['cyan']}Enter{RESET}=pick  {FG['cyan']}Q{RESET}=cancel")
+            navigation = _list_hotkeys(self.session, ('Enter', 'pick'), ('Q', 'cancel'))
+            return f"  {FG['cyan']}{sel+1}/{total}{RESET} {navigation}"
 
         result = await self._rss_lightbar(choices, render_header, render_row, render_hint)
         if result[0] == 'enter':
@@ -3997,6 +4050,7 @@ class BBSMenuUI:
     # ── RSS main screens ─────────────────────────────────────────────
     async def show_rss(self):
         """RSS feed list with arrow-key lightbar."""
+        label = partial(terminal_label, self.session)
         from anetbbs.models import RssFeed, RssItem, RssReadStatus, db
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
         from sqlalchemy import func
@@ -4061,8 +4115,8 @@ class BBSMenuUI:
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.rss_reader', 'RSS Reader'), _w))
                 await self.session.write(
                     f"  {FG['cyan']}{BOLD}"
-                    f"{'#':>2}  {'Feed':<{_cw}}  {'Category':<10}  "
-                    f"{'Items':>5}  {'Unread':>6}{RESET}\r\n"
+                    f"{'#':>2}  {label('terminal.list.column.feed', 'Feed'):<{_cw}}  {label('terminal.list.column.category', 'Category'):<10}  "
+                    f"{label('terminal.list.column.items', 'Items'):>5}  {label('terminal.list.column.unread', 'Unread'):>6}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
             def render_row_rss(idx, row, selected):
@@ -4077,12 +4131,10 @@ class BBSMenuUI:
 
             def render_hint_rss(sel, total):
                 n = f"{FG['cyan']}{sel+1}/{total}{RESET} "
-                return (f"  {n}"
-                        f"{FG['cyan']}Up/Dn{RESET}=move  "
-                        f"{FG['cyan']}Enter{RESET}=open  "
-                        f"{FG['cyan']}A{RESET}=River  "
-                        f"{FG['cyan']}M{RESET}=mark all read  "
-                        f"{FG['cyan']}Q{RESET}=back")
+                navigation = _list_hotkeys(
+                    self.session, ('Up/Dn', 'move'), ('Enter', 'open'), ('A', 'River'),
+                    ('M', 'mark all read'), ('Q', 'back'))
+                return f"  {n}{navigation}"
 
             result = await self._rss_lightbar(
                 feed_rows, render_header_rss, render_row_rss, render_hint_rss,
@@ -4193,6 +4245,7 @@ class BBSMenuUI:
 
     async def _rss_feed_items(self, feed_id, feed_name):
         """Item list for one feed — arrow-key lightbar."""
+        label = partial(terminal_label, self.session)
         from anetbbs.models import RssItem, RssReadStatus, db
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
@@ -4218,7 +4271,7 @@ class BBSMenuUI:
                         r[0] for r in db.session.query(RssReadStatus.item_id)
                         .filter(RssReadStatus.user_id == uid,
                                 RssReadStatus.item_id.in_(iids)).all())
-                rows = [(i.id, i.title or '(no title)',
+                rows = [(i.id, i.title or label('terminal.list.no_title', '(no title)'),
                          i.published_at, i.id not in read_ids)
                         for i in all_items]
 
@@ -4230,7 +4283,7 @@ class BBSMenuUI:
                 await self.session.write(banner(feed_name[:36], _w))
                 await self.session.write(
                     f"  {FG['cyan']}{BOLD}"
-                    f"{'':>4}{'Date':>5}  {'Title':<{_tw}}{RESET}\r\n"
+                    f"{'':>4}{label('terminal.list.column.date', 'Date'):>5}  {label('terminal.list.column.title', 'Title'):<{_tw}}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(74, _w - 4)}{RESET}\r\n")
 
             def render_row_items(idx, row, selected):
@@ -4246,12 +4299,11 @@ class BBSMenuUI:
             def render_hint_items(sel, total):
                 _, _, _, is_unread = rows[sel]
                 n = f"{FG['cyan']}{sel+1}/{total}{RESET} "
-                new_lbl = (f" {FG['yel']}[NEW]{RESET}" if is_unread else '')
-                return (f"  {n}"
-                        f"{FG['cyan']}Up/Dn{RESET}=move  "
-                        f"{FG['cyan']}Enter{RESET}=read{new_lbl}  "
-                        f"{FG['cyan']}M{RESET}=mark feed read  "
-                        f"{FG['cyan']}Q{RESET}=back")
+                new_lbl = f" {FG['yel']}{label('terminal.list.rss.new', '[NEW]')}{RESET}" if is_unread else ''
+                navigation = _list_hotkeys(
+                    self.session, ('Up/Dn', 'move'), ('Enter', 'read'), ('M', 'mark feed read'),
+                    ('Q', 'back'))
+                return f"  {n}{navigation}{new_lbl}"
 
             result = await self._rss_lightbar(
                 rows, render_header_items, render_row_items, render_hint_items,
@@ -4498,6 +4550,7 @@ class BBSMenuUI:
 
     async def _rss_river(self):
         """Combined all-feeds river — arrow-key lightbar."""
+        label = partial(terminal_label, self.session)
         from anetbbs.models import RssItem, RssFeed, RssReadStatus, db
         from .ansi_ui import banner, FG, RESET, BOLD, ui_width
 
@@ -4528,7 +4581,7 @@ class BBSMenuUI:
                         r[0] for r in db.session.query(RssReadStatus.item_id)
                         .filter(RssReadStatus.user_id == uid,
                                 RssReadStatus.item_id.in_(iids)).all())
-                rows = [(i.id, i.title or '(no title)',
+                rows = [(i.id, i.title or label('terminal.list.no_title', '(no title)'),
                          i.feed.name, i.published_at,
                          i.id not in read_ids)
                         for i in all_items]
@@ -4539,7 +4592,7 @@ class BBSMenuUI:
                 await self.session.write(banner(terminal_label(self.session, 'terminal.screen.rss_river_all_feeds', 'RSS River — All Feeds'), _w))
                 await self.session.write(
                     f"  {FG['cyan']}{BOLD}"
-                    f"{'':>4}{'Date':>5}  {'Feed':<14}  {'Title':<{_title_w}}{RESET}\r\n"
+                    f"{'':>4}{label('terminal.list.column.date', 'Date'):>5}  {label('terminal.list.column.feed', 'Feed'):<14}  {label('terminal.list.column.title', 'Title'):<{_title_w}}{RESET}\r\n"
                     f"  {FG['gry']}{'─' * max(74, _w - 4)}{RESET}\r\n")
 
             def render_row_river(idx, row, selected):
@@ -4556,12 +4609,11 @@ class BBSMenuUI:
             def render_hint_river(sel, total):
                 _, _, _, _, is_unread = rows[sel]
                 n = f"{FG['cyan']}{sel+1}/{total}{RESET} "
-                new_lbl = (f" {FG['yel']}[NEW]{RESET}" if is_unread else '')
-                return (f"  {n}"
-                        f"{FG['cyan']}Up/Dn{RESET}=move  "
-                        f"{FG['cyan']}Enter{RESET}=read{new_lbl}  "
-                        f"{FG['cyan']}M{RESET}=mark all read  "
-                        f"{FG['cyan']}Q{RESET}=back")
+                new_lbl = f" {FG['yel']}{label('terminal.list.rss.new', '[NEW]')}{RESET}" if is_unread else ''
+                navigation = _list_hotkeys(
+                    self.session, ('Up/Dn', 'move'), ('Enter', 'read'), ('M', 'mark all read'),
+                    ('Q', 'back'))
+                return f"  {n}{navigation}{new_lbl}"
 
             result = await self._rss_lightbar(
                 rows, render_header_river, render_row_river, render_hint_river,
@@ -5306,6 +5358,7 @@ BBSMenuUI.send_internet_mail = _send_internet_mail
 
 async def _compose_echomail(self):
     """Compose an echomail — network-first, then area, then message."""
+    label = partial(terminal_label, self.session)
     from anetbbs.models import (db, EchoArea, EchomailMessage,
                                 EchomailNetwork, maybe_tag_ansi_subject)
     from .ansi_ui import banner, footer, prompt as _prompt, FG, RESET, BOLD, ui_width
@@ -5393,7 +5446,8 @@ async def _compose_echomail(self):
 
         if not a_list:
             await self.session.write('\x1b[2J\x1b[H')
-            await self.session.write(banner(f'Compose — {net_name}', ui_width(self.session)))
+            await self.session.write(
+                banner(label('terminal.list.echo.compose', 'Compose — {name}', name=net_name), ui_width(self.session)))
             await self.session.write(
                 f"  {FG['gry']}{terminal_label(self.session, 'terminal.copy.network_empty', 'No areas in this network.')}{RESET}\r\n")
             await self.session.read_line(f"  {FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
@@ -5412,10 +5466,10 @@ async def _compose_echomail(self):
             # corrupting subsequent rows once a partial-redraw (after
             # scrolling) didn't fully overwrite the wrapped-in fragments.
             _nw = max(24, _w - 38)
-            await self.session.write(banner(f'Compose — {net_name}', _w))
+            await self.session.write(banner(label('terminal.list.echo.compose', 'Compose — {name}', name=net_name), _w))
             await self.session.write(
-                f"  {FG['cyan']}{BOLD}{'#':>3}  {'Tag':<{COL_TAG}} "
-                f"{'Name':<{_nw}} {'Category':<10}{RESET}\r\n"
+                f"  {FG['cyan']}{BOLD}{'#':>3}  {label('terminal.list.column.tag', 'Tag'):<{COL_TAG}} "
+                f"{label('terminal.list.column.name', 'Name'):<{_nw}} {label('terminal.list.column.category', 'Category'):<10}{RESET}\r\n"
                 f"  {FG['gry']}{'─' * max(70, _w - 4)}{RESET}\r\n")
 
         def render_row_carea(idx, row, selected):
@@ -5436,10 +5490,9 @@ async def _compose_echomail(self):
                     f"{FG['gry']}{cat[:10]:<10}{RESET}")
 
         def render_hint_carea(sel, total):
-            return (f"  {FG['cyan']}{sel+1}/{total}{RESET}  "
-                    f"{FG['cyan']}Up/Dn PgUp/PgDn{RESET}=scroll  "
-                    f"{FG['cyan']}Enter{RESET}=pick  "
-                    f"{FG['cyan']}Q{RESET}=back")
+            navigation = _list_hotkeys(
+                self.session, ('Up/Dn PgUp/PgDn', 'scroll'), ('Enter', 'pick'), ('Q', 'back'))
+            return f"  {FG['cyan']}{sel+1}/{total}{RESET}  {navigation}"
 
         result = await self._rss_lightbar(
             a_list, render_header_carea, render_row_carea, render_hint_carea)
@@ -5461,14 +5514,15 @@ async def _compose_echomail(self):
     if name_error:
         _w = ui_width(self.session)
         await self.session.write('\x1b[2J\x1b[H')
-        await self.session.write(banner(f'Compose — {area_tag}', _w))
+        await self.session.write(banner(label('terminal.list.echo.compose', 'Compose — {name}', name=area_tag), _w))
         await self.session.write(f"\r\n  {FG['red']}{name_error}{RESET}\r\n")
         await self.session.read_line(f"\r\n{FG['cyan']}{terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')}{RESET}")
         return
 
     # ── Step 3: compose the message ──────────────────────────────────
     await self.session.write('\x1b[2J\x1b[H')
-    await self.session.write(banner(f'Compose — {area_tag}', ui_width(self.session)))
+    await self.session.write(
+        banner(label('terminal.list.echo.compose', 'Compose — {name}', name=area_tag), ui_width(self.session)))
     await self.session.write(
         f"  {FG['gry']}Area: {FG['wht']}{area_name}{RESET}\r\n\r\n")
 
@@ -5856,6 +5910,7 @@ async def _list_threads_v2(self, board_id, board_name):
     selection at Jerry's request, 2026-09-29 -- matches the file-area
     browser conversion, same _rss_lightbar widget the BBS directory and
     file pickers already use)."""
+    label = partial(terminal_label, self.session)
     from anetbbs.models import Post, User, BoardLastRead, db
     from .ansi_ui import banner, FG, RESET, BOLD, ui_width
     sel = 0
@@ -5911,8 +5966,8 @@ async def _list_threads_v2(self, board_id, board_name):
         async def render_header():
             await self.session.write(banner(board_name, _w))
             await self.session.write(
-                f"  {FG['cyan']}{BOLD}{'Rep':<5}{'Subject':<{_subj_w}}  "
-                f"{'Author':<14}{'When':<12}{RESET}\r\n"
+                f"  {FG['cyan']}{BOLD}{label('terminal.list.column.replies', 'Rep'):<5}{label('terminal.list.column.subject', 'Subject'):<{_subj_w}}  "
+                f"{label('terminal.list.column.author', 'Author'):<14}{label('terminal.list.column.when', 'When'):<12}{RESET}\r\n"
                 f"  {FG['gry']}{'─' * max(72, _w - 4)}{RESET}\r\n")
 
         def render_row(idx, t, selected):
@@ -5925,9 +5980,10 @@ async def _list_threads_v2(self, board_id, board_name):
                     f"{FG['gry']}{ts}{RESET}")
 
         def render_hint(s, tot):
-            return (f"  {FG['cyan']}{s+1}/{tot}{RESET} "
-                    f"{FG['cyan']}Up/Dn{RESET}=Move  {FG['cyan']}Enter{RESET}=Read  "
-                    f"{FG['cyan']}N{RESET}=New  {FG['cyan']}Q{RESET}=Back")
+            navigation = _list_hotkeys(
+                self.session, ('Up/Dn', 'Move'), ('Enter', 'Read'), ('N', 'New'),
+                ('Q', 'Back'))
+            return f"  {FG['cyan']}{s+1}/{tot}{RESET} {navigation}"
 
         result = await self._rss_lightbar(
             t_list, render_header, render_row, render_hint,
@@ -6467,8 +6523,9 @@ async def _sysop_bulletins(self):
         return f"  {pin} {FG['wht']}{bid:>4}{RESET}  {ts}  {FG['grn']}{title[:50]}{RESET}"
 
     def render_hint_extra(sel, total):
-        return (f"{FG['cyan']}P{RESET}=toggle pin  {FG['cyan']}X{RESET}=purge expired  "
-                f"{FG['cyan']}D{RESET}=delete  {FG['cyan']}Q{RESET}=back")
+        return _list_hotkeys(self.session,
+            ('P', 'toggle pin'), ('X', 'purge expired'),
+            ('D', 'delete'), ('Q', 'back'))
 
     async def _toggle_pin(ui, row):
         bid = row[0]
@@ -6499,9 +6556,9 @@ async def _sysop_bulletins(self):
                     db.session.commit()
 
     await self._sysop_record_list(
-        'Bulletins', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.bulletins.title', 'Bulletins'), _fetch_rows, render_row, render_hint_extra,
         actions={'P': _toggle_pin, 'X': _purge_expired, 'D': _delete},
-        empty_msg='No bulletins yet.')
+        empty_msg=terminal_label(self.session, 'terminal.list.bulletins.empty', 'No bulletins yet.'))
 BBSMenuUI.sysop_bulletins = _sysop_bulletins
 
 
@@ -6524,7 +6581,9 @@ async def _sysop_echomail_networks(self):
         return f"  [{mark}] {FG['wht']}{nid:>3}{RESET}  {FG['grn']}{name[:30]:<30}{RESET} {FG['dim']}{ntype}{RESET}"
 
     def render_hint_extra(sel, total):
-        return f"{FG['cyan']}T{RESET}=toggle active  {FG['cyan']}Enter{RESET}=areas  {FG['cyan']}Q{RESET}=back"
+        return _list_hotkeys(self.session,
+            ('T', 'toggle active'), ('Enter', 'areas'),
+            ('Q', 'back'))
 
     async def _toggle(ui, row):
         nid = row[0]
@@ -6538,9 +6597,9 @@ async def _sysop_echomail_networks(self):
         await ui._sysop_echomail_areas(row[0], row[1])
 
     await self._sysop_record_list(
-        'Echomail Networks', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.networks.title', 'Echomail Networks'), _fetch_rows, render_row, render_hint_extra,
         actions={'T': _toggle, 'ENTER': _open_areas},
-        empty_msg='No echomail networks configured.')
+        empty_msg=terminal_label(self.session, 'terminal.list.networks.empty', 'No echomail networks configured.'))
 BBSMenuUI.sysop_echomail_networks = _sysop_echomail_networks
 
 
@@ -6563,8 +6622,9 @@ async def _sysop_echomail_areas(self, network_id, network_name):
                 f"{FG['grn']}{tag[:35]:<35}{RESET} {FG['dim']}{total:>6} msgs{RESET}")
 
     def render_hint_extra(sel, total):
-        return (f"{FG['cyan']}T{RESET}=toggle active  {FG['cyan']}S{RESET}=toggle subscribed  "
-                f"{FG['cyan']}Q{RESET}=back")
+        return _list_hotkeys(self.session,
+            ('T', 'toggle active'), ('S', 'toggle subscribed'),
+            ('Q', 'back'))
 
     async def _toggle_active(ui, row):
         aid = row[0]
@@ -6583,9 +6643,9 @@ async def _sysop_echomail_areas(self, network_id, network_name):
                 db.session.commit()
 
     await self._sysop_record_list(
-        f'Areas: {network_name}', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.areas.title', 'Areas: {network}', network=network_name), _fetch_rows, render_row, render_hint_extra,
         actions={'T': _toggle_active, 'S': _toggle_sub},
-        empty_msg='No areas on this network.')
+        empty_msg=terminal_label(self.session, 'terminal.list.areas.empty', 'No areas on this network.'))
 BBSMenuUI._sysop_echomail_areas = _sysop_echomail_areas
 
 
@@ -6606,7 +6666,7 @@ async def _sysop_qwk_requests(self):
                 f"{FG['cyan']}{pid:<8}{RESET} {FG['dim']}{sysop[:20]}{RESET}")
 
     def render_hint_extra(sel, total):
-        return f"{FG['cyan']}A{RESET}=approve  {FG['cyan']}X{RESET}=deny  {FG['cyan']}Q{RESET}=back"
+        return _list_hotkeys(self.session, ('A', 'approve'), ('X', 'deny'), ('Q', 'back'))
 
     async def _approve(ui, row):
         import secrets, string
@@ -6652,9 +6712,9 @@ async def _sysop_qwk_requests(self):
                 db.session.commit()
 
     await self._sysop_record_list(
-        'QWK Node Requests', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.qwk_requests.title', 'QWK Node Requests'), _fetch_rows, render_row, render_hint_extra,
         actions={'A': _approve, 'X': _deny},
-        empty_msg='No pending QWK node requests.')
+        empty_msg=terminal_label(self.session, 'terminal.list.qwk_requests.empty', 'No pending QWK node requests.'))
 BBSMenuUI.sysop_qwk_requests = _sysop_qwk_requests
 
 
@@ -6675,7 +6735,7 @@ async def _sysop_bad_areas(self):
                 f"{FG['cyan']}x{count:<4}{RESET} {FG['dim']}{sample[:20]}{RESET}")
 
     def render_hint_extra(sel, total):
-        return f"{FG['cyan']}D{RESET}=dismiss  {FG['cyan']}Q{RESET}=back"
+        return _list_hotkeys(self.session, ('D', 'dismiss'), ('Q', 'back'))
 
     async def _dismiss(ui, row):
         rid = row[0]
@@ -6686,9 +6746,9 @@ async def _sysop_bad_areas(self):
                 db.session.commit()
 
     await self._sysop_record_list(
-        'Bad Areas (unrecognized tags)', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.bad_areas.title', 'Bad Areas (unrecognized tags)'), _fetch_rows, render_row, render_hint_extra,
         actions={'D': _dismiss},
-        empty_msg='No bad-area reports.')
+        empty_msg=terminal_label(self.session, 'terminal.list.bad_areas.empty', 'No bad-area reports.'))
 BBSMenuUI.sysop_bad_areas = _sysop_bad_areas
 
 
@@ -6712,18 +6772,20 @@ async def _sysop_echomail(self):
     # itself as the universal quit key, so a displayed "[Q]" hotkey would
     # be misleading (pressing Q always exits, never opens a row). Enter
     # + arrow navigation only, same convention as _ebook_pick_from_list.
-    qwk_requests_label = 'QWK Node Requests'
+    label = partial(terminal_label, self.session)
+    qwk_requests_label = label('terminal.list.qwk_requests.title', 'QWK Node Requests')
     try:
         with _app().app_context():
             from anetbbs.models import HubIdentity
             if HubIdentity.query.count() > 1:
-                qwk_requests_label = 'QWK Node Requests (default hub identity only)'
+                qwk_requests_label = label(
+                    'terminal.list.qwk_requests.default_hub', 'QWK Node Requests (default hub identity only)')
     except Exception:
         pass
     rows = [
-        ('Networks / Areas', self.sysop_echomail_networks),
+        (label('terminal.list.networks.areas_menu', 'Networks / Areas'), self.sysop_echomail_networks),
         (qwk_requests_label, self.sysop_qwk_requests),
-        ('Bad Areas', self.sysop_bad_areas),
+        (label('terminal.list.bad_areas.menu', 'Bad Areas'), self.sysop_bad_areas),
     ]
 
     async def render_header():
@@ -6734,8 +6796,8 @@ async def _sysop_echomail(self):
         return f"  {FG['grn']}{idx+1}. {label}{RESET}"
 
     def render_hint(sel, total):
-        return (f"  {FG['cyan']}{sel+1}/{total}{RESET} {FG['cyan']}Enter{RESET}=open  "
-                f"{FG['cyan']}Q{RESET}=back")
+        navigation = _list_hotkeys(self.session, ('Enter', 'open'), ('Q', 'back'))
+        return f"  {FG['cyan']}{sel+1}/{total}{RESET} {navigation}"
 
     while True:
         result = await self._rss_lightbar(rows, render_header, render_row, render_hint)
@@ -6773,8 +6835,9 @@ async def _sysop_games(self):
                 f"node {FG['cyan']}{node}{RESET}  since {FG['dim']}{ts}{RESET}")
 
     def render_hint_extra(sel, total):
-        return (f"{FG['cyan']}D{RESET}=disconnect  {FG['cyan']}R{RESET}=reset TW2002 universe  "
-                f"{FG['cyan']}Q{RESET}=back")
+        return _list_hotkeys(self.session,
+            ('D', 'disconnect'), ('R', 'reset TW2002 universe'),
+            ('Q', 'back'))
 
     async def _disconnect(ui, row):
         sid = row[0]
@@ -6833,9 +6896,9 @@ async def _sysop_games(self):
         await _reset_tw2(self, None)
         return
     await self._sysop_record_list(
-        'Active Game Sessions', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.games.title', 'Active Game Sessions'), _fetch_rows, render_row, render_hint_extra,
         actions={'D': _disconnect, 'R': _reset_tw2},
-        empty_msg='No active game sessions.')
+        empty_msg=terminal_label(self.session, 'terminal.list.games.empty', 'No active game sessions.'))
 BBSMenuUI.sysop_games = _sysop_games
 
 
@@ -6858,7 +6921,7 @@ async def _sysop_wall(self):
         return f"  {FG['wht']}{pid:>4}{RESET}  {FG['grn']}{uname[:15]:<15}{RESET}{tag} {clean[:40]}"
 
     def render_hint_extra(sel, total):
-        return f"{FG['cyan']}D{RESET}=delete  {FG['cyan']}Q{RESET}=back"
+        return _list_hotkeys(self.session, ('D', 'delete'), ('Q', 'back'))
 
     async def _delete(ui, row):
         pid = row[0]
@@ -6869,9 +6932,9 @@ async def _sysop_wall(self):
                 db.session.commit()
 
     await self._sysop_record_list(
-        'Wall Moderation', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.wall.title', 'Wall Moderation'), _fetch_rows, render_row, render_hint_extra,
         actions={'D': _delete},
-        empty_msg='No wall posts.')
+        empty_msg=terminal_label(self.session, 'terminal.list.wall.empty', 'No wall posts.'))
 BBSMenuUI.sysop_wall = _sysop_wall
 
 
@@ -6906,7 +6969,7 @@ async def _sysop_file_queue(self):
         return f"  {FG['wht']}{eid:>4}{RESET}  {FG['grn']}{name[:40]:<40}{RESET} {FG['dim']}{kb:>6} KB{RESET}"
 
     def render_hint_extra(sel, total):
-        return f"{FG['cyan']}A{RESET}=approve  {FG['cyan']}X{RESET}=reject  {FG['cyan']}Q{RESET}=back"
+        return _list_hotkeys(self.session, ('A', 'approve'), ('X', 'reject'), ('Q', 'back'))
 
     async def _approve(ui, row):
         def approve():
@@ -6948,9 +7011,9 @@ async def _sysop_file_queue(self):
                 ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
-        'File Upload Queue', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.files.title', 'File Upload Queue'), _fetch_rows, render_row, render_hint_extra,
         actions={'A': _approve, 'X': _reject},
-        empty_msg='No files pending review.')
+        empty_msg=terminal_label(self.session, 'terminal.list.files.empty', 'No files pending review.'))
 BBSMenuUI.sysop_file_queue = _sysop_file_queue
 
 
@@ -7015,9 +7078,9 @@ async def _sysop_events(self):
                 f"{FG['cyan']}{label[:22]:<22}{RESET} {st_color}{status}{RESET}")
 
     def render_hint_extra(sel, total):
-        return (f"{FG['cyan']}T{RESET}=toggle  {FG['cyan']}G{RESET}=run now  "
-                f"{FG['cyan']}N{RESET}=new  {FG['cyan']}X{RESET}=delete  "
-                f"{FG['cyan']}Enter{RESET}=edit  {FG['cyan']}Q{RESET}=back")
+        return _list_hotkeys(self.session,
+            ('T', 'toggle'), ('G', 'run now'), ('N', 'new'),
+            ('X', 'delete'), ('Enter', 'edit'), ('Q', 'back'))
 
     async def _toggle(ui, row):
         eid = row[0]
@@ -7120,11 +7183,11 @@ async def _sysop_events(self):
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
-        'Scheduled Events', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.events.title', 'Scheduled Events'), _fetch_rows, render_row, render_hint_extra,
         actions={'T': _toggle, 'G': _run_now, 'X': _delete,
                  'N': lambda ui, row: _new_or_edit(ui, None),
                  'ENTER': _new_or_edit},
-        empty_msg='No scheduled events. Press N to create one.')
+        empty_msg=terminal_label(self.session, 'terminal.list.events.empty', 'No scheduled events. Press N to create one.'))
 BBSMenuUI.sysop_events = _sysop_events
 
 
@@ -7143,9 +7206,9 @@ async def _sysop_rss_admin(self):
         return f"  [{mark}] {FG['wht']}{fid:>3}{RESET}  {FG['grn']}{name[:28]:<28}{RESET} {FG['dim']}{cat}{RESET}"
 
     def render_hint_extra(sel, total):
-        return (f"{FG['cyan']}T{RESET}=toggle  {FG['cyan']}F{RESET}=refresh now  "
-                f"{FG['cyan']}N{RESET}=new  {FG['cyan']}X{RESET}=delete  "
-                f"{FG['cyan']}Enter{RESET}=edit  {FG['cyan']}Q{RESET}=back")
+        return _list_hotkeys(self.session,
+            ('T', 'toggle'), ('F', 'refresh now'), ('N', 'new'),
+            ('X', 'delete'), ('Enter', 'edit'), ('Q', 'back'))
 
     async def _toggle(ui, row):
         fid = row[0]
@@ -7218,11 +7281,11 @@ async def _sysop_rss_admin(self):
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
-        'RSS Feeds', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.rss.title', 'RSS Feeds'), _fetch_rows, render_row, render_hint_extra,
         actions={'T': _toggle, 'F': _refresh, 'X': _delete,
                  'N': lambda ui, row: _new_or_edit(ui, None),
                  'ENTER': _new_or_edit},
-        empty_msg='No RSS feeds yet. Press N to add one.')
+        empty_msg=terminal_label(self.session, 'terminal.list.rss.empty', 'No RSS feeds yet. Press N to add one.'))
 BBSMenuUI.sysop_rss_admin = _sysop_rss_admin
 
 
@@ -7245,9 +7308,9 @@ async def _sysop_login_modules(self):
                 f"{FG['cyan']}{ev:<7}{RESET} {FG['dim']}{mtype}{RESET}")
 
     def render_hint_extra(sel, total):
-        return (f"{FG['cyan']}T{RESET}=toggle  {FG['cyan']}N{RESET}=new  "
-                f"{FG['cyan']}X{RESET}=delete  {FG['cyan']}Enter{RESET}=edit  "
-                f"{FG['cyan']}Q{RESET}=back")
+        return _list_hotkeys(self.session,
+            ('T', 'toggle'), ('N', 'new'), ('X', 'delete'),
+            ('Enter', 'edit'), ('Q', 'back'))
 
     async def _toggle(ui, row):
         mid = row[0]
@@ -7319,11 +7382,11 @@ async def _sysop_login_modules(self):
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
-        'Login/Logoff Modules', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.login_modules.title', 'Login/Logoff Modules'), _fetch_rows, render_row, render_hint_extra,
         actions={'T': _toggle, 'X': _delete,
                  'N': lambda ui, row: _new_or_edit(ui, None),
                  'ENTER': _new_or_edit},
-        empty_msg='No login/logoff modules yet. Press N to add one.')
+        empty_msg=terminal_label(self.session, 'terminal.list.login_modules.empty', 'No login/logoff modules yet. Press N to add one.'))
 BBSMenuUI.sysop_login_modules = _sysop_login_modules
 
 
@@ -7349,9 +7412,9 @@ async def _sysop_webhooks(self):
                 f"{FG['cyan']}{event:<11}{RESET} {st}")
 
     def render_hint_extra(sel, total):
-        return (f"{FG['cyan']}T{RESET}=toggle  {FG['cyan']}N{RESET}=new  "
-                f"{FG['cyan']}X{RESET}=delete  {FG['cyan']}Enter{RESET}=edit  "
-                f"{FG['cyan']}Q{RESET}=back")
+        return _list_hotkeys(self.session,
+            ('T', 'toggle'), ('N', 'new'), ('X', 'delete'),
+            ('Enter', 'edit'), ('Q', 'back'))
 
     async def _toggle(ui, row):
         wid = row[0]
@@ -7411,11 +7474,11 @@ async def _sysop_webhooks(self):
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
-        'Webhooks', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.webhooks.title', 'Webhooks'), _fetch_rows, render_row, render_hint_extra,
         actions={'T': _toggle, 'X': _delete,
                  'N': lambda ui, row: _new_or_edit(ui, None),
                  'ENTER': _new_or_edit},
-        empty_msg='No webhooks configured. Press N to add one.')
+        empty_msg=terminal_label(self.session, 'terminal.list.webhooks.empty', 'No webhooks configured. Press N to add one.'))
 BBSMenuUI.sysop_webhooks = _sysop_webhooks
 
 
@@ -7476,8 +7539,9 @@ async def _sysop_motd(self):
         return f"  [{mark}] {FG['wht']}{mid:>3}{RESET}  w{weight}  {FG['grn']}{clean[:45]}{RESET}"
 
     def render_hint_extra(sel, total):
-        return (f"{FG['cyan']}T{RESET}=toggle  {FG['cyan']}N{RESET}=new  "
-                f"{FG['cyan']}X{RESET}=delete  {FG['cyan']}Q{RESET}=back")
+        return _list_hotkeys(self.session,
+            ('T', 'toggle'), ('N', 'new'),
+            ('X', 'delete'), ('Q', 'back'))
 
     async def _toggle(ui, row):
         mid = row[0]
@@ -7504,10 +7568,10 @@ async def _sysop_motd(self):
             db.session.commit()
 
     await self._sysop_record_list(
-        'Message of the Day', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.motd.title', 'Message of the Day'), _fetch_rows, render_row, render_hint_extra,
         actions={'T': _toggle, 'X': _delete,
                  'N': lambda ui, row: _new(ui, None)},
-        empty_msg='No MOTD entries yet. Press N to add one.')
+        empty_msg=terminal_label(self.session, 'terminal.list.motd.empty', 'No MOTD entries yet. Press N to add one.'))
 BBSMenuUI.sysop_motd = _sysop_motd
 
 
@@ -7530,8 +7594,7 @@ async def _sysop_pages(self):
         return f"  [{mark}] {FG['wht']}{pid:>4}{RESET}  {ts}  {FG['grn']}{clean[:40]}{RESET}"
 
     def render_hint_extra(sel, total):
-        return (f"{FG['cyan']}A{RESET}=mark answered  {FG['cyan']}R{RESET}=reply  "
-                f"{FG['cyan']}Q{RESET}=back")
+        return _list_hotkeys(self.session, ('A', 'mark answered'), ('R', 'reply'), ('Q', 'back'))
 
     async def _mark_answered(ui, row):
         pid = row[0]
@@ -7563,20 +7626,21 @@ async def _sysop_pages(self):
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
-        'Sysop Pages', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.pages.title', 'Sysop Pages'), _fetch_rows, render_row, render_hint_extra,
         actions={'A': _mark_answered, 'R': _reply},
-        empty_msg='No sysop pages.')
+        empty_msg=terminal_label(self.session, 'terminal.list.pages.empty', 'No sysop pages.'))
 BBSMenuUI.sysop_pages = _sysop_pages
 
 
 async def _sysop_notifications(self):
     """Notifications sub-menu: Webhooks, Broadcast, MOTD, Sysop Pages."""
     from .ansi_ui import banner, FG, RESET, ui_width
+    label = partial(terminal_label, self.session)
     rows = [
-        ('Webhooks',            self.sysop_webhooks),
-        ('Send Broadcast',      self.sysop_broadcast_compose),
-        ('Message of the Day',  self.sysop_motd),
-        ('Sysop Pages',         self.sysop_pages),
+        (label('terminal.list.webhooks.title', 'Webhooks'), self.sysop_webhooks),
+        (label('terminal.list.broadcast.menu', 'Send Broadcast'), self.sysop_broadcast_compose),
+        (label('terminal.list.motd.title', 'Message of the Day'), self.sysop_motd),
+        (label('terminal.list.pages.title', 'Sysop Pages'), self.sysop_pages),
     ]
 
     async def render_header():
@@ -7587,8 +7651,8 @@ async def _sysop_notifications(self):
         return f"  {FG['grn']}{idx+1}. {label}{RESET}"
 
     def render_hint(sel, total):
-        return (f"  {FG['cyan']}{sel+1}/{total}{RESET} {FG['cyan']}Enter{RESET}=open  "
-                f"{FG['cyan']}Q{RESET}=back")
+        navigation = _list_hotkeys(self.session, ('Enter', 'open'), ('Q', 'back'))
+        return f"  {FG['cyan']}{sel+1}/{total}{RESET} {navigation}"
 
     while True:
         result = await self._rss_lightbar(rows, render_header, render_row, render_hint)
@@ -7622,8 +7686,9 @@ async def _sysop_registry(self):
             return f"  [{v}{a}] {FG['wht']}{rid:>4}{RESET}  {FG['grn']}{host[:28]:<28}{RESET} {FG['dim']}{name[:20]}{RESET}"
 
         def render_hint_extra(sel, total):
-            return (f"{FG['cyan']}A{RESET}=approve  {FG['cyan']}X{RESET}=reject  "
-                    f"{FG['cyan']}D{RESET}=delete  {FG['cyan']}Q{RESET}=back")
+            return _list_hotkeys(ui.session,
+                ('A', 'approve'), ('X', 'reject'),
+                ('D', 'delete'), ('Q', 'back'))
 
         async def _approve(u, row):
             rid = row[0]
@@ -7655,9 +7720,9 @@ async def _sysop_registry(self):
                         db.session.commit()
 
         await ui._sysop_record_list(
-            'Registry Entries', _fetch_rows, render_row, render_hint_extra,
+            terminal_label(ui.session, 'terminal.list.registry.title', 'Registry Entries'), _fetch_rows, render_row, render_hint_extra,
             actions={'A': _approve, 'X': _reject, 'D': _delete},
-            empty_msg='No registry entries (this install may not be a hub).')
+            empty_msg=terminal_label(ui.session, 'terminal.list.registry.empty', 'No registry entries (this install may not be a hub).'))
 
     async def _peer_probes(ui):
         def _fetch_rows():
@@ -7673,7 +7738,7 @@ async def _sysop_registry(self):
                     f"{FG['dim']}{host[:24]}{RESET} {FG['cyan']}{online} online{RESET}{err}")
 
         def render_hint_extra(sel, total):
-            return f"{FG['cyan']}P{RESET}=probe now  {FG['cyan']}Q{RESET}=back"
+            return _list_hotkeys(ui.session, ('P', 'probe now'), ('Q', 'back'))
 
         async def _probe(u, row):
             pid = row[0]
@@ -7693,13 +7758,14 @@ async def _sysop_registry(self):
             await u.session.read_line(terminal_label(u.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
         await ui._sysop_record_list(
-            'Peer BBSes', _fetch_rows, render_row, render_hint_extra,
+            terminal_label(ui.session, 'terminal.list.peers.title', 'Peer BBSes'), _fetch_rows, render_row, render_hint_extra,
             actions={'P': _probe},
-            empty_msg='No peer BBSes configured.')
+            empty_msg=terminal_label(ui.session, 'terminal.list.peers.empty', 'No peer BBSes configured.'))
 
+    label = partial(terminal_label, self.session)
     rows = [
-        ('Registry Entries (federation applicants)', _registry_entries),
-        ('Peer BBSes (probe now)',                    _peer_probes),
+        (label('terminal.list.registry.menu', 'Registry Entries (federation applicants)'), _registry_entries),
+        (label('terminal.list.peers.menu', 'Peer BBSes (probe now)'), _peer_probes),
     ]
 
     async def render_header():
@@ -7710,8 +7776,8 @@ async def _sysop_registry(self):
         return f"  {FG['grn']}{idx+1}. {label}{RESET}"
 
     def render_hint(sel, total):
-        return (f"  {FG['cyan']}{sel+1}/{total}{RESET} {FG['cyan']}Enter{RESET}=open  "
-                f"{FG['cyan']}Q{RESET}=back")
+        navigation = _list_hotkeys(self.session, ('Enter', 'open'), ('Q', 'back'))
+        return f"  {FG['cyan']}{sel+1}/{total}{RESET} {navigation}"
 
     while True:
         result = await self._rss_lightbar(rows, render_header, render_row, render_hint)
@@ -7746,7 +7812,7 @@ async def _sysop_callers(self):
         return f"  {FG['dim']}{ts}{RESET}  {FG['grn']}{uname[:18]:<18}{RESET} {FG['gry']}{service}{RESET}{tag}"
 
     def render_hint_extra(sel, total):
-        return f"{FG['cyan']}H{RESET}=toggle hide-sysop setting  {FG['cyan']}Q{RESET}=back"
+        return _list_hotkeys(self.session, ('H', 'toggle hide-sysop setting'), ('Q', 'back'))
 
     async def _toggle_hide_sysop(ui, row):
         import os
@@ -7768,9 +7834,9 @@ async def _sysop_callers(self):
         await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
-        'Caller Log', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.callers.title', 'Caller Log'), _fetch_rows, render_row, render_hint_extra,
         actions={'H': _toggle_hide_sysop},
-        empty_msg='No caller log entries yet.')
+        empty_msg=terminal_label(self.session, 'terminal.list.callers.empty', 'No caller log entries yet.'))
 BBSMenuUI.sysop_callers = _sysop_callers
 
 
@@ -7862,8 +7928,7 @@ async def _sysop_node_monitor(self):
                 f"{FG['gry']}{idle_s:>6}{RESET}")
 
     def render_hint_extra(sel, total):
-        return (f"{FG['cyan']}K{RESET}=kick  {FG['cyan']}M{RESET}=message  "
-                f"{FG['cyan']}Q{RESET}=back")
+        return _list_hotkeys(self.session, ('K', 'kick'), ('M', 'message'), ('Q', 'back'))
 
     async def _do_kick(ui, row):
         slot, uid, uname, *_ = row
@@ -7905,9 +7970,9 @@ async def _sysop_node_monitor(self):
             await ui.session.read_line(terminal_label(ui.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
 
     await self._sysop_record_list(
-        'Node Monitor', _fetch_rows, render_row, render_hint_extra,
+        terminal_label(self.session, 'terminal.list.nodes.title', 'Node Monitor'), _fetch_rows, render_row, render_hint_extra,
         actions={'K': _do_kick, 'M': _do_message},
-        empty_msg='No live nodes right now.')
+        empty_msg=terminal_label(self.session, 'terminal.list.nodes.empty', 'No live nodes right now.'))
 BBSMenuUI.sysop_node_monitor = _sysop_node_monitor
 
 

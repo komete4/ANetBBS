@@ -17,10 +17,10 @@
                 </h3>
             </div>
             <div class="card-body">
-                <p>{{ game.description or 'No description available.' }}</p>
+                <p>{{ game_description or t('games.no_description', 'No description available.') }}</p>
                 <dl class="row small">
                     <dt class="col-sm-4">{{ t('ui.category', 'Category') }}</dt>
-                    <dd class="col-sm-8">{{ game.category | capitalize }}</dd>
+                    <dd class="col-sm-8">{{ category_name }}</dd>
                     <dt class="col-sm-4">{{ t('ui.type', 'Type') }}</dt>
                     <dd class="col-sm-8">
                         {% if game.game_type == 'builtin_web' %}{{ t("gks.web.built_in_web_game", "Built-in Web Game") }}

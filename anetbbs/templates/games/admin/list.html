@@ -12,7 +12,7 @@
             <i class="bi bi-tags"></i> {{ t('ui.categories', 'Categories') }}
         </a>
         <form method="post" action="{{ url_for('games_admin.renumber_games') }}" style="display:inline;"
-              onsubmit="return confirm('Renumber every game? Submenu categories\' games get a clean 1/2/3/... sequence; top-level/inline games get a gapped 10/20/30/... sequence. This changes the number players type to pick a door -- update any hand-made ANSI door-menu art to match afterwards.');">
+              data-confirm-message="{{ t('gks.admin.confirm.renumber_every_game_submenu_categories_games_get_076af48', "Renumber every game? Submenu categories' games get a clean 1/2/3/... sequence; top-level/inline games get a gapped 10/20/30/... sequence. This changes the number players type to pick a door -- update any hand-made ANSI door-menu art to match afterwards.") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-sm btn-primary" title="{{ t('admin.ui.auto_renumber_all_games', 'Auto-renumber all games') }}">
                 <i class="bi bi-sort-numeric-down"></i> {{ t('ui.renumber', 'Renumber') }}
@@ -26,12 +26,7 @@
 
 <p class="small" style="color:#888;">
     <i class="bi bi-info-circle"></i>
-    The <strong>#</strong> column is the exact number a player types in the terminal door menu to
-    pick that game -- it's <code>Sort Order</code>, not a recomputed position, so it only changes
-    when you change it (directly, by dragging, or via Renumber). Safe to hardcode into custom ANSI
-    door-menu art. Drag the <i class="bi bi-grip-vertical"></i> handle to reorder within a category;
-    dropping writes new Sort Order values automatically -- gapped (10/20/30/...) for a top-level or
-    inline category, clean (1/2/3/...) for a <span class="badge" style="background:#003366;color:#88ccff;">{{ t('gks.admin.copy.submenu_ecdcacc', "submenu") }}</span> category.
+    {{ t('gks.admin.game.number_column', 'Column') }} <strong>#</strong> {{ t('gks.admin.copy.column_is_the_exact_number_a_player_types_in_the_termin_2620cb2', "shows the exact number a player types in the terminal door menu to pick that game -- it's") }} <code>{{ t('gks.admin.form.game.sort_order', 'Sort Order') }}</code>{{ t('gks.admin.copy.not_a_recomputed_position_so_it_only_changes_when_you_c_461db4b', ", not a recomputed position, so it only changes when you change it (directly, by dragging, or via Renumber). Safe to hardcode into custom ANSI door-menu art. Drag the") }} <i class="bi bi-grip-vertical"></i> {{ t('gks.admin.copy.handle_to_reorder_within_a_category_dropping_writes_new_e3fa4e0', "handle to reorder within a category; dropping writes new Sort Order values automatically -- gapped (10/20/30/...) for a top-level or inline category, clean (1/2/3/...) for a") }} <span class="badge" style="background:#003366;color:#88ccff;">{{ t('gks.admin.copy.submenu_ecdcacc', "submenu") }}</span>{{ t('gks.admin.copy.category_5a81afe', " category.") }}
 </p>
 
 {% for slug in cat_order %}
@@ -46,15 +41,15 @@
             <strong>{{ cat_label }}</strong>
             <span class="badge" style="background:#333;">{{ cat_games|length }}</span>
             {% if is_submenu %}
-            <span class="badge" style="background:#003366;color:#88ccff;" title="Rendered as a single submenu entry in the terminal door menu">{{ t('gks.admin.copy.submenu_ecdcacc', "submenu") }}</span>
+            <span class="badge" style="background:#003366;color:#88ccff;" title="{{ t('gks.admin.copy.rendered_as_a_single_submenu_entry_in_the_terminal_door_9c6a20e', "Rendered as a single submenu entry in the terminal door menu") }}">{{ t('gks.admin.copy.submenu_ecdcacc', "submenu") }}</span>
             {% endif %}
         </span>
         <form method="post" action="{{ url_for('games_admin.renumber_games') }}"
               onclick="event.stopPropagation();"
-              onsubmit="return confirm('Renumber every game in {{ cat_label }} to a clean {{ "1/2/3/..." if is_submenu else "10/20/30/..." }} sequence? Only this category is affected. This changes the number players type to pick a door -- update any hand-made ANSI door-menu art to match afterwards.');">
+              data-confirm-message="{{ t('gks.admin.confirm.renumber_every_game_in_value_to_a_clean_value2_s_c9b39ee', "Renumber every game in {value} to a clean {value2} sequence? Only this category is affected. This changes the number players type to pick a door -- update any hand-made ANSI door-menu art to match afterwards.", value=cat_label, value2="1/2/3/..." if is_submenu else "10/20/30/...") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="category" value="{{ slug }}">
-            <button type="submit" class="btn btn-sm btn-outline-primary" title="Renumber only this category's games">
+            <button type="submit" class="btn btn-sm btn-outline-primary" title="{{ t('gks.stock.games.renumber_category', "Renumber only this category's games") }}">
                 <i class="bi bi-sort-numeric-down"></i> {{ t('ui.renumber', 'Renumber') }}
             </button>
         </form>
@@ -104,7 +99,7 @@
                             <form method="post"
                                   action="{{ url_for('games_admin.delete_game', game_id=game.id) }}"
                                   style="display:inline;"
-                                  onsubmit="return confirm('Delete {{ game.name }}?');">
+                                  data-confirm-message="{{ t('gks.admin.confirm.delete_value_3f218eb', "Delete {value}?", value=game.name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-sm"
                                         style="background:#330000;border:1px solid #ff0000;color:#ff0000;"

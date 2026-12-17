@@ -80,7 +80,7 @@
         <form method="POST"
               action="{{ url_for('hub_admin.approve_join_request', req_id=r.id) }}"
               class="d-inline"
-              onsubmit="return confirm('Approve {{ r.bbs_name }} and create their node account(s)?')">
+              data-confirm-message="{{ t('gks.admin.confirm.approve_value_and_create_their_node_account_s_9793919', "Approve {value} and create their node account(s)?", value=r.bbs_name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-sm btn-success ms-1">
             <i class="bi bi-check-circle"></i> {{ t('ui.approve', 'Approve') }}
@@ -107,7 +107,7 @@
                 <div class="modal-body">
                   <label class="form-label">{{ t('gks.admin.copy.reason_emailed_to_applicant_if_smtp_is_set_up_optional_d540eee', "Reason (emailed to applicant if SMTP is set up, optional)") }}</label>
                   <input type="text" name="reason" class="form-control"
-                    placeholder="e.g. Address already taken, try a different one">
+                    placeholder="{{ t('gks.admin.hub.address_in_use_example', 'e.g. Address already taken, try a different one') }}">
                 </div>
                 <div class="modal-footer">
                   <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ t('ui.cancel', 'Cancel') }}</button>
@@ -184,7 +184,7 @@
               <i class="bi bi-envelope-exclamation"></i> {{ t('ui.failed', 'Failed') }}
             </span>
           {% elif r.email_sent_at %}
-            <span class="badge bg-success" title="Last sent {{ r.email_sent_at|eastern('%Y-%m-%d %H:%M') }}">
+            <span class="badge bg-success" title="{{ t('gks.admin.hub.last_sent', 'Last sent {date}', date=r.email_sent_at|eastern('%Y-%m-%d %H:%M')) }}">
               <i class="bi bi-envelope-check"></i> {{ t('ui.sent', 'Sent') }}
             </span>
           {% else %}
@@ -194,7 +194,7 @@
                 action="{{ url_for('hub_admin.resend_join_request_email', req_id=r.id) }}"
                 class="d-inline">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-sm btn-outline-secondary ms-1" title="Resend credentials email">
+            <button class="btn btn-sm btn-outline-secondary ms-1" title="{{ t('gks.admin.hub.resend_title', 'Resend credentials email') }}">
               <i class="bi bi-arrow-repeat"></i>
             </button>
           </form>

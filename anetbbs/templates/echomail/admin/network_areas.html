@@ -59,7 +59,7 @@
           <div class="mt-2 d-flex gap-2">
             <button class="btn btn-sm btn-secondary">{{ t('gks.admin.copy.send_to_areafix_92de9a2', "Send to AreaFix") }}</button>
             <input type="text" name="robot" value="AreaFix" class="form-control form-control-sm w-auto"
-              title="Robot name (AreaFix or FileFix)">
+              title="{{ t('gks.admin.copy.robot_name_areafix_or_filefix_a48bd89', "Robot name (AreaFix or FileFix)") }}">
           </div>
         </form>
       </div>
@@ -77,7 +77,7 @@
           <form method="POST" action="{{ url_for('echomail_admin.unsubscribe_all', network_id=network.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-sm btn-outline-danger w-100"
-              onclick="return confirm('Unsubscribe from ALL areas on this network?')">
+              data-confirm-message="{{ t('gks.admin.confirm.unsubscribe_from_all_areas_on_this_network_8f7d88d', "Unsubscribe from ALL areas on this network?") }}" onclick="return confirm(this.dataset.confirmMessage);">
               <i class="bi bi-x-circle"></i> {{ t('gks.admin.copy.unsubscribe_all_send_areafix_a47606b', "Unsubscribe All (+ send AreaFix)") }}
             </button>
           </form>
@@ -105,9 +105,9 @@
     <div class="card-body">
       <form method="POST" action="{{ url_for('echomail_admin.qwk_quick_add', network_id=network.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label class="form-label">{{ t('gks.admin.copy.paste_lines_as_f72d98e', "Paste lines as") }} <code>confnum Name</code> {{ t('admin.advanced.one_per_line_lowercase', '(one per line)') }}</label>
+        <label class="form-label">{{ t('gks.admin.copy.paste_lines_as_f72d98e', "Paste lines as") }} <code>{{ t('gks.admin.echo.qwk_area_format', 'confnum Name') }}</code> {{ t('admin.advanced.one_per_line_lowercase', '(one per line)') }}</label>
         <textarea name="entries" rows="5" class="form-control form-control-sm font-monospace"
-          placeholder="2001 General Discussion&#10;2002 Technology&#10;2003 BBS Scene"></textarea>
+          placeholder="{{ t('gks.admin.echo.qwk_area_examples', '2001 General Discussion\n2002 Technology\n2003 BBS Scene') }}"></textarea>
         <button class="btn btn-sm btn-primary mt-2">
           <i class="bi bi-plus-circle"></i> {{ t('admin.ui.add_update_conferences', 'Add / Update Conferences') }}
         </button>
@@ -163,7 +163,7 @@
       {# Access level input (shown only when set_access_level selected) #}
       <input type="number" name="access_level" id="accessLevelInput"
         class="form-control form-control-sm w-auto d-none"
-        min="0" max="255" placeholder="level">
+        min="0" max="255" placeholder="{{ t('gks.admin.copy.level_0081779', "level") }}">
 
       <button type="button" class="btn btn-primary btn-sm" id="applyBulk">
         <i class="bi bi-check2"></i> {{ t('ui.apply', 'Apply') }}
@@ -176,7 +176,7 @@
     <table class="table table-sm table-hover align-middle">
       <thead class="table-dark">
         <tr>
-          <th style="width:1%"><input type="checkbox" id="checkAll" title="Select all"></th>
+          <th style="width:1%"><input type="checkbox" id="checkAll" title="{{ t('gks.admin.copy.select_all_1fc9a38', "Select all") }}"></th>
           <th>{{ t('ui.tag', 'Tag') }}</th>
           <th>{{ t('ui.name', 'Name') }}</th>
           <th class="text-center">{{ t('ui.active', 'Active') }}</th>
@@ -214,7 +214,7 @@
             {% if area.is_subscribed %}
               <i class="bi bi-rss-fill text-info" title="{{ t('ui.subscribed', 'Subscribed') }}"></i>
             {% else %}
-              <i class="bi bi-rss text-secondary" title="Not subscribed"></i>
+              <i class="bi bi-rss text-secondary" title="{{ t('gks.admin.copy.not_subscribed_ea7dda5', "Not subscribed") }}"></i>
             {% endif %}
           </td>
           <td class="text-center">
@@ -257,7 +257,7 @@
             {# Delete #}
             <form method="POST" action="{{ url_for('echomail_admin.delete_area', area_id=area.id) }}"
                   class="d-inline"
-                  onsubmit="return confirm('Delete area {{ area.tag }}?')">
+                  data-confirm-message="{{ t('gks.admin.confirm.delete_area_value_45a91f6', "Delete area {value}?", value=area.tag) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="btn btn-xs btn-outline-danger" title="{{ t('ui.delete', 'Delete') }}">
                 <i class="bi bi-trash"></i>
@@ -272,7 +272,7 @@
   </div>
 
   <div class="text-muted small mb-3">
-    {{ area_list|length }} area{% if area_list|length != 1 %}s{% endif %} {{ t('boards.in', "in") }} {{ groups|length }} group{% if groups|length != 1 %}s{% endif %}
+    {{ t('gks.admin.echo.area_count', 'Areas: {areas} · Groups: {groups}', areas=area_list|length, groups=groups|length) }}
   </div>
 </form>
 {% else %}
@@ -296,7 +296,8 @@
 
   function updateCount() {
     const n = checks().filter(c => c.checked).length;
-    countEl.textContent = n + ' selected';
+    const text = {{ t('gks.admin.echo.bulk_count', '{count} selected') | tojson }};
+    countEl.textContent = text.replace('{count}', () => n);
     countEl.className = n ? 'badge bg-primary' : 'badge bg-secondary';
   }
 
@@ -343,14 +344,15 @@
 
   document.getElementById('applyBulk').addEventListener('click', function() {
     const action = actionSel.value;
-    if (!action) { alert('Choose an action first.'); return; }
+    if (!action) { alert({{ t('gks.admin.echo.bulk_action', 'Choose an action first.') | tojson }}); return; }
     const sel = checks().filter(c => c.checked);
-    if (!sel.length) { alert('Select at least one area first.'); return; }
+    if (!sel.length) { alert({{ t('gks.admin.echo.bulk_selection', 'Select at least one area first.') | tojson }}); return; }
     if (action === 'set_access_level' && !lvlInput.value) {
-      alert('Enter an access level.'); lvlInput.focus(); return;
+      alert({{ t('gks.admin.echo.bulk_access_level', 'Enter an access level.') | tojson }}); lvlInput.focus(); return;
     }
     if (action === 'delete') {
-      if (!confirm('Delete ' + sel.length + ' area(s)? This cannot be undone.')) return;
+      const message = {{ t('gks.admin.echo.bulk_delete', 'Delete {count} area(s)? This cannot be undone.') | tojson }};
+      if (!confirm(message.replace('{count}', () => sel.length))) return;
     }
     document.getElementById('bulkForm').submit();
   });

@@ -38,7 +38,7 @@
         board = Array(9).fill(null);
         playerTurn = true;
         gameOver = false;
-        document.getElementById('ttt-status').textContent = 'Your turn!';
+        document.getElementById('ttt-status').textContent = {{ t('gks.stock.tictactoe.turn', "Your turn!") | tojson }};
         document.getElementById('ttt-status').style.color = '#00ff00';
         renderBoard();
     }
@@ -62,7 +62,7 @@
         var result = checkWin();
         if (!result) {
             playerTurn = false;
-            document.getElementById('ttt-status').textContent = 'Computer thinking…';
+            document.getElementById('ttt-status').textContent = {{ t('gks.stock.tictactoe.thinking', "Computer thinking…") | tojson }};
             setTimeout(cpuMove, 400);
         }
     }

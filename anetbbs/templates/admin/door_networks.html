@@ -5,23 +5,19 @@
     <h1><i class="bi bi-diagram-3-fill"></i> {{ t('ui.heading.door_networks', 'Door Networks') }}</h1>
 </div>
 <p class="text-muted">
-    Shared multi-BBS door catalogs — join one instead of hosting every
-    door locally. See
+    {{ t('gks.stock.door_catalog_intro', "Shared multi-BBS door catalogs — join one instead of hosting every door locally. See") }}
     <a href="{{ url_for('docs.view', slug='14-door-games') }}">docs</a>
-    for full setup instructions (the real DoorParty Connector install
-    steps are there).
+    {{ t('gks.stock.door_catalog_install', "for full setup instructions (the real DoorParty Connector install steps are there).") }}
 </p>
 
 <div class="card p-3 mb-4">
     <h6 class="mb-2">{{ t('admin.ui.doorparty_connection_settings', 'DoorParty connection settings') }}</h6>
     <p class="small text-muted">
-        DoorParty's real credentials live entirely in a separate local
-        daemon you run yourself (<a href="https://github.com/echicken/doorparty-connector"
-        target="_blank" rel="noopener">{{ t('admin.ui.doorparty_connector', 'DoorParty Connector') }}</a>) — ANetBBS
-        never needs to know them. These three fields are just what
-        <em>you</em> picked when configuring that daemon's own
-        <code>settings.json</code> and its Mystic/menu-side connection
-        line.
+        {{ t('gks.stock.door_catalog_credentials', "DoorParty's real credentials live entirely in a separate local daemon you run yourself (") }}<a href="https://github.com/echicken/doorparty-connector"
+        target="_blank" rel="noopener">{{ t('admin.ui.doorparty_connector', 'DoorParty Connector') }}</a>).
+        {{ t('gks.stock.door_catalog_credentials_tail', "ANetBBS does not use those credentials. Copy these three values from the local connector's") }}
+        <code>settings.json</code>
+        {{ t('gks.stock.door_catalog_mystic', "and its Mystic or menu connection line.") }}
     </p>
     <form method="post" action="{{ url_for('door_networks_admin.doorparty_settings') }}"
           class="d-flex gap-3 align-items-start flex-wrap">
@@ -64,16 +60,12 @@
         <div class="d-flex align-items-center gap-2">
             <label for="door_code" class="form-label mb-0">{{ t('gks.admin.copy.door_code_optional_9a7d8ab', "Door code (optional):") }}</label>
             <input type="text" class="form-control form-control-sm w-auto" name="door_code"
-                   id="door_code" placeholder="leave blank for DoorParty's own menu"
+                   id="door_code" placeholder="{{ t('gks.stock.door_catalog_menu', "leave blank for DoorParty's own menu") }}"
                    {{ 'disabled' if not configured }}>
         </div>
         <div class="form-text w-100">
-            Leave the door code blank for one generic entry that drops
-            into DoorParty's own in-menu door picker (the confirmed,
-            documented way this works). A specific code only works if
-            DoorParty's Mystic backend honors Synchronet-style
-            <code>xtrn=&lt;code&gt;</code> direct launch — unconfirmed,
-            test it before relying on it.
+            {{ t('gks.stock.door_catalog_game', "Leave the door code blank for one generic entry that drops into DoorParty's own in-menu door picker (the confirmed, documented way this works). A specific code only works if DoorParty's Mystic backend honors Synchronet-style") }}
+            <code>xtrn=&lt;code&gt;</code> {{ t('gks.stock.door_catalog_check', "direct launch — unconfirmed, test it before relying on it.") }}
         </div>
         <button type="submit" class="btn btn-sm btn-primary" {{ 'disabled' if not configured }}>{{ t('ui.add', 'Add') }}</button>
     </form>

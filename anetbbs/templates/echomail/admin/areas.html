@@ -68,7 +68,7 @@
         <div class="row text-center mt-2">
           <div class="col-4">
             <div class="fw-bold fs-5">{{ s.total }}</div>
-            <div class="small text-muted">Total</div>
+            <div class="small text-muted">{{ t('gks.admin.copy.total_c9b3c38', "Total") }}</div>
           </div>
           <div class="col-4">
             <div class="fw-bold fs-5 text-success">{{ s.active }}</div>
@@ -98,7 +98,7 @@
 {% else %}
 <div class="alert alert-info">
   {{ t('gks.admin.copy.no_echomail_networks_configured_yet_8fd0c2c', "No echomail networks configured yet.") }}
-  <a href="{{ url_for('echomail_admin.new_network') }}">{{ t('admin.ui.add_a_network', 'Add a network') }}</a> to get started.
+  <a href="{{ url_for('echomail_admin.new_network') }}">{{ t('admin.ui.add_a_network', 'Add a network') }}</a> {{ t('gks.admin.copy.to_get_started_305f69d', "to get started.") }}
 </div>
 {% endif %}
 {% endblock %}

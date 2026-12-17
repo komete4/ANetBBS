@@ -74,7 +74,7 @@
     <div class="card-body">
         <p>{{ t('network_ui.delete_qwk', 'Deleting this node removes all subscription and high-water mark data.') }}</p>
         <form method="POST" action="{{ url_for('hub_admin.delete_qwk_node', node_id=node.id) }}"
-              onsubmit="return confirm('Delete QWK node {{ node.packet_id }}?');">
+              data-confirm-message="{{ t('gks.admin.confirm.delete_qwk_node_value_33cb7d8', "Delete QWK node {value}?", value=node.packet_id) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
             {{ form.hidden_tag() }}
             <button type="submit" class="btn btn-danger btn-sm">{{ t('admin.ui.delete_node', 'Delete Node') }}</button>
         </form>

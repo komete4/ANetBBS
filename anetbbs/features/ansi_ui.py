@@ -34,7 +34,14 @@ def banner(title, width=64):
     Returns the multi-line string ready to be sent to a session."""
     top = '▄' * width
     bot = '▀' * width
-    cell = f'╣ {title.upper()} ╠'.center(width)
+    uppercase = title.upper()
+    try:
+        uppercase.encode('cp437')
+    except UnicodeEncodeError:
+        # CP437 has most lowercase accented vowels but lacks their
+        # uppercase equivalents. Keep the original display case.
+        uppercase = title
+    cell = f'╣ {uppercase} ╠'.center(width)
     return (f"\r\n{FG['cyan']}{BG['blk']}{top}{RESET}\r\n"
             f"{BG['cya']}{FG['wht']}{BOLD}{cell}{RESET}\r\n"
             f"{FG['cyan']}{BG['blk']}{bot}{RESET}\r\n")

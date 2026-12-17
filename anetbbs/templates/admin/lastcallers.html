@@ -16,7 +16,7 @@
                         <input class="form-check-input" type="checkbox" name="interbbs_enabled"
                                id="interbbs_enabled" {{ 'checked' if interbbs_enabled }}>
                         <label class="form-check-label" for="interbbs_enabled">
-                            Enable InterBBS Last Callers — share recent-caller entries with other ANetBBS installs over echomail
+                            {{ t('gks.stock.callers.share', "Enable InterBBS Last Callers — share recent-caller entries with other ANetBBS installs over echomail") }}
                         </label>
                     </div>
                     <div class="d-flex align-items-center gap-2">
@@ -29,7 +29,7 @@
                         </select>
                     </div>
                 </div>
-                <div class="form-text mt-1 mb-3">BinkP networks only — QWK areas are identified by conference number, not by name, so a QWK network can never carry the InterBBS Last Callers data area. Only service (telnet/ssh/web/...) and login time are shared — IP addresses are never relayed across BBS boundaries.</div>
+                <div class="form-text mt-1 mb-3">{{ t('gks.stock.callers.binkp_only', "BinkP networks only — QWK areas are identified by conference number, not by name, so a QWK network can never carry the InterBBS Last Callers data area. Only service (telnet/ssh/web/...) and login time are shared — IP addresses are never relayed across BBS boundaries.") }}</div>
 
                 <hr>
                 <h6 class="mb-2">{{ t('gks.admin.copy.display_34e108c', "Display") }}</h6>
@@ -40,7 +40,7 @@
                         {{ t('admin.ui.hide_sysop_logins_from_the_last_callers_displays', 'Hide sysop logins from the Last Callers displays') }}
                     </label>
                 </div>
-                <div class="form-text mt-1 mb-3">Keeps a frequently-logged-in sysop from flooding the user-facing Last Callers list (terminal screen, terminal inline block, and the web one-liners page) — this admin list below always shows everything regardless of this setting. Also keeps sysop logins from being relayed to InterBBS Last Callers above, so testing heavily on your own account doesn't flood every other BBS on the network with your logins too.</div>
+                <div class="form-text mt-1 mb-3">{{ t('gks.stock.callers.hide_sysop', "Keeps a frequently-logged-in sysop from flooding the user-facing Last Callers list (terminal screen, terminal inline block, and the web one-liners page) — this admin list below always shows everything regardless of this setting. Also keeps sysop logins from being relayed to InterBBS Last Callers above, so testing heavily on your own account doesn't flood every other BBS on the network with your logins too.") }}</div>
 
                 <div class="mb-3">
                     <span class="small">{{ t('gks.admin.copy.accounts_hidden_from_last_callers_903e3da', "Accounts hidden from Last Callers:") }}</span>

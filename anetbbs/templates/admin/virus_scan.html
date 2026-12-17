@@ -12,12 +12,12 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="card-body">
         <p class="text-muted small">
-            Requires the <code>clamscan</code> binary in PATH (or set
-            <code>CLAMSCAN_PATH</code> in .env). Scan can take several minutes
-            on large libraries — be patient. Page will refresh when done.
+            {{ t('gks.stock.av.requires', "Requires the") }} <code>clamscan</code> {{ t('gks.stock.av.path_hint', "binary in PATH (or set") }}
+            <code>CLAMSCAN_PATH</code> {{ t('gks.stock.av.duration', "in .env). Scan can take several minutes on large libraries — be patient. Page will refresh when done.") }}
         </p>
         <button class="btn btn-warning"
-                onclick="this.disabled=true; this.innerHTML='Scanning…'; this.form.submit();">
+                data-scanning="{{ t('gks.stock.av.scanning', "Scanning…") }}"
+                onclick="this.disabled=true; this.textContent=this.dataset.scanning; this.form.submit();">
             <i class="bi bi-shield-check"></i> {{ t('gks.admin.copy.scan_all_file_areas_63e1d7c', "Scan All File Areas") }}
         </button>
     </div>

@@ -495,7 +495,7 @@
 
     document.getElementById('eb-bookmark-btn').addEventListener('click', function() {
         if (!book) return;
-        var name = prompt('Bookmark name:', book.chapters[chapterIdx].title);
+        var name = prompt({{ t('gks.stock.books.bookmark_name', "Bookmark name:") | tojson }}, book.chapters[chapterIdx].title);
         if (name === null) return;
         api('/bookmarks', {
             method: 'POST',

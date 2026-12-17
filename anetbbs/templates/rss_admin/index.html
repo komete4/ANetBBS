@@ -67,7 +67,7 @@
                     <i class="bi bi-pencil"></i>
                 </a>
                 <form method="post" action="{{ url_for('rss_admin.delete', feed_id=feed.id) }}" class="d-inline"
-                      onsubmit="return confirm('Delete feed {{ feed.name }} and all its items?');">
+                      data-confirm-message="{{ t('gks.stock.rss.confirm_delete', "Delete feed {name} and all its items?", name=feed.name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-sm btn-outline-danger" title="{{ t('ui.delete', 'Delete') }}">
                         <i class="bi bi-trash"></i>

@@ -7,7 +7,7 @@
     <div class="d-flex gap-2">
         {% if sessions %}
         <form method="post" action="{{ url_for('games_admin.clear_stale_sessions') }}"
-              onsubmit="return confirm('Mark ALL {{ sessions|length }} active session(s) as stale? Use this after a server restart to clear orphaned sessions.');">
+              data-confirm-message="{{ t('gks.admin.confirm.mark_all_value_active_session_s_as_stale_use_thi_2539753', "Mark ALL {value} active session(s) as stale? Use this after a server restart to clear orphaned sessions.", value=sessions|length) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-warning btn-sm">
                 <i class="bi bi-trash"></i> {{ t('gks.admin.copy.terminate_all_3ac5801', "Terminate All (") }}{{ sessions|length }})
@@ -50,7 +50,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-sm"
                             style="background:#330000;border:1px solid #ff0000;color:#ff0000;"
-                            onclick="return confirm('Force-disconnect this session?');">
+                            data-confirm-message="{{ t('gks.admin.confirm.force_disconnect_this_session_1785a90', "Force-disconnect this session?") }}" onclick="return confirm(this.dataset.confirmMessage);">
                         <i class="bi bi-x-circle"></i> {{ t('ui.disconnect', 'Disconnect') }}
                     </button>
                 </form>

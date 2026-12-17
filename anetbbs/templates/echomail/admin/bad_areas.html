@@ -8,10 +8,8 @@
             <h2 class="mb-1"><i class="bi bi-exclamation-triangle"></i> {{ t('ui.bad_areas', 'Bad Areas') }}</h2>
             <p class="text-muted mb-0">
                 {{ t('gks.admin.copy.echomail_dropped_on_import_grouped_by_tag_ecd1890', "Echomail dropped on import, grouped by tag.") }} <strong>{{ t('ui.unknown', 'Unknown') }}</strong>
-                = a tag we don't recognize at all. <strong>{{ t('gks.admin.copy.unsubscribed_ecd78e0', "Unsubscribed") }}</strong>
-                = an area we DO carry, but aren't currently subscribed to (or
-                have deactivated) -- mail for it is being silently dropped.
-                Subscribe to one to start carrying it, or dismiss to ignore.
+                {{ t('gks.admin.copy.a_tag_we_don_t_recognize_at_all_13135bd', "= a tag we don't recognize at all.") }} <strong>{{ t('gks.admin.copy.unsubscribed_ecd78e0', "Unsubscribed") }}</strong>
+                {{ t('gks.admin.copy.an_area_we_do_carry_but_aren_t_currently_subscribed_to_07b1f97', "= an area we DO carry, but aren't currently subscribed to (or have deactivated) -- mail for it is being silently dropped. Subscribe to one to start carrying it, or dismiss to ignore.") }}
             </p>
         </div>
         <div>
@@ -22,7 +20,7 @@
             <form method="post"
                   action="{{ url_for('echomail_admin.bad_areas_clear_all') }}"
                   class="d-inline"
-                  onsubmit="return confirm('Clear all bad-area entries?');">
+                  data-confirm-message="{{ t('gks.admin.confirm.clear_all_bad_area_entries_cd16af4', "Clear all bad-area entries?") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                 {% if csrf_token is defined %}
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 {% endif %}

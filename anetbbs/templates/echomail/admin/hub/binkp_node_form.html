@@ -132,7 +132,7 @@
     <div class="card-body">
         <p>{{ t('network_ui.delete_binkp', 'Deleting this node will remove all subscriptions and pending hold-queue entries.') }}</p>
         <form method="POST" action="{{ url_for('hub_admin.delete_binkp_node', node_id=node.id) }}"
-              onsubmit="return confirm('Delete node {{ node.ftn_address }}?');">
+              data-confirm-message="{{ t('gks.admin.confirm.delete_node_value_1faf775', "Delete node {value}?", value=node.ftn_address) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
             {{ form.hidden_tag() }}
             <button type="submit" class="btn btn-danger btn-sm">{{ t('admin.ui.delete_node', 'Delete Node') }}</button>
         </form>

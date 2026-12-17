@@ -213,7 +213,7 @@ function update(rt, dt) {
       showScreen('screenComplete');
     } else if (rt.time - rt.lastLockedMsgTime > 2) {
       rt.lastLockedMsgTime = rt.time;
-      addLog(rt, 'The exit is sealed. Deal with whoever is really in charge here first.', 'warning');
+      addLog(rt, gameText('exit_sealed'), 'warning');
     }
   }
 }
@@ -304,7 +304,7 @@ function bindScreenButtons() {
   document.getElementById('btnSaveGame').addEventListener('click', async () => {
     if (!runtime) return;
     await saveGame(runtime.state, runtime.currentSlot);
-    addLog(runtime, 'Game saved.', 'info');
+    addLog(runtime, gameText('game_saved'), 'info');
   });
   document.getElementById('btnLoadGame').addEventListener('click', async () => {
     if (!runtime) return;
@@ -312,9 +312,9 @@ function bindScreenButtons() {
     if (loaded) {
       runtime.state = loaded;
       loadLevel(runtime, loaded.levelIndex, true);
-      addLog(runtime, 'Game loaded.', 'info');
+      addLog(runtime, gameText('game_loaded'), 'info');
     } else {
-      addLog(runtime, 'No save in that slot.', 'warning');
+      addLog(runtime, gameText('no_save'), 'warning');
     }
   });
   document.getElementById('btnQuitToTitle').addEventListener('click', showTitleScreen);

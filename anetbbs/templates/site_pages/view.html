@@ -8,7 +8,7 @@
     {% if page.updated_at %}
     <p class="text-muted small">
         {{ t("gks.web.last_updated_382ac5", "Last updated") }} {{ page.updated_at|eastern('%Y-%m-%d') }}
-        {% if page.updated_by %}by {{ page.updated_by.username }}{% endif %}
+        {% if page.updated_by %}{{ t('gks.admin.copy.by_a7e2d26', 'by') }} {{ page.updated_by.username }}{% endif %}
         {% if current_user.is_authenticated and current_user.is_admin %}
         — <a href="{{ url_for('site_pages.edit', slug=page.slug) }}">{{ t('admin.appearance.edit_lowercase', 'edit') }}</a>
         {% endif %}

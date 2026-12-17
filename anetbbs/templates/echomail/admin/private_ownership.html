@@ -7,14 +7,7 @@
         <div>
             <h2 class="mb-1"><i class="bi bi-person-lock"></i> {{ t('gks.admin.copy.private_message_ownership_169cfc6', "Private Message Ownership") }}</h2>
             <p class="text-muted mb-0">
-                Private messages with no local owner set, because the owner
-                couldn't be confirmed or the linked account was deleted. Until
-                you assign one, only admins can see it. Open a message to
-                check it before assigning. {{ pending }} pending.
-                Messages kept here after an account was deleted still hold that
-                person's mail: if they asked for their data to be erased,
-                remove those messages too (see the "Sysop daily ops" guide for
-                how).
+                {{ t('gks.admin.copy.private_messages_with_no_local_owner_set_because_the_ow_623bf1a', "Private messages with no local owner set, because the owner couldn't be confirmed or the linked account was deleted. Until you assign one, only admins can see it. Open a message to check it before assigning.") }} {{ pending }} {{ t('gks.admin.copy.pending_messages_kept_here_after_an_account_was_deleted_5cd2c59', "pending. Messages kept here after an account was deleted still hold that person's mail: if they asked for their data to be erased, remove those messages too (see the \"Sysop daily ops\" guide for how).") }}
             </p>
         </div>
         <a href="{{ url_for('echomail_admin.dashboard') }}" class="btn btn-secondary btn-sm">
@@ -69,7 +62,7 @@
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             {% endif %}
                             <input type="text" name="username" class="form-control form-control-sm" style="width:10rem"
-                                   id="own-{{ r.id }}-user" placeholder="Exact username" aria-label="Username to assign"
+                                   id="own-{{ r.id }}-user" placeholder="{{ t('gks.admin.copy.exact_username_37e8b79', "Exact username") }}" aria-label="{{ t('gks.admin.copy.username_to_assign_a12ccc8', "Username to assign") }}"
                                    value="{{ row.prefill.username if row.prefill else '' }}">
                             <div class="form-check form-check-inline small mb-0">
                                 <input class="form-check-input" type="checkbox" name="confirm" value="yes"

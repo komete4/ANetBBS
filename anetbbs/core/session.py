@@ -252,6 +252,48 @@ def _stock_screen(slot, mode):
     return None, False
 
 
+_STOCK_SCREEN_LABELS = {
+    'welcome': {
+        'Welcome to @BBS@': 'welcome',
+        'Your gateway to the BBS world': 'gateway',
+        'A modern BBS for messages, files, doors, games and chat.': 'description',
+        'Messages \xfa Files \xfa Doors \xfa Games \xfa Chat': 'features',
+    },
+    'goodbye': {
+        'Thanks for calling @BBS@!': 'goodbye',
+        'Until next time...': 'next_time',
+        'We hope to see you again soon.': 'see_you',
+        'Your sysop is ': 'your_sysop',
+    },
+    'newuser': {
+        'Welcome, New User!': 'welcome_new',
+        'New User Registration': 'registration',
+        'Creating your account on @BBS@ ...': 'creating_account',
+        'Please complete the registration steps below.': 'complete_registration',
+        'Your sysop is @SYSOP@. Contact them for help.': 'sysop_help',
+    },
+    'matrix': {'THE MATRIX': 'matrix'},
+}
+
+
+def _translate_stock_screen(session, slot, body):
+    """Localize bundled captions without moving the surrounding CP437 art."""
+    captions = _STOCK_SCREEN_LABELS.get(slot)
+    if not captions:
+        return body
+    for source, key in {**captions, 'Node: ': 'node', 'Time: ': 'time'}.items():
+        if source not in body:
+            continue
+        caption = _terminal_label(session, f'terminal.stock_screen.{key}', source)
+        if caption == source:
+            continue
+        encoded = caption.encode('cp437', errors='replace').decode('latin-1')
+        # A longer custom caption cannot fit inside the stock ANSI art.
+        if len(encoded) <= len(source):
+            body = body.replace(source, encoded.ljust(len(source)))
+    return body
+
+
 # Inline in-place animation for ANSI screens: '@ANIMSTART@<frame>@FRAME@
 # <frame>@FRAME@...@ANIMEND@' embedded directly in a screen's body plays
 # each frame in place (cursor up N lines, reprint, repeat) instead of a
@@ -2161,6 +2203,7 @@ class BBSSession:
                 body, _plain = _stock_screen(slot, mode)
                 if body is not None:
                     is_plain_text = _plain
+                    body = _translate_stock_screen(self, slot, body)
 
             if not body:
                 return

@@ -747,7 +747,7 @@ def download(area_id, filename):
     # download doesn't get counted.
     from ..features.file_quota import check_quota, consume_quota
     file_size = os.path.getsize(full)
-    ok, quota_msg = check_quota(current_user, file_size)
+    ok, quota_msg = check_quota(current_user, file_size, translate=translate)
     if not ok:
         flash(quota_msg, 'danger')
         return redirect(url_for('file_areas.view_area', area_id=area.id))

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Pending Events{% endblock %}
+{% block title %}{{ t('gks.stock.calendar.title', "Pending Events") }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-hourglass-split"></i> {{ t('ui.heading.pending_event_submissions', 'Pending Event Submissions') }}</h1>
 </div>
 
 <p class="text-muted small">
-    These events were submitted by users and are awaiting your approval.
-    <strong>{{ t('ui.approve', 'Approve') }}</strong> to publish; <strong>{{ t('ui.reject', 'Reject') }}</strong> to delete.
-    <a href="{{ url_for('calendar.index') }}" class="ms-3">← Back to Calendar</a>
+    {{ t('gks.stock.calendar.explanation', "These events were submitted by users and are awaiting your approval.") }}
+    <strong>{{ t('ui.approve', 'Approve') }}</strong> {{ t('gks.stock.calendar.to_publish', "to publish.") }} <strong>{{ t('ui.reject', 'Reject') }}</strong> {{ t('gks.stock.calendar.to_delete', "to delete.") }}
+    <a href="{{ url_for('calendar.index') }}" class="ms-3">{{ t('gks.stock.calendar.back', "← Back to Calendar") }}</a>
 </p>
 
 {% if events %}
@@ -22,8 +22,8 @@
             {% if e.ends_at %}<span class="text-muted small"> – {{ e.ends_at|eastern('%H:%M %Z') }}</span>{% endif %}
             {% if e.location %}<span class="badge bg-secondary ms-2">{{ e.location }}</span>{% endif %}
             <div class="text-muted small mt-1">
-                Submitted by <strong>{{ e.created_by.username }}</strong>
-                on {{ e.created_at|eastern('%Y-%m-%d %H:%M') }}
+                {{ t('gks.stock.calendar.submitted_by', "Submitted by") }} <strong>{{ e.created_by.username }}</strong>
+                {{ t('gks.stock.calendar.submission_date', "on") }} {{ e.created_at|eastern('%Y-%m-%d %H:%M') }}
             </div>
             {% if e.description %}<div class="small mt-1">{{ e.description }}</div>{% endif %}
         </div>
@@ -33,7 +33,7 @@
                 <button class="btn btn-sm btn-success">{{ t('ui.approve', 'Approve') }}</button>
             </form>
             <form method="post" action="{{ url_for('calendar.reject_event', event_id=e.id) }}"
-                  onsubmit="return confirm('Reject and delete this event?');">
+                  data-confirm-message="{{ t('gks.stock.calendar.confirm_reject', "Reject and delete this event?") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-sm btn-outline-danger">{{ t('ui.reject', 'Reject') }}</button>
             </form>
@@ -43,6 +43,6 @@
 {% endfor %}
 </div>
 {% else %}
-<div class="alert alert-secondary">No events pending review.</div>
+<div class="alert alert-secondary">{{ t('gks.stock.calendar.pending_empty', "No events pending review.") }}</div>
 {% endif %}
 {% endblock %}

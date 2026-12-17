@@ -50,7 +50,7 @@
                             <i class="bi bi-pencil"></i>
                         </a>
                         <form method="post" action="{{ url_for('gallery_admin.delete', slug=g.slug) }}" class="d-inline"
-                              onsubmit="return confirm('Remove gallery \'{{ g.label }}\' from the listing? Files on disk will be left untouched.');">
+                              data-confirm-message="{{ t('gks.stock.gallery.confirm_remove', "Remove gallery “{name}” from the listing? Files on disk will be left untouched.", name=g.label) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-sm" style="background:#000;border:1px solid #ff0000;color:#ff0000" title="{{ t('ui.remove', 'Remove') }}">
                                 <i class="bi bi-trash"></i>

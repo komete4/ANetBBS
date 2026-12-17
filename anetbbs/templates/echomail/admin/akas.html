@@ -23,7 +23,7 @@
                     <td>{{ a.domain }}</td>
                     <td>
                         {% if a.is_primary %}
-                            <span class="badge bg-success">primary</span>
+                            <span class="badge bg-success">{{ t('gks.admin.copy.primary_986a1b7', "primary") }}</span>
                         {% else %}
                             <form method="post" style="display:inline;">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -39,7 +39,7 @@
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="aka_id" value="{{ a.id }}">
                             <button class="btn btn-link btn-sm text-danger p-0"
-                                    onclick="return confirm('Delete {{ a.address }}?')">{{ t('admin.daily.delete_lower', 'delete') }}</button>
+                                    data-confirm-message="{{ t('gks.admin.confirm.delete_value_3f218eb', "Delete {value}?", value=a.address) }}" onclick="return confirm(this.dataset.confirmMessage);">{{ t('admin.daily.delete_lower', 'delete') }}</button>
                         </form>
                     </td>
                 </tr>
@@ -47,7 +47,7 @@
             </tbody>
         </table>
     {% else %}
-        <div class="p-3 text-muted">No AKAs configured yet. Outgoing netmail will use the network's default <code>our_address</code>.</div>
+        <div class="p-3 text-muted">{{ t('gks.admin.copy.no_akas_configured_yet_outgoing_netmail_will_use_the_ne_120a78f', "No AKAs configured yet. Outgoing netmail will use the network's default") }} <code>our_address</code>.</div>
     {% endif %}
     </div>
 </div>
@@ -63,7 +63,7 @@
                 <input type="text" name="address" class="form-control"
                        placeholder="1:234/5 or 21:1/100"
                        pattern="^\d+:\d+/\d+(\.\d+)?$" required>
-                <div class="form-text">Format: <code>zone:net/node[.point]</code></div>
+                <div class="form-text">{{ t('gks.admin.copy.format_9a5649a', "Format:") }} <code>zone:net/node[.point]</code></div>
             </div>
             <div class="col-md-4">
                 <label class="form-label">{{ t('ui.domain', 'Domain') }}</label>

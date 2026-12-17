@@ -15,7 +15,10 @@ from flask_socketio import join_room, emit
 
 from ..models import db, Game, GameSession, GameScore, GameCategory, WebGameWallet
 from ..web_app import socketio
+from ..features.games import category_label
 from ..features.i18n import translate
+from ..features.i18n_castellano_games import GAME_TEXT
+from ..games.web_games import get_web_game_info
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +59,16 @@ def _game_accessible(game):
     return _user_access() >= (game.min_access_level or 0)
 
 
+def _game_description(game):
+    """Translate the two stock descriptions while preserving SysOp edits."""
+    module = game.web_game_module
+    if game.game_type == 'builtin_web' and module in GAME_TEXT:
+        info = get_web_game_info(module)
+        if info and game.description == info['description']:
+            return translate(f'games.{module}.description', game.description)
+    return game.description
+
+
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
@@ -94,7 +107,7 @@ def lobby():
     # Load categories from DB for display names / as_submenu flags --
     # order no longer matters here, see the comment below.
     db_cats = GameCategory.query.all()
-    cat_names = {c.slug: c.name for c in db_cats}
+    cat_names = {c.slug: category_label(c.slug, c.name, translate) for c in db_cats}
     # Same collapse-to-a-section-card behavior the terminal menu uses
     # (GameManager.show_door_menu in features/games.py) -- but a category
     # is only ever collapsed while browsing ALL categories. Once a sysop
@@ -145,6 +158,7 @@ def lobby():
         cat_as_submenu=cat_as_submenu,
         cat_names=cat_names,
         db_cats=db_cats,
+        game_description=_game_description,
         now_playing=now_playing,
         category_filter=category_filter,
         search=search,
@@ -165,6 +179,8 @@ def detail(slug):
     return render_template(
         'games/detail.html',
         game=game,
+        game_description=_game_description(game),
+        category_name=category_label(game.category, (game.category or '').capitalize(), translate),
         top_scores=top_scores,
         active_sessions=active_sessions,
         is_casino=game.slug in CASINO_SLUGS,
@@ -186,7 +202,6 @@ def play(slug):
 
     if game.game_type == 'builtin_web':
         module = game.web_game_module or slug
-        from ..games.web_games import get_web_game_info
         info = get_web_game_info(module)
         # Most web games play boxed inside the normal site chrome
         # (navbar/search bar/footer). A few -- currently just the
@@ -195,10 +210,20 @@ def play(slug):
         # 'fullscreen' flag and get a chrome-free page instead.
         template = ('games/play_web_fullscreen.html' if info and info.get('fullscreen')
                     else 'games/play_web.html')
+        game_language = {
+            section: {
+                source if section == 'labels' else key: translate(
+                    f'games.{module}.{key}', source
+                )
+                for key, (source, _spanish) in entries.items()
+            }
+            for section, entries in GAME_TEXT.get(module, {}).items()
+        }
         return render_template(
             template,
             game=game,
             module=module,
+            game_language=game_language,
             is_guest=not current_user.is_authenticated,
         )
 

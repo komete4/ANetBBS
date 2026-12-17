@@ -587,7 +587,7 @@ function renderStatsChart(ctx, history) {
     ctx.fillStyle = '#b8ac94';
     ctx.font = '14px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Not enough history yet — keep playing!', cw / 2, ch / 2);
+    ctx.fillText(gameText('history_empty'), cw / 2, ch / 2);
     return;
   }
 
@@ -624,7 +624,7 @@ function renderStatsChart(ctx, history) {
   ctx.fillStyle = '#b8ac94';
   ctx.font = '11px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`Day ${history[0].day}`, padL, ch - 2);
+  ctx.fillText(gameText('day', { day: history[0].day }), padL, ch - 2);
   ctx.textAlign = 'right';
-  ctx.fillText(`Day ${history[history.length - 1].day}`, cw - padR, ch - 2);
+  ctx.fillText(gameText('day', { day: history[history.length - 1].day }), cw - padR, ch - 2);
 }

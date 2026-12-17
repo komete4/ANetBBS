@@ -26,7 +26,7 @@
       <option value="{{ room.id }}" {{ 'selected' if quest and quest.giver_room_id == room.id }}>{{ room.zone }} / {{ room.name }}</option>
       {% endfor %}
     </select>
-    <div class="form-text">The quests/accept/turnin verbs only work while standing in this room.</div>
+    <div class="form-text">{{ t('gks.stock.mud.quest_room', "The quests/accept/turnin verbs only work while standing in this room.") }}</div>
   </div>
   <div class="mb-3">
     <label class="form-label">{{ t('gks.admin.copy.target_mob_8cfd75c', "Target mob") }}</label>

@@ -213,18 +213,19 @@ function rollDisaster(state, addLog) {
     const def = BUILDINGS[state.grid[y][x].type];
     if (covered && Math.random() < 0.7) {
       state.cash -= Math.round(def.cost * 0.1);
-      addLog(`🔥 A fire broke out near a ${def.name}, but the Fire Station had it contained quickly.`, 'warning');
+      addLog(gameText('fire_contained', { name: gameLabel(def.name) }), 'warning');
     } else {
       state.grid[y][x] = makeEmptyTile();
       state.cash -= Math.round(def.cost * 0.15);
-      addLog(`🔥 Fire destroyed a ${def.name}! ${covered ? '' : 'A nearby Fire Station could have helped.'}`, 'warning');
+      const damage = gameText('fire_damage', { name: gameLabel(def.name) });
+      addLog(covered ? damage : damage + ' ' + gameText('fire_advice'), 'warning');
     }
   } else if (roll < 0.75) {
     state.stormDaysLeft = (state.stormDaysLeft || 0) + 3;
-    addLog('⛈ A storm rolled through Meadowlark Valley — happiness will dip for a few days.', 'warning');
+    addLog(gameText('storm'), 'warning');
   } else {
     state.droughtDaysLeft = (state.droughtDaysLeft || 0) + 6;
-    addLog('☀ A drought has begun — farms will grow more slowly until it passes.', 'warning');
+    addLog(gameText('drought'), 'warning');
   }
 }
 
@@ -252,7 +253,8 @@ function rollCrimeEvent(state, employmentRatio, addLog) {
   if (Math.random() * 100 > crime * 0.12) return; // most days, nothing happens
   const loss = 20 + Math.floor(Math.random() * 40);
   state.cash -= loss;
-  addLog(`🚨 A vandalism incident cost the town $${loss}. ${hasCoverage(state, x, y, 'police') ? '' : 'A Police Station nearby would help.'}`, 'warning');
+  const damage = gameText('vandalism', { loss });
+  addLog(hasCoverage(state, x, y, 'police') ? damage : damage + ' ' + gameText('police_advice'), 'warning');
 }
 
 function recomputeUnlocks(state) {
@@ -266,7 +268,7 @@ function checkMilestones(state, addLog) {
   for (const m of MILESTONES) {
     if (state.population >= m.pop && !state.milestonesSeen.has(m.pop)) {
       state.milestonesSeen.add(m.pop);
-      addLog(m.msg, 'milestone');
+      addLog(gameLabel(m.msg), 'milestone');
     }
   }
 }
@@ -296,7 +298,7 @@ function simulateDay(state, addLog) {
   state.day += 1;
   if (state.day % DAYS_PER_SEASON === 0) {
     state.season = (state.season + 1) % SEASONS.length;
-    addLog(`A new season begins: ${SEASONS[state.season]}.`, 'season');
+    addLog(gameText('season_begins', { season: gameLabel(SEASONS[state.season]) }), 'season');
   }
 
   // Drought/storm are temporary effects from rollDisaster(), decayed here.
@@ -467,7 +469,7 @@ function simulateDay(state, addLog) {
   state.happiness = Math.max(0, Math.min(100, state.happiness));
 
   if (state.cash < 0 && Math.random() < 0.3) {
-    addLog('The treasury is running dry — raise taxes or slow down construction.', 'warning');
+    addLog(gameText('treasury_low'), 'warning');
   }
 
   rollDisaster(state, addLog);
@@ -501,9 +503,9 @@ function harvestFarm(state, x, y, addLog, farmerName) {
   state.cash += amount;
   t.farmStage = 0;
   if (farmerName) {
-    addLog(`🌾 ${farmerName} harvested a farm for +$${amount}.`, 'harvest');
+    addLog(gameText('farmer_harvest', { farmer: farmerName, amount }), 'harvest');
   } else {
-    addLog(`Harvested a farm for +$${amount}.`, 'harvest');
+    addLog(gameText('crop_harvest', { amount }), 'harvest');
   }
   return true;
 }

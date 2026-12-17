@@ -33,6 +33,7 @@ import asyncio
 import re
 import textwrap
 from datetime import datetime, timedelta
+from functools import partial
 from ..core.tz import fmt_eastern
 
 from . import petscii_theme
@@ -1241,7 +1242,8 @@ async def _files_download(session, row):
     from .file_quota import check_quota, consume_quota
     quota_size = size if isinstance(size, int) else 0
     with _app_ctx():
-        quota_ok, quota_msg = check_quota(session.user, quota_size)
+        quota_ok, quota_msg = check_quota(
+            session.user, quota_size, translate=partial(terminal_label, session))
     if not quota_ok:
         await _write_wrapped(session, quota_msg)
         await session.read_line(terminal_label(session, 'terminal.screen.press_enter_ellipsis', 'Press ENTER...'))

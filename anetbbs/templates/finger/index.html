@@ -35,7 +35,7 @@
 
 {% if response %}
 <div class="card">
-    <div class="card-header">{{ t('web.user.response_from', 'Response from') }} <code>{{ host }}</code>{% if user %} for <code>{{ user }}</code>{% endif %}</div>
+    <div class="card-header">{{ t('web.user.response_from', 'Response from') }} <code>{{ host }}</code>{% if user %} {{ t('gks.stock.finger.response_for', "for") }} <code>{{ user }}</code>{% endif %}</div>
     <div class="card-body">
         <pre style="white-space:pre-wrap;font-family:monospace;margin:0;">{{ response }}</pre>
     </div>

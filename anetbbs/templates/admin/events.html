@@ -127,10 +127,11 @@ document.querySelectorAll('.ev-run-btn').forEach(btn => {
       let j;
       try { j = JSON.parse(text); }
       catch (_) { j = {ok: false, output: 'HTTP ' + r.status + ': ' + text.slice(0, 200)}; }
-      alert((j.ok ? '✓ ok' : '✗ failed') + '\n\n' + (j.output || '(no output)'));
+      alert((j.ok ? {{ t('gks.stock.events.run_ok', '✓ ok') | tojson }} : {{ t('gks.stock.events.failed', '✗ failed') | tojson }})
+        + '\n\n' + (j.output || {{ t('gks.stock.events.empty_output', '(no output)') | tojson }}));
       window.location.reload();
     } catch (e) {
-      alert('Run failed: ' + e.message);
+      alert({{ t('gks.stock.events.run_failure', "Run failed: {error}", error='{error}') | tojson }}.replace('{error}', () => e.message));
     } finally {
       btn.disabled = false;
       btn.innerHTML = orig;

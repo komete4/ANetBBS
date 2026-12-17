@@ -44,7 +44,7 @@
     <div class="mb-3 form-check">
         {{ form.as_submenu(class="form-check-input") }}
         {{ form.as_submenu.label(class="form-check-label") }}
-        <br><small class="text-muted">Off: this category's areas are listed inline, same as today. On: the file area list shows one line for this whole category, and picking it opens a second menu listing just its areas -- useful once a category has a lot of them.</small>
+        <br><small class="text-muted">{{ t('gks.stock.files.category_submenu', "Off: this category's areas are listed inline, same as today. On: the file area list shows one line for this whole category, and picking it opens a second menu listing just its areas -- useful once a category has a lot of them.") }}</small>
     </div>
     <div>
         {{ form.submit(class="btn btn-primary") }}

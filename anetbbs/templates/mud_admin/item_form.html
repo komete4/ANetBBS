@@ -55,7 +55,7 @@
       <option value="{{ cls }}" {{ 'selected' if item and (item.required_class or '') == cls }}>{{ cls if cls else 'Any class' }}</option>
       {% endfor %}
     </select>
-    <div class="form-text">Only a weapon/armor needs this -- leave as "Any class" for everything else.</div>
+    <div class="form-text">{{ t('gks.stock.mud.equipment_class', "Only a weapon/armor needs this -- leave as \"Any class\" for everything else.") }}</div>
   </div>
   <button type="submit" class="btn btn-primary">{{ t('ui.save', 'Save') }}</button>
   <a href="{{ url_for('mud_admin.list_items') }}" class="btn btn-outline-secondary">{{ t('ui.cancel', 'Cancel') }}</a>

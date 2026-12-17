@@ -74,11 +74,11 @@
 <div class="card mt-4">
     <div class="card-header">{{ t('gks.admin.copy.qwk_hub_endpoints_7d3aa15', "QWK Hub Endpoints") }}</div>
     <div class="card-body">
-        <p>Nodes poll the following endpoints. Replace <code>NODEID</code> with the node's assigned Packet ID (lowercase for the URL).</p>
+        <p>{{ t('gks.admin.copy.nodes_poll_the_following_endpoints_replace_72fe996', "Nodes poll the following endpoints. Replace") }} <code>NODEID</code> {{ t('gks.admin.copy.with_the_node_s_assigned_packet_id_lowercase_for_the_ur_b4c9b40', "with the node's assigned Packet ID (lowercase for the URL).") }}</p>
         <table class="table table-sm">
             <tr>
                 <th>{{ t('admin.ui.download_http', 'Download (HTTP)') }}</th>
-                <td><code>GET /qwkhub/&lt;NODEID&gt;.qwk</code> — authenticate with packet_id + password via HTTP Basic Auth</td>
+                <td><code>GET /qwkhub/&lt;NODEID&gt;.qwk</code> {{ t('gks.admin.copy.authenticate_with_packet_id_password_via_http_basic_aut_fff247a', "— authenticate with packet_id + password via HTTP Basic Auth") }}</td>
             </tr>
             <tr>
                 <th>{{ t('gks.admin.copy.upload_http_5594af1', "Upload (HTTP)") }}</th>
@@ -86,14 +86,12 @@
             </tr>
             <tr>
                 <th>{{ t('admin.ui.download_ftp', 'Download (FTP)') }}</th>
-                <td>FTP to port 21, log in as packet_id / password, download <code>&lt;HUBID&gt;.QWK</code></td>
+                <td>{{ t('gks.admin.copy.ftp_to_port_21_log_in_as_packet_id_password_download_8f44aab', "FTP to port 21, log in as packet_id / password, download") }} <code>&lt;HUBID&gt;.QWK</code></td>
             </tr>
         </table>
         <p class="text-muted mb-0" style="font-size:0.85rem;">
-            The hub system ID (the QWK filename the node downloads) defaults to the
-            <code>QWK_HUB_ID</code> setting in Admin → Settings. A node assigned to a
-            non-default Hub Identity instead uses that identity's own QWK Hub ID
-            (set on the Hub Identity itself) — see Hub Identities.
+            {{ t('gks.admin.copy.the_hub_system_id_the_qwk_filename_the_node_downloads_d_5e2993c', "The hub system ID (the QWK filename the node downloads) defaults to the") }}
+            <code>QWK_HUB_ID</code> {{ t('gks.admin.copy.setting_in_admin_settings_a_node_assigned_to_a_non_defa_3c2fe06', "setting in Admin → Settings. A node assigned to a non-default Hub Identity instead uses that identity's own QWK Hub ID (set on the Hub Identity itself) — see Hub Identities.") }}
         </p>
     </div>
 </div>

@@ -24,7 +24,7 @@
 
 {% if q %}
     {% if results %}
-        <p class="text-muted">{{ results|length }} {{ t("gks.web.result", "result") }}{{ '' if results|length == 1 else 's' }} for <strong>{{ q }}</strong></p>
+        <p class="text-muted">{{ results|length }} {{ t("gks.web.result", "result") }}{{ '' if results|length == 1 else 's' }} {{ t('gks.stock.guru.results_for', "for") }} <strong>{{ q }}</strong></p>
         <ul class="list-group">
         {% for r in results %}
             <li class="list-group-item">

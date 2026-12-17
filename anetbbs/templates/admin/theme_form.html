@@ -37,7 +37,7 @@
                     <div class="mb-3">
                         {{ form.css_variables.label(class="form-label") }}
                         {{ form.css_variables(class="form-control font-monospace", rows="10") }}
-                        <small>JSON object of CSS variable overrides, e.g. {"--theme-primary": "#00ff00", "--theme-bg": "#000000"}</small>
+                        <small>{{ t('gks.stock.themes.json_example', "JSON object of CSS variable overrides, e.g. {\"--theme-primary\": \"#00ff00\", \"--theme-bg\": \"#000000\"}") }}</small>
                         {% for error in form.css_variables.errors %}
                             <div class="text-danger">{{ error }}</div>
                         {% endfor %}

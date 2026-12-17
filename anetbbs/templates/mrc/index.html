@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_language }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
@@ -744,11 +744,11 @@
             <button id="macros-edit">{{ t('mrc.web.edit_macros', 'Edit Macros') }}</button>
           </div>
           <div id="macros-editor" style="display:none;margin-top:8px;">
-            <textarea id="macros-json" spellcheck="false" placeholder='Example:
+            <textarea id="macros-json" spellcheck="false" placeholder='{{ t("gks.web.mrc.macros_example", "Example:") }}
 [
   {"name":"BJ 50","text":"/t johnny5 play blackjack 50"},
-  {"name":"Hit","text":"/t johnny5 hit"},
-  {"name":"Stand","text":"/t johnny5 stand"}
+  {"name":{{ t("gks.stock.mrc.example_hit", "Hit") | tojson }},"text":"/t johnny5 hit"},
+  {"name":{{ t("gks.stock.mrc.example_stand", "Stand") | tojson }},"text":"/t johnny5 stand"}
 ]'></textarea>
             <div class="panel-row" style="margin-top:6px;">
               <button id="macros-save">{{ t('mrc.web.save', 'Save') }}</button>
@@ -816,7 +816,7 @@
           </div>
           <label for="style-suffix">{{ t('mrc.web.suffix', 'Suffix') }}</label>
           <div class="panel-row">
-            <input type="text" id="style-suffix" maxlength="32" placeholder="e.g. |12>" />
+            <input type="text" id="style-suffix" maxlength="32" placeholder="{{ t('gks.stock.mrc.style_suffix_example', 'e.g. |12>') }}" />
           </div>
           <label>{{ t('mrc.web.typing_color', 'Typing Color (local + optional outgoing)') }}</label>
           <div class="panel-row"><select id="style-typing-color"></select></div>
@@ -1811,7 +1811,7 @@
           const toUserRaw = sp[0];
           const toUser    = canonicalizeUser(toUserRaw);
           const dmText    = rest.slice(toUserRaw.length).trim();
-          if (!dmText) return { kind: 'local_error', value: 'Usage: /t <user> <message>' };
+          if (!dmText) return { kind: 'local_error', value: {{ t("gks.web.mrc.dm_usage", "Usage: /t <user> <message>") | tojson }} };
           return { kind: 'direct_message', to_user: toUser, message: dmText };
         }
         if ((verb === 'ME' || verb === 'ACTION') && rest) return { kind: 'action', value: rest };
@@ -1925,8 +1925,8 @@
 
       if (rawLine.length > MRC_MAX_LINE_LEN) {
         // Left in the box so the user can shorten it.
-        addMessage('✗ Line is ' + rawLine.length + ' characters; the limit is ' +
-                   MRC_MAX_LINE_LEN + '. Shorten it and send again.', 'error');
+        addMessage({{ t("gks.web.mrc.line_too_long", "✗ Line is {length} characters; the limit is {limit}. Shorten it and send again.") | tojson }}
+          .replace('{length}', rawLine.length).replace('{limit}', MRC_MAX_LINE_LEN), 'error');
         return;
       }
 
@@ -2257,9 +2257,53 @@
       chatPanel.style.pointerEvents = '';
     }
 
-    // -----------------------------------------------------------------------
+    // The bridge also serves terminal clients. Localize its known notices in
+    // the browser, keeping the shared protocol and peer messages unchanged.
+    const bridgeNotices = new Map([
+      ['Connected to MRC Bridge', {{ t("gks.web.mrc.bridge_welcome", "Connected to MRC Bridge") | tojson }}],
+      ['Style updated (applies to messages others see).', {{ t("gks.web.mrc.style_shared", "Style updated (applies to messages others see).") | tojson }}],
+      ['Preferences updated.', {{ t("gks.web.mrc.preferences_confirm", "Preferences updated.") | tojson }}],
+      ['Left the room', {{ t("gks.web.mrc.left_room", "Left the room") | tojson }}],
+      ['Invalid JSON', {{ t("gks.web.mrc.invalid_json", "Invalid JSON") | tojson }}],
+      ['Invalid handle.', {{ t("gks.web.mrc.invalid_handle", "Invalid handle.") | tojson }}],
+      ['Rate limit: please slow down.', {{ t("gks.web.mrc.rate_limit", "Rate limit: please slow down.") | tojson }}],
+      ['No recognized preference fields in request.', {{ t("gks.web.mrc.no_preferences", "No recognized preference fields in request.") | tojson }}],
+      ['Not in a room yet. If registered: /identify <pass> then /join <room>.', {{ t("gks.web.mrc.room_required", "Not in a room yet. If registered: /identify <pass> then /join <room>.") | tojson }}],
+      ['Usage: /t <user> <message>', {{ t("gks.web.mrc.dm_usage", "Usage: /t <user> <message>") | tojson }}],
+      ['Usage: /ctcp <target> <command> (VERSION/TIME/PING/CLIENTINFO)', {{ t("gks.web.mrc.ctcp_usage", "Usage: /ctcp <target> <command> (VERSION/TIME/PING/CLIENTINFO)") | tojson }}],
+      ['CTCP to yourself is not supported.', {{ t("gks.web.mrc.ctcp_self", "CTCP to yourself is not supported.") | tojson }}],
+      ['CTCP failed.', {{ t("gks.web.mrc.ctcp_failed", "CTCP failed.") | tojson }}],
+      ['MRC Trust required for this handle -- use /identify <password> to finish joining.', {{ t("gks.web.mrc.trust_required", "MRC Trust required for this handle -- use /identify <password> to finish joining.") | tojson }}],
+    ]);
+
+    function translateBridgeNotice(message) {
+      if (bridgeNotices.has(message)) return bridgeNotices.get(message);
+      if (typeof message !== 'string') return message;
+      const handle = message.match(/^Use your BBS handle: (.+)$/);
+      if (handle) return {{ t("gks.web.mrc.bbs_handle", "Use your BBS handle: {handle}") | tojson }}
+        .replace('{handle}', () => handle[1]);
+      const room = message.match(/^MRC Trust required for this handle -- use \/identify <password> to finish joining #(.+)\.$/);
+      if (room) return {{ t("gks.web.mrc.trust_required_room", "MRC Trust required for this handle -- use /identify <password> to finish joining #{room}.") | tojson }}
+        .replace('{room}', () => room[1]);
+      const type = message.match(/^Unknown message type: (.+)$/);
+      if (type) return {{ t("gks.web.mrc.unknown_type", "Unknown message type: {type}") | tojson }}
+        .replace('{type}', () => type[1]);
+      return message;
+    }
+
+    function joinedNotice(data) {
+      let label;
+      if (data.message === `Joined #${data.room} as ${data.handle}. Use /identify <pass> for MRC Trust.`) {
+        label = {{ t("gks.web.mrc.joined_help", "Joined #{room} as {handle}. Use /identify <pass> for MRC Trust.") | tojson }};
+      } else if (data.message === `Ready as ${data.handle}. If registered: /identify <pass> then /join ${data.room}.`) {
+        label = {{ t("gks.web.mrc.join_ready_help", "Ready as {handle}. If registered: /identify <pass> then /join {room}.") | tojson }};
+      } else {
+        return data.message;
+      }
+      return label.replace(/\{(room|handle)\}/g, (_, field) => data[field]);
+    }
+
     // Main WebSocket message handler
-    // -----------------------------------------------------------------------
     function handleIncomingMessage(data) {
       switch (data.type) {
 
@@ -2310,7 +2354,7 @@
         // ---------------------------------------------------------------
 
         case 'welcome':
-          addMessage('✓ ' + data.message, 'system');
+          addMessage('✓ ' + translateBridgeNotice(data.message), 'system');
           updateStatus({{ t("gks.web.mrc.status_connected", "Connected") | tojson }}, '');
           document.getElementById('server-info').textContent = (getSelectedServerChoice().label || data.server || 'MRC');
           break;
@@ -2358,7 +2402,7 @@
 
           document.getElementById('current-room').textContent   = data.room;
           document.getElementById('current-handle').textContent = data.handle;
-          addMessage('✓ ' + data.message, 'system');
+          addMessage('✓ ' + joinedNotice(data), 'system');
           updateStatus({{ t("gks.web.mrc.ready_as", "Ready as {handle}") | tojson }}
             .replace('{handle}', () => data.handle), '');
 
@@ -2412,13 +2456,13 @@
           _handleOverheadChars = (typeof data.handle_overhead === 'number') ? data.handle_overhead : _handleOverheadChars;
           _dmOverheadChars     = (typeof data.dm_overhead     === 'number') ? data.dm_overhead     : _dmOverheadChars;
           updateStylePreview();
-          addMessage('✓ ' + (data.message || {{ t("gks.web.mrc.style_updated", "Style updated") | tojson }}), 'system');
+          addMessage('✓ ' + (translateBridgeNotice(data.message) || {{ t("gks.web.mrc.style_updated", "Style updated") | tojson }}), 'system');
           break;
         }
 
         case 'prefs_updated': {
           applyPrefs(data.prefs);
-          addMessage('✓ ' + (data.message || {{ t("gks.web.mrc.preferences_updated", "Preferences updated") | tojson }}), 'system');
+          addMessage('✓ ' + (translateBridgeNotice(data.message) || {{ t("gks.web.mrc.preferences_updated", "Preferences updated") | tojson }}), 'system');
           break;
         }
 
@@ -2499,7 +2543,7 @@
           stopClockTimer();
           stopTickerRotation();
           if (tickerBar) tickerBar.style.display = 'none';
-          addMessage('✓ ' + (data.message || {{ t("gks.web.mrc.left", "Left") | tojson }}), 'system');
+          addMessage('✓ ' + (translateBridgeNotice(data.message) || {{ t("gks.web.mrc.left", "Left") | tojson }}), 'system');
           updateStatus({{ t("gks.web.mrc.status_connected_no_room", "Connected (not in room)") | tojson }}, '');
           currentHandle        = '';
           currentRoom          = '';
@@ -2512,10 +2556,12 @@
           _setInRoomUi(false);
           break;
 
-        case 'error':
-          addMessage({{ t("gks.web.mrc.error", "✗ Error: ") | tojson }} + data.message, 'error');
-          flashNotice('✗ ' + data.message);
+        case 'error': {
+          const notice = translateBridgeNotice(data.message);
+          addMessage({{ t("gks.web.mrc.error", "✗ Error: ") | tojson }} + notice, 'error');
+          flashNotice('✗ ' + notice);
           break;
+        }
 
         case 'disconnected':
           if (!client || !client._shouldReconnect) {
@@ -2541,7 +2587,7 @@
     // -----------------------------------------------------------------------
     async function init() {
       try {
-        if (!window.MRCClient) throw new Error('MRCClient is not loaded (check script src path)');
+        if (!window.MRCClient) throw new Error({{ t("gks.web.mrc.client_missing", "The MRC client could not be loaded.") | tojson }});
         populateServerSelect();
         const choice = getSelectedServerChoice();
         client = new window.MRCClient(getSelectedWsUrl());
@@ -2759,7 +2805,7 @@
     macrosSave.addEventListener('click', () => {
       try {
         const parsed = JSON.parse(macrosJson.value || '[]');
-        if (!Array.isArray(parsed)) throw new Error('Macros JSON must be an array.');
+        if (!Array.isArray(parsed)) throw new Error({{ t("gks.web.mrc.macros_array", "Macros JSON must be an array.") | tojson }});
         const cleaned = parsed
           .filter(x => x && typeof x === 'object')
           .map(x => ({ name: String(x.name || '').trim(), text: String(x.text || '').trim() }))
@@ -2769,7 +2815,10 @@
         macrosEditor.style.display = 'none';
         addMessage({{ t("gks.web.mrc.macros_saved", "ℹ Macros saved") | tojson }}, 'notice');
       } catch (e) {
-        addMessage({{ t("gks.web.mrc.macros_error", "✗ Macro save failed: ") | tojson }} + (e.message || e), 'error');
+        const detail = e instanceof SyntaxError
+          ? {{ t("gks.web.mrc.macros_invalid_json", "Use valid JSON in the macro editor.") | tojson }}
+          : e.message || e;
+        addMessage({{ t("gks.web.mrc.macros_error", "✗ Macro save failed: ") | tojson }} + detail, 'error');
       }
     });
 

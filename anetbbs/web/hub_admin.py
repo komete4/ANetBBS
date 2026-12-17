@@ -24,7 +24,6 @@ from flask_login import login_required, current_user
 from wtforms import (StringField, TextAreaField, SubmitField, IntegerField,
                      BooleanField, PasswordField, SelectField)
 from wtforms.validators import DataRequired, Length, Optional, NumberRange, Regexp
-from flask_wtf import FlaskForm
 
 from ..models import (db, BinkPNode, EchoAreaNode, BinkPHoldQueue,
                        QWKNode, QWKNodeLastSent, EchoArea, EchomailNetwork,
@@ -33,6 +32,7 @@ from ..models import (db, BinkPNode, EchoAreaNode, BinkPHoldQueue,
                        FileEchoSubscription, FileArea)
 from ..core.activity_log import web_log_activity
 from ..echomail.routing import parse_address, format_address
+from .localized_admin_form import LocalizedAdminForm
 
 hub_admin_bp = Blueprint('hub_admin', __name__, url_prefix='/admin/echomail/hub')
 
@@ -68,7 +68,8 @@ def _resolve_admin_identity(identity_id):
 # Forms
 # ---------------------------------------------------------------------------
 
-class BinkPNodeForm(FlaskForm):
+class BinkPNodeForm(LocalizedAdminForm):
+    translation_scope = 'binkp_node'
     name = StringField('Friendly Name', validators=[DataRequired(), Length(max=100)])
     ftn_address = StringField('FTN Address (e.g. 1:337/100)',
                               validators=[DataRequired(), Length(max=60)])
@@ -121,12 +122,13 @@ class BinkPNodeForm(FlaskForm):
     submit = SubmitField('Save Node')
 
 
-class HubIdentityForm(FlaskForm):
+class HubIdentityForm(LocalizedAdminForm):
     """A distinct echomail/QWK hub identity this install operates -- see
     models.HubIdentity. Most sysops only ever have the one default row
     created automatically by the multi-hub-identity migration and never
     see this form; it exists for sysops who run more than one real hub
     network (own zone:net, own QWK hub ID, own downstream node pool)."""
+    translation_scope = 'hub_identity'
     name = StringField('Name', validators=[DataRequired(), Length(max=100)])
     slug = StringField('URL slug (e.g. mynet)',
                        validators=[DataRequired(), Length(max=50),
@@ -155,7 +157,8 @@ class HubIdentityForm(FlaskForm):
     submit = SubmitField('Save Hub Identity')
 
 
-class QWKNodeForm(FlaskForm):
+class QWKNodeForm(LocalizedAdminForm):
+    translation_scope = 'qwk_node'
     # Real gap found in a full echomail-subsystem audit: the self-service
     # QWK node application API (web/qwk_hub.py's apply endpoint) already
     # validates packet_id against ^[A-Z0-9]{2,8}$ specifically because it
@@ -278,13 +281,20 @@ def nodelist_generate_now():
     event = ScheduledEvent.query.filter_by(
         handler_key='hub_generate_nodelist').first()
     if event is None:
-        flash('No nodelist-generation event is configured.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.hub.nodelist_event_missing',
+            'No nodelist-generation event is configured.',
+        ), 'danger')
         return redirect(url_for('hub_admin.index'))
     ok, out = fire(current_app._get_current_object(), event.id)
     web_log_activity(current_user.id, 'hub_nodelist_generated',
                      details=('ok: ' if ok else 'failed: ') + out[:150])
-    flash(('Nodelist generated: ' if ok else 'Nodelist generation failed: ') + out,
-          'success' if ok else 'danger')
+    if ok:
+        flash(translate('gks.admin.feedback.hub.nodelist_generated',
+                        'Nodelist generated: {output}', output=out), 'success')
+    else:
+        flash(translate('gks.admin.feedback.hub.nodelist_failed',
+                        'Nodelist generation failed: {output}', output=out), 'danger')
     return redirect(url_for('hub_admin.index'))
 
 
@@ -315,7 +325,10 @@ def new_hub_identity():
     if form.validate_on_submit():
         slug = form.slug.data.strip().lower()
         if HubIdentity.query.filter_by(slug=slug).first():
-            flash('That URL slug is already in use by another hub identity.', 'danger')
+            flash(translate(
+                'gks.admin.feedback.hub.identity_slug_conflict',
+                'That URL slug is already in use by another hub identity.',
+            ), 'danger')
             return render_template('echomail/admin/hub/hub_identity_form.html',
                                    form=form, identity=None)
         identity = HubIdentity(
@@ -339,7 +352,11 @@ def new_hub_identity():
             _set_default_hub_identity(identity)
         web_log_activity(current_user.id, 'hub_identity_added',
                          details=f'{identity.name} ({identity.slug})')
-        flash(f'Hub identity {identity.name!r} created.', 'success')
+        flash(translate(
+            'gks.admin.feedback.hub.identity_created',
+            'Hub identity {name!r} created.',
+            name=identity.name,
+        ), 'success')
         return redirect(url_for('hub_admin.hub_identities'))
     return render_template('echomail/admin/hub/hub_identity_form.html',
                            form=form, identity=None)
@@ -358,7 +375,10 @@ def edit_hub_identity(identity_id):
         existing = HubIdentity.query.filter(
             HubIdentity.slug == slug, HubIdentity.id != identity.id).first()
         if existing:
-            flash('That URL slug is already in use by another hub identity.', 'danger')
+            flash(translate(
+                'gks.admin.feedback.hub.identity_slug_conflict',
+                'That URL slug is already in use by another hub identity.',
+            ), 'danger')
             return render_template('echomail/admin/hub/hub_identity_form.html',
                                    form=form, identity=identity)
         identity.name = form.name.data.strip()
@@ -378,7 +398,11 @@ def edit_hub_identity(identity_id):
             _set_default_hub_identity(identity)
         web_log_activity(current_user.id, 'hub_identity_edited',
                          details=f'{identity.name} ({identity.slug})')
-        flash(f'Hub identity {identity.name!r} updated.', 'success')
+        flash(translate(
+            'gks.admin.feedback.hub.identity_updated',
+            'Hub identity {name!r} updated.',
+            name=identity.name,
+        ), 'success')
         return redirect(url_for('hub_admin.hub_identities'))
     return render_template('echomail/admin/hub/hub_identity_form.html',
                            form=form, identity=identity)
@@ -403,7 +427,11 @@ def set_default_hub_identity(identity_id):
     _set_default_hub_identity(identity)
     web_log_activity(current_user.id, 'hub_identity_set_default',
                      details=f'{identity.name} ({identity.slug})')
-    flash(f'{identity.name!r} is now the default hub identity.', 'success')
+    flash(translate(
+        'gks.admin.feedback.hub.identity_default',
+        '{name!r} is now the default hub identity.',
+        name=identity.name,
+    ), 'success')
     return redirect(url_for('hub_admin.hub_identities'))
 
 
@@ -413,11 +441,16 @@ def set_default_hub_identity(identity_id):
 def delete_hub_identity(identity_id):
     identity = HubIdentity.query.get_or_404(identity_id)
     if HubIdentity.query.count() <= 1:
-        flash('Cannot delete the only hub identity.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.hub.identity_last',
+            'Cannot delete the only hub identity.',
+        ), 'danger')
         return redirect(url_for('hub_admin.hub_identities'))
     if identity.is_default:
-        flash('Cannot delete the default hub identity — set another one as '
-              'default first.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.hub.identity_delete_default',
+            'Cannot delete the default hub identity — set another one as default first.',
+        ), 'danger')
         return redirect(url_for('hub_admin.hub_identities'))
     in_use = (
         EchomailNetwork.query.filter_by(hub_identity_id=identity.id).count()
@@ -425,16 +458,21 @@ def delete_hub_identity(identity_id):
         or QWKNode.query.filter_by(hub_identity_id=identity.id).count()
     )
     if in_use:
-        flash('Cannot delete a hub identity that still has networks or '
-              'downstream nodes assigned to it — reassign or remove those '
-              'first.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.hub.identity_still_used',
+            'Cannot delete a hub identity that still has networks or downstream nodes assigned to it — reassign or remove those first.',
+        ), 'danger')
         return redirect(url_for('hub_admin.hub_identities'))
     name, slug = identity.name, identity.slug
     db.session.delete(identity)
     db.session.commit()
     web_log_activity(current_user.id, 'hub_identity_deleted',
                      details=f'{name} ({slug})')
-    flash(f'Hub identity {name!r} deleted.', 'success')
+    flash(translate(
+        'gks.admin.feedback.hub.identity_deleted',
+        'Hub identity {name!r} deleted.',
+        name=name,
+    ), 'success')
     return redirect(url_for('hub_admin.hub_identities'))
 
 
@@ -630,9 +668,11 @@ def poll_binkp_node(node_id):
     background thread so the request doesn't block on the connection."""
     node = BinkPNode.query.get_or_404(node_id)
     if not (node.binkp_host or '').strip():
-        flash(f'{node.name} has no BinkP host configured -- it can only '
-              f'poll in, not be dialed out to. Set a host on the node '
-              f'edit form first.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.hub.node_host_required',
+            '{name} has no BinkP host configured -- it can only poll in, not be dialed out to. Set a host on the node edit form first.',
+            name=node.name,
+        ), 'warning')
         return redirect(url_for('hub_admin.binkp_node_detail', node_id=node.id))
 
     app = current_app._get_current_object()
@@ -648,7 +688,11 @@ def poll_binkp_node(node_id):
     t.start()
     web_log_activity(current_user.id, 'hub_binkp_node_polled',
                      details=f'{node.name} ({node.ftn_address})')
-    flash(f'Poll of {node.name} triggered — check poll logs for results.', 'info')
+    flash(translate(
+        'gks.admin.feedback.hub.node_poll_triggered',
+        'Poll of {name} triggered — check poll logs for results.',
+        name=node.name,
+    ), 'info')
     return redirect(url_for('hub_admin.binkp_node_detail', node_id=node.id))
 
 
@@ -678,8 +722,11 @@ def binkp_subscribe(node_id):
     if (action == 'subscribe' and node.hub_identity_id is not None
             and area.network.hub_identity_id is not None
             and area.network.hub_identity_id != node.hub_identity_id):
-        flash(f'{area.tag} belongs to a different hub identity than '
-              f'{node.ftn_address} -- refusing to cross-subscribe.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.hub.subscription_identity_mismatch',
+            '{tag} belongs to a different hub identity than {node} -- refusing to cross-subscribe.',
+            tag=area.tag, node=node.ftn_address,
+        ), 'danger')
         return redirect(url_for('hub_admin.binkp_node_detail', node_id=node_id))
 
     if action == 'subscribe':
@@ -688,14 +735,22 @@ def binkp_subscribe(node_id):
         if not existing:
             db.session.add(EchoAreaNode(node_id=node_id, echo_area_id=area_id))
             db.session.commit()
-            flash(f'Subscribed {node.ftn_address} to {area.tag}.', 'success')
+            flash(translate(
+                'gks.admin.feedback.hub.node_subscribed',
+                'Subscribed {node} to {tag}.',
+                node=node.ftn_address, tag=area.tag,
+            ), 'success')
     elif action == 'unsubscribe':
         row = EchoAreaNode.query.filter_by(
             node_id=node_id, echo_area_id=area_id).first()
         if row:
             db.session.delete(row)
             db.session.commit()
-            flash(f'Unsubscribed {node.ftn_address} from {area.tag}.', 'success')
+            flash(translate(
+                'gks.admin.feedback.hub.node_unsubscribed',
+                'Unsubscribed {node} from {tag}.',
+                node=node.ftn_address, tag=area.tag,
+            ), 'success')
 
     return redirect(url_for('hub_admin.binkp_node_detail', node_id=node_id))
 
@@ -739,9 +794,17 @@ def binkp_subscribe_all(node_id):
         added += 1
     if added:
         db.session.commit()
-        flash(f'Subscribed {node.ftn_address} to {added} area(s).', 'success')
+        flash(translate(
+            'gks.admin.feedback.hub.node_bulk_subscribed',
+            'Subscribed {node} to {count} area(s).',
+            node=node.ftn_address, count=added,
+        ), 'success')
     else:
-        flash(f'{node.ftn_address} is already subscribed to every area on the selected network(s).', 'info')
+        flash(translate(
+            'gks.admin.feedback.hub.node_already_subscribed',
+            '{node} is already subscribed to every area on the selected network(s).',
+            node=node.ftn_address,
+        ), 'info')
     return redirect(url_for('hub_admin.binkp_node_detail', node_id=node_id))
 
 
@@ -770,14 +833,22 @@ def binkp_file_subscribe(node_id):
             db.session.add(FileEchoSubscription(
                 file_area_id=area_id, peer_address=node.ftn_address))
             db.session.commit()
-            flash(f'Subscribed {node.ftn_address} to file area {area.tag}.', 'success')
+            flash(translate(
+                'gks.admin.feedback.hub.node_file_subscribed',
+                'Subscribed {node} to file area {tag}.',
+                node=node.ftn_address, tag=area.tag,
+            ), 'success')
     elif action == 'unsubscribe':
         row = FileEchoSubscription.query.filter_by(
             file_area_id=area_id, peer_address=node.ftn_address).first()
         if row:
             db.session.delete(row)
             db.session.commit()
-            flash(f'Unsubscribed {node.ftn_address} from file area {area.tag}.', 'success')
+            flash(translate(
+                'gks.admin.feedback.hub.node_file_unsubscribed',
+                'Unsubscribed {node} from file area {tag}.',
+                node=node.ftn_address, tag=area.tag,
+            ), 'success')
 
     return redirect(url_for('hub_admin.binkp_node_detail', node_id=node_id))
 
@@ -803,9 +874,17 @@ def binkp_file_subscribe_all(node_id):
         added += 1
     if added:
         db.session.commit()
-        flash(f'Subscribed {node.ftn_address} to {added} file area(s).', 'success')
+        flash(translate(
+            'gks.admin.feedback.hub.node_bulk_file_subscribed',
+            'Subscribed {node} to {count} file area(s).',
+            node=node.ftn_address, count=added,
+        ), 'success')
     else:
-        flash(f'{node.ftn_address} is already subscribed to every active file area.', 'info')
+        flash(translate(
+            'gks.admin.feedback.hub.node_already_file_subscribed',
+            '{node} is already subscribed to every active file area.',
+            node=node.ftn_address,
+        ), 'info')
     return redirect(url_for('hub_admin.binkp_node_detail', node_id=node_id))
 
 
@@ -819,7 +898,11 @@ def binkp_catchup(node_id):
     if area_id:
         from ..echomail.tosser import toss_area_messages
         n = toss_area_messages(area_id, node_id=node_id)
-        flash(f'Queued {n} message(s) from area backlog for {node.ftn_address}.', 'success')
+        flash(translate(
+            'gks.admin.feedback.hub.node_backlog_queued',
+            'Queued {count} message(s) from area backlog for {node}.',
+            count=n, node=node.ftn_address,
+        ), 'success')
     return redirect(url_for('hub_admin.binkp_node_detail', node_id=node_id))
 
 
@@ -833,7 +916,11 @@ def binkp_flush_queue(node_id):
                .filter_by(node_id=node_id, status='pending')
                .delete())
     db.session.commit()
-    flash(f'Flushed {deleted} pending hold-queue entries for {node.ftn_address}.', 'success')
+    flash(translate(
+        'gks.admin.feedback.hub.node_queue_flushed',
+        'Flushed {count} pending hold-queue entries for {node}.',
+        count=deleted, node=node.ftn_address,
+    ), 'success')
     return redirect(url_for('hub_admin.binkp_node_detail', node_id=node_id))
 
 
@@ -1018,8 +1105,11 @@ def qwk_subscribe(node_id):
     if (action == 'subscribe' and node.hub_identity_id is not None
             and area.network.hub_identity_id is not None
             and area.network.hub_identity_id != node.hub_identity_id):
-        flash(f'{area.tag} belongs to a different hub identity than '
-              f'{node.packet_id} -- refusing to cross-subscribe.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.hub.subscription_identity_mismatch',
+            '{tag} belongs to a different hub identity than {node} -- refusing to cross-subscribe.',
+            tag=area.tag, node=node.packet_id,
+        ), 'danger')
         return redirect(url_for('hub_admin.qwk_node_detail', node_id=node_id))
 
     if action == 'subscribe':
@@ -1033,14 +1123,22 @@ def qwk_subscribe(node_id):
                 conf_number=conf_num,
             ))
             db.session.commit()
-            flash(f'Subscribed {node.packet_id} to {area.tag} (conf #{conf_num}).', 'success')
+            flash(translate(
+                'gks.admin.feedback.hub.qwk_subscribed',
+                'Subscribed {node} to {tag} (conf #{area}).',
+                node=node.packet_id, tag=area.tag, area=conf_num,
+            ), 'success')
     elif action == 'unsubscribe':
         row = QWKNodeLastSent.query.filter_by(
             node_id=node_id, echo_area_id=area_id).first()
         if row:
             db.session.delete(row)
             db.session.commit()
-            flash(f'Unsubscribed {node.packet_id} from {area.tag}.', 'success')
+            flash(translate(
+                'gks.admin.feedback.hub.node_unsubscribed',
+                'Unsubscribed {node} from {tag}.',
+                node=node.packet_id, tag=area.tag,
+            ), 'success')
 
     return redirect(url_for('hub_admin.qwk_node_detail', node_id=node_id))
 
@@ -1092,9 +1190,17 @@ def qwk_subscribe_all(node_id):
         added += 1
     if added:
         db.session.commit()
-        flash(f'Subscribed {node.packet_id} to {added} area(s).', 'success')
+        flash(translate(
+            'gks.admin.feedback.hub.node_bulk_subscribed',
+            'Subscribed {node} to {count} area(s).',
+            node=node.packet_id, count=added,
+        ), 'success')
     else:
-        flash(f'{node.packet_id} is already subscribed to every area on the selected network(s).', 'info')
+        flash(translate(
+            'gks.admin.feedback.hub.node_already_subscribed',
+            '{node} is already subscribed to every area on the selected network(s).',
+            node=node.packet_id,
+        ), 'info')
     return redirect(url_for('hub_admin.qwk_node_detail', node_id=node_id))
 
 
@@ -1131,8 +1237,11 @@ def qwk_preview(node_id):
 
     node = QWKNode.query.get_or_404(node_id)
     packet_data, _new_hwm, total_msgs = _build_qwk_hub_packet(node)
-    flash(f'Preview built: {total_msgs} message(s) -- this download does '
-          f'NOT mark them as sent to {node.packet_id}.', 'info')
+    flash(translate(
+        'gks.admin.feedback.hub.preview_built',
+        'Preview built: {count} message(s) -- this download does NOT mark them as sent to {node}.',
+        count=total_msgs, node=node.packet_id,
+    ), 'info')
     filename = f'{resolve_hub_id(node)}-preview.QWK'
     return send_file(
         io.BytesIO(packet_data),
@@ -1193,9 +1302,11 @@ def qwk_node_requests():
     pending_q = QWKNodeRequest.query.filter_by(status='pending')
     pending_count = pending_q.count()
     if pending_count > 500:
-        flash(f'{pending_count} pending QWK node requests -- showing the '
-              f'oldest 500. Review/clear some before more can be seen.',
-              'warning')
+        flash(translate(
+            'gks.admin.feedback.hub.qwk_requests_capped',
+            '{count} pending QWK node requests -- showing the oldest 500. Review/clear some before more can be seen.',
+            count=pending_count,
+        ), 'warning')
     pending  = pending_q.order_by(QWKNodeRequest.created_at.asc()).limit(500).all()
     reviewed = (QWKNodeRequest.query.filter(QWKNodeRequest.status != 'pending')
                 .order_by(QWKNodeRequest.reviewed_at.desc()).limit(50).all())
@@ -1211,7 +1322,10 @@ def approve_qwk_request(req_id):
     import secrets, string, datetime
     req = QWKNodeRequest.query.get_or_404(req_id)
     if req.status != 'pending':
-        flash('Request is no longer pending.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.hub.request_handled',
+            'Request is no longer pending.',
+        ), 'warning')
         return redirect(url_for('hub_admin.qwk_node_requests'))
 
     pid = req.packet_id.upper()
@@ -1222,11 +1336,18 @@ def approve_qwk_request(req_id):
     # reasoning as the admin QWKNodeForm's own packet_id validator).
     import re as _re
     if not _re.match(r'^[A-Z0-9]{2,8}$', pid):
-        flash(f'Packet ID {pid!r} is not valid (2-8 letters/digits only) '
-              f'— deny this request.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.hub.qwk_request_bad_id',
+            'Packet ID {packet!r} is not valid (2-8 letters/digits only) — deny this request.',
+            packet=pid,
+        ), 'danger')
         return redirect(url_for('hub_admin.qwk_node_requests'))
     if QWKNode.query.filter_by(packet_id=pid).first():
-        flash(f'Packet ID {pid} is already taken — deny this request or edit first.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.hub.qwk_request_id_taken',
+            'Packet ID {packet} is already taken — deny this request or edit first.',
+            packet=pid,
+        ), 'danger')
         return redirect(url_for('hub_admin.qwk_node_requests'))
 
     # Generate a random password (16 chars, alphanumeric)
@@ -1256,8 +1377,11 @@ def approve_qwk_request(req_id):
 
     web_log_activity(current_user.id, 'hub_qwk_request_approved',
                      details=f'{pid} ({req.bbs_name})')
-    flash(f'Approved! QWK node {pid} created with auto-generated password. '
-          f'Credentials will show in the applicant\'s BBS terminal.', 'success')
+    flash(translate(
+        'gks.admin.feedback.hub.qwk_request_approved',
+        "Approved! QWK node {packet} created with auto-generated password. Credentials will show in the applicant's BBS terminal.",
+        packet=pid,
+    ), 'success')
     return redirect(url_for('hub_admin.qwk_node_requests'))
 
 
@@ -1269,7 +1393,10 @@ def deny_qwk_request(req_id):
     import datetime
     req = QWKNodeRequest.query.get_or_404(req_id)
     if req.status != 'pending':
-        flash('Request is no longer pending.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.hub.request_handled',
+            'Request is no longer pending.',
+        ), 'warning')
         return redirect(url_for('hub_admin.qwk_node_requests'))
 
     reason = (request.form.get('reason') or '').strip()
@@ -1280,7 +1407,11 @@ def deny_qwk_request(req_id):
     db.session.commit()
     web_log_activity(current_user.id, 'hub_qwk_request_denied',
                      details=f'{req.packet_id} ({req.bbs_name})')
-    flash(f'Request from {req.bbs_name} ({req.packet_id}) denied.', 'info')
+    flash(translate(
+        'gks.admin.feedback.hub.qwk_request_denied',
+        'Request from {bbs} ({packet}) denied.',
+        bbs=req.bbs_name, packet=req.packet_id,
+    ), 'info')
     return redirect(url_for('hub_admin.qwk_node_requests'))
 
 
@@ -1332,7 +1463,10 @@ def join_config_save():
     db.session.commit()
     web_log_activity(current_user.id, 'hub_join_config_changed',
                      details=f'identity {identity.name} ({identity.slug})')
-    flash('Join form settings saved.', 'success')
+    flash(translate(
+        'gks.admin.feedback.hub.join_form_saved',
+        'Join form settings saved.',
+    ), 'success')
     return redirect(url_for('hub_admin.index', gen_tab='join', join_identity=identity.id))
 
 
@@ -1349,10 +1483,13 @@ def join_upload_infopack():
 
     f = request.files.get('infopack')
     if not f or not f.filename:
-        flash('No file selected.', 'warning')
+        flash(translate('gks.admin.feedback.hub.infopack_no_file', 'No file selected.'), 'warning')
         return redirect(url_for('hub_admin.index', gen_tab='join', join_identity=identity.id))
     if not f.filename.lower().endswith('.zip'):
-        flash('Infopack must be a .zip file.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.hub.infopack_zip_required',
+            'Infopack must be a .zip file.',
+        ), 'danger')
         return redirect(url_for('hub_admin.index', gen_tab='join', join_identity=identity.id))
 
     cfg = NetworkJoinConfig.get(hub_identity_id=identity.id)
@@ -1373,13 +1510,18 @@ def join_upload_infopack():
         cfg.rules_member_name = picked
         cfg.rules_text = extract_member_text(dest, picked)
         cfg.rules_text_extracted_at = datetime.datetime.utcnow()
-        flash(f'Infopack uploaded. Auto-picked "{picked}" as the rules text '
-              f'— override below if that\'s wrong.', 'success')
+        flash(translate(
+            'gks.admin.feedback.hub.infopack_rules_selected',
+            'Infopack uploaded. Auto-picked "{filename}" as the rules text — override below if that\'s wrong.',
+            filename=picked,
+        ), 'success')
     else:
         cfg.rules_member_name = None
         cfg.rules_text = None
-        flash('Infopack uploaded, but it has no .txt files inside — '
-              'pick a rules file manually is not possible without one.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.hub.infopack_rules_missing',
+            'Infopack uploaded, but it has no .txt files inside — pick a rules file manually is not possible without one.',
+        ), 'warning')
     db.session.commit()
     return redirect(url_for('hub_admin.index', gen_tab='join', join_identity=identity.id))
 
@@ -1394,20 +1536,31 @@ def join_pick_rules_file():
     cfg = NetworkJoinConfig.get(hub_identity_id=identity.id)
     member = (request.form.get('member_name') or '').strip()
     if not cfg.infopack_filename or not member:
-        flash('No infopack uploaded yet.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.hub.infopack_missing',
+            'No infopack uploaded yet.',
+        ), 'warning')
         return redirect(url_for('hub_admin.index', gen_tab='join', join_identity=identity.id))
 
     zip_path = os.path.join(join_dir_for_identity(current_app.config, identity), cfg.infopack_filename)
     text = extract_member_text(zip_path, member)
     if text is None:
-        flash(f'Could not extract "{member}" from the infopack.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.hub.infopack_extract_failed',
+            'Could not extract "{filename}" from the infopack.',
+            filename=member,
+        ), 'danger')
         return redirect(url_for('hub_admin.index', gen_tab='join', join_identity=identity.id))
 
     cfg.rules_member_name = member
     cfg.rules_text = text
     cfg.rules_text_extracted_at = datetime.datetime.utcnow()
     db.session.commit()
-    flash(f'Rules text now sourced from "{member}".', 'success')
+    flash(translate(
+        'gks.admin.feedback.hub.infopack_rules_updated',
+        'Rules text now sourced from "{filename}".',
+        filename=member,
+    ), 'success')
     return redirect(url_for('hub_admin.index', gen_tab='join', join_identity=identity.id))
 
 
@@ -1431,9 +1584,11 @@ def join_requests():
     # fixes. Flash a warning if the cap is ever actually hit.
     pending_count = pending_q.count()
     if pending_count > 500:
-        flash(f'{pending_count} pending network join requests -- showing '
-              f'the oldest 500. Review/deny some before more can be seen.',
-              'warning')
+        flash(translate(
+            'gks.admin.feedback.hub.join_requests_capped',
+            '{count} pending network join requests -- showing the oldest 500. Review/deny some before more can be seen.',
+            count=pending_count,
+        ), 'warning')
     pending  = pending_q.order_by(NetworkJoinRequest.created_at.asc()).limit(500).all()
     reviewed = reviewed_q.order_by(NetworkJoinRequest.reviewed_at.desc()).limit(50).all()
     identities = HubIdentity.query.order_by(HubIdentity.name).all()
@@ -1521,7 +1676,11 @@ def archive_join_request(req_id):
     with open(dest, 'w', encoding='utf-8') as f:
         json.dump(payload, f, indent=2)
 
-    flash(f'Application archived to {filename}.', 'success')
+    flash(translate(
+        'gks.admin.feedback.hub.join_archived',
+        'Application archived to {filename}.',
+        filename=filename,
+    ), 'success')
     return redirect(url_for('hub_admin.join_request_detail', req_id=req.id))
 
 
@@ -1555,9 +1714,10 @@ def _send_join_approval_email(req):
     from ..echomail.routing import parse_address
 
     if not smtp_enabled():
-        return False, ('SMTP relay is not configured, so you\'ll need to '
-                       'relay the generated credentials to the applicant '
-                       'yourself.')
+        return False, translate(
+            'gks.admin.feedback.hub.join_no_relay',
+            "SMTP relay is not configured, so you'll need to relay the generated credentials to the applicant yourself.",
+        )
 
     binkp_node = BinkPNode.query.get(req.binkp_node_id) if req.binkp_node_id else None
     qwk_node = QWKNode.query.get(req.qwk_node_id) if req.qwk_node_id else None
@@ -1619,9 +1779,13 @@ def _send_join_approval_email(req):
     db.session.commit()
 
     if ok:
-        return True, f'Credentials emailed to {req.email}.'
-    return False, (f'Credentials email failed to send ({err}) -- relay '
-                   f'them to {req.email} manually.')
+        return True, translate('gks.admin.feedback.hub.join_credentials_sent',
+                               'Credentials emailed to {email}.', email=req.email)
+    return False, translate(
+        'gks.admin.feedback.hub.join_credentials_failed',
+        'Credentials email failed to send ({error}) -- relay them to {email} manually.',
+        error=err, email=req.email,
+    )
 
 
 @hub_admin_bp.route('/join/requests/<int:req_id>/resend-email', methods=['POST'])
@@ -1633,7 +1797,10 @@ def resend_join_request_email(req_id):
     this re-sends rather than regenerates."""
     req = NetworkJoinRequest.query.get_or_404(req_id)
     if req.status != 'approved':
-        flash('Can only resend credentials for an approved request.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.hub.join_resend_approved_only',
+            'Can only resend credentials for an approved request.',
+        ), 'warning')
         return redirect(url_for('hub_admin.join_requests'))
     ok, msg = _send_join_approval_email(req)
     flash(msg, 'success' if ok else 'warning')
@@ -1656,12 +1823,17 @@ def approve_join_request(req_id):
 
     req = NetworkJoinRequest.query.get_or_404(req_id)
     if req.status != 'pending':
-        flash('Request is no longer pending.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.hub.request_handled',
+            'Request is no longer pending.',
+        ), 'warning')
         return redirect(url_for('hub_admin.join_requests'))
 
     if not req.binkp_ftn_address and not req.qwk_packet_id:
-        flash('Request has neither a BinkP address nor a QWK packet ID '
-              '-- nothing to approve.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.hub.join_missing_address',
+            'Request has neither a BinkP address nor a QWK packet ID -- nothing to approve.',
+        ), 'danger')
         return redirect(url_for('hub_admin.join_requests'))
 
     alphabet = string.ascii_letters + string.digits
@@ -1692,8 +1864,11 @@ def approve_join_request(req_id):
                           if zone and net
                           else req.binkp_ftn_address.strip())
         if BinkPNode.query.filter_by(ftn_address=binkp_address).first():
-            flash(f'BinkP address {binkp_address} is already taken '
-                  f'-- deny this request or edit first.', 'danger')
+            flash(translate(
+                'gks.admin.feedback.hub.join_address_taken',
+                'BinkP address {address} is already taken -- deny this request or edit first.',
+                address=binkp_address,
+            ), 'danger')
             return redirect(url_for('hub_admin.join_requests'))
     qwk_pid = None
     if req.qwk_packet_id:
@@ -1708,13 +1883,18 @@ def approve_join_request(req_id):
         # sail through untouched.
         import re as _re
         if not _re.match(r'^[A-Z0-9]{2,8}$', qwk_pid):
-            flash(f'QWK packet ID {qwk_pid!r} is not valid (2-8 letters/'
-                  f'digits only) -- deny this request or edit it first.',
-                  'danger')
+            flash(translate(
+                'gks.admin.feedback.hub.join_invalid_qwk_id',
+                'QWK packet ID {packet!r} is not valid (2-8 letters/digits only) -- deny this request or edit it first.',
+                packet=qwk_pid,
+            ), 'danger')
             return redirect(url_for('hub_admin.join_requests'))
         if QWKNode.query.filter_by(packet_id=qwk_pid).first():
-            flash(f'QWK packet ID {qwk_pid} is already taken '
-                  f'-- deny this request or edit first.', 'danger')
+            flash(translate(
+                'gks.admin.feedback.hub.join_qwk_id_taken',
+                'QWK packet ID {packet} is already taken -- deny this request or edit first.',
+                packet=qwk_pid,
+            ), 'danger')
             return redirect(url_for('hub_admin.join_requests'))
 
     binkp_password = qwk_password = None
@@ -1772,8 +1952,10 @@ def approve_join_request(req_id):
     # _send_join_approval_email's own docstring for why this is shared
     # with the manual resend action, and what it persists on `req`).
     ok, msg = _send_join_approval_email(req)
-    flash(f'Approved! {msg}' if ok else f'Approved, but {msg}',
-         'success' if ok else 'warning')
+    prefix = translate('gks.admin.feedback.hub.join_approved', 'Approved!') if ok else translate(
+        'gks.admin.feedback.hub.join_approved_warning', 'Approved, but',
+    )
+    flash(f'{prefix} {msg}', 'success' if ok else 'warning')
     return redirect(url_for('hub_admin.join_requests'))
 
 
@@ -1785,7 +1967,10 @@ def deny_join_request(req_id):
     import datetime
     req = NetworkJoinRequest.query.get_or_404(req_id)
     if req.status != 'pending':
-        flash('Request is no longer pending.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.hub.request_handled',
+            'Request is no longer pending.',
+        ), 'warning')
         return redirect(url_for('hub_admin.join_requests'))
 
     reason = (request.form.get('reason') or '').strip()
@@ -1805,7 +1990,11 @@ def deny_join_request(req_id):
         send_email(req.email, translate('gks.admin.mail.join.denied_subject',
                                        'Your network join application'), '\n\n'.join(lines))
 
-    flash(f'Request from {req.bbs_name} denied.', 'info')
+    flash(translate(
+        'gks.admin.feedback.hub.join_denied',
+        'Request from {bbs} denied.',
+        bbs=req.bbs_name,
+    ), 'info')
     return redirect(url_for('hub_admin.join_requests'))
 
 

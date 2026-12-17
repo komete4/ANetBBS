@@ -44,7 +44,7 @@
 
             <div class="mb-3">
                 {{ form.to_name.label(class="form-label") }}
-                {{ form.to_name(class="form-control", placeholder="Recipient name") }}
+                {{ form.to_name(class="form-control", placeholder=t('gks.stock.echo.recipient', 'Recipient name')) }}
                 {% for err in form.to_name.errors %}
                 <div class="text-danger" style="font-size:0.85rem;">{{ err }}</div>
                 {% endfor %}
@@ -52,7 +52,7 @@
 
             <div class="mb-3">
                 {{ form.subject.label(class="form-label") }}
-                {{ form.subject(class="form-control", placeholder="Message subject") }}
+                {{ form.subject(class="form-control", placeholder=t('gks.stock.echo.subject', 'Message subject')) }}
                 {% for err in form.subject.errors %}
                 <div class="text-danger" style="font-size:0.85rem;">{{ err }}</div>
                 {% endfor %}

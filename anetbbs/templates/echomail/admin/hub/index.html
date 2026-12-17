@@ -103,7 +103,7 @@
                         <tr>
                             <td>
                                 {{ i.name }}
-                                {% if i.is_default %}<span class="badge bg-secondary">default</span>{% endif %}
+                                {% if i.is_default %}<span class="badge bg-secondary">{{ t('gks.admin.copy.default_37a8eec', "default") }}</span>{% endif %}
                             </td>
                             <td>{{ binkp_nodes|selectattr('hub_identity_id', 'equalto', i.id)|list|length }}</td>
                             <td>{{ qwk_nodes|selectattr('hub_identity_id', 'equalto', i.id)|list|length }}</td>
@@ -134,7 +134,7 @@
                     <li class="nav-item">
                         <a class="nav-link {% if gen_tab == 'nodelist' %}active{% endif %}"
                            href="{{ url_for('hub_admin.index', gen_tab='nodelist') }}#genTabs">
-                            <i class="bi bi-diagram-2"></i> Nodelist
+                            <i class="bi bi-diagram-2"></i> {{ t('gks.admin.copy.nodelist_be162d2', "Nodelist") }}
                         </a>
                     </li>
                     <li class="nav-item">
@@ -311,17 +311,17 @@
                     <div class="col-md-6">
                         <label class="form-label">{{ t('gks.admin.copy.network_name_fc9a2e2', "Network Name") }}</label>
                         <input type="text" name="network_name" class="form-control"
-                               value="{{ join_cfg.network_name or '' }}" placeholder="e.g. ANotherNetwork">
+                               value="{{ join_cfg.network_name or '' }}" placeholder="{{ t('gks.admin.copy.e_g_anothernetwork_f740acc', "e.g. ANotherNetwork") }}">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">{{ t('admin.ui.binkp_zone', 'BinkP Zone') }}</label>
                         <input type="number" name="binkp_zone" class="form-control"
-                               value="{{ join_cfg.binkp_zone or '' }}" placeholder="e.g. 1200">
+                               value="{{ join_cfg.binkp_zone or '' }}" placeholder="{{ t('gks.admin.copy.e_g_1200_317bb37', "e.g. 1200") }}">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">{{ t('admin.ui.binkp_net', 'BinkP Net') }}</label>
                         <input type="number" name="binkp_net" class="form-control"
-                               value="{{ join_cfg.binkp_net or '' }}" placeholder="e.g. 1">
+                               value="{{ join_cfg.binkp_net or '' }}" placeholder="{{ t('gks.admin.copy.e_g_1_b1fd798', "e.g. 1") }}">
                         <div class="form-text">{{ t('gks.admin.hub.node_assignment', 'If both fields are set, approval assigns sequential node numbers ({zone}:{net}/2, /3, …). Node 1 is reserved for the hub. Leave the fields blank to use the BinkP address entered by the applicant.', zone=join_cfg.binkp_zone or 'Z', net=join_cfg.binkp_net or 'N') }}</div>
                     </div>
                     <div class="col-12">
@@ -337,13 +337,13 @@
 
                 <hr>
 
-                <h6>Infopack</h6>
+                <h6>{{ t('gks.admin.copy.infopack_68ddf23', "Infopack") }}</h6>
                 {% if join_cfg.infopack_filename %}
                 <p class="small">
                     {{ t('gks.admin.copy.current_c09f632', "Current:") }} <code>{{ join_cfg.infopack_original_filename }}</code>
                     ({{ join_cfg.infopack_size }} {{ t('gks.admin.copy.bytes_uploaded_4856c82', "bytes, uploaded") }}
                     {{ join_cfg.infopack_uploaded_at|eastern('%Y-%m-%d %H:%M %Z', '?') }})
-                    — <a href="{{ url_for('network_join.download_infopack', slug=(join_identity.slug if not join_identity.is_default else None)) }}">download</a>
+                    — <a href="{{ url_for('network_join.download_infopack', slug=(join_identity.slug if not join_identity.is_default else None)) }}">{{ t('gks.admin.copy.download_68ff63f', "download") }}</a>
                 </p>
                 {% if join_txt_members %}
                 <form method="post" action="{{ url_for('hub_admin.join_pick_rules_file') }}" class="row g-2 align-items-end mb-3">
@@ -354,7 +354,7 @@
                         <select name="member_name" class="form-select form-select-sm">
                             {% for member_name, size in join_txt_members %}
                             <option value="{{ member_name }}" {% if member_name == join_cfg.rules_member_name %}selected{% endif %}>
-                                {{ member_name }} ({{ size }} bytes)
+                                {{ member_name }} ({{ size }} {{ t('gks.admin.copy.bytes_a5307f7', "bytes)") }}
                             </option>
                             {% endfor %}
                         </select>

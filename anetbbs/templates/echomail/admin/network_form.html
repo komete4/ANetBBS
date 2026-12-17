@@ -85,13 +85,13 @@
                         <div class="col-md-4">
                             {{ form.binkp_password.label(class="form-label") }}
                             {{ form.binkp_password(class="form-control",
-                                placeholder="(leave blank to keep current)") }}
+                                placeholder=t('gks.admin.echo.keep_password', '(leave blank to keep current)')) }}
                         </div>
                     </div>
                     <div class="row g-3 mt-1">
                         <div class="col-md-4">
                             {{ form.ftn_domain.label(class="form-label") }}
-                            {{ form.ftn_domain(class="form-control", placeholder="e.g. anet") }}
+                            {{ form.ftn_domain(class="form-control", placeholder=t('gks.admin.echo.domain_example', 'e.g. anet')) }}
                             {% for e in form.ftn_domain.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
                             <div class="form-text">
                                 {{ t('network_ui.ftn_help', 'Optional. Without this, the qualified BinkP\n                                address (addr@domain) derives its domain from\n                                the network name above, truncated to 8 chars\n                                — can look awkward for a long name.') }}
@@ -102,7 +102,7 @@
                         <div class="col-md-6">
                             {{ form.areafix_password.label(class="form-label") }}
                             {{ form.areafix_password(class="form-control",
-                                placeholder="(leave blank to reuse BinkP password)") }}
+                                placeholder=t('gks.admin.echo.reuse_binkp_password', '(leave blank to reuse BinkP password)')) }}
                             <div class="form-text">
                                 {{ t('network_ui.areafix_help', 'Many hubs use a separate password for AreaFix\n                                requests. Set this if the hub\'s AreaFix bot\n                                rejects you with "Invalid password" while\n                                BinkP itself authenticates fine.') }}
                             </div>
@@ -112,7 +112,7 @@
                         <div class="col-md-6">
                             {{ form.packet_password.label(class="form-label") }}
                             {{ form.packet_password(class="form-control",
-                                placeholder="(leave blank to keep current / no packet password)") }}
+                                placeholder=t('gks.admin.echo.keep_packet_password', '(leave blank to keep current / no packet password)')) }}
                             <div class="form-text">
                                 {{ t('network_ui.packet_help', "FTS-0001 packet-header password, separate from\n                                the BinkP session password above. Only needed\n                                if this hub's tosser checks it independently.") }}
                             </div>
@@ -145,7 +145,7 @@
                         <div class="col-md-6">
                             {{ form.default_recipient.label(class="form-label") }}
                             {{ form.default_recipient(class="form-control",
-                                placeholder="e.g. SYSOP — for unaddressed netmail") }}
+                                placeholder=t('gks.admin.echo.unaddressed_netmail_example', 'e.g. SYSOP — for unaddressed netmail')) }}
                         </div>
                         <div class="col-md-3 form-check d-flex align-items-end">
                             <div>
@@ -172,8 +172,8 @@
                     <div class="alert alert-info py-2 small mb-3">
                         <strong>{{ t('network_ui.two_ids', 'Two IDs, two different purposes:') }}</strong>
                         <ul class="mb-0 mt-1">
-                            <li><strong>{{ t('admin.ui.hub_system_id', 'Hub System ID') }}</strong> = the hub's own ID (e.g. <code>VERT</code> for vert.synchro.net). Controls the download filename (<code>VERT.qwk</code>), upload filename (<code>VERT.rep</code>), and inner MSG file (<code>VERT.MSG</code>). The hub rejects the REP silently if this is wrong.</li>
-                            <li><strong>{{ t('ui.packet_id', 'Packet ID') }}</strong> = YOUR BBS's registered node ID on the hub (e.g. <code>ANETBBS</code>). Used for FTP login identity and message IDs. Does NOT go in the filenames.</li>
+                            <li><strong>{{ t('admin.ui.hub_system_id', 'Hub System ID') }}</strong> {{ t('gks.admin.copy.the_hub_s_own_id_e_g_e761bf2', "= the hub's own ID (e.g.") }} <code>VERT</code> {{ t('gks.admin.copy.for_vert_synchro_net_controls_the_download_filename_18cc341', "for vert.synchro.net). Controls the download filename (") }}<code>VERT.qwk</code>{{ t('gks.admin.copy.upload_filename_445108c', "), upload filename (") }}<code>VERT.rep</code>{{ t('gks.admin.copy.and_inner_msg_file_a9a4213', "), and inner MSG file (") }}<code>VERT.MSG</code>{{ t('gks.admin.copy.the_hub_rejects_the_rep_silently_if_this_is_wrong_924db49', "). The hub rejects the REP silently if this is wrong.") }}</li>
+                            <li><strong>{{ t('ui.packet_id', 'Packet ID') }}</strong> {{ t('gks.admin.copy.your_bbs_s_registered_node_id_on_the_hub_e_g_faa228d', "= YOUR BBS's registered node ID on the hub (e.g.") }} <code>ANETBBS</code>{{ t('gks.admin.copy.used_for_ftp_login_identity_and_message_ids_does_not_go_814342f', "). Used for FTP login identity and message IDs. Does NOT go in the filenames.") }}</li>
                         </ul>
                     </div>
                     <div class="row g-3">
@@ -188,12 +188,12 @@
                         <div class="col-md-2">
                             {{ form.qwk_hub_id.label(class="form-label") }}
                             {{ form.qwk_hub_id(class="form-control", placeholder="VERT") }}
-                            <div class="form-text">Hub's ID — e.g. <code>VERT</code></div>
+                            <div class="form-text">{{ t('gks.admin.copy.hub_s_id_e_g_42e41bf', "Hub's ID — e.g.") }} <code>VERT</code></div>
                         </div>
                         <div class="col-md-3">
                             {{ form.qwk_packet_id.label(class="form-label") }}
                             {{ form.qwk_packet_id(class="form-control", placeholder="MYBBS") }}
-                            <div class="form-text">Your node ID — e.g. <code>ANETBBS</code></div>
+                            <div class="form-text">{{ t('gks.admin.copy.your_node_id_e_g_49fe1a9', "Your node ID — e.g.") }} <code>ANETBBS</code></div>
                         </div>
                     </div>
                     <div class="row g-3 mt-1">
@@ -210,12 +210,12 @@
                     <div class="row g-3 mt-1">
                         <div class="col-md-6">
                             {{ form.qwk_download_url.label(class="form-label") }}
-                            {{ form.qwk_download_url(class="form-control", placeholder="Leave blank for Dove-Net auto-default") }}
+                            {{ form.qwk_download_url(class="form-control", placeholder=t('gks.admin.echo.dove_default', 'Leave blank for Dove-Net auto-default')) }}
                             <div class="form-text">{{ t('network_ui.url_auto_help', 'Leave blank — auto:') }} <code>ftp://dove.synchro.net/{hub_id}.qwk</code></div>
                         </div>
                         <div class="col-md-6">
                             {{ form.qwk_upload_url.label(class="form-label") }}
-                            {{ form.qwk_upload_url(class="form-control", placeholder="Leave blank for Dove-Net auto-default") }}
+                            {{ form.qwk_upload_url(class="form-control", placeholder=t('gks.admin.echo.dove_default', 'Leave blank for Dove-Net auto-default')) }}
                             <div class="form-text">{{ t('network_ui.url_auto_help', 'Leave blank — auto:') }} <code>ftp://dove.synchro.net/{hub_id}.rep</code></div>
                         </div>
                     </div>

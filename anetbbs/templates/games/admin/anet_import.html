@@ -18,12 +18,9 @@
 {% endwith %}
 
 <p class="small" style="color:#007700;">
-    {{ t('gks.admin.copy.found_b0ee315', "Found") }} <strong>{{ total_games }}</strong> games across <strong>{{ categories | length }}</strong>
-    categories on A-Net Online's game server. Pick where each category should land on your
-    BBS, or leave a category set to <em>{{ t('gks.admin.copy.skip_28d0359', "Skip") }}</em> to not import it at all. Every imported game
-    reuses the host/password/tag already configured on the bundled
-    <strong>A-Net Game Server</strong> entry — nothing else to set up. Re-running this later is
-    safe; games already imported are skipped, not duplicated.
+    {{ t('gks.admin.copy.found_b0ee315', "Found") }} <strong>{{ total_games }}</strong> {{ t('gks.admin.copy.games_across_9afa964', "games across") }} <strong>{{ categories | length }}</strong>
+    {{ t('gks.admin.copy.categories_on_a_net_online_s_game_server_pick_where_eac_77f1ee8', "categories on A-Net Online's game server. Pick where each category should land on your BBS, or leave a category set to") }} <em>{{ t('gks.admin.copy.skip_28d0359', "Skip") }}</em> {{ t('gks.admin.copy.to_not_import_it_at_all_every_imported_game_reuses_the_29a5e3f', "to not import it at all. Every imported game reuses the host/password/tag already configured on the bundled") }}
+    <strong>A-Net Game Server</strong> {{ t('gks.admin.copy.entry_nothing_else_to_set_up_re_running_this_later_is_s_cb1b52c', "entry — nothing else to set up. Re-running this later is safe; games already imported are skipped, not duplicated.") }}
 </p>
 
 <form method="post" action="{{ url_for('games_admin.anet_import_confirm') }}">
@@ -63,7 +60,7 @@
     </table>
 
     <button type="submit" class="btn btn-primary"
-            onclick="return confirm('Import the selected categories now?');">
+            data-confirm-message="{{ t('gks.admin.confirm.import_the_selected_categories_now_25d2efe', "Import the selected categories now?") }}" onclick="return confirm(this.dataset.confirmMessage);">
         <i class="bi bi-cloud-download"></i> {{ t('gks.admin.copy.import_selected_categories_09ae5d7', "Import selected categories") }}
     </button>
 </form>

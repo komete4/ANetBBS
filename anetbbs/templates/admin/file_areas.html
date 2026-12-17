@@ -24,11 +24,8 @@
     </summary>
     <div class="card-body">
         <p class="text-muted small mb-2">
-            Sends a FileFix <code>+ALL</code> netmail to the hub asking it
-            to feed every file echo it carries, and flips the local
-            <em>{{ t('gks.admin.copy.subscribed_abc12f8', "subscribed") }}</em> flag on every <code>FileArea</code> row for
-            this network. Run <strong>{{ t('admin.ui.bulk_import', 'Bulk Import') }}</strong> first if your
-            local list is empty.
+            {{ t('gks.stock.files.filefix_intro', "Sends a FileFix") }} <code>+ALL</code> {{ t('gks.stock.files.filefix_subscribe', "netmail to the hub asking it to feed every file echo it carries, and flips the local") }}
+            <em>{{ t('gks.admin.copy.subscribed_abc12f8', "subscribed") }}</em> {{ t('gks.stock.files.filefix_records', "flag on every") }} <code>FileArea</code> {{ t('gks.stock.files.filefix_run', "row for this network. Run") }} <strong>{{ t('admin.ui.bulk_import', 'Bulk Import') }}</strong> {{ t('gks.stock.files.filefix_empty', "first if your local list is empty.") }}
         </p>
         {% for net in binkp_nets %}
         <div class="row g-2 mb-2 align-items-center">
@@ -38,7 +35,8 @@
             <div class="col-md-9 d-flex gap-2">
                 <form method="post"
                       action="{{ url_for('admin.file_areas_subscribe_all', network_id=net.id) }}"
-                      data-confirm-message="{{ t('gks.admin.confirm.subscribe_to_all_file_areas_on_value_sends_filef_2cb9c62', "Subscribe to ALL file areas on {value}? Sends FileFix +ALL to {value2} and marks every local FileArea row subscribed.", value=net.name, value2=net.hub_address) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
+                      data-confirm-message="{{ t('gks.admin.confirm.subscribe_to_all_file_areas_on_value_sends_filef_2cb9c62', "Subscribe to ALL file areas on {value}? Sends FileFix +ALL to {value2} and marks every local FileArea row subscribed.", value=net.name, value2=net.hub_address) }}"
+                      onsubmit="return confirm(this.dataset.confirmMessage);">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-success btn-sm">
                         <i class="bi bi-bell"></i> {{ t('transfer.ui.subscribe_all', 'Subscribe to ALL') }}
@@ -115,8 +113,9 @@
 
 {% if areas %}
 <form id="bulkAreaForm" method="post" action="{{ url_for('admin.file_areas_bulk') }}"
+      data-no-selection="{{ t('gks.stock.files.select_area', 'Select at least one area first.') }}"
       onsubmit="return document.querySelectorAll('input[name=area_ids]:checked').length > 0
-                 || (alert('Select at least one area first.'), false);">
+                 || (alert(this.dataset.noSelection), false);">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 </form>
 <div class="card mb-3">
@@ -129,7 +128,7 @@
                                var visible = cb.closest('form').style.display !== 'none';
                                cb.checked = this.checked && visible;
                            });"
-                           title="Only selects areas currently shown by the Show filter">
+                           title="{{ t('gks.stock.files.visible_selection', "Only selects areas currently shown by the Show filter") }}">
                     <label class="form-check-label" for="bulkSelectAll">{{ t('transfer.ui.select_all_shown', 'Select all shown') }}</label>
                 </div>
             </div>
@@ -191,7 +190,7 @@
                   data-confirm-message="{{ t('gks.admin.confirm.renumber_every_area_in_value_to_a_clean_value2_s_b8a2664', "Renumber every area in {value} to a clean {value2} sequence? Only this category is affected.", value=cat_label, value2="1/2/3/..." if is_submenu else "10/20/30/...") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="category" value="{{ slug }}">
-                <button type="submit" class="btn btn-sm btn-outline-primary" title="Renumber only this category's areas">
+                <button type="submit" class="btn btn-sm btn-outline-primary" title="{{ t('gks.stock.files.category_renumber', "Renumber only this category's areas") }}">
                     <i class="bi bi-sort-numeric-down"></i> {{ t('ui.renumber', 'Renumber') }}
                 </button>
             </form>
@@ -243,7 +242,7 @@
                 </div>
                 <div class="col-md-1">
                     <label class="form-label small mb-0">{{ t('transfer.ui.read_level', 'Read Level') }}</label>
-                    <input type="number" name="min_access_level" class="form-control form-control-sm" min="0" max="255" value="{{ fa.min_access_level if fa.min_access_level is not none else 10 }}" title="0=all, 10=registered, 50=VIP, 100=sysop">
+                    <input type="number" name="min_access_level" class="form-control form-control-sm" min="0" max="255" value="{{ fa.min_access_level if fa.min_access_level is not none else 10 }}" title="{{ t('gks.stock.access.levels', "0=all, 10=registered, 50=VIP, 100=sysop") }}">
                 </div>
                 <div class="col-md-1">
                     <label class="form-label small mb-0">{{ t('transfer.ui.write_level', 'Write Level') }}</label>

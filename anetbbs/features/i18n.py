@@ -20,6 +20,7 @@ from ..models import MenuTranslation
 from .i18n_castellano_admin import ES as _ES_ADMIN
 from .i18n_castellano_common import ES as _ES_COMMON
 from .i18n_castellano_terminal import ES as _ES_TERMINAL
+from .i18n_castellano_terminal import PREVIOUS_ES as _ES_TERMINAL_PREVIOUS
 from .i18n_castellano_web import ES as _ES_WEB
 
 
@@ -4607,6 +4608,7 @@ _SPANISH_STOCK_REFRESH = {
     for key, text in _ES_REVISED.items()
     if key in DEFAULT_TRANSLATIONS['es'] and DEFAULT_TRANSLATIONS['es'][key] != text
 }
+_SPANISH_STOCK_REFRESH.update(_ES_TERMINAL_PREVIOUS)
 DEFAULT_TRANSLATIONS['es'].update(_ES_REVISED)
 
 

@@ -48,7 +48,7 @@
             <div class="col-md-6">
                 <label class="form-label small">{{ t('admin.smtp.password', 'Password') }} <span class="text-muted">{{ t('admin.smtp.leave_blank_to_keep_current', '(leave blank to keep current)') }}</span></label>
                 <input name="password" type="password" class="form-control" autocomplete="new-password"
-                       placeholder="{% if cfg.password %}••••••••{% else %}enter password{% endif %}">
+                       placeholder="{% if cfg.password %}••••••••{% else %}{{ t('gks.admin.smtp.enter_password', 'Enter password') }}{% endif %}">
             </div>
         </div>
 
@@ -120,7 +120,9 @@
         <p>{{ t('admin.smtp.when', 'When') }} <em>{{ t('admin.smtp.require_email_verification', 'Require email verification') }}</em> {{ t('admin.smtp.verification_flow_help', 'is on, newly registered users get a verification email. Their account is inactive until they click the link. The link expires in') }} <strong>{{ t('admin.smtp.24_hours', '24 hours') }}</strong>.</p>
         <p>{{ t('admin.smtp.password_reset_help', 'Password reset emails are sent automatically when SMTP is enabled (no separate toggle).') }}</p>
         <hr>
-        <p>This relay is also used for outbound <a href="{{ url_for('admin.mail_settings') }}">{{ t('gks.admin.copy.internet_mail_91ec61e', "Internet Mail") }}</a> (username@domain) -- no separate relay config needed there.</p>
+        <p>{{ t('gks.admin.smtp.outbound_help', 'This relay also sends outbound') }}
+            <a href="{{ url_for('admin.mail_settings') }}">{{ t('gks.admin.copy.internet_mail_91ec61e', "Internet Mail") }}</a>
+            {{ t('gks.admin.smtp.shared_relay_help', '(username@domain). That service uses the same relay settings.') }}</p>
     </div>
 </div>
 

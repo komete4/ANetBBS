@@ -24,9 +24,7 @@
     </a>
   </div>
   <p class="text-muted">
-    Optional pieces that aren't part of the stock ANetBBS release — each
-    one is downloaded from a GitHub Release asset you point its URL
-    setting at. Nothing here is fetched automatically.
+    {{ t('gks.stock.addons.overview', "Optional pieces that aren't part of the stock ANetBBS release — each one is downloaded from a GitHub Release asset you point its URL setting at. Nothing here is fetched automatically.") }}
   </p>
 
   <div class="row g-3 mt-1">
@@ -54,8 +52,7 @@
             </button>
           {% else %}
             <div class="small text-muted">
-              {{ t('gks.admin.copy.set_b6f6f3a', "Set") }} <code>{{ item.url_config_key }}</code> to a direct-download
-              URL (a GitHub Release asset) to enable this.
+              {{ t('gks.admin.copy.set_b6f6f3a', "Set") }} <code>{{ item.url_config_key }}</code> {{ t('gks.stock.addons.download_url', "to a direct-download URL (a GitHub Release asset) to enable this.") }}
             </div>
           {% endif %}
           {% if item.toggleable %}

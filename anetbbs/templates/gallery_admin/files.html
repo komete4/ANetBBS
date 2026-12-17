@@ -92,7 +92,7 @@
         <form method="post"
               action="{{ url_for('gallery_admin.delete_file', slug=gallery.slug, filename=img, page=page) }}"
               class="d-inline"
-              onsubmit="return confirm('Delete {{ img|e }} permanently? This cannot be undone.');">
+              data-confirm-message="{{ t('gks.stock.gallery.confirm_delete', "Delete {name} permanently? This cannot be undone.", name=img) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="delete-btn" title="{{ t('ui.delete', 'Delete') }}">
                 <i class="bi bi-x"></i>

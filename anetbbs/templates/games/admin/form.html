@@ -73,7 +73,7 @@
         <div class="col-md-3">
             {{ form.min_access_level.label(class="form-label") }}
             {{ form.min_access_level(class="form-control") }}
-            <small style="color:#007700;">0=all, 10=user, 50=power, 100=sysop</small>
+            <small style="color:#007700;">{{ t('gks.admin.copy.0_all_10_user_50_power_100_sysop_b03d5b6', "0=all, 10=user, 50=power, 100=sysop") }}</small>
         </div>
         <div class="col-md-3">
             {{ form.max_nodes.label(class="form-label") }}
@@ -322,7 +322,7 @@
                     </optgroup>
                     {% endfor %}
                 </select>
-                <small style="color:#007700;">Only for doors that call real Synchronet MsgBase (e.g. Minesweeper's InterBBS DOVE-Net/FidoNet score sharing) — leave as "None" for every other door. Grouped by network — DOVE-Net's areas won't be buried among a large FidoNet arealist.</small>
+                <small style="color:#007700;">{{ t('gks.admin.game.msgbase_help', 'Select an area only for games that use Synchronet MsgBase, such as Minesweeper sharing DOVE-Net or FidoNet scores. Choose None for other games. Areas are grouped by network.') }}</small>
             </div>
         </div>
     </div>
@@ -334,12 +334,12 @@
             <div class="col-md-8">
                 {{ form.web_game_url.label(class="form-label") }}
                 {{ form.web_game_url(class="form-control", placeholder="/games/dos-data/doom.zip") }}
-                <small style="color:#007700;">Path served by the <code>/games/dos-data/</code> route, e.g. <code>/games/dos-data/doom.zip</code></small>
+                <small style="color:#007700;">{{ t('gks.admin.game.dos_data_help', 'Path served under') }} <code>/games/dos-data/</code>{{ t('gks.admin.game.dos_example', ', for example') }} <code>/games/dos-data/doom.zip</code>.</small>
             </div>
             <div class="col-md-4">
                 {{ form.command_line_args.label(class="form-label") }}
                 {{ form.command_line_args(class="form-control", placeholder="DOOM.EXE") }}
-                <small style="color:#007700;">DOS executable (reference only — autoexec is in the ZIP's dosbox.conf)</small>
+                <small style="color:#007700;">{{ t('gks.admin.game.dos_executable_help', 'DOS executable for reference. The autoexec section is in the ZIP’s dosbox.conf.') }}</small>
             </div>
         </div>
     </div>
@@ -370,7 +370,7 @@
                 <small style="color:#007700;">{{ t('gks.admin.copy.default_rlogin_port_is_513_222f1c5', "Default rlogin port is 513.") }}</small>
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="command_line_args">User-template &nbsp;PASSWORD&nbsp; [TERMINAL]</label>
+                <label class="form-label" for="command_line_args">{{ t('gks.admin.game.rlogin_template', 'Username template, password and optional terminal mode') }}</label>
                 {{ form.command_line_args(class="form-control", placeholder="@USER@ 8hf30n^! [xtrn=LORD408]", id="command_line_args") }}
                 <small style="color:#007700;">
                     {{ t('gks.admin.copy.three_space_separated_fields_d4d92f8', "Three space-separated fields:") }} <code>USER_TEMPLATE PASSWORD [TERMINAL]</code>.
@@ -389,36 +389,21 @@
         <div class="row g-3 mb-2">
             <div class="col-md-12">
                 <small style="color:#444;">
-                    <strong>About the BBS tag.</strong> Game servers namespace
-                    inbound users by source BBS. Set your tag in the <strong>{{ t('admin.ui.bbs_tag', 'BBS\n                    Tag') }}</strong> field above (just the letters, e.g. <code>ANET</code>)
-                    and the BBS builds the actual suffix for you, sending it as
-                    <em>username-ANET</em> (hyphen-joined, no space) — the
-                    Mystic-style convention, not Synchronet's own native
-                    <code>?rlogin -s-TAG</code> client convention (which uses a space
-                    + <code>-s-</code> prefix and only applies BBS-to-BBS between two
-                    real Synchronet installs). It's a separate field from
-                    User-template purely so you don't have to hand-assemble a
-                    combined string. Coordinate the tag + password with the remote sysop.
+                    <strong>{{ t('gks.admin.game.bbs_tag_heading', 'About the BBS tag') }}.</strong>
+                    {{ t('gks.admin.game.bbs_tag_help', 'Game servers group incoming users by BBS. Enter the letters of your BBS tag, for example ANET. ANetBBS sends username-ANET with a hyphen and no space, following the Mystic convention. Synchronet’s native ?rlogin -s-TAG syntax applies only between Synchronet installations and includes a space. The tag is configured separately from USER_TEMPLATE. Agree on the tag and password with the remote SysOp.') }}
                     <br><br>
-                    <strong>Tokens in USER_TEMPLATE:</strong>
-                    <code>@USER@</code> → BBS username,
-                    <code>@ALIAS@</code> → display name,
-                    <code>%U</code> / <code>%u</code> → username (Mystic/Synchronet style).
+                    <strong>{{ t('gks.admin.game.user_template_tokens', 'Tokens in USER_TEMPLATE:') }}</strong>
+                    {{ t('gks.admin.game.user_template_tokens_help', '@USER@ → BBS username, @ALIAS@ → display name, %U / %u → username (Mystic/Synchronet style).') }}
                     <br>
-                    <strong>TERMINAL</strong> is optional. Set to
-                    <code>xtrn=GAMENAME</code> (e.g., <code>xtrn=LORD408</code>) to
-                    drop the user straight into a specific door instead of the
-                    remote BBS's door menu. Supported door codes are listed on the
-                    server's website.
+                    {{ t('gks.admin.game.terminal_token_help', 'TERMINAL is optional. Set xtrn=GAMENAME (for example xtrn=LORD408) to open the game directly. The server’s website lists the available codes.') }}
                     <br><br>
-                    <strong>Examples for game.a-net-online.lol</strong>
-                    (BBS Tag: <code>ANET</code>; replace <code>YOUR_PASS</code> with
-                    the password the remote sysop assigned to your BBS):
+                    <strong>{{ t('gks.admin.game.rlogin_examples', 'Examples for game.a-net-online.lol') }}</strong>
+                    {{ t('gks.admin.game.rlogin_examples_help', '(BBS tag ANET. Replace YOUR_PASS with the password the remote SysOp assigned to your BBS):') }}
                     <ul style="margin: 4px 0 0 20px; padding: 0;">
-                        <li>Door menu: <code>@USER@ YOUR_PASS</code></li>
-                        <li>Direct LORD: <code>@USER@ YOUR_PASS xtrn=LORD408</code></li>
-                        <li>Direct ASSASSIN: <code>@USER@ YOUR_PASS xtrn=ASSASSIN</code></li>
-                        <li>RPG category menu: <code>@USER@ YOUR_PASS xtrn_sec=RPG</code></li>
+                        <li>{{ t('gks.admin.game.door_menu', 'Door menu:') }} <code>@USER@ YOUR_PASS</code></li>
+                        <li>{{ t('gks.admin.game.direct_lord', 'Open LORD directly:') }} <code>@USER@ YOUR_PASS xtrn=LORD408</code></li>
+                        <li>{{ t('gks.admin.game.direct_assassin', 'Open ASSASSIN directly:') }} <code>@USER@ YOUR_PASS xtrn=ASSASSIN</code></li>
+                        <li>{{ t('gks.admin.game.rpg_menu', 'RPG category menu:') }} <code>@USER@ YOUR_PASS xtrn_sec=RPG</code></li>
                     </ul>
                 </small>
             </div>

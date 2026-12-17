@@ -5,16 +5,11 @@
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-download"></i> {{ t('ui.heading.wazoo_file_requests_freq', 'WaZOO File Requests (FREQ)') }}</h1>
-    <p>Files ANetBBS wants to pull FROM another peer (FTS-0006). Queued
-       here, sent as a real <code>.REQ</code> file the next time we
-       dial (or are dialed by) that peer's address — any files they
-       send back arrive as ordinary inbound files on a later session,
-       not instantly.</p>
-    <p class="text-muted small">Answering a peer's own FREQ against
-        <em>your</em> files needs no queue entry — turn on "Allow FREQ"
-        on the relevant area from
+    <p>{{ t('gks.admin.copy.files_anetbbs_wants_to_pull_from_another_peer_fts_0006_7c0551f', "Files ANetBBS wants to pull FROM another peer (FTS-0006). Queued here, sent as a real") }} <code>.REQ</code> {{ t('gks.admin.copy.file_the_next_time_we_dial_or_are_dialed_by_that_peer_s_8fdaa99', "file the next time we dial (or are dialed by) that peer's address — any files they send back arrive as ordinary inbound files on a later session, not instantly.") }}</p>
+    <p class="text-muted small">{{ t('gks.admin.copy.answering_a_peer_s_own_freq_against_6e48365', "Answering a peer's own FREQ against") }}
+        <em>{{ t('gks.admin.copy.your_4d040d3', "your") }}</em> {{ t('gks.admin.copy.files_needs_no_queue_entry_turn_on_allow_freq_on_the_re_0fd1d1b', "files needs no queue entry — turn on \"Allow FREQ\" on the relevant area from") }}
         <a href="{{ url_for('admin.file_areas_admin') }}">{{ t('admin.ui.file_areas_admin', 'File Areas admin') }}</a>
-        instead.</p>
+        {{ t('gks.admin.copy.instead_90b5d13', "instead.") }}</p>
 </div>
 
 <div class="card mb-3">
@@ -45,7 +40,7 @@
                         <form method="post" action="{{ url_for('echomail_admin.delete_freq_request', req_id=r.id) }}" style="display:inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-link btn-sm text-danger p-0"
-                                    onclick="return confirm('Remove this request?')">{{ t('profile.remove', 'remove') }}</button>
+                                    data-confirm-message="{{ t('gks.admin.confirm.remove_this_request_745b69b', "Remove this request?") }}" onclick="return confirm(this.dataset.confirmMessage);">{{ t('profile.remove', 'remove') }}</button>
                         </form>
                     </td>
                 </tr>

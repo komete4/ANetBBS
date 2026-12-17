@@ -8,9 +8,8 @@
 </div>
 
 <p class="text-muted">
-  Data-driven menus shown to users on telnet/SSH/rlogin. The menu named
-  <code>main</code> is the entry point after login. If no menus exist the
-  hard-coded fallback is used.
+  {{ t('gks.stock.menus.intro', "Data-driven menus shown to users on telnet/SSH/rlogin. The menu named") }}
+  <code>main</code> {{ t('gks.stock.menus.entry', "is the entry point after login. If no menus exist the hard-coded fallback is used.") }}
 </p>
 
 <div class="mb-3">
@@ -44,7 +43,7 @@
         </a>
         — {{ m.title }}
         {% if m.is_default %}<span class="badge bg-success ms-1">{{ t('admin.appearance.default_entry_lowercase', 'default entry') }}</span>{% endif %}
-        {% if m.min_access > 0 %}<span class="badge bg-warning ms-1">access ≥ {{ m.min_access }}</span>{% endif %}
+        {% if m.min_access > 0 %}<span class="badge bg-warning ms-1">{{ t('gks.stock.menus.access', "access ≥") }} {{ m.min_access }}</span>{% endif %}
         <small class="text-muted ms-2">({{ m.items.count() }} items)</small>
       </li>
       {% for c in children.get(m.name, []) %}
@@ -75,7 +74,7 @@
       <td>{{ m.min_access }}</td>
       <td>
         <a href="{{ url_for('menu_admin.edit_menu', menu_id=m.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i></a>
-        <form method="post" action="{{ url_for('menu_admin.delete_menu', menu_id=m.id) }}" class="d-inline" onsubmit="return confirm('Delete menu {{ m.name }}?')">
+        <form method="post" action="{{ url_for('menu_admin.delete_menu', menu_id=m.id) }}" class="d-inline" data-confirm-message="{{ t('gks.stock.menu.confirm_delete', "Delete menu {name}?", name=m.name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
         </form>

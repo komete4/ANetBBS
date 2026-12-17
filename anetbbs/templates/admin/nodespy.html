@@ -40,7 +40,7 @@
                 var updated = document.getElementById('spy-screen-updated');
                 if (card) { card.style.display = ''; }
                 if (pre) { pre.innerHTML = data.html; }
-                if (updated) { updated.textContent = 'Updated ' + new Date().toLocaleTimeString(); }
+                if (updated) { updated.textContent = {{ t('gks.stock.nodespy.updated', "Updated {time}", time='{time}') | tojson }}.replace('{time}', () => new Date().toLocaleTimeString()); }
             })
             .catch(function () { /* best-effort -- stay quiet on failure */ });
     }

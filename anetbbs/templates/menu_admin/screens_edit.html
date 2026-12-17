@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if row %}{{ t('gks.admin.copy.edit_464c4ff', "Edit") }}{% else %}New{% endif %} {{ t('gks.admin.copy.ansi_screen_e3fb3df', "ANSI Screen") }}{% endblock %}
+{% block title %}{% if row %}{{ t('gks.admin.copy.edit_464c4ff', "Edit") }} {{ t('gks.admin.copy.ansi_screen_e3fb3df', "ANSI Screen") }}{% else %}{{ t('gks.admin.copy.new_ansi_screen_f222869', 'New ANSI screen') }}{% endif %}{% endblock %}
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-tv"></i> {% if row %}{{ t('gks.admin.copy.edit_screen_e4ec726', "Edit screen") }} <code>{{ row.slot }}</code>{% else %}{{ t('gks.admin.copy.new_ansi_screen_f222869', "New ANSI screen") }}{% endif %}</h1>
@@ -20,7 +20,7 @@
                        placeholder="welcome, goodbye, newuser, weather_intro, ...">
                 <small class="text-muted">
                     {{ t('gks.admin.copy.built_in_slots_fb0770b', "Built-in slots:") }} <code>welcome</code>, <code>goodbye</code>, <code>newuser</code>.
-                    Custom slots can be referenced from menu items via action_type=<code>ansi</code>.
+                    {{ t('gks.stock.menus.custom_slots', "Custom slots can be referenced from menu items via action_type=") }}<code>ansi</code>.
                 </small>
             {% endif %}
         </div>
@@ -37,7 +37,7 @@
                 <textarea id="ansi-source" name="body" class="form-control font-monospace"
                           rows="20" style="white-space: pre;" oninput="updateAnsiPreview()">{{ row.body if row else '' }}</textarea>
                 <small class="text-muted">
-                    Paste any .ans file content. Codes like
+                    {{ t('gks.stock.menus.ansi_paste', "Paste any .ans file content. Codes like") }}
                     <code>\x1b[1;36m</code>, <code>\x1b[2J\x1b[H</code> work.
                 </small>
             </div>

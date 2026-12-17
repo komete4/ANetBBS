@@ -41,7 +41,7 @@
                     <td>
                         <form method="post" action="{{ url_for('admin.toggle_theme_active', theme_id=theme.id) }}" class="d-inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Toggle active">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ t('gks.stock.themes.toggle', "Toggle active") }}">
                                 <i class="bi bi-{{ 'toggle-on' if theme.is_active else 'toggle-off' }}"></i>
                             </button>
                         </form>

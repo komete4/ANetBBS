@@ -59,10 +59,7 @@
   {% if not entries %}
     <div class="alert alert-info">
       <p class="mb-1">
-        Nothing here — every door session that has ended did so cleanly.
-        This page collects uncaught crashes from Synchronet-compat doors
-        (Trade Wars, LORD, BotWars, etc.) so you spot breakage without
-        users having to report it.
+        {{ t('gks.stock.doors.errors_empty', "Nothing here — every door session that has ended did so cleanly. This page collects uncaught crashes from Synchronet-compat doors (Trade Wars, LORD, BotWars, etc.) so you spot breakage without users having to report it.") }}
       </p>
       <p class="mb-0 small text-muted">
         {{ t('gks.admin.copy.source_c707ee4', "Source:") }} <code>{{ log_path }}</code>
@@ -86,12 +83,9 @@
         {% endfor %}
       </div>
       <div class="card-footer de-meta">
-        Newest first. Click any row to expand the stack trace.
-        Entries are written by the wrapper in <code>games/door_runner.py</code>
-        whenever a Synchronet-compat door session ends with an
-        uncaught exception. Rotation: the daily <em>log_rotate</em>
-        scheduled event handles size — set <code>max_mb</code> on
-        that event to tune.
+        {{ t('gks.stock.doors.errors_order', "Newest first. Click any row to expand the stack trace. Entries are written by the wrapper in") }} <code>games/door_runner.py</code>
+        {{ t('gks.stock.doors.errors_source', "whenever a Synchronet-compat door session ends with an uncaught exception. Rotation: the daily") }} <em>log_rotate</em>
+        scheduled event handles size — set <code>max_mb</code> {{ t('gks.stock.doors.errors_rotation', "on that event to tune.") }}
       </div>
     </div>
   {% endif %}

@@ -23,6 +23,11 @@ prefixed internals.
 from datetime import datetime
 
 
+_QUOTA_EXCEEDED = (
+    'Daily download quota exceeded. You have {remaining:,} of '
+    '{quota:,} bytes remaining today (resets at Eastern midnight).')
+
+
 def _get(obj, key, default=None):
     if obj is None:
         return default
@@ -69,10 +74,12 @@ def _get_or_reset_usage_row(user_id):
     return row
 
 
-def check_quota(user, size_bytes):
-    """Pure check (no mutation): can this user download `size_bytes`
-    more right now? Returns (ok: bool, message: str). message is empty
-    when ok=True, otherwise a user-facing explanation."""
+def check_quota(user, size_bytes, *, translate=None):
+    """Return whether the requested bytes fit and, on denial, explain why.
+
+    The optional translator takes a catalogue key, the English fallback
+    and the numeric values. Callers without a language keep English.
+    """
     quota = resolve_quota_bytes(user)
     if quota is None:
         return True, ''
@@ -82,9 +89,10 @@ def check_quota(user, size_bytes):
     row = _get_or_reset_usage_row(user_id)
     if row.bytes_used_today + size_bytes > quota:
         remaining = max(0, quota - row.bytes_used_today)
-        return False, (
-            f'Daily download quota exceeded. You have {remaining:,} of '
-            f'{quota:,} bytes remaining today (resets at Eastern midnight).')
+        if translate is None:
+            return False, _QUOTA_EXCEEDED.format(remaining=remaining, quota=quota)
+        return False, translate('files.quota.exceeded', _QUOTA_EXCEEDED,
+                                remaining=remaining, quota=quota)
     return True, ''
 
 

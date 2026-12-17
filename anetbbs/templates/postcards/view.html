@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_language }}">
 <head>
 <meta charset="utf-8">
 <title>{{ card.name }} {{ t("gks.web.anetbbs_postcard", "— ANetBBS Postcard") }}</title>
-<meta name="description" content="A retro ANSI/PETSCII postcard made on {{ card.created_by.username if card.created_by else 'ANetBBS' }}'s BBS.">
+<meta name="description" content="{{ t('gks.stock.postcard.description', "A retro ANSI/PETSCII postcard made on {name}'s BBS.", name=card.created_by.username if card.created_by else 'ANetBBS') }}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:title" content="{{ card.name }}">
-<meta property="og:description" content="A retro ANSI/PETSCII postcard, made on an ANetBBS-powered BBS.">
+<meta property="og:description" content="{{ t('gks.stock.postcard.og_description', 'A retro ANSI/PETSCII postcard, made on an ANetBBS-powered BBS.') }}">
 <meta property="og:image" content="{{ url_for('postcards.png', slug=card.slug, _external=True) }}">
 <meta name="twitter:card" content="summary_large_image">
 <style>
@@ -130,7 +130,7 @@
 
 <h1>{{ card.name }}</h1>
 <div class="byline">
-  by {{ card.created_by.username if card.created_by else '?' }}
+  {{ t('gks.admin.copy.by_a7e2d26', 'by') }} {{ card.created_by.username if card.created_by else '?' }}
   {{ t("gks.web.made_with_anetbbs", "· made with ANetBBS") }}
 </div>
 

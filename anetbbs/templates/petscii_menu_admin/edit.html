@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{% if menu %}{{ t('gks.admin.copy.edit_464c4ff', "Edit") }}{% else %}New{% endif %} {{ t('gks.admin.copy.petscii_menu_e3a3b07', "PETSCII Menu") }}{% endblock %}
+{% block title %}{% if menu %}{{ t('gks.admin.copy.edit_464c4ff', "Edit") }} {{ t('gks.admin.copy.petscii_menu_e3a3b07', "PETSCII Menu") }}{% else %}{{ t('admin.appearance.new_petscii_menu', 'New PETSCII menu') }}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -83,7 +83,7 @@
           <div class="col-1 d-flex gap-1">
             <button class="btn btn-sm btn-success" title="{{ t('ui.save', 'Save') }}"><i class="bi bi-check"></i></button>
         </form>
-        <form method="post" action="{{ url_for('petscii_menu_admin.delete_item', item_id=it.id) }}" class="d-inline" onsubmit="return confirm('Delete this item?')">
+        <form method="post" action="{{ url_for('petscii_menu_admin.delete_item', item_id=it.id) }}" class="d-inline" data-confirm-message="{{ t('gks.stock.petscii_menu.confirm_delete_item', "Delete this item?") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
         </form>
@@ -120,9 +120,8 @@
       <div class="card-header"><i class="bi bi-diagram-3"></i> {{ t('admin.ui.add_a_sub_menu_one_click', 'Add a sub-menu (one click)') }}</div>
       <div class="card-body">
         <p class="small text-muted mb-2">
-          Creates a new PETSCII menu and adds a <code>goto</code> hotkey on
-          this menu that jumps to it. The new menu auto-includes a
-          <code>Q</code> key to come back here.
+          {{ t('gks.stock.petscii_menu.submenu_intro', "Creates a new PETSCII menu and adds a") }} <code>goto</code> {{ t('gks.stock.petscii_menu.submenu_auto', "hotkey on this menu that jumps to it. The new menu auto-includes a") }}
+          <code>Q</code> {{ t('gks.stock.petscii_menu.submenu_back', "key to come back here.") }}
         </p>
         <form method="post" action="{{ url_for('petscii_menu_admin.spawn_submenu', menu_id=menu.id) }}" class="row g-2">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -143,7 +142,7 @@
     <div class="card">
       <div class="card-header"><i class="bi bi-info-circle"></i> {{ t('admin.ui.action_args_cheatsheet', 'Action args cheatsheet') }}</div>
       <ul class="list-group list-group-flush small">
-        <li class="list-group-item bg-transparent"><code>goto</code> &mdash; another PETSCII menu's name (e.g. <code>files_sub</code>)</li>
+        <li class="list-group-item bg-transparent"><code>goto</code> &mdash; {{ t('gks.stock.menus.petscii_goto', "another PETSCII menu's name (e.g.") }} <code>files_sub</code>)</li>
         <li class="list-group-item bg-transparent">{{ t('admin.appearance.all_other_actions_ignore_args', 'All other actions ignore args.') }}</li>
         <li class="list-group-item bg-transparent">{{ t('admin.appearance.only_actions_petscii_ui_py_has_a_plain_text_handler_for_are_listed_no_ansi_art_chat_or_door_games_beyond_number_guessing', 'Only actions petscii_ui.py has a plain-text handler for are listed -- no ANSI art, chat, or door games beyond Number Guessing.') }}</li>
       </ul>

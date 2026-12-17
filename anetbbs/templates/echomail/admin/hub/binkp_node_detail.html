@@ -11,13 +11,13 @@
         {% if node.binkp_host %}
         <form method="post" action="{{ url_for('hub_admin.poll_binkp_node', node_id=node.id) }}" class="d-inline">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-primary" title="Dial out to this node now and push its hold queue">
+            <button type="submit" class="btn btn-primary" title="{{ t('gks.admin.hub.poll_title', 'Dial out to this node now and push its hold queue') }}">
                 <i class="bi bi-arrow-repeat"></i> {{ t('gks.admin.copy.poll_now_e54c920', "Poll Now") }}
             </button>
         </form>
         {% else %}
         <button type="button" class="btn btn-primary" disabled
-               title="No BinkP host set on this node -- it can only poll in. Set a host on the edit form to enable this.">
+               title="{{ t('gks.admin.hub.no_poll_title', 'No BinkP host set on this node. It can only initiate inbound polls. Set a host on the edit form to poll it from here.') }}">
             <i class="bi bi-arrow-repeat"></i> {{ t('gks.admin.copy.poll_now_e54c920', "Poll Now") }}
         </button>
         {% endif %}
@@ -29,7 +29,7 @@
     {% if not node.binkp_host %}
     <div class="w-100"></div>
     <div class="text-muted small">
-        <i class="bi bi-info-circle"></i> Poll Now is disabled -- no BinkP host set on this node, so it can only poll in. <a href="{{ url_for('hub_admin.edit_binkp_node', node_id=node.id) }}">{{ t('gks.admin.copy.set_a_host_dbfab2e', "Set a host") }}</a> {{ t('gks.admin.copy.to_enable_it_04a1a03', "to enable it.") }}
+        <i class="bi bi-info-circle"></i> {{ t('gks.admin.copy.poll_now_is_disabled_no_binkp_host_set_on_this_node_so_bbb3ef1', "Poll Now is disabled -- no BinkP host set on this node, so it can only poll in.") }} <a href="{{ url_for('hub_admin.edit_binkp_node', node_id=node.id) }}">{{ t('gks.admin.copy.set_a_host_dbfab2e', "Set a host") }}</a> {{ t('gks.admin.copy.to_enable_it_04a1a03', "to enable it.") }}
     </div>
     {% endif %}
 </div>
@@ -56,7 +56,7 @@
                     <tr><th>{{ t('ui.email', 'Email') }}</th><td>{{ node.email or '—' }}</td></tr>
                     <tr><th>{{ t('ui.password', 'Password') }}</th><td><code>{{ node.password }}</code></td></tr>
                     <tr><th>{{ t('gks.admin.copy.outbound_spool_1e90c4b', "Outbound Spool") }}</th><td style="font-size:0.8rem;">
-                        <code title="Drop a file here (e.g. from a door that writes its own netmail packets) and it's sent as-is to this node on the next BinkP session, then archived to a sent/ subfolder.">{{ outbound_dir }}</code>
+                        <code title="{{ t('gks.admin.hub.outbound_title', 'Files placed here are sent as-is to this node on its next BinkP session, then archived in sent/. This can include packets written by a door game.') }}">{{ outbound_dir }}</code>
                     </td></tr>
                     <tr><th>{{ t('ui.status', 'Status') }}</th><td>
                         {% if node.is_active %}<span class="badge bg-success">{{ t('transfer.ui.active', 'active') }}</span>
@@ -100,7 +100,7 @@
                                 <form method="POST" action="{{ url_for('hub_admin.binkp_catchup', node_id=node.id) }}" style="display:inline;">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="area_id" value="{{ area.id }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Queue all existing messages for catchup">{{ t('gks.admin.copy.catchup_9ba1277', "Catchup") }}</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="{{ t('gks.admin.hub.catchup_title', 'Queue all existing messages for catchup') }}">{{ t('gks.admin.copy.catchup_9ba1277', "Catchup") }}</button>
                                 </form>
                             </td>
                         </tr>
@@ -204,7 +204,7 @@
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>{{ t('admin.ui.add_file_area_subscription', 'Add File Area Subscription') }}</span>
         <form method="POST" action="{{ url_for('hub_admin.binkp_file_subscribe_all', node_id=node.id) }}"
-              onsubmit="return confirm('Subscribe {{ node.ftn_address }} to every active file area?');">
+              data-confirm-message="{{ t('gks.admin.confirm.subscribe_value_to_every_active_file_area_ed2f275', "Subscribe {value} to every active file area?", value=node.ftn_address) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-sm btn-outline-primary">
                 <i class="bi bi-check2-all"></i> {{ t('gks.admin.copy.subscribe_to_all_0c4bff6', "Subscribe to All") }}
@@ -238,9 +238,9 @@
 <div class="card mb-4 border-warning">
     <div class="card-header text-warning"><i class="bi bi-clock-history"></i> {{ t('gks.admin.copy.pending_hold_queue_b5e5afd', "Pending Hold Queue (") }}{{ pending_count }} {{ t('gks.admin.copy.messages_85ca39a', "messages)") }}</div>
     <div class="card-body">
-        <p>These messages will be sent to {{ node.ftn_address }} on their next BinkP connection.</p>
+        <p>{{ t('gks.admin.copy.these_messages_will_be_sent_to_48da895', "These messages will be sent to") }} {{ node.ftn_address }} {{ t('gks.admin.copy.on_their_next_binkp_connection_5083679', "on their next BinkP connection.") }}</p>
         <form method="POST" action="{{ url_for('hub_admin.binkp_flush_queue', node_id=node.id) }}"
-              onsubmit="return confirm('Flush the pending hold queue for {{ node.ftn_address }}? Messages will not be sent.');">
+              data-confirm-message="{{ t('gks.admin.confirm.flush_the_pending_hold_queue_for_value_messages_d11c720', "Flush the pending hold queue for {value}? Messages will not be sent.", value=node.ftn_address) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-warning btn-sm">{{ t('admin.ui.flush_queue', 'Flush Queue') }}</button>
         </form>

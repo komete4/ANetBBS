@@ -29,7 +29,7 @@
             <input type="url" name="url" class="form-control" required
                    value="{{ feed.url if feed else '' }}"
                    placeholder="https://x-bit.org/rss/rss.xml">
-            <small class="text-muted">RSS 2.0 / Atom / RSS 1.0 — feedparser handles all of them.</small>
+            <small class="text-muted">{{ t('gks.stock.rss.formats', "RSS 2.0 / Atom / RSS 1.0 — feedparser handles all of them.") }}</small>
         </div>
         <div class="col-12">
             <label class="form-label">{{ t('gks.admin.copy.site_url_optional_fc15fff', "Site URL (optional)") }}</label>
@@ -42,7 +42,7 @@
             <label class="form-label">{{ t('ui.description_optional', 'Description (optional)') }}</label>
             <input type="text" name="description" class="form-control" maxlength="500"
                    value="{{ feed.description if feed else '' }}"
-                   placeholder="One-line description of the feed">
+                   placeholder="{{ t('gks.stock.rss.description', "One-line description of the feed") }}">
         </div>
         <div class="col-md-3">
             <label class="form-label">{{ t('gks.admin.copy.sort_order_3c9b302', "Sort order") }}</label>
@@ -54,7 +54,7 @@
             <label class="form-label">{{ t('admin.appearance.min_access_level', 'Min Access Level') }}</label>
             <input type="number" name="min_access_level" class="form-control" min="0" max="255"
                    value="{{ feed.min_access_level if feed else 0 }}">
-            <small class="text-muted">0=all users, 10=registered, 50=VIP, 100=sysop</small>
+            <small class="text-muted">{{ t('gks.stock.rss.levels', "0=all users, 10=registered, 50=VIP, 100=sysop") }}</small>
         </div>
         <div class="col-md-3 d-flex align-items-end pb-1">
             <div class="form-check">

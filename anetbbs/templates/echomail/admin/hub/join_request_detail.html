@@ -36,7 +36,7 @@
           <tr><th>{{ t('ui.email', 'Email') }}</th><td>{{ req.email }}</td></tr>
           <tr><th>{{ t('ui.bbs_name', 'BBS Name') }}</th><td>{{ req.bbs_name }}</td></tr>
           <tr><th>{{ t('admin.ui.bbs_software', 'BBS Software') }}</th><td>{{ req.bbs_software or '—' }}</td></tr>
-          <tr><th>BBS OS</th><td>{{ req.bbs_os or '—' }}</td></tr>
+          <tr><th>{{ t('gks.admin.copy.bbs_os_809eec9', "BBS OS") }}</th><td>{{ req.bbs_os or '—' }}</td></tr>
           <tr><th>{{ t('web.user.telnet_address', 'Telnet Address') }}</th><td>{{ req.telnet_address or '—' }}</td></tr>
           <tr><th>{{ t('gks.admin.copy.website_b5a229a', "Website") }}</th><td>{{ req.website_url or '—' }}</td></tr>
         </table>
@@ -127,7 +127,7 @@
 {% if req.status == 'pending' %}
 <div class="d-flex gap-2 mb-3">
   <form method="POST" action="{{ url_for('hub_admin.approve_join_request', req_id=req.id) }}"
-        onsubmit="return confirm('Approve {{ req.bbs_name }} and create their node account(s)?')">
+        data-confirm-message="{{ t('gks.admin.confirm.approve_value_and_create_their_node_account_s_9793919', "Approve {value} and create their node account(s)?", value=req.bbs_name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="btn btn-success"><i class="bi bi-check-circle"></i> {{ t('ui.approve', 'Approve') }}</button>
   </form>
@@ -148,7 +148,7 @@
         <div class="modal-body">
           <label class="form-label">{{ t('gks.admin.copy.reason_emailed_to_applicant_if_smtp_is_set_up_optional_d540eee', "Reason (emailed to applicant if SMTP is set up, optional)") }}</label>
           <input type="text" name="reason" class="form-control"
-            placeholder="e.g. Address already taken, try a different one">
+            placeholder="{{ t('gks.admin.hub.address_in_use_example', 'e.g. Address already taken, try a different one') }}">
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ t('ui.cancel', 'Cancel') }}</button>

@@ -72,7 +72,7 @@
                     {% endif %}
                     {% if state.verify_url %}
                         <div class="alert alert-warning small">
-                            <strong>{{ t('gks.admin.copy.action_required_595c7c4', "Action required:") }}</strong> click this verify link to confirm your contact email — until you do, your BBS won't appear in <code>anetbbs.lst</code>.
+                            <strong>{{ t('gks.admin.copy.action_required_595c7c4', "Action required:") }}</strong> {{ t('gks.stock.registry.verify_contact', "click this verify link to confirm your contact email — until you do, your BBS won't appear in") }} <code>anetbbs.lst</code>.
                             <br>
                             <a href="{{ state.verify_url }}" target="_blank" rel="noopener" style="word-break:break-all;">{{ state.verify_url }}</a>
                         </div>

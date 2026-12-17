@@ -26,7 +26,7 @@
             <div class="mb-3">
                 {{ form.slug.label(class="form-label") }}
                 {{ form.slug(class="form-control") }}
-                <div class="form-text">Used in the public join-form URL (/join/&lt;slug&gt;/) and the per-identity nodelist download link.</div>
+                <div class="form-text">{{ t('gks.admin.copy.used_in_the_public_join_form_url_join_slug_and_the_per_8213d3f', "Used in the public join-form URL (/join/<slug>/) and the per-identity nodelist download link.") }}</div>
             </div>
             <div class="row">
                 <div class="col-md-4 mb-3">
@@ -53,7 +53,7 @@
                 </div>
             </div>
             <hr>
-            <p class="text-muted small mb-2">Nodelist metadata — falls back to the install's generic sysop name/location when blank.</p>
+            <p class="text-muted small mb-2">{{ t('gks.admin.copy.nodelist_metadata_falls_back_to_the_install_s_generic_s_abb5c1f', "Nodelist metadata — falls back to the install's generic sysop name/location when blank.") }}</p>
             <div class="row">
                 <div class="col-md-6 mb-3">
                     {{ form.nodelist_sysop.label(class="form-label") }}
@@ -85,7 +85,7 @@
                     {{ form.is_default(class="form-check-input") }}
                     {{ form.is_default.label(class="form-check-label") }}
                 </div>
-                <div class="form-text">The default identity is what every new network/node/join-request lands under unless explicitly assigned elsewhere.</div>
+                <div class="form-text">{{ t('gks.admin.copy.the_default_identity_is_what_every_new_network_node_joi_292378a', "The default identity is what every new network/node/join-request lands under unless explicitly assigned elsewhere.") }}</div>
             </div>
             <div class="d-flex gap-2">
                 {{ form.submit(class="btn btn-primary") }}
@@ -99,9 +99,9 @@
 <div class="card mt-4 border-danger" style="max-width:640px;">
     <div class="card-header text-danger">{{ t('admin.ui.danger_zone', 'Danger Zone') }}</div>
     <div class="card-body">
-        <p>Deleting this hub identity is only possible while it has no networks or downstream nodes assigned to it.</p>
+        <p>{{ t('gks.admin.copy.deleting_this_hub_identity_is_only_possible_while_it_ha_81bf337', "Deleting this hub identity is only possible while it has no networks or downstream nodes assigned to it.") }}</p>
         <form method="POST" action="{{ url_for('hub_admin.delete_hub_identity', identity_id=identity.id) }}"
-              onsubmit="return confirm('Delete hub identity {{ identity.name }}?');">
+              data-confirm-message="{{ t('gks.admin.confirm.delete_hub_identity_value_f3cfe49', "Delete hub identity {value}?", value=identity.name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
             {{ form.hidden_tag() }}
             <button type="submit" class="btn btn-danger btn-sm">{{ t('admin.ui.delete_hub_identity', 'Delete Hub Identity') }}</button>
         </form>

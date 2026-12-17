@@ -39,7 +39,7 @@
     <div class="card p-3 mb-2">
         <h5 class="mb-2">{{ t('admin.daily.reengage', 'Send a "we miss you" PM to checked users') }}</h5>
         <input name="subject" class="form-control mb-2" placeholder="{{ t('ui.subject', 'Subject') }}" value="We miss you!">
-        <textarea name="body" class="form-control mb-2" rows="3" placeholder="Body of the PM..."></textarea>
+        <textarea name="body" class="form-control mb-2" rows="3" placeholder="{{ t('gks.stock.users.pm_body', "Body of the PM...") }}"></textarea>
         <div>
             <button name="action" value="pm" class="btn btn-primary"><i class="bi bi-envelope"></i> {{ t('admin.daily.send_pm', 'Send PM') }}</button>
             <button name="action" value="deactivate" class="btn btn-warning"

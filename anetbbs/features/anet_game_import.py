@@ -23,6 +23,8 @@ import re
 
 import requests
 
+from .i18n import translate
+
 logger = logging.getLogger(__name__)
 
 ANET_GAMESERVER_URL = 'https://a-net-online.lol/gameserver/index.xjs'
@@ -72,17 +74,19 @@ def scrape_games(url=ANET_GAMESERVER_URL, timeout=_FETCH_TIMEOUT):
     try:
         from bs4 import BeautifulSoup
     except ImportError as exc:
-        raise AnetGameImportError(
+        raise AnetGameImportError(translate(
+            'gks.admin.feedback.games.scraper_dependency_missing',
             'The beautifulsoup4 package is not installed -- run '
-            '`pip install -e .` again to pick up the new dependency.') from exc
+            '`pip install -e .` again to pick up the new dependency.',
+        )) from exc
 
     try:
         resp = requests.get(url, timeout=timeout,
                             headers={'User-Agent': 'ANetBBS/game-import'})
         resp.raise_for_status()
     except requests.RequestException as exc:
-        raise AnetGameImportError(
-            f'Could not reach {url}: {exc}') from exc
+        raise AnetGameImportError(translate('gks.admin.feedback.games.scraper_network_error',
+                                            'Could not reach {url}: {error}', url=url, error=exc)) from exc
 
     soup = BeautifulSoup(resp.text, 'html.parser')
     games = []
@@ -121,9 +125,10 @@ def scrape_games(url=ANET_GAMESERVER_URL, timeout=_FETCH_TIMEOUT):
                 })
 
     if not games:
-        raise AnetGameImportError(
-            f'Fetched {url} but found no games on the page -- the site '
-            'layout may have changed.')
+        raise AnetGameImportError(translate(
+            'gks.admin.feedback.games.scraper_empty',
+            'Fetched {url} but found no games on the page -- the site layout may have changed.', url=url,
+        ))
 
     return games
 
@@ -240,28 +245,34 @@ def base_server_credentials():
                   .order_by(Game.id)
                   .all())
     if not candidates:
-        raise AnetGameImportError(
+        raise AnetGameImportError(translate(
+            'gks.admin.feedback.games.import_entry_missing',
             'No active door_rlogin game pointed at your A-Net Game '
             'Server was found -- configure (and activate) it first at '
-            'Admin → Door Games, then try the import again.')
+            'Admin → Door Games, then try the import again.',
+        ))
 
     usable = [(g, _extract_credentials(g)) for g in candidates]
     usable = [(g, creds) for g, creds in usable if creds is not None]
     if not usable:
-        raise AnetGameImportError(
+        raise AnetGameImportError(translate(
+            'gks.admin.feedback.games.import_no_credentials',
             'None of your active door_rlogin games pointed at A-Net '
             'Online have both a server address and a password set -- '
             'check their configuration at Admin → Door Games before '
-            'importing.')
+            'importing.',
+        ))
 
     distinct_creds = {creds for _, creds in usable}
     if len(distinct_creds) > 1:
-        names = ', '.join(f'"{g.name}" (slug {g.slug})' for g, _ in usable)
-        raise AnetGameImportError(
-            f'Found {len(usable)} active door_rlogin games pointed at '
-            f'A-Net Online with DIFFERENT server/password/tag values, '
-            f'so it is not safe to guess which one is correct: {names}. '
-            f'Deactivate the one(s) you are not using, then try the '
-            f'import again.')
+        names = ', '.join(f'"{g.name}" ({g.slug})' for g, _ in usable)
+        raise AnetGameImportError(translate(
+            'gks.admin.feedback.games.import_multiple_entries',
+            'Found {count} active door_rlogin games pointed at '
+            'A-Net Online with DIFFERENT server/password/tag values, '
+            'so it is not safe to guess which one is correct: {names}. '
+            'Deactivate the one(s) you are not using, then try the import again.',
+            count=len(usable), names=names,
+        ))
 
     return next(iter(distinct_creds))

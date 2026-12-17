@@ -23,16 +23,16 @@ function selectNpc(npc) {
 
 function renderNpcInfoPanel(npc) {
   const panel = document.getElementById('infoPanel');
-  const moodLabel = npc.mood === 'happy' ? '🙂 Happy' : npc.mood === 'sad' ? '☹️ Unhappy' : '😐 Doing OK';
+  const moodLabel = gameText(npc.mood === 'happy' ? 'npc_happy' : npc.mood === 'sad' ? 'npc_unhappy' : 'npc_ok');
   const jobTile = npc.hasJob && uiState ? tileAt(uiState, npc.jobX, npc.jobY) : null;
-  const employmentLabel = !npc.hasJob ? '🔍 Looking for work'
-    : jobTile && jobTile.type === 'farm' ? '🌾 Farmer'
-    : '💼 Employed';
+  const employmentLabel = gameText(!npc.hasJob ? 'npc_unemployed'
+    : jobTile && jobTile.type === 'farm' ? 'npc_farmer'
+    : 'npc_employed');
   panel.innerHTML = `
     <h3>${escapeHtml(npc.name)}</h3>
-    <p>${moodLabel}</p>
-    <p>${employmentLabel}</p>
-    <p>🏠 Lives at (${npc.homeX}, ${npc.homeY})</p>
+    <p>${escapeHtml(moodLabel)}</p>
+    <p>${escapeHtml(employmentLabel)}</p>
+    <p>${escapeHtml(gameText('npc_residence', { x: npc.homeX, y: npc.homeY }))}</p>
   `;
 }
 
@@ -65,7 +65,7 @@ function showToast(msg, kind) {
 function renderLog(state) {
   const el = document.getElementById('logList');
   el.innerHTML = state.log.slice(0, 12).map(e =>
-    `<li class="log-${e.kind}"><span class="log-day">Day ${e.day}</span> ${escapeHtml(e.msg)}</li>`
+    `<li class="log-${e.kind}"><span class="log-day">${escapeHtml(gameText('day', { day: e.day }))}</span> ${escapeHtml(e.msg)}</li>`
   ).join('');
 }
 
@@ -76,8 +76,8 @@ function escapeHtml(s) {
 function renderTopBar(state) {
   document.getElementById('statCash').textContent = `$${state.cash.toLocaleString()}`;
   document.getElementById('statPop').textContent = state.population.toLocaleString();
-  document.getElementById('statDay').textContent = `Day ${state.day}`;
-  document.getElementById('statSeason').textContent = SEASONS[state.season];
+  document.getElementById('statDay').textContent = gameText('day', { day: state.day });
+  document.getElementById('statSeason').textContent = gameLabel(SEASONS[state.season]);
   const h = state.happiness;
   const face = h >= 75 ? '😄' : h >= 55 ? '🙂' : h >= 35 ? '😐' : h >= 15 ? '☹️' : '😠';
   document.getElementById('statHappiness').textContent = `${face} ${h}%`;
@@ -88,20 +88,19 @@ function renderTopBar(state) {
 }
 
 function buildMenuHtml(state) {
-  const cats = { zone: 'Zones & Farms', infra: 'Roads', service: 'Services', deco: 'Decorations' };
   let html = '';
   for (const key in BUILDINGS) {
     const def = BUILDINGS[key];
     if (def.category !== selectedCategory || def.cost === 0) continue;
     const locked = state.population < def.unlock;
     html += `<button class="build-btn ${uiState.selectedTool === key ? 'selected' : ''} ${locked ? 'locked' : ''}"
-                data-key="${key}" ${locked ? 'disabled' : ''} title="${escapeHtml(def.desc)}">
+                data-key="${key}" ${locked ? 'disabled' : ''} title="${escapeHtml(gameLabel(def.desc))}">
       <span class="swatch" style="background:${def.color}"></span>
-      <span class="build-name">${def.name}</span>
-      <span class="build-cost">${locked ? `Pop ${def.unlock}+` : '$' + def.cost}</span>
+      <span class="build-name">${escapeHtml(gameLabel(def.name))}</span>
+      <span class="build-cost">${locked ? escapeHtml(gameText('unlock_population', { population: def.unlock })) : '$' + def.cost}</span>
     </button>`;
   }
-  return html || '<p class="empty-cat">Nothing here yet.</p>';
+  return html || `<p class="empty-cat">${escapeHtml(gameText('empty_category'))}</p>`;
 }
 
 function renderBuildMenu(state) {
@@ -122,32 +121,37 @@ function renderInfoPanel(state, x, y) {
   const t = tileAt(state, x, y);
   if (!t) { panel.innerHTML = ''; return; }
   const def = BUILDINGS[t.type];
-  let html = `<h3>${def ? def.name : 'Grass'}</h3>`;
+  const facts = [];
   if (t.type === 'house') {
     const cap = BUILDINGS.house.levelCap[t.level - 1];
-    html += `<p>Level ${t.level} · ${t.population}/${cap} residents</p>
-             <p>Growth: ${Math.floor(t.growth)}%</p>
-             <p>Happiness here: ${Math.round(t.happinessLocal)}%</p>
-             <p>Crime risk: ${Math.round(t.crimeScore ?? 0)}%</p>`;
+    facts.push(
+      gameText('residents', { level: t.level, population: t.population, capacity: cap }),
+      gameText('growth', { growth: Math.floor(t.growth) }),
+      gameText('local_happiness', { happiness: Math.round(t.happinessLocal) }),
+      gameText('crime_risk', { crime: Math.round(t.crimeScore ?? 0) }),
+    );
   } else if (t.type === 'shop' || t.type === 'factory' || t.type === 'mall') {
-    html += `<p>Level ${t.level} · ${t.jobs} jobs</p>`;
+    facts.push(gameText('jobs', { level: t.level, jobs: t.jobs }));
   } else if (t.type === 'farm') {
     const ripe = t.farmStage >= BUILDINGS.farm.growDays;
     const farmer = npcs.find(n => n.jobX === x && n.jobY === y);
-    if (farmer) {
-      html += `<p>👨‍🌾 Worked by ${escapeHtml(farmer.name)}</p>
-               <p>${ripe ? 'Ripe — harvested automatically today.' : `Growing: ${t.farmStage}/${BUILDINGS.farm.growDays} days`}</p>`;
-    } else {
-      html += `<p>${ripe ? 'Ripe! Click to harvest (no farmer assigned yet).' : `Growing: ${t.farmStage}/${BUILDINGS.farm.growDays} days`}</p>`;
-    }
+    if (farmer) facts.push(gameText('farmer', { name: farmer.name }));
+    facts.push(ripe
+      ? gameText(farmer ? 'crop_ripe_staffed' : 'crop_ripe_unstaffed')
+      : gameText('crop_growing', { stage: t.farmStage, days: BUILDINGS.farm.growDays }));
   }
   if (def && def.category === 'zone') {
-    html += `<p>${t.powered ? '⚡ Powered' : '⚡ No power'} · ${t.watered ? '💧 Watered' : '💧 No water'} · ${isRoadAdjacent(state, x, y) ? '🛣 Road access' : '🛣 No road'}</p>`;
+    facts.push([
+      gameText(t.powered ? 'power' : 'no_power'),
+      gameText(t.watered ? 'water_supply' : 'no_water'),
+      gameText(isRoadAdjacent(state, x, y) ? 'road_access' : 'no_road'),
+    ].join(' · '));
   }
   const lv = t.landValue ?? 40;
-  const lvLabel = lv >= 70 ? 'Excellent' : lv >= 50 ? 'Good' : lv >= 30 ? 'Fair' : 'Poor';
-  html += `<p>💲 Land value: ${lvLabel} (${Math.round(lv)})</p>`;
-  panel.innerHTML = html;
+  const quality = gameText(lv >= 70 ? 'land_excellent' : lv >= 50 ? 'land_good' : lv >= 30 ? 'land_fair' : 'land_poor');
+  facts.push(gameText('land_value', { quality, value: Math.round(lv) }));
+  const heading = def ? gameLabel(def.name) : gameText('grass');
+  panel.innerHTML = `<h3>${escapeHtml(heading)}</h3>` + facts.map(fact => `<p>${escapeHtml(fact)}</p>`).join('');
 }
 
 function initCategoryTabs() {

@@ -50,7 +50,7 @@
               <input type="hidden" name="action" value="delete">
               <input type="hidden" name="peer_id" value="{{ p.id }}">
               <button class="btn btn-outline-danger btn-sm"
-                      onclick="return confirm('Reject and delete {{ p.name }}?')">{{ t('ui.reject', 'Reject') }}</button>
+                      data-confirm-message="{{ t('gks.stock.peers.confirm_reject', "Reject and delete {name}?", name=p.name) }}" onclick="return confirm(this.dataset.confirmMessage);">{{ t('ui.reject', 'Reject') }}</button>
             </form>
           </td>
         </tr>
@@ -114,7 +114,7 @@
               <input type="hidden" name="action" value="delete">
               <input type="hidden" name="peer_id" value="{{ p.id }}">
               <button class="btn btn-link btn-sm text-danger p-0"
-                      onclick="return confirm('Delete {{ p.name }}?')">{{ t('admin.daily.delete_lower', 'delete') }}</button>
+                      data-confirm-message="{{ t('gks.stock.peers.confirm_delete', "Delete {name}?", name=p.name) }}" onclick="return confirm(this.dataset.confirmMessage);">{{ t('admin.daily.delete_lower', 'delete') }}</button>
             </form>
           </td>
         </tr>
@@ -122,7 +122,7 @@
         </tbody>
       </table>
     {% else %}
-      <div class="p-3 text-muted">No local entries yet. <a href="{{ url_for('peers.submit') }}">{{ t('admin.daily.add_field', 'Add one') }}</a>.</div>
+      <div class="p-3 text-muted">{{ t('gks.stock.peers.empty', "No local entries yet.") }} <a href="{{ url_for('peers.submit') }}">{{ t('admin.daily.add_field', 'Add one') }}</a>.</div>
     {% endif %}
     </div>
   </div>
@@ -169,7 +169,7 @@
         <input type="hidden" name="action" value="edit">
         <input type="hidden" name="peer_id" id="editPeerId">
         <div class="modal-header">
-          <h5 class="modal-title" id="editModalLabel"><i class="bi bi-pencil-square"></i> Edit BBS Entry</h5>
+          <h5 class="modal-title" id="editModalLabel"><i class="bi bi-pencil-square"></i> {{ t('gks.stock.peers.edit', "Edit BBS Entry") }}</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
@@ -211,7 +211,7 @@
           </div>
           <div class="form-check">
             <input type="checkbox" name="is_active" id="editIsActive" class="form-check-input" value="1">
-            <label class="form-check-label" for="editIsActive">Active (visible in directory)</label>
+            <label class="form-check-label" for="editIsActive">{{ t('gks.stock.peers.visibility', "Active (visible in directory)") }}</label>
           </div>
         </div>
         <div class="modal-footer">

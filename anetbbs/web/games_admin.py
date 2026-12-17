@@ -8,7 +8,6 @@ from datetime import datetime
 from flask import (Blueprint, render_template, redirect, url_for,
                    flash, current_app, request, jsonify)
 from flask_login import login_required
-from flask_wtf import FlaskForm
 from wtforms import (StringField, TextAreaField, SelectField, IntegerField,
                      BooleanField, SubmitField)
 from wtforms.validators import DataRequired, Length, Optional, NumberRange, Regexp
@@ -16,6 +15,8 @@ from wtforms.validators import DataRequired, Length, Optional, NumberRange, Rege
 from sqlalchemy.exc import IntegrityError
 
 from ..models import db, Game, GameSession, GameCategory
+from ..features.i18n import translate
+from .localized_admin_form import LocalizedAdminForm
 
 logger = logging.getLogger(__name__)
 
@@ -28,8 +29,9 @@ from .access_control import require_admin as _admin_required
 # Forms
 # ---------------------------------------------------------------------------
 
-class GameCategoryForm(FlaskForm):
+class GameCategoryForm(LocalizedAdminForm):
     """Add/Edit game category form."""
+    translation_scope = 'game_category'
     name = StringField('Category Name', validators=[DataRequired(), Length(max=80)])
     slug = StringField('Slug (URL-safe)', validators=[
         DataRequired(), Length(max=80),
@@ -91,8 +93,10 @@ def _msgbase_area_groups():
     return groups
 
 
-class GameForm(FlaskForm):
+class GameForm(LocalizedAdminForm):
     """Add/Edit game form."""
+    translation_scope = 'game'
+    stock_choices = ('game_type', 'drop_file_type')
     name = StringField('Name', validators=[DataRequired(), Length(max=100)])
     slug = StringField('Slug (URL-safe)', validators=[
         DataRequired(), Length(max=100),
@@ -389,10 +393,13 @@ def renumber_games():
             for i, g in enumerate(cat_games, start=1):
                 g.sort_order = i * 10
     db.session.commit()
-    scope = f'"{category}"' if category else 'all'
-    scheme = ('a clean 1/2/3/...' if category and category in submenu_cat_slugs
-              else 'a clean 10/20/30/...')
-    flash(f'Renumbered {len(games)} game(s) in {scope} to {scheme} sequence.', 'success')
+    scope = f'"{category}"' if category else translate('ui.all', 'all')
+    scheme = '1/2/3/…' if category and category in submenu_cat_slugs else '10/20/30/…'
+    flash(translate(
+        'gks.admin.feedback.games.renumbered',
+        'Renumbered {count} game(s) in {scope} using {scheme}.',
+        count=len(games), scope=scope, scheme=scheme,
+    ), 'success')
     return redirect(url_for('games_admin.list_games'))
 
 
@@ -422,7 +429,11 @@ def renumber_categories():
     for i, c in enumerate(cats, start=1):
         c.sort_order = i
     db.session.commit()
-    flash(f'Renumbered {len(cats)} submenu categor{"y" if len(cats) == 1 else "ies"}.', 'success')
+    flash(translate(
+        'gks.admin.feedback.games.categories_renumbered',
+        'Renumbered {count} submenu categor{plural}.',
+        count=len(cats), plural='y' if len(cats) == 1 else 'ies',
+    ), 'success')
     return redirect(url_for('games_admin.list_categories'))
 
 
@@ -454,9 +465,12 @@ def _sort_order_collision_warning(game):
                         Game.is_active.is_(True))
                 .first())
         if dupe:
-            return (f'Sort Order {game.sort_order} is already used by '
-                    f'"{dupe.name}" in this category -- one of them '
-                    f"won't be reachable by its number until this is fixed.")
+            return translate(
+                'gks.admin.feedback.games.sort_category_collision',
+                'Sort Order {order} is already used by "{name}" in this category. '
+                'One game will be unreachable by number until you change its order.',
+                order=game.sort_order, name=dupe.name,
+            )
         return None
 
     submenu_cat_slugs = [c.slug for c in
@@ -468,16 +482,22 @@ def _sort_order_collision_warning(game):
                     ~Game.category.in_(submenu_cat_slugs or ['']))
             .first())
     if dupe:
-        return (f'Sort Order {game.sort_order} is already used by '
-                f'"{dupe.name}" -- one of them won\'t be reachable by '
-                f'its number until this is fixed.')
+        return translate(
+            'gks.admin.feedback.games.sort_game_collision',
+            'Sort Order {order} is already used by "{name}". '
+            'One game will be unreachable by number until you change its order.',
+            order=game.sort_order, name=dupe.name,
+        )
     dupe_cat = (GameCategory.query
                 .filter_by(as_submenu=True, sort_order=game.sort_order)
                 .first())
     if dupe_cat:
-        return (f'Sort Order {game.sort_order} is already used by the '
-                f'"{dupe_cat.name}" category section -- one of them '
-                f"won't be reachable by its number until this is fixed.")
+        return translate(
+            'gks.admin.feedback.games.sort_submenu_collision',
+            'Sort Order {order} is already used by the "{name}" category. '
+            'The game and category need different numbers to both be reachable.',
+            order=game.sort_order, name=dupe_cat.name,
+        )
     return None
 
 
@@ -502,10 +522,17 @@ def add_game():
             # like "sbbs-minesweeper"). Roll back and let the sysop pick
             # a different slug instead of a raw 500.
             db.session.rollback()
-            flash(f'Could not add game -- the slug "{form.slug.data}" is already in use. '
-                 f'Pick a different slug and try again.', 'danger')
+            flash(translate(
+                'gks.admin.feedback.games.slug_add_conflict',
+                'Could not add game -- the slug "{slug}" is already in use. Pick a different slug and try again.',
+                slug=form.slug.data,
+            ), 'danger')
             return render_template('games/admin/form.html', form=form, game=None, msgbase_area_groups=_msgbase_area_groups())
-        flash(f'Game "{game.name}" added successfully.', 'success')
+        flash(translate(
+            'gks.admin.feedback.games.created',
+            'Game "{name}" added successfully.',
+            name=game.name,
+        ), 'success')
         warning = _sort_order_collision_warning(game)
         if warning:
             flash(warning, 'warning')
@@ -527,10 +554,17 @@ def edit_game(game_id):
             db.session.commit()
         except IntegrityError:
             db.session.rollback()
-            flash(f'Could not update game -- the slug "{form.slug.data}" is already in use '
-                 f'by a different game. Pick a different slug and try again.', 'danger')
+            flash(translate(
+                'gks.admin.feedback.games.slug_edit_conflict',
+                'Could not update game -- the slug "{slug}" is already in use by a different game. Pick a different slug and try again.',
+                slug=form.slug.data,
+            ), 'danger')
             return render_template('games/admin/form.html', form=form, game=game, msgbase_area_groups=_msgbase_area_groups())
-        flash(f'Game "{game.name}" updated.', 'success')
+        flash(translate(
+            'gks.admin.feedback.games.updated',
+            'Game "{name}" updated.',
+            name=game.name,
+        ), 'success')
         warning = _sort_order_collision_warning(game)
         if warning:
             flash(warning, 'warning')
@@ -557,7 +591,11 @@ def delete_game(game_id):
         db.session.rollback()
     db.session.delete(game)
     db.session.commit()
-    flash(f'Game "{name}" deleted.', 'success')
+    flash(translate(
+        'gks.admin.feedback.games.deleted',
+        'Game "{name}" deleted.',
+        name=name,
+    ), 'success')
     return redirect(url_for('games_admin.list_games'))
 
 
@@ -599,7 +637,10 @@ def disconnect_session(session_id):
         gs.status = 'completed'
         gs.ended_at = datetime.utcnow()
         db.session.commit()
-    flash('Session terminated.', 'success')
+    flash(translate(
+        'gks.admin.feedback.games.session_terminated',
+        'Session terminated.',
+    ), 'success')
     return redirect(url_for('games_admin.sessions'))
 
 
@@ -611,7 +652,11 @@ def clear_stale_sessions():
     count = GameSession.query.filter_by(status='active').update(
         {'status': 'stale', 'ended_at': datetime.utcnow()})
     db.session.commit()
-    flash(f'Marked {count} session(s) as stale.', 'success')
+    flash(translate(
+        'gks.admin.feedback.games.stale_sessions',
+        'Marked {count} session(s) as stale.',
+        count=count,
+    ), 'success')
     return redirect(url_for('games_admin.sessions'))
 
 
@@ -679,10 +724,16 @@ def tw2_reset_universe():
         except OSError as exc:
             logger.warning('tw2 reset: cannot remove %s: %s', ini, exc)
     if wiped:
-        flash(f'Trade Wars universe reset — {len(wiped)} file(s) removed. '
-              'Next launch will re-generate the universe.', 'success')
+        flash(translate(
+            'gks.admin.feedback.games.tw2_reset',
+            'Trade Wars universe reset — {count} file(s) removed. Next launch will re-generate the universe.',
+            count=len(wiped),
+        ), 'success')
     else:
-        flash('Nothing to reset — no TW2 state on disk yet.', 'info')
+        flash(translate(
+            'gks.admin.feedback.games.tw2_empty',
+            'Nothing to reset — no TW2 state on disk yet.',
+        ), 'info')
     return redirect(url_for('games_admin.dashboard'))
 
 
@@ -766,7 +817,11 @@ def add_category():
         )
         db.session.add(cat)
         db.session.commit()
-        flash(f'Category "{cat.name}" added.', 'success')
+        flash(translate(
+            'gks.admin.feedback.games.category_created',
+            'Category "{name}" added.',
+            name=cat.name,
+        ), 'success')
         return redirect(url_for('games_admin.list_categories'))
     return render_template('games/admin/category_form.html', form=form, category=None)
 
@@ -783,7 +838,11 @@ def edit_category(cat_id):
         cat.sort_order = form.sort_order.data or 0
         cat.as_submenu = form.as_submenu.data
         db.session.commit()
-        flash(f'Category "{cat.name}" updated.', 'success')
+        flash(translate(
+            'gks.admin.feedback.games.category_updated',
+            'Category "{name}" updated.',
+            name=cat.name,
+        ), 'success')
         return redirect(url_for('games_admin.list_categories'))
     return render_template('games/admin/category_form.html', form=form, category=cat)
 
@@ -796,7 +855,11 @@ def delete_category(cat_id):
     name = cat.name
     db.session.delete(cat)
     db.session.commit()
-    flash(f'Category "{name}" deleted.', 'success')
+    flash(translate(
+        'gks.admin.feedback.games.category_deleted',
+        'Category "{name}" deleted.',
+        name=name,
+    ), 'success')
     return redirect(url_for('games_admin.list_categories'))
 
 
@@ -910,20 +973,31 @@ def anet_import_confirm():
             imported += 1
 
     if imported == 0 and categories_touched == 0:
-        flash('No categories were selected -- nothing imported.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.games.import_no_categories',
+            'No categories were selected -- nothing imported.',
+        ), 'warning')
         return redirect(url_for('games_admin.anet_import'))
 
     try:
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
-        flash('Import failed partway through due to a duplicate slug -- '
-             'no changes were saved. Try again.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.games.import_duplicate_slug',
+            'Import failed partway through due to a duplicate slug -- no changes were saved. Try again.',
+        ), 'danger')
         return redirect(url_for('games_admin.anet_import'))
 
-    flash(f'Imported {imported} new game(s) across {categories_touched} '
-         f'categor{"y" if categories_touched == 1 else "ies"}'
-         + (f'; {skipped_existing} already imported previously and were '
-            f'skipped.' if skipped_existing else '.'),
-         'success')
+    summary = translate(
+        'gks.admin.feedback.games.import_complete',
+        'New games imported: {games}. Categories affected: {categories}.',
+        games=imported, categories=categories_touched,
+    )
+    if skipped_existing:
+        summary += ' ' + translate(
+            'gks.admin.feedback.games.import_skipped',
+            'Skipped {count} games already imported.', count=skipped_existing,
+        )
+    flash(summary, 'success')
     return redirect(url_for('games_admin.list_games'))

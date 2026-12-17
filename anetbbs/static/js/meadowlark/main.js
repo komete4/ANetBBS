@@ -85,9 +85,15 @@
 
     const def = BUILDINGS[tool];
     if (!def) return;
-    if (t.type !== 'grass') { log(`That tile is already occupied.`, 'warning'); return; }
-    if (state.population < def.unlock) { log(`${def.name} unlocks at population ${def.unlock}.`, 'warning'); return; }
-    if (!canAfford(def.cost)) { log(`Not enough cash for a ${def.name} ($${def.cost}).`, 'warning'); return; }
+    if (t.type !== 'grass') { log(gameText('tile_occupied'), 'warning'); return; }
+    if (state.population < def.unlock) {
+      log(gameText('building_unlock', { name: gameLabel(def.name), population: def.unlock }), 'warning');
+      return;
+    }
+    if (!canAfford(def.cost)) {
+      log(gameText('building_cash', { name: gameLabel(def.name), cost: def.cost }), 'warning');
+      return;
+    }
 
     state.cash -= def.cost;
     const newTile = makeEmptyTile();
@@ -297,9 +303,9 @@
     let html = '';
     for (let slot = 1; slot <= SAVE_SLOTS; slot++) {
       const summary = getSaveSummary(slot);
-      const sub = summary ? `Day ${summary.day} · Pop ${summary.population}` : 'Empty';
+      const sub = summary ? gameText('slot_info', summary) : gameText('empty_slot');
       html += `<button class="slot-btn ${slot === currentSlot ? 'active' : ''}" data-slot="${slot}">
-                 <span>Slot ${slot}</span><span class="slot-sub">${sub}</span>
+                 <span>${escapeHtml(gameText('slot', { slot }))}</span><span class="slot-sub">${escapeHtml(sub)}</span>
                </button>`;
     }
     el.innerHTML = html;
@@ -318,7 +324,7 @@
   async function doSave() {
     const ok = await saveGame(state, currentSlot);
     renderSlotPicker();
-    log(ok ? `Game saved to Slot ${currentSlot}.` : 'Save failed — try again.', ok ? 'info' : 'warning');
+    log(ok ? gameText('game_saved', { slot: currentSlot }) : gameText('save_failed'), ok ? 'info' : 'warning');
   }
   async function doLoad() {
     const loaded = await loadGame(currentSlot);
@@ -326,12 +332,12 @@
       state = loaded; uiState = state;
       selectedInfoTile = null; selectedNpc = null;
       recomputeUnlocks(state); resyncNpcs(state); renderAll(state);
-      log(`Game loaded from Slot ${currentSlot}.`, 'info');
+      log(gameText('game_loaded', { slot: currentSlot }), 'info');
     }
-    else log(`Slot ${currentSlot} is empty.`, 'warning');
+    else log(gameText('slot_blank', { slot: currentSlot }), 'warning');
   }
   function doNewGame() {
-    if (!confirm('Start a new town? This discards the current one unless saved.')) return;
+    if (!confirm(gameText('new_game_confirm'))) return;
     state = newGameState();
     uiState = state;
     npcs = [];
@@ -341,7 +347,7 @@
     centerCameraOn((GRID_W / 2) * TILE_SIZE, (GRID_H / 2) * TILE_SIZE);
     recomputeUnlocks(state);
     renderAll(state);
-    log('A new town begins in Meadowlark Valley!', 'info');
+    log(gameText('new_town'), 'info');
   }
 
   // ── Co-op: build the same town together with friends ──────────────────
@@ -372,16 +378,16 @@
     coopSocket.on('room_hosted', ({ code }) => {
       coopRoomCode = code; coopIsHost = true;
       renderCoopPanel();
-      log(`Co-op room ${code} created — share this code with friends.`, 'info');
+      log(gameText('room_hosted', { code }), 'info');
     });
     coopSocket.on('room_joined', ({ code, host_username }) => {
       coopRoomCode = code; coopIsHost = false;
       renderCoopPanel();
-      log(`Joined ${host_username}'s co-op room (${code}).`, 'info');
+      log(gameText('room_joined', { host: host_username, code }), 'info');
     });
     coopSocket.on('room_error', ({ message }) => log(message, 'warning'));
     coopSocket.on('member_joined', ({ username }) => {
-      log(`${username} joined the co-op room.`, 'info');
+      log(gameText('member_joined', { username }), 'info');
       // A new joiner otherwise waits until the host's next simulated day
       // (up to TICK_MS away, or forever if paused) to see anything --
       // send them the current town immediately instead.
@@ -390,10 +396,10 @@
       }
     });
     coopSocket.on('member_left', ({ username }) => {
-      log(`${username} left the co-op room.`, 'info');
+      log(gameText('member_left', { username }), 'info');
     });
     coopSocket.on('host_left', () => {
-      log('The host left — co-op session ended.', 'warning');
+      log(gameText('host_left'), 'warning');
       coopRoomCode = null; coopIsHost = false;
       renderCoopPanel();
     });
@@ -468,11 +474,12 @@
     if (!panel) return;
     if (!coopRoomCode) {
       panel.innerHTML = `
-        <p class="mlv-modal-hint">Host a room and share the code, or join a friend's room, to build the same town together.</p>
-        <button id="coopHostBtn" class="bulldoze-btn" style="background:#3a6a4a;">Host a Room</button>
+        <p class="mlv-modal-hint">${escapeHtml(gameText('coop_help'))}</p>
+        <button id="coopHostBtn" class="bulldoze-btn" style="background:#3a6a4a;">${escapeHtml(gameText('host_room'))}</button>
         <div style="display:flex; gap:6px; margin-top:8px;">
-          <input id="coopJoinCode" maxlength="5" placeholder="CODE" style="text-transform:uppercase; width:90px;">
-          <button id="coopJoinBtn">Join</button>
+          <input id="coopJoinCode" maxlength="5" placeholder="${escapeHtml(gameText('room_code'))}"
+                 aria-label="${escapeHtml(gameText('room_code'))}" style="text-transform:uppercase; width:90px;">
+          <button id="coopJoinBtn">${escapeHtml(gameText('join_room'))}</button>
         </div>`;
       document.getElementById('coopHostBtn').addEventListener('click', coopHost);
       document.getElementById('coopJoinBtn').addEventListener('click', () => {
@@ -480,10 +487,11 @@
         if (code) coopJoinRoom(code);
       });
     } else {
+      const room = gameText(coopIsHost ? 'coop_hosting' : 'coop_joined', { code: coopRoomCode });
+      const hint = gameText(coopIsHost ? 'hosting_hint' : 'guest_hint');
       panel.innerHTML = `
-        <p class="mlv-modal-hint">${coopIsHost ? 'Hosting' : 'Joined'} room <strong>${escapeHtml(coopRoomCode)}</strong>.
-          ${coopIsHost ? 'Share this code — your town is the shared one everyone builds on.' : "You're building on the host's town."}</p>
-        <button id="coopLeaveBtn" class="bulldoze-btn">Leave Room</button>`;
+        <p class="mlv-modal-hint">${escapeHtml(room)} ${escapeHtml(hint)}</p>
+        <button id="coopLeaveBtn" class="bulldoze-btn">${escapeHtml(gameText('leave_room'))}</button>`;
       document.getElementById('coopLeaveBtn').addEventListener('click', coopLeaveRoom);
     }
   }
@@ -621,6 +629,6 @@
   renderAll(state);
   renderFrame(ctx, state, 0.3, camera);
   if (state.day === 1 && state.population === 0) {
-    log('Welcome to Meadowlark Valley! Build a road out from Town Hall, add a Power Plant and Water Tower, then houses will grow.', 'info');
+    log(gameText('welcome'), 'info');
   }
 })();

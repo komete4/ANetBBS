@@ -89,7 +89,7 @@ function damageEnemy(runtime, enemy, amount, addLog, sourceX, sourceY, sourceEne
     enemy.angryAt = sourceEnemy;
     enemy.angryUntil = runtime.time + 8;
     enemy.state = 'chase';
-    if (addLog) addLog(`${enemy.def.name} turns on ${sourceEnemy.def.name}!`, 'warning');
+    if (addLog) addLog(gameText('enemy_turns', { enemy: gameLabel(enemy.def.name), target: gameLabel(sourceEnemy.def.name) }), 'warning');
   }
   if (enemy.hp <= 0) {
     enemy.dead = true;
@@ -98,7 +98,7 @@ function damageEnemy(runtime, enemy, amount, addLog, sourceX, sourceY, sourceEne
     awardXp(runtime, enemy.def.xp, addLog);
     if (enemy.def.isBoss) {
       runtime.bossDefeated = true;
-      if (addLog) addLog(`${enemy.def.name} is down! The exit is unlocked.`, 'milestone');
+      if (addLog) addLog(gameText('enemy_down', { enemy: gameLabel(enemy.def.name) }), 'milestone');
     }
   }
 }
@@ -110,14 +110,14 @@ function awardXp(runtime, amount, addLog) {
     p.level++;
     p.maxHp += LEVEL_UP_HEALTH_BONUS;
     p.hp = Math.min(p.maxHp, p.hp + LEVEL_UP_HEALTH_BONUS); // level-up also heals the bonus amount, matches genre convention (a level-up is a reward, not just a number going up while you stay hurt)
-    if (addLog) addLog(`Level up! You're now level ${p.level}.`, 'milestone');
+    if (addLog) addLog(gameText('level_up', { level: p.level }), 'milestone');
   }
 }
 
 // A drone that's reached melee range self-destructs instead of attacking
 // normally -- splash damage to everything nearby, itself included.
 function detonateKamikaze(runtime, enemy, addLog) {
-  if (addLog) addLog(`${enemy.def.name} detonates!`, 'warning');
+  if (addLog) addLog(gameText('enemy_detonates', { enemy: gameLabel(enemy.def.name) }), 'warning');
   sfxExplosion();
   enemy.dead = true;
   enemy.state = 'dead';
@@ -210,7 +210,7 @@ function applyDamageToPlayer(runtime, amount, addLog) {
     p.hp = 0;
     runtime.playerDead = true;
     runtime.state.deaths++;
-    if (addLog) addLog('You went down. Respawning at the last checkpoint...', 'warning');
+    if (addLog) addLog(gameText('respawn'), 'warning');
   }
 }
 
@@ -333,7 +333,7 @@ function damageBarrel(runtime, barrel, amount, addLog) {
 function explodeBarrel(runtime, barrel, addLog) {
   barrel.dead = true;
   sfxExplosion();
-  if (addLog) addLog('Barrel detonates!', 'warning');
+  if (addLog) addLog(gameText('barrel_detonates'), 'warning');
   const radius = TILE * BARREL_EXPLOSION_RADIUS_MULT;
   applySplashDamage(runtime, { x: barrel.x, y: barrel.y, damage: BARREL_EXPLOSION_DAMAGE, splashRadius: radius, sourceEnemy: null }, addLog);
   for (const b of runtime.props) {
@@ -362,23 +362,23 @@ function interactWithDoor(runtime, addLog) {
   if (hit.wallType === LOCKED_DOOR_TYPE) {
     const required = runtime.level.lockedDoors && runtime.level.lockedDoors[cellX + ',' + cellY];
     if (!required || !p.keys.includes(required)) {
-      if (addLog) addLog(`Locked. Needs a ${required || 'matching'} access card.`, 'warning');
+      if (addLog) addLog(gameText('door_locked', { card: required ? gameLabel(required) : gameText('matching_card') }), 'warning');
       return false;
     }
     grid[cellY][cellX] = 0;
     sfxDoorOpen();
-    if (addLog) addLog('Vault door unlocks.', 'milestone');
+    if (addLog) addLog(gameText('vault_open'), 'milestone');
     return true;
   }
   if (hit.wallType === SECRET_TYPE) {
     grid[cellY][cellX] = 0;
     sfxSecretFound();
-    if (addLog) addLog('Found a secret!', 'milestone');
+    if (addLog) addLog(gameText('secret_found'), 'milestone');
     return true;
   }
   grid[cellY][cellX] = 0;
   sfxDoorOpen();
-  if (addLog) addLog('Security door opens.', 'info');
+  if (addLog) addLog(gameText('security_door'), 'info');
   return true;
 }
 
@@ -397,7 +397,7 @@ function interactWithAmmoStation(runtime, addLog) {
   const key = cellX + ',' + cellY;
   const lastUsed = runtime.ammoStationCooldowns[key] || -999;
   if (runtime.time - lastUsed < AMMO_STATION_COOLDOWN) {
-    if (addLog) addLog('Dispenser recharging...', 'warning');
+    if (addLog) addLog(gameText('dispenser_recharging'), 'warning');
     return false;
   }
   let gained = false;
@@ -408,7 +408,7 @@ function interactWithAmmoStation(runtime, addLog) {
   }
   runtime.ammoStationCooldowns[key] = runtime.time;
   sfxPickup();
-  if (addLog) addLog(gained ? 'Ammo dispenser: topped up.' : 'Ammo dispenser: already full.', 'info');
+  if (addLog) addLog(gameText(gained ? 'ammo_refilled' : 'ammo_full'), 'info');
   return true;
 }
 
@@ -429,17 +429,30 @@ function checkPickupCollisions(runtime, addLog) {
 
 function applyPickupEffect(runtime, def, addLog) {
   const p = runtime.state.player;
-  if (def.kind === 'health') { p.hp = Math.min(p.maxHp, p.hp + def.amount); if (addLog) addLog(`Picked up ${def.name} (+${def.amount} HP).`, 'info'); }
-  else if (def.kind === 'armor') { p.armor = Math.min(p.maxArmor, p.armor + def.amount); if (addLog) addLog(`Picked up ${def.name} (+${def.amount} armor).`, 'info'); }
+  if (def.kind === 'health') {
+    p.hp = Math.min(p.maxHp, p.hp + def.amount);
+    if (addLog) addLog(gameText('pickup_health', { item: gameLabel(def.name), amount: def.amount }), 'info');
+  }
+  else if (def.kind === 'armor') {
+    p.armor = Math.min(p.maxArmor, p.armor + def.amount);
+    if (addLog) addLog(gameText('pickup_armor', { item: gameLabel(def.name), amount: def.amount }), 'info');
+  }
   else if (def.kind === 'ammo') {
     const cap = AMMO_MAX[def.ammoType] ?? Infinity;
     p.ammo[def.ammoType] = Math.min(cap, (p.ammo[def.ammoType] || 0) + def.amount);
-    if (addLog) addLog(`Picked up ${def.name}.`, 'info');
+    if (addLog) addLog(gameText('pickup', { item: gameLabel(def.name) }), 'info');
   }
-  else if (def.kind === 'weapon') { p.weapons.push(def.weapon); p.currentWeapon = def.weapon; if (addLog) addLog(`New weapon: ${WEAPONS[def.weapon].name}!`, 'milestone'); }
+  else if (def.kind === 'weapon') {
+    p.weapons.push(def.weapon);
+    p.currentWeapon = def.weapon;
+    if (addLog) addLog(gameText('new_weapon', { weapon: gameLabel(WEAPONS[def.weapon].name) }), 'milestone');
+  }
   else if (def.kind === 'part') {
     p.parts++; runtime.state.partsTotal++; runtime.partsThisLevel++;
-    if (addLog) addLog(`Found a ${def.name}! (${p.parts} this run)`, 'harvest');
+    if (addLog) addLog(gameText('part_found', { item: gameLabel(def.name), parts: p.parts }), 'harvest');
   }
-  else if (def.kind === 'key') { p.keys.push(def.keyId); if (addLog) addLog(`Picked up ${def.name}.`, 'milestone'); }
+  else if (def.kind === 'key') {
+    p.keys.push(def.keyId);
+    if (addLog) addLog(gameText('pickup', { item: gameLabel(def.name) }), 'milestone');
+  }
 }

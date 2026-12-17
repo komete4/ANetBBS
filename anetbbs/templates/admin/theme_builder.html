@@ -5,9 +5,7 @@
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-palette-fill"></i> {{ t('ui.heading.theme_builder', 'Theme Builder') }}</h1>
-    <p>Pick colors with the live preview, save as a new theme, then assign it
-       in <a href="{{ url_for('admin.themes') }}">{{ t('ui.themes', 'Themes') }}</a> or apply per-user
-       in <a href="{{ url_for('profile.themes') }}">{{ t('gks.admin.copy.profile_themes_08e1b5a', "Profile → Themes") }}</a>.</p>
+    <p>{{ t('gks.stock.themes.preview', "Pick colors with the live preview, save as a new theme, then assign it in") }} <a href="{{ url_for('admin.themes') }}">{{ t('ui.themes', 'Themes') }}</a> {{ t('gks.stock.themes.per_user', "or apply per-user in") }} <a href="{{ url_for('profile.themes') }}">{{ t('gks.admin.copy.profile_themes_08e1b5a', "Profile → Themes") }}</a>.</p>
 </div>
 
 <div class="row">

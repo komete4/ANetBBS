@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{% if menu %}{{ t('gks.admin.copy.edit_464c4ff', "Edit") }}{% else %}New{% endif %} {{ t('gks.admin.copy.bbs_menu_6bf84be', "BBS Menu") }}{% endblock %}
+{% block title %}{% if menu %}{{ t('gks.admin.copy.edit_464c4ff', "Edit") }} {{ t('gks.admin.copy.bbs_menu_6bf84be', "BBS Menu") }}{% else %}{{ t('admin.appearance.new_menu', 'New menu') }}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="bbs-header">
@@ -36,8 +36,8 @@
                   rows="14" style="white-space: pre; overflow: auto;"
                   oninput="updateAnsiPreview()">{{ menu.ansi_screen if menu else '' }}</textarea>
         <small class="text-muted">
-          Tip: paste any .ans file content, or use codes like
-          <code>\x1b[1;32m</code> (bright green), <code>\x1b[2J\x1b[H</code> (clear screen).
+          {{ t('gks.stock.menus.ansi_hint', "Tip: paste any .ans file content, or use codes like") }}
+          <code>\x1b[1;32m</code> {{ t('gks.stock.menus.bright_green', "(bright green)") }}, <code>\x1b[2J\x1b[H</code> {{ t('gks.stock.menus.clear_screen', "(clear screen).") }}
         </small>
       </div>
       <div class="col-md-6">
@@ -153,7 +153,7 @@
           <div class="col-1 d-flex gap-1">
             <button class="btn btn-sm btn-success" title="{{ t('ui.save', 'Save') }}"><i class="bi bi-check"></i></button>
         </form>
-        <form method="post" action="{{ url_for('menu_admin.delete_item', item_id=it.id) }}" class="d-inline" onsubmit="return confirm('Delete this item?')">
+        <form method="post" action="{{ url_for('menu_admin.delete_item', item_id=it.id) }}" class="d-inline" data-confirm-message="{{ t('gks.stock.menu.confirm_delete_item', "Delete this item?") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
         </form>
@@ -190,9 +190,7 @@
       <div class="card-header"><i class="bi bi-diagram-3"></i> {{ t('admin.ui.add_a_sub_menu_one_click', 'Add a sub-menu (one click)') }}</div>
       <div class="card-body">
         <p class="small text-muted mb-2">
-          Creates a new menu and adds a <code>goto</code> hotkey on this menu
-          that jumps to it. The new menu auto-includes a <code>Q</code> key to
-          come back here.
+          {{ t('gks.stock.menu.submenu_intro', "Creates a new menu and adds a") }} <code>goto</code> {{ t('gks.stock.menu.submenu_auto', "hotkey on this menu that jumps to it. The new menu auto-includes a") }} <code>Q</code> {{ t('gks.stock.menu.submenu_back', "key to come back here.") }}
         </p>
         <form method="post" action="{{ url_for('menu_admin.spawn_submenu', menu_id=menu.id) }}" class="row g-2">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -213,13 +211,13 @@
     <div class="card">
       <div class="card-header"><i class="bi bi-info-circle"></i> {{ t('admin.ui.action_args_cheatsheet', 'Action args cheatsheet') }}</div>
       <ul class="list-group list-group-flush small">
-        <li class="list-group-item bg-transparent"><code>goto</code> &mdash; another menu's name (e.g. <code>games_sub</code>)</li>
-        <li class="list-group-item bg-transparent"><code>door</code> &mdash; the Game id from <em>{{ t('admin.ui.door_games', 'Door Games') }}</em> admin</li>
-        <li class="list-group-item bg-transparent"><code>ansi</code> &mdash; an ANSI screen slot name (e.g. <code>weather_intro</code>)</li>
+        <li class="list-group-item bg-transparent"><code>goto</code> &mdash; {{ t('gks.stock.menus.goto_arg', "another menu's name (e.g.") }} <code>games_sub</code>)</li>
+        <li class="list-group-item bg-transparent"><code>door</code> &mdash; {{ t('gks.stock.menus.door_arg', "the Game id from") }} <em>{{ t('admin.ui.door_games', 'Door Games') }}</em> admin</li>
+        <li class="list-group-item bg-transparent"><code>ansi</code> &mdash; {{ t('gks.stock.menus.ansi_arg', "an ANSI screen slot name (e.g.") }} <code>weather_intro</code>)</li>
         <li class="list-group-item bg-transparent">
-          <code>exec</code> &mdash; either a plain command line, or JSON with
+          <code>exec</code> &mdash; {{ t('gks.stock.menus.exec_arg', "either a plain command line, or JSON with") }}
           <code>{"cmd":"...","name":"...","dropfile":"door.sys"}</code>.<br>
-          You can use <code>{user}</code>, <code>{userid}</code>, <code>{dropdir}</code> in the command.
+          {{ t('gks.stock.menus.exec_vars', "You can use") }} <code>{user}</code>, <code>{userid}</code>, <code>{dropdir}</code> {{ t('gks.stock.menus.exec_tail', "in the command.") }}
         </li>
         <li class="list-group-item bg-transparent">{{ t('admin.appearance.all_other_actions_ignore_args', 'All other actions ignore args.') }}</li>
       </ul>

@@ -35,11 +35,9 @@
 
         <h6>{{ t('gks.admin.copy.federation_f8c6e80', "Federation") }}</h6>
         <div class="mb-3 text-muted small">
-            {{ t('gks.admin.copy.register_this_bbs_in_the_public_d1b07ac', "Register this BBS in the public") }} <code>anetbbs.lst</code> so
-            users of other ANetBBS installs can find you. The hub at
+            {{ t('gks.admin.copy.register_this_bbs_in_the_public_d1b07ac', "Register this BBS in the public") }} <code>anetbbs.lst</code> {{ t('gks.stock.setup.peer_intro', "so users of other ANetBBS installs can find you. The hub at") }}
             <code>{{ config.REGISTRY_URL or 'https://bbs.a-net.fyi' }}</code>
-            mails a verification link before listing — nothing goes live
-            without your confirmation.
+            {{ t('gks.stock.setup.verify', "mails a verification link before listing — nothing goes live without your confirmation.") }}
         </div>
         <div class="row g-2 mb-2">
             <div class="col-md-6"><label class="form-label">{{ t('gks.admin.copy.sysop_email_72d1efe', "Sysop Email") }}</label>
@@ -109,7 +107,7 @@
         <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" name="seed_dial" id="cb_dial" {% if not progress.has_dial %}checked{% endif %}>
             <label for="cb_dial" class="form-check-label">
-                Seed default BBS list (A-Net, Particles!, Vert, etc.) — edit later in
+                {{ t('gks.stock.setup.peers', "Seed default BBS list (A-Net, Particles!, Vert, etc.) — edit later in") }}
                 <a href="{{ url_for('admin.dialout_admin') }}">{{ t('ui.heading.dial_out_directory', 'Dial-Out Directory') }}</a>
             </label>
         </div>
@@ -118,7 +116,7 @@
         <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" name="seed_ansi" id="cb_ansi" checked>
             <label for="cb_ansi" class="form-check-label">
-                Add sample art (welcome banner, login splash, divider, goodbye) to the
+                {{ t('gks.stock.setup.ansi', "Add sample art (welcome banner, login splash, divider, goodbye) to the") }}
                 <a href="{{ url_for('ansi_editor.index') }}">{{ t('admin.ui.ansi_editor_library', 'ANSI editor library') }}</a>
             </label>
         </div>

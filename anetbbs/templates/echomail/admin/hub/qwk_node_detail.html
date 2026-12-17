@@ -99,7 +99,7 @@
                                 <form method="POST" action="{{ url_for('hub_admin.qwk_reset_hwm', node_id=node.id) }}" style="display:inline;">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="area_id" value="{{ sub.echo_area_id }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Reset high-water mark (node will re-receive all messages)">{{ t('gks.admin.copy.reset_hwm_543b1a5', "Reset HWM") }}</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="{{ t('gks.admin.hub.reset_hwm_title', 'Reset high-water mark (node will re-receive all messages)') }}">{{ t('gks.admin.copy.reset_hwm_543b1a5', "Reset HWM") }}</button>
                                 </form>
                             </td>
                         </tr>

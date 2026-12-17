@@ -120,7 +120,7 @@
         <button class="btn btn-sm btn-outline-light tool-btn" data-tool="rect" title="{{ t('admin.appearance.rectangle', 'Rectangle') }}"><i class="bi bi-square"></i></button>
         <button class="btn btn-sm btn-outline-light tool-btn" data-tool="ellipse" title="{{ t('admin.appearance.ellipse', 'Ellipse') }}"><i class="bi bi-circle"></i></button>
         <button class="btn btn-sm btn-outline-light tool-btn" data-tool="fill" title="{{ t('admin.appearance.fill', 'Fill') }}"><i class="bi bi-paint-bucket"></i></button>
-        <button class="btn btn-sm btn-outline-light tool-btn" data-tool="shade" title="Shading brush -- drag to build up density (blank -> &#9617; -> &#9618; -> &#9619; -> &#9608;)"><i class="bi bi-brush"></i></button>
+        <button class="btn btn-sm btn-outline-light tool-btn" data-tool="shade" title="{{ t('gks.stock.ansi.shading', "Shading brush -- drag to build up density (blank -> ░ -> ▒ -> ▓ -> █)") }}"><i class="bi bi-brush"></i></button>
         <button class="btn btn-sm btn-outline-light tool-btn" data-tool="colorize" title="{{ t('admin.appearance.colorize_recolor_a_cell_without_changing_its_character', 'Colorize -- recolor a cell without changing its character') }}"><i class="bi bi-palette"></i></button>
         <button class="btn btn-sm btn-outline-light tool-btn" data-tool="text" title="{{ t('admin.appearance.text_typing', 'Text typing') }}"><i class="bi bi-fonts"></i></button>
         <button class="btn btn-sm btn-outline-light tool-btn" data-tool="select" title="{{ t('admin.appearance.select_rectangle', 'Select rectangle') }}"><i class="bi bi-bounding-box"></i></button>
@@ -839,7 +839,7 @@
     }
 
     function replaceColorInSelection() {
-        const fromStr = prompt('Replace which foreground color? (0-15)', '');
+        const fromStr = prompt({{ t('gks.stock.ansi.color_replace', "Replace which foreground color? (0-15)") | tojson }}, '');
         if (fromStr === null) return;
         const fromFg = parseInt(fromStr, 10);
         if (isNaN(fromFg) || fromFg < 0 || fromFg > 15) {

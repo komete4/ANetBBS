@@ -45,6 +45,7 @@ import string
 from datetime import datetime
 
 from flask import Blueprint, jsonify, request, abort
+from ..features.i18n import translate
 from flask_login import login_required, current_user
 from flask_socketio import join_room, leave_room, emit
 
@@ -199,7 +200,9 @@ def coop_join_room(data):
     code = (data or {}).get('code', '').strip().upper()
     room = _rooms.get(code)
     if not room:
-        emit('room_error', {'message': f'No co-op room with code {code}.'})
+        emit('room_error', {'message': translate(
+            'games.meadowlark_valley.room_missing', 'No co-op room with code {code}.', code=code
+        )})
         return
     sid = request.sid
     _leave_current_room(sid)

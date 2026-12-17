@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_language }}">
 <head>
 <meta charset="utf-8">
 <title>{{ bbs_name }} {{ t("gks.web.watch_it_live", "— Watch It Live") }}</title>
-<meta name="description" content="Real-time activity on {{ bbs_name }}, an ANetBBS-powered bulletin board system.">
+<meta name="description" content="{{ t('gks.stock.watch.description', 'Real-time activity on {bbs}, an ANetBBS-powered bulletin board system.', bbs=bbs_name) }}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   @font-face {

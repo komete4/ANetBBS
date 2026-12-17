@@ -5,16 +5,13 @@
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-diagram-3"></i> {{ t('ui.heading.federation_registry', 'Federation Registry') }}</h1>
-    <p class="text-muted mb-0">Sysop approval queue for the <code>anetbbs.lst</code> federation directory.</p>
+    <p class="text-muted mb-0">{{ t('gks.stock.registry.review', "Sysop approval queue for the") }} <code>anetbbs.lst</code> federation directory.</p>
 </div>
 
 {% if not is_hub %}
 <div class="alert alert-info">
-    <strong>This BBS isn't a federation hub.</strong>
-    {{ t('gks.admin.copy.set_b6f6f3a', "Set") }} <code>REGISTRY_MODE_ENABLED=true</code> {{ t('boards.in', 'in') }} <code>.env</code> (or via
-    Admin → Settings) to accept peer registrations on this host. The
-    canonical hub is whoever publishes <code>anetbbs.lst</code> that
-    your install pulls from — see <code>REGISTRY_URL</code>.
+    <strong>{{ t('gks.stock.registry.not_hub', "This BBS isn't a federation hub.") }}</strong>
+    {{ t('gks.admin.copy.set_b6f6f3a', "Set") }} <code>REGISTRY_MODE_ENABLED=true</code> {{ t('boards.in', 'in') }} <code>.env</code> {{ t('gks.stock.registry.accept_peers', "(or via Admin → Settings) to accept peer registrations on this host. The canonical hub is whoever publishes") }} <code>anetbbs.lst</code> {{ t('gks.stock.registry.from_hub', "that your install pulls from — see") }} <code>REGISTRY_URL</code>.
 </div>
 {% else %}
 

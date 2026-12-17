@@ -34,7 +34,7 @@
             <thead>
                 <tr>
                     <th>{{ t('ui.network', 'Network') }}</th><th>{{ t('ui.node', 'Node') }}</th><th>{{ t('ui.started', 'Started') }}</th><th>{{ t('gks.admin.copy.completed_22a970d', "Completed") }}</th>
-                    <th>{{ t('ui.type', 'Type') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('gks.admin.copy.session_6959b41', "Session") }}</th><th>{{ t('ui.sent', 'Sent') }}</th><th title="Messages offered in this poll that remain unacknowledged">{{ t('gks.admin.copy.pending_for_peer_75950d7', "Pending for peer") }}</th><th>{{ t('ui.received', 'Received') }}</th><th>{{ t('gks.admin.copy.detail_fb5f27d', "Detail") }}</th><th></th>
+                    <th>{{ t('ui.type', 'Type') }}</th><th>{{ t('ui.status', 'Status') }}</th><th>{{ t('gks.admin.copy.session_6959b41', "Session") }}</th><th>{{ t('ui.sent', 'Sent') }}</th><th title="{{ t('gks.admin.copy.messages_offered_in_this_poll_that_remain_unacknowledge_ccda6c2', "Messages offered in this poll that remain unacknowledged") }}">{{ t('gks.admin.copy.pending_for_peer_75950d7', "Pending for peer") }}</th><th>{{ t('ui.received', 'Received') }}</th><th>{{ t('gks.admin.copy.detail_fb5f27d', "Detail") }}</th><th></th>
                 </tr>
             </thead>
             <tbody>
@@ -56,7 +56,7 @@
                         {% else %}<span style="color:#ffff00;">~ {{ log.status }}</span>{% endif %}
                     </td>
                     <td>{% if log.session_completed is sameas true %}{{ t('gks.admin.copy.completed_4ddb3e9', "completed") }}{% elif log.session_completed is sameas false %}{{ t('gks.admin.copy.incomplete_85554bb', "incomplete") }}{% else %}—{% endif %}</td>
-                    <td>{{ log.messages_sent or 0 }}{% if log.messages_pending is not none %} <small title="Messages acknowledged by the BinkP peer">GOT</small>{% endif %}</td>
+                    <td>{{ log.messages_sent or 0 }}{% if log.messages_pending is not none %} <small title="{{ t('gks.admin.copy.messages_acknowledged_by_the_binkp_peer_23332b8', "Messages acknowledged by the BinkP peer") }}">GOT</small>{% endif %}</td>
                     <td>{{ log.messages_pending if log.messages_pending is not none else '—' }}</td>
                     <td>{{ log.messages_received or 0 }}</td>
                     <td style="font-size:0.8rem; color:#ff6600; max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
@@ -73,7 +73,7 @@
                         </a>
                         {% elif log.status == 'running' %}
                         <a href="{{ url_for('echomail_admin.poll_log_transcript', log_id=log.id) }}"
-                           class="btn btn-sm btn-outline-secondary" title="No transcript captured yet">
+                           class="btn btn-sm btn-outline-secondary" title="{{ t('gks.admin.copy.no_transcript_captured_yet_d0673ea', "No transcript captured yet") }}">
                             <i class="bi bi-file-text"></i> {{ t('gks.admin.copy.transcript_721164f', "Transcript") }}
                         </a>
                         {% endif %}
@@ -132,8 +132,11 @@
             var started = new Date(el.dataset.started);
             var secs = Math.max(0, Math.floor((Date.now() - started.getTime()) / 1000));
             var mins = Math.floor(secs / 60);
-            el.textContent = mins > 0 ? ('(' + mins + 'm ' + (secs % 60) + 's ago)')
-                                       : ('(' + secs + 's ago)');
+            var message = mins > 0
+                ? {{ t('gks.admin.echo.poll_minutes', '({minutes}m {seconds}s ago)') | tojson }}
+                : {{ t('gks.admin.echo.poll_seconds', '({seconds}s ago)') | tojson }};
+            el.textContent = message.replace(/\{(minutes|seconds)\}/g,
+                (_, field) => field === 'minutes' ? mins : secs % 60);
         });
     }
     tickElapsed();

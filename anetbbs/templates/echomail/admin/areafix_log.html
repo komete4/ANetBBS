@@ -7,9 +7,7 @@
         <div>
             <h2 class="mb-1"><i class="bi bi-journal-text"></i> {{ t('ui.heading.areafix_log', 'AreaFix Log') }}</h2>
             <p class="text-muted mb-0">
-                Audit trail of AreaFix (echomail) and FileFix (file-echo)
-                subscription/unsubscription requests — both inbound (other
-                nodes asking us) and outbound (us asking a hub).
+                {{ t('gks.admin.copy.audit_trail_of_areafix_echomail_and_filefix_file_echo_s_a63da8a', "Audit trail of AreaFix (echomail) and FileFix (file-echo) subscription/unsubscription requests — both inbound (other nodes asking us) and outbound (us asking a hub).") }}
             </p>
         </div>
         <div>
@@ -54,16 +52,16 @@
 
     {% if not rows %}
         <div class="alert alert-info">
-            No AreaFix activity yet. Use the
+            {{ t('gks.admin.copy.no_areafix_activity_yet_use_the_f37e017', "No AreaFix activity yet. Use the") }}
             <a href="{{ url_for('echomail_admin.areas') }}">{{ t('gks.admin.copy.send_areafix_request_0a5e63c', "Send AreaFix Request") }}</a>
-            panel on the Areas page to trigger one.
+            {{ t('gks.admin.copy.panel_on_the_areas_page_to_trigger_one_2af5027', "panel on the Areas page to trigger one.") }}
         </div>
     {% else %}
         <table class="table table-sm table-striped">
             <thead>
                 <tr>
                     <th>{{ t('ui.time', 'Time') }}</th>
-                    <th>Bot</th>
+                    <th>{{ t('gks.admin.copy.bot_41e35ba', "Bot") }}</th>
                     <th>{{ t('ui.network', 'Network') }}</th>
                     <th>{{ t('ui.from', 'From') }}</th>
                     <th>{{ t('ui.type', 'Type') }}</th>

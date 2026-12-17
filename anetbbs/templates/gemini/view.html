@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{{ capsule.title or user.username + "'s capsule" }}{% endblock %}
+{% block title %}{{ capsule.title or t('gks.stock.gemini.untitled', "{name}'s capsule", name=user.username) }}{% endblock %}
 {% block content %}
 <div class="bbs-header">
-    <h1>{{ capsule.title or user.username + "'s capsule" }}</h1>
-    <p class="text-muted">by {{ user.username }} {{ t("gks.web.last_updated", "— last updated") }}
+    <h1>{{ capsule.title or t('gks.stock.gemini.untitled', "{name}'s capsule", name=user.username) }}</h1>
+    <p class="text-muted">{{ t('gks.admin.copy.by_a7e2d26', 'by') }} {{ user.username }} {{ t("gks.web.last_updated", "— last updated") }}
         {{ capsule.updated_at|eastern('%Y-%m-%d') }}
         — <a href="{{ url_for('gemini.raw_gemtext', username=user.username) }}">{{ t('web.user.raw_gmi_lowercase', 'raw .gmi') }}</a></p>
 </div>

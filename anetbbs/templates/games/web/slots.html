@@ -154,7 +154,7 @@ let sharedBal = 0;
 const _WS={{ game.slug | tojson }};
 function _csrf(){var m=document.querySelector('meta[name="csrf-token"]');return m?m.getAttribute('content'):'';}
 function _wSave(b){fetch('/games/'+_WS+'/wallet',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':_csrf()},body:JSON.stringify({balance:Math.max(0,b)})}).then(r=>r.json()).then(w=>{if(w&&w.broke)_showBroke(w.resets);}).catch(()=>{});}
-function _showBroke(d){document.getElementById('slots-broke').textContent='Out of funds! Balance resets Monday '+d+'.';document.getElementById('slots-broke').style.display='';document.querySelectorAll('.btn-spin').forEach(b=>b.disabled=true);}
+function _showBroke(d){document.getElementById('slots-broke').textContent={{ t('gks.stock.casino.broke', "Out of funds! Balance resets Monday {date}.", date='{date}') | tojson }}.replace('{date}', () => d);document.getElementById('slots-broke').style.display='';document.querySelectorAll('.btn-spin').forEach(b=>b.disabled=true);}
 function _refreshBals(){['cl','fr','rt'].forEach(p=>{const el=document.getElementById(p+'-bal');if(el)el.textContent=sharedBal;});}
 function _loadWallet(){
     document.querySelectorAll('.btn-spin').forEach(b=>b.disabled=true);
@@ -252,7 +252,7 @@ function initMachine(id, cfg){
 
     function spin(){
         if(spinning) return;
-        if(bet>sharedBal){document.getElementById(p+'-msg').textContent='Not enough balance!';return;}
+        if(bet>sharedBal){document.getElementById(p+'-msg').textContent={{ t('gks.stock.casino.insufficient', "Not enough balance!") | tojson }};return;}
         sharedBal-=bet; updateUI();
         spinning=true;
         document.getElementById(p+'-spin').disabled=true;
@@ -293,7 +293,7 @@ function initMachine(id, cfg){
                         document.getElementById(p+'-msg').textContent=`${label} +${win} credits!`;
                         [p+'-wl',p+'-wl1',p+'-wl2'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('show');});
                     } else {
-                        document.getElementById(p+'-msg').textContent='Try again!';
+                        document.getElementById(p+'-msg').textContent={{ t('gks.stock.games.retry', "Try again!") | tojson }};
                     }
                     _wSave(sharedBal);
                     if(sharedBal>0) document.getElementById(p+'-spin').disabled=false;

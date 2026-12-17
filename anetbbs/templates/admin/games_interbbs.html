@@ -15,7 +15,7 @@
                     <input class="form-check-input" type="checkbox" name="interbbs_enabled"
                            id="interbbs_enabled" {{ 'checked' if interbbs_enabled }}>
                     <label class="form-check-label" for="interbbs_enabled">
-                        Enable InterBBS Score Sharing — relay new personal-best door/web game high scores with other ANetBBS installs over echomail
+                        {{ t('gks.stock.games.share_ranks', "Enable InterBBS Score Sharing — relay new personal-best door/web game high scores with other ANetBBS installs over echomail") }}
                     </label>
                 </div>
                 <div class="d-flex align-items-center gap-2">
@@ -30,11 +30,7 @@
                 <button type="submit" class="btn btn-sm btn-primary ms-2">{{ t('ui.apply', 'Apply') }}</button>
             </form>
             <div class="form-text mt-1">
-                BinkP networks only — QWK areas are identified by conference number, not by name, so a QWK network can never carry the InterBBS score data area.
-                Only <em>new personal bests</em> get relayed, not every submission. Each game has its own on/off switch too (Admin → Games → edit a game).
-                Enabling this resets the four casino weekly starting balances (Blackjack/Slots/Video Poker/Hold'em) to a shared standard, so a "peak balance"
-                score means the same thing on every participating install — changing any of those four afterward automatically turns this feature back off
-                until you re-enable it (Admin → Settings).
+                {{ t('gks.stock.games.ranks_binkp_only', "BinkP networks only — QWK areas are identified by conference number, not by name, so a QWK network can never carry the InterBBS score data area. Only") }} <em>{{ t('gks.stock.games.personal_bests', "new personal bests") }}</em> {{ t('gks.stock.games.rank_options', "get relayed, not every submission. Each game has its own on/off switch too (Admin → Games → edit a game). Enabling this resets the four casino weekly starting balances (Blackjack/Slots/Video Poker/Hold'em) to a shared standard, so a \"peak balance\" score means the same thing on every participating install — changing any of those four afterward automatically turns this feature back off until you re-enable it (Admin → Settings).") }}
             </div>
         </div>
     </div>

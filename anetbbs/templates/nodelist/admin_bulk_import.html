@@ -5,7 +5,7 @@
 {% block content %}
 <div class="bbs-header">
     <h1><i class="bi bi-cloud-arrow-down"></i> {{ t('ui.heading.bulk_import_nodelists', 'Bulk Import Nodelists') }}</h1>
-    <p class="text-muted mb-0">Scan a directory for nodelist files / ZIP archives and import the ones you want. Inspired by Codefenix's NetLister for Synchronet.</p>
+    <p class="text-muted mb-0">{{ t('gks.stock.nodelist.scan', "Scan a directory for nodelist files / ZIP archives and import the ones you want. Inspired by Codefenix's NetLister for Synchronet.") }}</p>
 </div>
 
 <form method="GET" class="mb-3">
@@ -33,7 +33,7 @@
                     <tr>
                         <th>{{ t('ui.file', 'File') }}</th>
                         <th>{{ t('ui.size', 'Size') }}</th>
-                        <th style="width:30%;">Domain (leave blank to skip)</th>
+                        <th style="width:30%;">{{ t('gks.stock.nodelist.domain', "Domain (leave blank to skip)") }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -59,8 +59,8 @@
 </form>
 {% elif scan_dir %}
 <div class="alert alert-warning">
-    No nodelist-shaped files found in <code>{{ scan_dir }}</code>. Try a different path, or upload one directly via
-    <a href="{{ url_for('nodelist.admin_upload') }}">single upload</a>.
+    {{ t('gks.stock.nodelist.empty', "No nodelist-shaped files found in") }} <code>{{ scan_dir }}</code>{{ t('gks.stock.nodelist.try_upload', ". Try a different path, or upload one directly via") }}
+    <a href="{{ url_for('nodelist.admin_upload') }}">{{ t('gks.stock.nodelist.single_upload', "single upload") }}</a>.
 </div>
 {% endif %}
 

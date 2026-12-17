@@ -64,7 +64,7 @@
         <form method="POST"
               action="{{ url_for('hub_admin.approve_qwk_request', req_id=r.id) }}"
               class="d-inline"
-              onsubmit="return confirm('Approve {{ r.bbs_name }} ({{ r.packet_id }}) and create their node account?')">
+              data-confirm-message="{{ t('gks.admin.confirm.approve_value_value2_and_create_their_node_accou_af70886', "Approve {value} ({value2}) and create their node account?", value=r.bbs_name, value2=r.packet_id) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-sm btn-success">
             <i class="bi bi-check-circle"></i> {{ t('ui.approve', 'Approve') }}
@@ -91,7 +91,7 @@
                 <div class="modal-body">
                   <label class="form-label">{{ t('gks.admin.copy.reason_shown_to_applicant_optional_d20e6ab', "Reason (shown to applicant, optional)") }}</label>
                   <input type="text" name="reason" class="form-control"
-                    placeholder="e.g. Packet ID already taken, try MYBBS2">
+                    placeholder="{{ t('gks.admin.hub.qwk_in_use_example', 'e.g. Packet ID already taken, try MYBBS2') }}">
                 </div>
                 <div class="modal-footer">
                   <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ t('ui.cancel', 'Cancel') }}</button>

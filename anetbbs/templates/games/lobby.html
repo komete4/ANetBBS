@@ -15,7 +15,7 @@
         <option value="">{{ t('ui.all_categories', 'All Categories') }}</option>
         {% for cat in db_cats %}
         <option value="{{ cat.slug }}" {% if category_filter == cat.slug %}selected{% endif %}>
-            {{ cat.name }}
+            {{ cat_names[cat.slug] }}
         </option>
         {% endfor %}
     </select>
@@ -63,7 +63,7 @@
                                 <i class="bi {{ game.icon or 'bi-controller' }}"></i>
                                 {{ game.name }}
                             </h5>
-                            <p class="card-text small" style="color:#00cc00;">{{ game.description or '' }}</p>
+                            <p class="card-text small" style="color:#00cc00;">{{ game_description(game) or '' }}</p>
                             <span class="badge mb-2"
                                   style="background:#001a00;color:#00ff00;border:1px solid #00ff00;font-size:.7rem;">
                                 {% if game.game_type == 'builtin_web' %}{{ t("gks.web.web_game", "Web Game") }}

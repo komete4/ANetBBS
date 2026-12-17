@@ -55,7 +55,7 @@
             <input type="checkbox" name="is_verified" id="is_verified" class="form-check-input" {% if user.is_verified %}checked{% endif %}>
             <label class="form-check-label" for="is_verified">{{ t('admin.edit_user.verified_nuv', 'Verified (NUV)') }}</label>
         </div>
-        <div class="form-check" title="For bots and service accounts. Logins still appear in the caller log.">
+        <div class="form-check" title="{{ t('gks.stock.users.hidden_hint', "For bots and service accounts. Logins still appear in the caller log.") }}">
             <input type="checkbox" name="hide_from_last_callers" id="hide_from_last_callers" class="form-check-input" {% if user.hide_from_last_callers %}checked{% endif %}>
             <label class="form-check-label" for="hide_from_last_callers">{{ t('gks.admin.copy.hide_from_last_callers_local_interbbs_and_fsxnet_362a021', "Hide from Last Callers (local, InterBBS and fsxNet)") }}</label>
         </div>

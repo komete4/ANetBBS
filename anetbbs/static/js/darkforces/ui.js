@@ -12,7 +12,7 @@ function renderHud(runtime) {
   document.getElementById('hudArmorBar').style.width = `${Math.max(0, p.armor / p.maxArmor) * 100}%`;
 
   const w = WEAPONS[p.currentWeapon];
-  document.getElementById('hudWeaponName').textContent = w.name;
+  document.getElementById('hudWeaponName').textContent = gameLabel(w.name);
   document.getElementById('hudAmmo').textContent = w.ammoType ? (p.ammo[w.ammoType] || 0) : '∞';
 
   document.getElementById('hudLevel').textContent = p.level;
@@ -21,7 +21,7 @@ function renderHud(runtime) {
   const xpPct = nextXp ? Math.min(100, ((p.xp - prevXp) / (nextXp - prevXp)) * 100) : 100;
   document.getElementById('hudXpBar').style.width = `${xpPct}%`;
   document.getElementById('hudParts').textContent = p.parts;
-  document.getElementById('hudLevelName').textContent = runtime.level.name;
+  document.getElementById('hudLevelName').textContent = gameLabel(runtime.level.name);
 }
 
 const WEAPON_ABBR = { solder: 'SLD', multitool: 'MTL', packetspray: 'PKT', static: 'SHG', debugger: 'DBG', emp: 'EMP', overclock: 'OVC' };
@@ -94,40 +94,46 @@ function hideScreens() {
 }
 
 function renderLevelIntro(level, levelNum, totalLevels) {
-  document.getElementById('introTitle').textContent = `Sector ${levelNum}/${totalLevels}: ${level.name}`;
-  document.getElementById('introText').textContent = level.intro;
+  document.getElementById('introTitle').textContent = gameText('sector_intro', {
+    sector: levelNum, total: totalLevels, name: gameLabel(level.name)
+  });
+  document.getElementById('introText').textContent = gameLabel(level.intro);
   showScreen('screenIntro');
 }
 
 function renderLevelComplete(runtime, levelNum, totalLevels) {
   const p = runtime.state.player;
   const secrets = getSecretsProgress(runtime.level);
-  document.getElementById('completeTitle').textContent = `${runtime.level.name} — Cleared`;
-  document.getElementById('completeStats').innerHTML = `
-    <p>Parts recovered this sector: <strong>${runtime.partsThisLevel}</strong></p>
-    <p>Sysop level: <strong>${p.level}</strong> · Total BBS parts: <strong>${p.parts}</strong></p>
-    <p>Secrets found: <strong>${secrets.found}/${secrets.total}</strong></p>
-  `;
-  document.getElementById('completeNextLabel').textContent = levelNum >= totalLevels ? 'Finish' : 'Next Sector →';
+  document.getElementById('completeTitle').textContent = gameText('sector_cleared', {
+    name: gameLabel(runtime.level.name)
+  });
+  renderStats('completeStats', [
+    gameText('sector_parts', { parts: runtime.partsThisLevel }),
+    gameText('sector_stats', { level: p.level, parts: p.parts }),
+    gameText('sector_secrets', secrets),
+  ]);
+  document.getElementById('completeNextLabel').textContent = gameText(levelNum >= totalLevels ? 'finish' : 'next_sector');
   showScreen('screenComplete');
 }
 
 function renderGameComplete(runtime) {
   const p = runtime.state.player;
-  document.getElementById('victoryStats').innerHTML = `
-    <p>The Middleman is out of business. Every store on his list is back in honest hands — and your BBS has never had a better parts supply.</p>
-    <p>Final sysop level: <strong>${p.level}</strong></p>
-    <p>Total BBS parts recovered: <strong>${p.parts}</strong></p>
-    <p>Total kills: <strong>${runtime.state.kills}</strong></p>
-  `;
+  renderStats('victoryStats', [
+    gameText('victory'),
+    gameText('final_level', { level: p.level }),
+    gameText('final_parts', { parts: p.parts }),
+    gameText('final_kills', { kills: runtime.state.kills }),
+  ]);
   showScreen('screenVictory');
 }
 
 function renderDeathScreen(runtime) {
-  document.getElementById('deathStats').innerHTML = `
-    <p>You're not out of the game — respawning at the start of <strong>${runtime.level.name}</strong> with your sysop level and gear intact.</p>
-  `;
+  renderStats('deathStats', [gameText('death', { name: gameLabel(runtime.level.name) })]);
   showScreen('screenDeath');
+}
+
+function renderStats(id, lines) {
+  document.getElementById(id).innerHTML = lines.map(line => `<p>${escapeHtml(line)}</p>`).join('');
 }
 
 // Shared by the pause menu (pick-a-slot-for-save/load) and the title
@@ -139,9 +145,11 @@ function renderSlotPicker(containerId, currentSlot, onSelect) {
   let html = '';
   for (let slot = 1; slot <= SAVE_SLOTS; slot++) {
     const summary = getSaveSummary(slot);
-    const sub = summary ? `${summary.levelName} · Lvl ${summary.playerLevel}` : 'Empty';
+    const sub = summary ? gameText('slot_info', {
+      name: gameLabel(summary.levelName), level: summary.playerLevel
+    }) : gameText('empty_slot');
     html += `<button class="adf-slot-btn ${slot === currentSlot ? 'active' : ''}" data-slot="${slot}">
-               <span>Slot ${slot}</span><span class="adf-slot-sub">${escapeHtml(sub)}</span>
+               <span>${escapeHtml(gameText('slot', { slot }))}</span><span class="adf-slot-sub">${escapeHtml(sub)}</span>
              </button>`;
   }
   el.innerHTML = html;
@@ -161,29 +169,22 @@ function renderLaptopScreen(runtime) {
   if (!el) return;
   const weaponRows = WEAPON_ORDER.filter(k => p.weapons.includes(k)).map(k => {
     const w = WEAPONS[k];
-    const ammo = w.ammoType ? String(p.ammo[w.ammoType] || 0) : 'INF';
+    const ammo = w.ammoType ? String(p.ammo[w.ammoType] || 0) : gameText('inf');
     const marker = k === w.key && k === p.currentWeapon ? '>' : ' ';
-    return `${marker} ${w.name.padEnd(24, '.')} ${ammo}`;
+    return `${marker} ${gameLabel(w.name).padEnd(24, '.')} ${ammo}`;
   }).join('\n');
   const secrets = getSecretsProgress(runtime.level);
-  const keysRow = p.keys.length ? p.keys.map(k => k.toUpperCase()).join(', ') : 'none';
-  el.textContent =
-`ANetDarkForces Field Terminal v1.0
-------------------------------------------
-SECTOR:    ${runtime.level.name}
-SYSOP LVL: ${p.level}   XP: ${p.xp}${nextXp !== null ? '/' + nextXp : ' (MAX)'}
-HP:        ${Math.max(0, Math.round(p.hp))}/${p.maxHp}
-ARMOR:     ${Math.round(p.armor)}/${p.maxArmor}
-
-BBS PARTS RECOVERED: ${p.parts}  (run total: ${runtime.state.partsTotal})
-KILLS: ${runtime.state.kills}   DEATHS: ${runtime.state.deaths}
-SECRETS THIS SECTOR: ${secrets.found}/${secrets.total}
-ACCESS CARDS: ${keysRow}
-
-LOADOUT:
-${weaponRows}
-
-[connection secure -- TAB or ESC to stow]`;
+  el.textContent = gameText('laptop', {
+    name: gameLabel(runtime.level.name), level: p.level,
+    xp: p.xp + (nextXp !== null ? '/' + nextXp : gameText('max')),
+    hp: Math.max(0, Math.round(p.hp)), maxHp: p.maxHp,
+    armor: Math.round(p.armor), maxArmor: p.maxArmor,
+    parts: p.parts, partsTotal: runtime.state.partsTotal,
+    kills: runtime.state.kills, deaths: runtime.state.deaths,
+    found: secrets.found, total: secrets.total,
+    cards: p.keys.length ? p.keys.map(k => gameLabel(k.toUpperCase())).join(', ') : gameText('no_cards'),
+    weapons: weaponRows,
+  });
 }
 
 function renderPauseMenu(runtime) {

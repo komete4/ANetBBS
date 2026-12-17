@@ -19,10 +19,8 @@
         <pre style="background:#001100; border:1px solid #006600; padding:0.5rem; font-size:0.8rem; color:#0c0;">FIDO_GENERAL    General Discussion
 TQW_BBSGEN      - General BBS Chat        (FidoNet backbone style)</pre>
         <p style="font-size:0.85rem; color:#888;">
-            Lines starting with <code>;</code> {{ t('errors.or', 'or') }} <code>#</code> are skipped.
-            Leading <code>-</code> on the description is stripped automatically,
-            so <code>tqwnet.na</code>, <code>BACKBONE.NA</code> and
-            <code>FILEBONE.NA</code>-style files import cleanly.
+            {{ t('gks.admin.copy.lines_starting_with_72c629b', "Lines starting with") }} <code>;</code> {{ t('errors.or', 'or') }} <code>#</code> {{ t('gks.admin.copy.are_skipped_leading_3c1e6c8', "are skipped. Leading") }} <code>-</code> {{ t('gks.admin.copy.on_the_description_is_stripped_automatically_so_e87972f', "on the description is stripped automatically, so") }} <code>tqwnet.na</code>, <code>BACKBONE.NA</code> {{ t('gks.admin.copy.and_6201111', "and") }}
+            <code>FILEBONE.NA</code>{{ t('gks.admin.copy.style_files_import_cleanly_2725a4a', "-style files import cleanly.") }}
         </p>
         <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

@@ -213,7 +213,7 @@ def _download_locked(upload_obj):
     # consume_quota are no-ops for them -- same as today's unenforced
     # behavior, not a new gap this feature introduces.
     from ..features.file_quota import check_quota, consume_quota
-    ok, quota_msg = check_quota(current_user, upload_obj.file_size or 0)
+    ok, quota_msg = check_quota(current_user, upload_obj.file_size or 0, translate=translate)
     if not ok:
         flash(quota_msg, 'danger')
         return redirect(url_for('files.list_files'))

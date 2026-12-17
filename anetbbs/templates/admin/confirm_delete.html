@@ -3,6 +3,7 @@
 {% block title %}{{ t('gks.admin.copy.confirm_delete_admin_31fada0', "Confirm Delete - Admin") }}{% endblock %}
 
 {% block content %}
+{% set item_labels = {'user': t('gks.stock.delete.user', "user"), 'board': t('gks.stock.delete.board', "board"), 'bulletin': t('gks.stock.delete.bulletin', "bulletin")} %}
 <div class="bbs-header">
     <h1><i class="bi bi-trash"></i> {{ t('ui.heading.confirm_delete', 'Confirm Delete') }}</h1>
 </div>
@@ -10,9 +11,9 @@
 <div class="row justify-content-center">
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header">{{ t('gks.admin.copy.delete_e2d0a54', "Delete") }} {{ item_type|title }}</div>
+            <div class="card-header">{{ t('gks.admin.copy.delete_e2d0a54', "Delete") }} {{ item_labels.get(item_type, item_type)|title }}</div>
             <div class="card-body">
-                <p>Are you sure you want to delete the {{ item_type }} <strong>{{ item_name }}</strong>?</p>
+                <p>{{ t('gks.stock.delete.confirm_item', "Are you sure you want to delete the {kind} {name}?", kind=item_labels.get(item_type, item_type), name=item_name) }}</p>
                 {% if warning %}
                     <div class="alert alert-warning">{{ warning }}</div>
                 {% endif %}

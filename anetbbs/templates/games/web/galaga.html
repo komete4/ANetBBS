@@ -455,7 +455,7 @@ function gameOver(){
     const h=document.createElement('h2'); h.textContent='GAME OVER';h.style.color='#ff4444';
     const p1=document.createElement('p'); p1.textContent=`Score: ${score}`;
     const p2=document.createElement('p'); p2.textContent=`Level ${level}`;p2.style.color='#aaa';
-    const btn=document.createElement('button'); btn.className='btn-start'; btn.textContent='Play Again';
+    const btn=document.createElement('button'); btn.className='btn-start'; btn.textContent={{ t('gks.stock.games.play_again', "Play Again") | tojson }};
     btn.onclick=startGame;
     ov.append(h,p1,p2,btn);
     ov.style.display='flex';

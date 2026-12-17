@@ -23,9 +23,7 @@
 
 <p class="small text-muted">
     <i class="bi bi-info-circle"></i>
-    For a category shown as a <strong>submenu section</strong>, <code>Sort Order</code> is the
-    number a caller types to enter it. Drag the <i class="bi bi-grip-vertical"></i> handle to
-    reorder; dropping renumbers the submenu categories cleanly, starting at 1.
+    {{ t('gks.stock.files.category_submenu_intro', "For a category shown as a") }} <strong>submenu section</strong>, <code>Sort Order</code> {{ t('gks.stock.files.category_submenu_number', "is the number a caller types to enter it. Drag the") }} <i class="bi bi-grip-vertical"></i> {{ t('gks.stock.files.category_submenu_reorder', "handle to reorder; dropping renumbers the submenu categories cleanly, starting at 1.") }}
 </p>
 
 {% with messages = get_flashed_messages(with_categories=true) %}
@@ -87,9 +85,7 @@
 
 <p class="small text-muted">
     <i class="bi bi-info-circle"></i>
-    The <strong>slug</strong> is stored on each file area. Renaming a slug here won't update
-    existing areas — edit the area to reassign it. Deleting a category does not affect areas;
-    they keep their slug value.
+    The <strong>slug</strong> {{ t('gks.stock.files.category_slug', "is stored on each file area. Renaming a slug here won't update existing areas — edit the area to reassign it. Deleting a category does not affect areas; they keep their slug value.") }}
 </p>
 {% endblock %}
 

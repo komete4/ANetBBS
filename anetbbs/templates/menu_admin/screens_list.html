@@ -52,7 +52,7 @@
         <td><small>{{ r.updated_at|eastern('%Y-%m-%d %H:%M', '') }}</small></td>
         <td>
             <a href="{{ url_for('menu_admin.edit_screen', screen_id=r.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i></a>
-            <form method="post" action="{{ url_for('menu_admin.delete_screen', screen_id=r.id) }}" class="d-inline" onsubmit="return confirm('Delete this screen?');">
+            <form method="post" action="{{ url_for('menu_admin.delete_screen', screen_id=r.id) }}" class="d-inline" data-confirm-message="{{ t('gks.stock.menu.confirm_delete_screen', "Delete this screen?") }}" onsubmit="return confirm(this.dataset.confirmMessage);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
             </form>

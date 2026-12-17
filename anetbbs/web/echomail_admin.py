@@ -11,7 +11,7 @@ from flask_login import login_required, current_user
 from wtforms import (StringField, TextAreaField, SubmitField, SelectField,
                      IntegerField, BooleanField, PasswordField)
 from wtforms.validators import DataRequired, Length, Optional, NumberRange, ValidationError
-from flask_wtf import FlaskForm
+from .localized_admin_form import LocalizedAdminForm
 from flask_wtf.file import FileField, FileAllowed
 
 from ..models import (db, EchomailNetwork, EchoArea, EchomailMessage,
@@ -28,7 +28,9 @@ from ..features.i18n import translate
 # Forms
 # ---------------------------------------------------------------------------
 
-class NetworkForm(FlaskForm):
+class NetworkForm(LocalizedAdminForm):
+    translation_scope = 'echo_network'
+    stock_choices = ('network_type',)
     name = StringField('Network Name', validators=[DataRequired(), Length(max=100)])
     network_type = SelectField('Type', choices=[('binkp', 'BinkP (FidoNet)'), ('qwk', 'QWK (Dove-Net)')],
                                validators=[DataRequired()])
@@ -122,7 +124,8 @@ class NetworkForm(FlaskForm):
     submit = SubmitField('Save Network')
 
 
-class EchoAreaForm(FlaskForm):
+class EchoAreaForm(LocalizedAdminForm):
+    translation_scope = 'echo_area'
     network_id = SelectField('Network', coerce=int, validators=[DataRequired()])
     tag = StringField('Area Tag (FTN: FIDO_GENERAL — QWK: plain conference number e.g. 2010)', validators=[DataRequired(), Length(max=100)])
     name = StringField('Display Name', validators=[DataRequired(), Length(max=200)])
@@ -175,7 +178,8 @@ class EchoAreaForm(FlaskForm):
                     'of being delivered.')))
 
 
-class BulkImportForm(FlaskForm):
+class BulkImportForm(LocalizedAdminForm):
+    translation_scope = 'echo_import'
     network_id = SelectField('Network', coerce=int, validators=[DataRequired()])
     echolist = TextAreaField(
         'Echo List / Backbone (one per line: TAG  [- ] Display Name)',
@@ -398,7 +402,11 @@ def test_connection(network_id):
             s = socket.create_connection((network.binkp_host, network.binkp_port or 24554),
                                          timeout=10)
             s.close()
-            flash(f'BinkP connection to {network.binkp_host}:{network.binkp_port} succeeded.', 'success')
+            flash(translate(
+                'gks.admin.feedback.echomail.binkp_test',
+                'BinkP connection to {host}:{port} succeeded.',
+                host=network.binkp_host, port=network.binkp_port,
+            ), 'success')
         elif network.network_type == 'qwk':
             # Detect FTP from the URL fields. If either is FTP, do a real
             # FTP login + LIST and show the result so the sysop can see
@@ -448,15 +456,20 @@ def test_connection(network_id):
                             listing.append(f'{path}/  -> ' + ', '.join(files[:25]))
                         except Exception:
                             pass
-                flash('FTP login OK as ' + user + ' @ ' + host
-                      + ':' + str(port) + '. ' + '  ;  '.join(listing),
-                      'success')
+                flash(translate(
+                    'gks.admin.feedback.echomail.ftp_test',
+                    'FTP login OK as {user} @ {host}:{port}. {listing}',
+                    user=user, host=host, port=port, listing='  ;  '.join(listing),
+                ), 'success')
             else:
                 import urllib.request
                 url = f'http://{network.qwk_host}:{network.qwk_port or 80}/'
                 urllib.request.urlopen(url, timeout=10)  # nosec B310 -- admin-configured QWK hub host/port, not user input
-                flash(f'QWK HTTP reachable: {network.qwk_host}:{network.qwk_port}.',
-                      'success')
+                flash(translate(
+                    'gks.admin.feedback.echomail.qwk_test',
+                    'QWK HTTP reachable: {host}:{port}.',
+                    host=network.qwk_host, port=network.qwk_port,
+                ), 'success')
     except Exception as exc:
         (flash(translate('network_ui.echomail_admin.connection_failed', 'Connection test failed: {error}', error=exc), 'danger'))
     return redirect(url_for('echomail_admin.networks'))
@@ -535,45 +548,84 @@ def bulk_area_action():
     if action == 'set_active':
         for a in target: a.is_active = True
         db.session.commit()
-        flash(f'Set {n} area(s) active.', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.bulk_active',
+            'Set {count} area(s) active.',
+            count=n,
+        ), 'success')
     elif action == 'set_inactive':
         for a in target: a.is_active = False
         db.session.commit()
-        flash(f'Set {n} area(s) inactive.', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.bulk_inactive',
+            'Set {count} area(s) inactive.',
+            count=n,
+        ), 'success')
     elif action == 'set_subscribed':
         for a in target: a.is_subscribed = True
         db.session.commit()
-        flash(f'Subscribed {n} area(s).', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.bulk_subscribe',
+            'Subscribed {count} area(s).',
+            count=n,
+        ), 'success')
     elif action == 'set_unsubscribed':
         for a in target: a.is_subscribed = False
         db.session.commit()
-        flash(f'Unsubscribed {n} area(s).', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.bulk_unsubscribe',
+            'Unsubscribed {count} area(s).',
+            count=n,
+        ), 'success')
     elif action == 'set_active_subscribed':
         for a in target:
             a.is_active     = True
             a.is_subscribed = True
         db.session.commit()
-        flash(f'Set {n} area(s) active + subscribed.', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.bulk_active_subscribe',
+            'Set {count} area(s) active + subscribed.',
+            count=n,
+        ), 'success')
     elif action == 'set_sysop_only':
         for a in target: a.is_sysop_only = True
         db.session.commit()
-        flash(f'Set {n} area(s) sysop-only.', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.bulk_sysop',
+            'Set {count} area(s) sysop-only.',
+            count=n,
+        ), 'success')
     elif action == 'clear_sysop_only':
         for a in target: a.is_sysop_only = False
         db.session.commit()
-        flash(f'Cleared sysop-only on {n} area(s).', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.bulk_clear_sysop',
+            'Cleared sysop-only on {count} area(s).',
+            count=n,
+        ), 'success')
     elif action == 'set_access_level' and lvl is not None:
         for a in target: a.min_access_level = lvl
         db.session.commit()
-        flash(f'Set access level to {lvl} on {n} area(s).', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.bulk_level',
+            'Set access level to {level} on {count} area(s).',
+            level=lvl, count=n,
+        ), 'success')
     elif action == 'delete':
         tags = [a.tag for a in target]
         for a in target: db.session.delete(a)
         db.session.commit()
         preview = ', '.join(tags[:5]) + ('…' if n > 5 else '')
-        flash(f'Deleted {n} area(s): {preview}.', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.bulk_deleted',
+            'Deleted {count} area(s): {preview}.',
+            count=n, preview=preview,
+        ), 'success')
     else:
-        flash('Unknown or incomplete action — nothing changed.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.echomail.bulk_unknown',
+            'Unknown or incomplete action — nothing changed.',
+        ), 'warning')
 
     return _back_to_areas(network_id)
 
@@ -641,8 +693,13 @@ def toggle_subscribe(area_id):
     area = EchoArea.query.get_or_404(area_id)
     area.is_subscribed = not area.is_subscribed
     db.session.commit()
-    state = 'subscribed' if area.is_subscribed else 'unsubscribed'
-    flash(f'Area "{area.name}" {state}.', 'success')
+    if area.is_subscribed:
+        feedback = translate('gks.admin.feedback.echomail.area_subscribed',
+                             'Area "{name}" subscribed.', name=area.name)
+    else:
+        feedback = translate('gks.admin.feedback.echomail.area_unsubscribed',
+                             'Area "{name}" unsubscribed.', name=area.name)
+    flash(feedback, 'success')
     return _back_to_areas(area.network_id)
 
 
@@ -659,7 +716,10 @@ def rescan_area(area_id):
     area = EchoArea.query.get_or_404(area_id)
     network = area.network
     if not network or network.network_type != 'binkp':
-        flash('%RESCAN is only supported on BinkP networks.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.echomail.rescan_only_binkp',
+            '%RESCAN is only supported on BinkP networks.',
+        ), 'warning')
         return _back_to_areas(area.network_id)
     from ..echomail.areafix import send_areafix_request
     nm_id = send_areafix_request(
@@ -668,16 +728,16 @@ def rescan_area(area_id):
         subject=f'Rescan {area.tag}',
     )
     if nm_id:
-        flash(
-            f'Queued AreaFix %RESCAN {area.tag} netmail to '
-            f'{network.hub_address}. Click "Poll now" on the network '
-            f'page to ship it.',
-            'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.rescan_queued',
+            'Queued AreaFix %RESCAN {tag} netmail to {hub}. Click "Poll now" on the network page to ship it.',
+            tag=area.tag, hub=network.hub_address,
+        ), 'success')
     else:
-        flash(
-            'Could not queue %RESCAN — check the network has a hub_address '
-            'and binkp_password configured.',
-            'danger')
+        flash(translate(
+            'gks.admin.feedback.echomail.rescan_queue_failed',
+            'Could not queue %RESCAN — check the network has a hub_address and binkp_password configured.',
+        ), 'danger')
     return _back_to_areas(area.network_id)
 
 
@@ -694,7 +754,10 @@ def subscribe_all(network_id):
     Run `Bulk Import` first to populate the list from a backbone file."""
     network = EchomailNetwork.query.get_or_404(network_id)
     if network.network_type != 'binkp':
-        flash('Subscribe-all only applies to BinkP networks.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.echomail.subscribe_all_only_binkp',
+            'Subscribe-all only applies to BinkP networks.',
+        ), 'warning')
         return _back_to_areas(network_id)
     tags = [a.tag for a in
             EchoArea.query.filter_by(network_id=network.id).all()]
@@ -702,20 +765,26 @@ def subscribe_all(network_id):
         {EchoArea.is_subscribed: True}, synchronize_session=False)
     db.session.commit()
     if not tags:
-        flash('No local areas configured for this network. Run '
-              '"Bulk Import" first to load a backbone file.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.echomail.bulk_import_first',
+            'No local areas configured for this network. Run "Bulk Import" first to load a backbone file.',
+        ), 'warning')
         return _back_to_areas(network_id)
     from ..echomail.areafix import send_areafix_request
     nm_id = send_areafix_request(network, plus_tags=tags,
                                   subject='AreaFix request')
     if nm_id:
-        flash(f'Marked {n_local} local areas subscribed; queued AreaFix '
-              f'request with {len(tags)} +TAG entries to '
-              f'{network.hub_address} (netmail #{nm_id}).', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.subscribe_all_queued',
+            'Marked {count} local areas subscribed; queued AreaFix request with {tags} +TAG entries to {hub} (netmail #{id}).',
+            count=n_local, tags=len(tags), hub=network.hub_address, id=nm_id,
+        ), 'success')
     else:
-        flash(f'Marked {n_local} local areas subscribed, but could not queue '
-              f'AreaFix request (no hub address or no password configured).',
-              'warning')
+        flash(translate(
+            'gks.admin.feedback.echomail.subscribe_all_queue_failed',
+            'Marked {count} local areas subscribed, but could not queue AreaFix request (no hub address or no password configured).',
+            count=n_local,
+        ), 'warning')
     return _back_to_areas(network_id)
 
 
@@ -736,7 +805,10 @@ def custom_areafix(network_id):
     import datetime as _dt
     network = EchomailNetwork.query.get_or_404(network_id)
     if network.network_type != 'binkp':
-        flash('Custom AreaFix only applies to BinkP networks.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.echomail.custom_only_binkp',
+            'Custom AreaFix only applies to BinkP networks.',
+        ), 'warning')
         return _back_to_areas(network_id)
     body = (request.form.get('body') or '').strip()
     if not body:
@@ -766,8 +838,11 @@ def custom_areafix(network_id):
     )
     db.session.add(nm)
     db.session.commit()
-    flash(f'Queued custom {robot} netmail (#{nm.id}) to {network.hub_address}. '
-          f'{len(body.splitlines())} body line(s).', 'success')
+    flash(translate(
+        'gks.admin.feedback.echomail.custom_queued',
+        'Queued custom {robot} netmail (#{id}) to {hub}. {count} body line(s).',
+        robot=robot, id=nm.id, hub=network.hub_address, count=len(body.splitlines()),
+    ), 'success')
     return _back_to_areas(network_id)
 
 
@@ -780,24 +855,34 @@ def rescan_all(network_id):
     historical posts the hub may still hold for our point."""
     network = EchomailNetwork.query.get_or_404(network_id)
     if network.network_type != 'binkp':
-        flash('Rescan-all only applies to BinkP networks.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.echomail.rescan_all_only_binkp',
+            'Rescan-all only applies to BinkP networks.',
+        ), 'warning')
         return _back_to_areas(network_id)
     tags = [a.tag for a in
             EchoArea.query.filter_by(
                 network_id=network.id, is_subscribed=True).all()]
     if not tags:
-        flash('No subscribed areas on this network — nothing to rescan.',
-              'warning')
+        flash(translate(
+            'gks.admin.feedback.echomail.rescan_none_subscribed',
+            'No subscribed areas on this network — nothing to rescan.',
+        ), 'warning')
         return _back_to_areas(network_id)
     from ..echomail.areafix import send_areafix_request
     nm_id = send_areafix_request(network, rescan_tags=tags,
                                   subject='AreaFix request')
     if nm_id:
-        flash(f'Queued AreaFix %RESCAN for {len(tags)} subscribed areas '
-              f'on {network.hub_address} (netmail #{nm_id}).', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.rescan_all_queued',
+            'Queued AreaFix %RESCAN for {count} subscribed areas on {hub} (netmail #{id}).',
+            count=len(tags), hub=network.hub_address, id=nm_id,
+        ), 'success')
     else:
-        flash('Could not queue rescan AreaFix request (no hub address or '
-              'no password configured).', 'warning')
+        flash(translate(
+            'gks.admin.feedback.echomail.rescan_all_queue_failed',
+            'Could not queue rescan AreaFix request (no hub address or no password configured).',
+        ), 'warning')
     return _back_to_areas(network_id)
 
 
@@ -812,7 +897,10 @@ def unsubscribe_all(network_id):
     literal "unsubscribe area ALL" lookup and silently no-ops."""
     network = EchomailNetwork.query.get_or_404(network_id)
     if network.network_type != 'binkp':
-        flash('Unsubscribe-all only applies to BinkP networks.', 'warning')
+        flash(translate(
+            'gks.admin.feedback.echomail.unsubscribe_all_only_binkp',
+            'Unsubscribe-all only applies to BinkP networks.',
+        ), 'warning')
         return _back_to_areas(network_id)
     tags = [a.tag for a in
             EchoArea.query.filter_by(network_id=network.id).all()]
@@ -820,14 +908,19 @@ def unsubscribe_all(network_id):
         {EchoArea.is_subscribed: False}, synchronize_session=False)
     db.session.commit()
     if not tags:
-        flash('No local areas to unsubscribe from.', 'info')
+        flash(translate(
+            'gks.admin.feedback.echomail.unsubscribe_none_local',
+            'No local areas to unsubscribe from.',
+        ), 'info')
         return _back_to_areas(network_id)
     from ..echomail.areafix import send_areafix_request
     nm_id = send_areafix_request(network, minus_tags=tags,
                                   subject='AreaFix request')
-    flash(f'Marked {n_local} local areas unsubscribed; queued AreaFix '
-          f'request with {len(tags)} -TAG entries (netmail #{nm_id or "n/a"}).',
-          'success')
+    flash(translate(
+        'gks.admin.feedback.echomail.unsubscribe_all_queued',
+        'Marked {count} local areas unsubscribed; queued AreaFix request with {tags} -TAG entries (netmail #{id}).',
+        count=n_local, tags=len(tags), id=nm_id or 'n/a',
+    ), 'success')
     return _back_to_areas(network_id)
 
 
@@ -849,7 +942,11 @@ def bulk_import():
                 except UnicodeDecodeError:
                     text = (text + '\n' + raw.decode('cp437', errors='replace')).strip()
             except Exception as exc:
-                flash(f'Could not read uploaded file: {exc}', 'danger')
+                flash(translate(
+                    'gks.admin.feedback.echomail.upload_read_error',
+                    'Could not read uploaded file: {error}',
+                    error=exc,
+                ), 'danger')
                 return render_template('echomail/admin/bulk_import.html', form=form)
         if not text.strip():
             (flash(translate('network_ui.echomail_admin.paste_list', 'Paste an echo list or upload a backbone file.'), 'warning'))
@@ -981,11 +1078,18 @@ def bad_area_subscribe(bad_id):
         from ..echomail.areafix import send_areafix_request
         nm_id = send_areafix_request(network, plus_tags=[tag])
         if nm_id:
-            af_msg = ' AreaFix +' + tag + ' netmail queued for the hub.'
+            af_msg = ' ' + translate('gks.admin.feedback.echomail.subscribe_queued',
+                                     'AreaFix +{tag} netmail queued for the hub.', tag=tag)
         else:
-            af_msg = (' (no AreaFix request sent — set hub_address + '
-                      'BinkP password on the network to enable.)')
-    flash(f'Subscribed to "{tag}".{af_msg}', 'success')
+            af_msg = ' ' + translate(
+                'gks.admin.feedback.echomail.subscribe_queue_failed',
+                '(no AreaFix request sent — set hub_address + BinkP password on the network to enable.)',
+            )
+    flash(translate(
+        'gks.admin.feedback.echomail.subscribe_tag',
+        'Subscribed to "{tag}".{status}',
+        tag=tag, status=af_msg,
+    ), 'success')
     return redirect(url_for('echomail_admin.bad_areas'))
 
 
@@ -998,7 +1102,11 @@ def bad_area_dismiss(bad_id):
     tag = row.tag
     db.session.delete(row)
     db.session.commit()
-    flash(f'Dismissed "{tag}".', 'info')
+    flash(translate(
+        'gks.admin.feedback.echomail.ignored_tag',
+        'Dismissed "{tag}".',
+        tag=tag,
+    ), 'info')
     return redirect(url_for('echomail_admin.bad_areas'))
 
 
@@ -1008,7 +1116,10 @@ def bad_area_dismiss(bad_id):
 def bad_areas_clear_all():
     BadAreaLog.query.delete()
     db.session.commit()
-    flash('Cleared all bad-area entries.', 'info')
+    flash(translate(
+        'gks.admin.feedback.echomail.bad_areas_cleared',
+        'Cleared all bad-area entries.',
+    ), 'info')
     return redirect(url_for('echomail_admin.bad_areas'))
 
 
@@ -1084,7 +1195,10 @@ def unclaimed_netmail_assign(nm_id):
     user_id = request.form.get('user_id', type=int)
     user = User.query.get(user_id) if user_id else None
     if user is None:
-        flash('Pick a user to assign this netmail to.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.echomail.netmail_pick_user',
+            'Pick a user to assign this netmail to.',
+        ), 'danger')
         return redirect(url_for('echomail_admin.unclaimed_netmail'))
 
     nm.to_user_id = user.id
@@ -1101,7 +1215,11 @@ def unclaimed_netmail_assign(nm_id):
     except Exception:
         pass
 
-    flash(f'Assigned to {user.username}.', 'success')
+    flash(translate(
+        'gks.admin.feedback.echomail.netmail_assigned',
+        'Assigned to {user}.',
+        user=user.username,
+    ), 'success')
     return redirect(url_for('echomail_admin.unclaimed_netmail'))
 
 
@@ -1201,16 +1319,25 @@ def private_ownership_set(kind, message_id, party):
     if action == 'dismiss':
         _resolve_reviews(kind, message_id, party, 'dismissed')
         db.session.commit()
-        flash('Left as admin-only.', 'info')
+        flash(translate(
+            'gks.admin.feedback.echomail.netmail_left_admin',
+            'Left as admin-only.',
+        ), 'info')
         return redirect(url_for('echomail_admin.private_ownership'))
     if action in ('clear', 'assign') and request.form.get('confirm') != 'yes':
-        flash('Tick the confirmation box to change who owns this message.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.echomail.netmail_confirm_owner',
+            'Tick the confirmation box to change who owns this message.',
+        ), 'danger')
         return redirect(url_for('echomail_admin.private_ownership'))
     if action == 'clear':
         setattr(m, f'{party}_user_id', None)
         _resolve_reviews(kind, message_id, party, 'cleared')
         db.session.commit()
-        flash('Owner cleared; the message is admin-only.', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.netmail_removed_owner',
+            'Owner cleared; the message is admin-only.',
+        ), 'success')
         return redirect(url_for('echomail_admin.private_ownership'))
     if action != 'assign':
         abort(400)
@@ -1218,7 +1345,10 @@ def private_ownership_set(kind, message_id, party):
     user = (User.query.filter(db.func.lower(User.username) == username.lower()).first()
             if username else None)
     if user is None:
-        flash('No account with that exact username.', 'danger')
+        flash(translate(
+            'gks.admin.feedback.echomail.netmail_invalid_user',
+            'No account with that exact username.',
+        ), 'danger')
         return redirect(url_for('echomail_admin.private_ownership'))
     setattr(m, f'{party}_user_id', user.id)
     m.owner_resolved = True
@@ -1230,7 +1360,11 @@ def private_ownership_set(kind, message_id, party):
                          details=f'{kind} #{message_id} {party} -> {user.username}')
     except Exception:
         db.session.rollback()
-    flash(f'Assigned to {user.username}.', 'success')
+    flash(translate(
+        'gks.admin.feedback.echomail.netmail_assigned',
+        'Assigned to {user}.',
+        user=user.username,
+    ), 'success')
     return redirect(url_for('echomail_admin.private_ownership'))
 
 
@@ -1251,7 +1385,11 @@ def unclaimed_netmail_clear_all():
     dropped as one bulk statement, not selectively kept in memory."""
     count = _unclaimed_netmail_query().delete(synchronize_session=False)
     db.session.commit()
-    flash(f'Cleared {count} unclaimed netmail message(s).', 'success')
+    flash(translate(
+        'gks.admin.feedback.echomail.netmail_cleared',
+        'Cleared {count} unclaimed netmail message(s).',
+        count=count,
+    ), 'success')
     return redirect(url_for('echomail_admin.unclaimed_netmail'))
 
 
@@ -1301,11 +1439,16 @@ def network_areafix(network_id):
             if existing:
                 existing.is_subscribed = False
         db.session.commit()
-        flash(f'AreaFix request queued: +{len(plus_tags)} -{len(minus_tags)} '
-              'tags. Next BinkP poll delivers it.', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.areafix_queued',
+            'AreaFix request queued: +{added} -{removed} tags. Next BinkP poll delivers it.',
+            added=len(plus_tags), removed=len(minus_tags),
+        ), 'success')
     else:
-        flash('Could not queue AreaFix request — check hub address and password.',
-              'danger')
+        flash(translate(
+            'gks.admin.feedback.echomail.areafix_queue_failed',
+            'Could not queue AreaFix request — check hub address and password.',
+        ), 'danger')
     return _back_to_areas(network_id)
 
 
@@ -1415,7 +1558,11 @@ def akas():
             addr = (request.form.get('address') or '').strip()
             domain = (request.form.get('domain') or 'fidonet').strip().lower()
             if not parse_address(addr):
-                flash(f'Bad FTN address: {addr!r} (use zone:net/node[.point])', 'danger')
+                flash(translate(
+                    'gks.admin.feedback.echomail.aka_invalid',
+                    'Bad FTN address: {address!r} (use zone:net/node[.point])',
+                    address=addr,
+                ), 'danger')
                 return redirect(url_for('echomail_admin.akas'))
             existing = UserAka.query.filter_by(
                 user_id=current_user.id, address=addr).first()
@@ -1427,14 +1574,22 @@ def akas():
                 aka.is_primary = True
             db.session.add(aka)
             db.session.commit()
-            flash(f'Added AKA {addr} ({domain}).', 'success')
+            flash(translate(
+                'gks.admin.feedback.echomail.aka_added',
+                'Added AKA {address} ({domain}).',
+                address=addr, domain=domain,
+            ), 'success')
         elif action == 'delete':
             aka = UserAka.query.get_or_404(int(request.form.get('aka_id')))
             if aka.user_id != current_user.id:
                 abort(403)
             db.session.delete(aka)
             db.session.commit()
-            flash(f'Deleted {aka.address}.', 'success')
+            flash(translate(
+                'gks.admin.feedback.echomail.aka_deleted',
+                'Deleted {address}.',
+                address=aka.address,
+            ), 'success')
         elif action == 'set_primary':
             aka = UserAka.query.get_or_404(int(request.form.get('aka_id')))
             if aka.user_id != current_user.id:
@@ -1443,7 +1598,11 @@ def akas():
                 {UserAka.is_primary: False})
             aka.is_primary = True
             db.session.commit()
-            flash(f'Primary AKA is now {aka.address}.', 'success')
+            flash(translate(
+                'gks.admin.feedback.echomail.aka_primary',
+                'Primary AKA is now {address}.',
+                address=aka.address,
+            ), 'success')
         return redirect(url_for('echomail_admin.akas'))
 
     user_akas = UserAka.query.filter_by(user_id=current_user.id).order_by(
@@ -1456,7 +1615,8 @@ def akas():
 # docstring for the full mechanism; this is just the queue-management UI.
 # ---------------------------------------------------------------------------
 
-class FreqRequestForm(FlaskForm):
+class FreqRequestForm(LocalizedAdminForm):
+    translation_scope = 'freq_request'
     target_address = StringField(
         'Peer FTN Address (e.g. 1:234/567) -- who to request from',
         validators=[DataRequired(), Length(max=60)])
@@ -1490,9 +1650,11 @@ def freq_requests():
         )
         db.session.add(req)
         db.session.commit()
-        flash(f'Queued FREQ for "{req.filename_pattern}" from '
-             f'{req.target_address} -- will send on the next session with '
-             f'that peer.', 'success')
+        flash(translate(
+            'gks.admin.feedback.echomail.freq_queued',
+            'Queued FREQ for "{filename}" from {peer} -- will send on the next session with that peer.',
+            filename=req.filename_pattern, peer=req.target_address,
+        ), 'success')
         return redirect(url_for('echomail_admin.freq_requests'))
     requests_list = FreqRequest.query.order_by(FreqRequest.created_at.desc()).limit(200).all()
     return render_template('echomail/admin/freq_requests.html',
@@ -1506,5 +1668,5 @@ def delete_freq_request(req_id):
     req = FreqRequest.query.get_or_404(req_id)
     db.session.delete(req)
     db.session.commit()
-    flash('Request removed.', 'success')
+    flash(translate('gks.admin.feedback.echomail.freq_removed', 'Request removed.'), 'success')
     return redirect(url_for('echomail_admin.freq_requests'))

@@ -22,7 +22,7 @@
                     <td>
                         <code>{{ r.filename }}</code>
                         <div class="small text-muted">
-                            in {{ r.file_area.tag if r.file_area else '?' }}
+                            {{ t('gks.stock.files.share_area', "in {area}", area=r.file_area.tag if r.file_area else '?') }}
                         </div>
                     </td>
                     <td><small>{{ r.note or '' }}</small></td>

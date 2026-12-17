@@ -90,7 +90,7 @@
                     {{ form.min_access_level.label(class="form-label") }}
                     {{ form.min_access_level(class="form-control") }}
                     <div class="form-text">
-                        0 = all users &nbsp;|&nbsp; 10 = registered &nbsp;|&nbsp; 50 = VIP &nbsp;|&nbsp; 100 = sysop
+                        {{ t('gks.admin.copy.0_all_users_10_registered_50_vip_100_sysop_4a3ee49', "0 = all users | 10 = registered | 50 = VIP | 100 = sysop") }}
                     </div>
                     {% for e in form.min_access_level.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
                 </div>

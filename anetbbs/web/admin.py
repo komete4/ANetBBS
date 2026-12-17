@@ -310,13 +310,13 @@ def dashboard():
         for ev in recent_events:
             delta = datetime.utcnow() - ev.last_run_at
             if delta < timedelta(minutes=1):
-                ev.relative_age = 'just now'
+                ev.relative_age = translate('gks.stock.dashboard.just_now', 'just now')
             elif delta < timedelta(hours=1):
-                ev.relative_age = f'{int(delta.total_seconds() // 60)}m ago'
+                ev.relative_age = translate('gks.stock.dashboard.event_minutes', '{count}m ago', count=int(delta.total_seconds() // 60))
             elif delta < timedelta(days=1):
-                ev.relative_age = f'{int(delta.total_seconds() // 3600)}h ago'
+                ev.relative_age = translate('gks.stock.dashboard.hours', '{count}h ago', count=int(delta.total_seconds() // 3600))
             else:
-                ev.relative_age = f'{delta.days}d ago'
+                ev.relative_age = translate('gks.stock.dashboard.days', '{count}d ago', count=delta.days)
     except Exception:
         db.session.rollback()
         recent_events = []
@@ -340,13 +340,13 @@ def dashboard():
         upgraded_at = datetime.utcfromtimestamp(ver_mtime)
         delta = datetime.utcnow() - upgraded_at
         if delta.total_seconds() < 60:
-            relative = 'just now'
+            relative = translate('gks.stock.dashboard.upgrade_now', 'just now')
         elif delta < timedelta(hours=1):
-            relative = f'{int(delta.total_seconds() // 60)} min ago'
+            relative = translate('gks.stock.dashboard.upgrade_minutes', '{count} min ago', count=int(delta.total_seconds() // 60))
         elif delta < timedelta(days=1):
-            relative = f'{int(delta.total_seconds() // 3600)}h ago'
+            relative = translate('gks.stock.dashboard.hours', '{count}h ago', count=int(delta.total_seconds() // 3600))
         else:
-            relative = f'{delta.days}d ago'
+            relative = translate('gks.stock.dashboard.days', '{count}d ago', count=delta.days)
         from ..core.tz import fmt_eastern
         system_info['last_upgraded_at'] = fmt_eastern(upgraded_at, '%Y-%m-%d %H:%M %Z')
         system_info['last_upgraded_relative'] = relative
@@ -2398,22 +2398,22 @@ def file_areas_bulk():
         for fa in areas:
             fa.is_active = True
         db.session.commit()
-        flash(f'Enabled {len(areas)} file area(s).', 'success')
+        flash(translate('gks.stock.files.enabled_areas', 'Enabled {count} file area(s).', count=len(areas)), 'success')
     elif bulk_action == 'disable':
         for fa in areas:
             fa.is_active = False
         db.session.commit()
-        flash(f'Disabled {len(areas)} file area(s).', 'success')
+        flash(translate('gks.stock.files.disabled_areas', 'Disabled {count} file area(s).', count=len(areas)), 'success')
     elif bulk_action == 'subscribe':
         for fa in areas:
             fa.is_subscribed = True
         db.session.commit()
-        flash(f'Subscribed to {len(areas)} file area(s).', 'success')
+        flash(translate('gks.stock.files.subscribed_areas', 'Subscribed to {count} file area(s).', count=len(areas)), 'success')
     elif bulk_action == 'unsubscribe':
         for fa in areas:
             fa.is_subscribed = False
         db.session.commit()
-        flash(f'Unsubscribed from {len(areas)} file area(s).', 'success')
+        flash(translate('gks.stock.files.unsubscribed_areas', 'Unsubscribed from {count} file area(s).', count=len(areas)), 'success')
     else:
         (flash(translate('admin.notice.bulk_action_unknown', 'Unknown bulk action.'), 'danger'))
 
@@ -3520,7 +3520,7 @@ def virus_scan_admin():
         if quarantined:
             (flash(translate('admin.notice.scan_quarantined', 'Quarantined {quarantined} infected file(s).', quarantined=quarantined), 'warning'))
         else:
-            flash(f'Scanned {len(results)} files — no infections.', 'success')
+            flash(translate('gks.stock.antivirus.clean_scan', 'Scanned {count} files — no infections.', count=len(results)), 'success')
 
     return render_template('admin/virus_scan.html', results=results)
 
@@ -4349,7 +4349,7 @@ def password_resets():
         base = _password_recovery_origin()
     except ValueError as exc:
         base = None
-        flash(f'Reset links cannot be shown: {exc}', 'warning')
+        flash(translate('gks.stock.auth.reset_links_unavailable', 'Reset links cannot be shown: {error}', error=exc), 'warning')
     tokens_with_url = [
         {
             'token': rt,
@@ -4518,10 +4518,13 @@ def smtp_settings():
         if action == 'test':
             # Send a test email to the currently logged-in sysop.
             from ..mailer import send_email
+            language = current_user.language or 'en'
             ok, err = send_email(
                 current_user.email,
-                'ANetBBS SMTP test',
-                'This is a test message from your ANetBBS SMTP relay configuration.\n\nIf you received this, SMTP is working correctly.',
+                translate('gks.admin.smtp.test_subject', 'ANetBBS SMTP test', _language=language),
+                translate('gks.admin.smtp.test_body',
+                          'This is a test message from your ANetBBS SMTP relay configuration.\n\nIf you received this, SMTP is working correctly.',
+                          _language=language),
             )
             if ok:
                 (flash(translate('admin.smtp.test_sent', 'Test email sent to {email}. Check your inbox!',
@@ -4613,7 +4616,7 @@ def mail_settings():
         if cfg.mailbox_quota_bytes < cfg.max_message_size:
             flash('Note: the mailbox quota is smaller than the maximum message size, '
                   'so the largest allowed messages can never be delivered.', 'warning')
-        flash('Internet Mail settings saved.', 'success')
+        flash(translate('gks.stock.mail.settings_saved', 'Internet Mail settings saved.'), 'success')
         return redirect(url_for('admin.mail_settings'))
 
     from ..mailer import smtp_enabled

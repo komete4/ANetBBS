@@ -114,8 +114,8 @@
         <div class="list-group list-group-flush">
             {% for em in results.echomail %}
             <a href="{{ url_for('echomail.read', area_id=em.area_id, message_id=em.id) }}" class="list-group-item list-group-item-action">
-                <strong>{{ em.subject or '(no subject)' }}</strong>
-                <small class="text-muted ms-2">by {{ em.from_name }}, {{ em.created_at|eastern('%Y-%m-%d') }}</small>
+                <strong>{{ em.subject or t('gks.stock.search.no_subject', '(no subject)') }}</strong>
+                <small class="text-muted ms-2">{{ t('gks.admin.copy.by_a7e2d26', 'by') }} {{ em.from_name }}, {{ em.created_at|eastern('%Y-%m-%d') }}</small>
                 <p class="mb-0 small">{{ (em.body or '')[:200] }}{% if (em.body or '')|length > 200 %}...{% endif %}</p>
             </a>
             {% endfor %}

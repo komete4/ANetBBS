@@ -30,7 +30,7 @@
                 <tr>
                     <td><strong>{{ net.name }}</strong>
                         {% if net.network_type == 'binkp' and not (net.binkp_password or '').strip() %}
-                        <br><span class="badge bg-warning text-dark" title="Inbound sessions claiming this hub's address cannot be authenticated, so they are treated as non-secure: netmail to local users only, no echomail, files or outbound mail.">{{ t('gks.admin.copy.no_session_password_link_runs_non_secure_so_set_one_1fda5b5', "No session password: link runs non-secure, so set one") }}</span>
+                        <br><span class="badge bg-warning text-dark" title="{{ t('gks.stock.echo.link_inbound_note', "Inbound sessions claiming this hub's address cannot be authenticated, so they are treated as non-secure: netmail to local users only, no echomail, files or outbound mail.") }}">{{ t('gks.admin.copy.no_session_password_link_runs_non_secure_so_set_one_1fda5b5', "No session password: link runs non-secure, so set one") }}</span>
                         {% endif %}</td>
                     <td><span class="badge" style="background:#003300; color:#00ff00; border:1px solid #00ff00;">{{ net.network_type|upper }}</span></td>
                     <td style="font-size:0.85rem;">
@@ -39,7 +39,7 @@
                     </td>
                     <td style="font-size:0.8rem;">
                         {% if net.id in outbound_dirs %}
-                        <code title="Drop a file here (e.g. from a door that writes its own netmail packets) and it's sent as-is on this network's next BinkP session, then archived to a sent/ subfolder.">{{ outbound_dirs[net.id] }}</code>
+                        <code title="{{ t('gks.stock.echo.raw_packet_note', "Drop a file here (e.g. from a door that writes its own netmail packets) and it's sent as-is on this network's next BinkP session, then archived to a sent/ subfolder.") }}">{{ outbound_dirs[net.id] }}</code>
                         {% else %}—{% endif %}
                     </td>
                     <td>
@@ -56,7 +56,7 @@
                     <td>
                         <form method="post" action="{{ url_for('echomail_admin.test_connection', network_id=net.id) }}" class="d-inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-primary btn-sm" title="Test Connection">
+                            <button type="submit" class="btn btn-primary btn-sm" title="{{ t('gks.admin.copy.test_connection_c02977b', "Test Connection") }}">
                                 <i class="bi bi-plug"></i>
                             </button>
                         </form>
@@ -70,7 +70,7 @@
                             <i class="bi bi-pencil"></i>
                         </a>
                         <form method="post" action="{{ url_for('echomail_admin.delete_network', network_id=net.id) }}" class="d-inline ms-1"
-                              onsubmit="return confirm('Delete network {{ net.name }}? This will also delete all areas and messages!');">
+                              data-confirm-message="{{ t('gks.admin.confirm.delete_network_value_this_will_also_delete_all_a_a8720a0', "Delete network {value}? This will also delete all areas and messages!", value=net.name) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm" style="background:#000; border:1px solid #ff0000; color:#ff0000;" title="{{ t('ui.delete', 'Delete') }}">
                                 <i class="bi bi-trash"></i>
