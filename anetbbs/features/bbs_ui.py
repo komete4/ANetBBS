@@ -21,8 +21,10 @@ import re
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from functools import partial
+from ..core.text_safety import strip_ctrla
 from ..core.tz import fmt_eastern
 from .i18n import terminal_label
+from .wire_encoding import local_chrs as _local_chrs
 
 logger = logging.getLogger(__name__)
 
@@ -951,11 +953,15 @@ class BBSMenuUI:
             # same as echomail, so the CP437/pipe-code decode it expects
             # is correct here too.
             from .anedit import launch_aneview, launch_anedit
+            # Private messages are Unicode text (web or ANEdit); the web
+            # reader shows them with 'LATIN-1' (no byte decode), and so
+            # does this one now. The CP437 decode it used turned
+            # 'Conexion' with an accented o into a <= sign.
             view_result = await launch_aneview(
                 self.session, body or '',
                 subject=subj or label('terminal.list.no_subject', '(no subject)'), from_name=who,
                 to_name=self.session.user.get('username', 'guest'),
-                date_str=ts,
+                date_str=ts, chrs='LATIN-1',
             )
             # Mark as read
             with _app().app_context():
@@ -2308,6 +2314,7 @@ class BBSMenuUI:
                     .limit(300).all())
             m_list = [(m.id, m.subject, m.from_name, m.to_name,
                        m.created_at, m.body) for m in msgs]
+            chrs_by_id = {m.id: (m.chrs or '') for m in msgs}
             aobj     = EchoArea.query.get(area_id)
             net_id   = aobj.network_id if aobj else None
             net_addr = (aobj.network.our_address or '1:1/1') if (aobj and aobj.network) else '1:1/1'
@@ -2388,6 +2395,7 @@ class BBSMenuUI:
                     from_name=frm or '?',
                     to_name=to or '?',
                     date_str=ts,
+                    chrs=chrs_by_id.get(m_list[last_sel][0], ''),
                 )
                 if view_result in ('reply', 'new'):
                     from .access_control import resolve_post_name
@@ -2402,7 +2410,13 @@ class BBSMenuUI:
                     if view_result == 'reply':
                         compose_to   = frm or 'All'
                         compose_subj = ('Re: ' + subj) if subj else 'Re: (no subject)'
-                        quote        = body_fixed
+                        # Quote the text as it reads (see the web
+                        # compose route): the stored CP437 bytes would
+                        # come back as Latin-1 letters in the editor.
+                        from ..web.render_msg import _decode_charset
+                        quote        = _decode_charset(
+                            body_fixed,
+                            chrs_by_id.get(m_list[last_sel][0], ''))
                     else:
                         compose_to   = 'All'
                         compose_subj = ''
@@ -2442,6 +2456,8 @@ class BBSMenuUI:
                                 body=body_out,
                                 tear_line=_tear,
                                 origin_line=_origin,
+                                chrs=_local_chrs(body_out, compose_subj,
+                                                 post_name, compose_to),
                                 direction='outbound',
                             )
                             _db2.session.add(em)
@@ -2814,14 +2830,33 @@ class BBSMenuUI:
                     area_obj = FileArea.query.get(area_id)
                     if area_obj:
                         disk_files = prescanned
+                        # Who it came from, as the database fallback below
+                        # shows it: the uploader, or a file echo's origin.
+                        # This listing used to guess 'FidoNet' for any file
+                        # with a description, so a caller's own terminal
+                        # upload was credited to FidoNet.
+                        names = [df['name'] for df in disk_files]
+                        source = {}
+                        if names:
+                            for t in (TicFile.query
+                                      .filter(TicFile.file_area_id == area_id,
+                                              TicFile.status == 'filed',
+                                              TicFile.filename.in_(names))):
+                                source[t.filename] = t.origin or t.from_address or 'FidoNet'
+                            for f, uname in (db.session.query(FileUpload, User.username)
+                                             .outerjoin(User, User.id == FileUpload.uploader_id)
+                                             .filter(FileUpload.file_area_id == area_id,
+                                                     FileUpload.filename.in_(names))
+                                             .order_by(FileUpload.id)):
+                                source[f.filename] = uname or '?'
                         for df in disk_files:
-                            full_desc = (df.get('description') or '').strip()
+                            full_desc = strip_ctrla(df.get('description') or '').strip()
                             f_list.append({
                                 'upload_id': None,
                                 'tic_id':    None,
                                 'name': df['name'],
                                 'size': df['size'],
-                                'who':  'FidoNet' if full_desc else 'sysop',
+                                'who':  source.get(df['name'], 'sysop'),
                                 'desc': full_desc.split('\n')[0][:60],
                                 'desc_full': full_desc,
                                 'path': os.path.join(area_obj.storage_path, df['name']),
@@ -2849,7 +2884,7 @@ class BBSMenuUI:
 
                     for f in uploads:
                         u = User.query.get(f.uploader_id or 0)
-                        full_d = (f.description or '').strip()
+                        full_d = strip_ctrla(f.description or '').strip()
                         f_list.append({
                             'upload_id': f.id,
                             'tic_id':    None,
@@ -2864,7 +2899,7 @@ class BBSMenuUI:
                             'area_id_for_web': None,
                         })
                     for t in tics:
-                        full_d = (t.description or '').strip()
+                        full_d = strip_ctrla(t.description or '').strip()
                         f_list.append({
                             'upload_id': t.file_upload_id,
                             'tic_id':    t.id,
@@ -3182,9 +3217,14 @@ class BBSMenuUI:
         text = partial(terminal_label, self.session)
 
         if not protos:
-            failure = text('terminal.transfer.batch_unavailable', 'lrzsz not installed - cannot batch download.')
+            if os.name == 'nt':
+                failure = text('terminal.transfer.batch_unavailable_windows',
+                               'No transfer protocols - cannot batch download ({hint}).',
+                               hint=_xfer_hint(self.session))
+            else:
+                failure = text('terminal.transfer.batch_unavailable', 'lrzsz not installed - cannot batch download.')
             await self.session.write(f"\r\n{FG['red']}{failure}{RESET}\r\n")
-            await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
+            await self.session.read_line(text('terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
 
         labels = {'zmodem': 'Z=ZMODEM', 'ymodem': 'Y=YMODEM', 'xmodem': 'X=XMODEM'}
@@ -3302,15 +3342,23 @@ class BBSMenuUI:
         # No lrzsz - web URL only
         if not protos:
             if web_url:
-                alternative = text('terminal.transfer.lrzsz_missing', 'lrzsz not installed. Web URL:')
+                if os.name == 'nt':
+                    alternative = text('terminal.transfer.web_alternative', 'No terminal transfer protocols. Web URL:')
+                else:
+                    alternative = text('terminal.transfer.lrzsz_missing', 'lrzsz not installed. Web URL:')
                 await self.session.write(
                     f"\r\n{FG['yel']}{alternative}{RESET}\r\n"
                     f"  {web_url}\r\n")
             else:
-                failure = text('terminal.transfer.no_alternative',
-                               'No transfer protocols (install lrzsz) and no web URL for this file.')
+                if os.name == 'nt':
+                    failure = text('terminal.transfer.no_alternative_windows',
+                                   'No transfer protocols ({hint}) and no web URL for this file.',
+                                   hint=_xfer_hint(self.session))
+                else:
+                    failure = text('terminal.transfer.no_alternative',
+                                   'No transfer protocols (install lrzsz) and no web URL for this file.')
                 await self.session.write(f"\r\n{FG['red']}{failure}{RESET}\r\n")
-            await self.session.read_line(('\r\n' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
+            await self.session.read_line('\r\n' + text('terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
 
         # File not on disk - fall back gracefully
@@ -3487,14 +3535,24 @@ class BBSMenuUI:
                 self.session, 'terminal.screen.unknown_protocol',
                 'Unknown protocol.') + '\r\n')
             return
-        description = (await self.session.read_line(terminal_label(
-            self.session, 'terminal.screen.description_optional_blank_to_skip_prompt',
-            'Description (optional, blank to skip):') + ' ') or '').strip()
+        xmodem_name = ''
+        if protocol == 'xmodem':
+            # XMODEM sends no file name; ask for the one to save as.
+            xmodem_name = secure_filename((await self.session.read_line(
+                text('terminal.transfer.xmodem_name', 'File name to save as: ')) or '').strip())
+            if not xmodem_name:
+                required = text('terminal.transfer.xmodem_name_required', 'A file name is needed for XMODEM.')
+                await self.session.write(f'\r\n{required}\r\n')
+                return
+        description = (await self.session.read_line(
+            text('terminal.screen.description_optional_blank_to_skip_prompt',
+                 'Description (optional, blank to skip):') + ' ') or '').strip()
         ready = text('terminal.transfer.ready_upload', 'Ready for {protocol} receive.\r\n'
                      "Begin your terminal's send now.", protocol=protocol.upper())
         await self.session.write(f'\r\n{ready}\r\n\r\n')
         await asyncio.sleep(1)
-        received = await recv_file(self.session, protocol)
+        received = (await recv_file(self.session, protocol, filename=xmodem_name)
+                    if xmodem_name else await recv_file(self.session, protocol))
         if not received:
             failure = text('terminal.transfer.upload_failed', '[Upload failed or no file received.]')
             await self.session.write(f'\r\n{failure}\r\n')
@@ -4937,16 +4995,23 @@ class BBSMenuUI:
 
         protocols = available_protocols()
         if not protocols:
-            await self.session.write(
-                '\r\n  ' + terminal_label(self.session, 'terminal.screen.no_file_transfer_protocol_available_on_this_server_sysop_needs_to_install_lrzsz', 'No file-transfer protocol available on this server (sysop needs to install lrzsz).') + '\r\n')
-            await self.session.read_line(('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...')))
+            if os.name == 'nt':
+                failure = terminal_label(self.session, 'terminal.transfer.no_protocol_windows',
+                                         'No file-transfer protocol available on this server ({hint}).',
+                                         hint=_xfer_hint(self.session))
+            else:
+                failure = terminal_label(
+                    self.session, 'terminal.screen.no_file_transfer_protocol_available_on_this_server_sysop_needs_to_install_lrzsz',
+                    'No file-transfer protocol available on this server (sysop needs to install lrzsz).')
+            await self.session.write(f'\r\n  {failure}\r\n')
+            await self.session.read_line('  ' + terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
             return
         safe_title = BBSMenuUI._sanitize_cp437(
             re.sub(r'[^A-Za-z0-9 _-]', '', title or 'book')).strip() or 'book'
         fd, path = tempfile.mkstemp(
             suffix='.txt', prefix=safe_title.replace(' ', '_') + '_')
         try:
-            with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            with open(fd, 'w', encoding='utf-8') as f:
                 f.write(content)
             starting = terminal_label(
                 self.session, 'terminal.member.books.download_start', 'Starting {protocol} download: {name}.txt',
@@ -5630,6 +5695,7 @@ async def _compose_echomail(self):
             body=body,
             tear_line=_tear,
             origin_line=_origin,
+            chrs=_local_chrs(body, subject, post_name, to_name),
             direction='outbound',
         )
         db.session.add(em)
@@ -6132,6 +6198,11 @@ BBSMenuUI.read_thread_v2 = _read_thread_v2
 # Phase 4: Sysop tools (admin users only)
 # ---------------------------------------------------------------------------
 
+def _xfer_hint(session):
+    from .xfer import MISSING_HINT
+    return terminal_label(session, 'terminal.transfer.windows_missing_hint', MISSING_HINT)
+
+
 def _session_is_ssh(session):
     """True if `session` is a real SSH connection (not telnet/rlogin/web).
 
@@ -6225,7 +6296,10 @@ async def _stock_sysop_menu(self):
     # for an SSH session, not just hidden/greyed out, so there's no key
     # that could ever dispatch to it from telnet -- see
     # _sysop_cfg_tool()'s own docstring for the second, defensive check.
-    if _session_is_ssh(self.session):
+    # Not on Windows: curses there draws through the Windows console API,
+    # which can't be carried to a remote caller, so the tool only runs in
+    # a console window on the server itself (see _sysop_cfg_tool()).
+    if _session_is_ssh(self.session) and os.name != 'nt':
         categories.append(('X', tr('terminal.sysop.menu.config', 'Config Tool (SSH)'), self.sysop_cfg_tool))
 
     # ANetDRAW (github.com/anetonline/ANetDRAW) is bundled -- see
@@ -6285,6 +6359,13 @@ async def _sysop_cfg_tool(self):
         await self.session.write(
             '\r\n' + terminal_label(self.session, 'terminal.screen.the_config_tool_is_only_available_over_ssh_not_telnet_for_security', 'The config tool is only available over SSH (not telnet), for security.') + '\r\n')
         await self.session.read_line(terminal_label(self.session, 'terminal.ui.press_enter_ellipsis', 'Press Enter...'))
+        return
+    if os.name == 'nt':
+        notice = tr('terminal.sysop.config_windows',
+                    'On Windows the config tool runs on the server itself: open '
+                    'a command prompt there and run anetbbs-cfg, or use the web admin.')
+        await self.session.write(f'\r\n{notice}\r\n')
+        await self.session.read_line(tr('terminal.ui.press_enter_ellipsis', 'Press Enter...'))
         return
 
     from flask import Flask
@@ -6688,7 +6769,15 @@ async def _sysop_echomail_areas(self, network_id, network_name):
         with _app().app_context():
             areas = (EchoArea.query.filter_by(network_id=network_id)
                      .order_by(EchoArea.tag).all())
-            return [(a.id, a.tag, a.is_active, a.is_subscribed, a.total_messages)
+            # Counted: EchoArea.total_messages only moves on network
+            # imports, never for local posts.
+            from sqlalchemy import func as _func
+            from anetbbs.models import db as _cdb, EchomailMessage as _CEM
+            counts = dict(
+                _cdb.session.query(_CEM.area_id, _func.count(_CEM.id))
+                .filter(_CEM.area_id.in_([a.id for a in areas]))
+                .group_by(_CEM.area_id).all()) if areas else {}
+            return [(a.id, a.tag, a.is_active, a.is_subscribed, counts.get(a.id, 0))
                     for a in areas]
 
     def render_row(idx, row, selected):
@@ -6938,27 +7027,10 @@ async def _sysop_games(self):
             f"\r\n{FG['red']}{tr('terminal.sysop.games.confirm_reset', 'Type DELETE to wipe the TW2002 universe: ')}{RESET}")
         if confirm != 'DELETE':
             return
-        import os as _os
-        from anetbbs.web.games_admin import _tw2_db_dir, _tw2_legacy_db_dir, _tw2_game_ini
-        with _app().app_context():
-            wiped = []
-            for d in (_tw2_db_dir(), _tw2_legacy_db_dir()):
-                if not _os.path.isdir(d):
-                    continue
-                for f in _os.listdir(d):
-                    if f.endswith(('.json', '.json.tmp')):
-                        try:
-                            _os.remove(_os.path.join(d, f))
-                            wiped.append(f)
-                        except OSError:
-                            pass
-            ini = _tw2_game_ini()
-            if _os.path.isfile(ini):
-                try:
-                    _os.remove(ini)
-                    wiped.append(ini)
-                except OSError:
-                    pass
+        from anetbbs.core.games_ops import reset_tw2_universe
+        app = _app()
+        with app.app_context():
+            wiped = reset_tw2_universe(app)
         await ui.session.write(
             f"\r\n{FG['grn']}{tr('terminal.sysop.games.reset_done', 'Universe reset -- {count} file(s) removed.', count=len(wiped))}{RESET}\r\n"
             if wiped else f"\r\n{FG['dim']}{tr('terminal.sysop.games.reset_empty', 'Nothing to reset.')}{RESET}\r\n")

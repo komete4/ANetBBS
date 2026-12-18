@@ -7,14 +7,13 @@ Auth model: the page itself uses @login_required. The WS endpoint upstream
 which returns 200 only for logged-in users. So an unauthenticated user
 can't even open the WebSocket, even if they know the URL.
 """
-import os
 
 from flask import Blueprint, render_template, current_app, request, abort
 from flask_login import login_required, current_user
 
 mrc_bp = Blueprint('mrc', __name__, url_prefix='/mrc')
 
-_RUNTIME = os.environ.get('ANETBBS_RUNTIME', 'systemd')
+from ..runtime import RUNTIME as _RUNTIME  # noqa: E402
 
 
 @mrc_bp.route('/auth-check')
@@ -26,6 +25,13 @@ def auth_check():
     if not getattr(current_user, 'is_authenticated', False):
         abort(401)
     return ('', 204)
+
+
+def _host_without_port(host):
+    """'bbs.example:5000' -> 'bbs.example'; '[::1]:5000' -> '[::1]'."""
+    if host.startswith('['):
+        return host.split(']', 1)[0] + ']'
+    return host.split(':', 1)[0]
 
 
 @mrc_bp.route('/')
@@ -58,8 +64,11 @@ def index():
         # Explicit public host configured (the documented docker-compose
         # pattern, direct-to-bridge, no nginx involved for this part).
         mrc_ws_host_override = f"{legacy_host}:{legacy_port}"
-    elif _RUNTIME == 'docker-single':
-        browser_host = request.host.split(':', 1)[0]
+    elif _RUNTIME in ('docker-single', 'windows'):
+        # No nginx in front (Windows serves the site itself): the browser
+        # connects to the bridge's own port, which checks the BBS login
+        # cookie itself.
+        browser_host = _host_without_port(request.host)
         mrc_ws_host_override = f"{browser_host}:{legacy_port}"
     else:
         # Behind nginx proxy (native install or docker-compose with its

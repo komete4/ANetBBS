@@ -4603,7 +4603,36 @@ DEFAULT_TRANSLATIONS['es'].update({
 
 # Remember the exact shipped values before replacing them. Existing databases
 # may already contain those rows, or a SysOp's own wording for the same keys.
-_ES_REVISED = {**_ES_WEB, **_ES_ADMIN, **_ES_ADMIN_AUX, **_ES_TERMINAL, **_ES_COMMON}
+_ES_REVISED = {
+    **_ES_WEB, **_ES_ADMIN, **_ES_ADMIN_AUX, **_ES_TERMINAL, **_ES_COMMON,
+    'admin.backups.restore_env_runtime_confirm': '¿Reemplazar el archivo .env activo por la copia del {date}? Después, reinicia {service}.',
+    'admin.control.psutil_freebsd_manual': 'como root desde el directorio de la versión, o instala el paquete manualmente con',
+    'admin.control.psutil_freebsd_restart': 'y después ejecuta',
+    'admin.control.psutil_freebsd_root': 'como root.',
+    'admin.control.psutil_freebsd_upgrade': 'Ejecuta',
+    'admin.control.psutil_missing': 'no está instalado.',
+    'admin.control.psutil_windows': 'Vuelve a ejecutar el instalador de ANetBBS para reparar la instalación.',
+    'admin.games.door_unavailable_windows': 'Este tipo de puerta aún no está disponible en Windows.',
+    'admin.games.dosemu_windows_warning': 'dosemu2 solo funciona en Linux. Para ejecutar una puerta DOS en Windows, elige el tipo DOS Door Game (DOSBox), que utiliza DOSBox-X.',
+    'admin.games.linux_only': '(solo Linux)',
+    'admin.games.native_door_windows_help': 'En Windows, la puerta recibe la conexión del usuario como un descriptor de socket real, igual que en Synchronet. DOOR32.SYS (tipo de comunicación 2 más el descriptor) funciona con cualquier puerta DOOR32 de 32 o 64 bits, use OpenDoors o no, por Telnet, SSH y la web. %h pasa ese mismo descriptor en la línea de comandos. CHAIN.TXT y BBSDEV.DRP también indican las dimensiones reales de la terminal.',
+    'admin.games.synchronet_windows_help': 'En Windows, estos juegos se ejecutan con Node.js, que se puede descargar desde el instalador de ANetBBS, o con jsexec.exe de Synchronet si se encuentra en {path} o en el directorio de ejecutables indicado abajo.',
+    'admin.runtime.anetbbs_service': 'el servicio ANetBBS',
+    'admin.settings.affected_services': '(y reiniciar los demás servicios afectados)',
+    'admin.upgrades.runtime_restart_help': '. El servicio web se reinicia durante la instalación. El registro volverá a estar disponible cuando se restablezca el servicio.',
+    'errors.500.web_service_log': 'el registro del servicio web',
+    'terminal.member.petscii.no_xmodem_windows': 'XMODEM no está disponible en este servidor ({hint}).',
+    'terminal.sysop.config_windows': 'En Windows, abre una consola en el servidor y ejecuta anetbbs-cfg, o usa la administración web.',
+    'terminal.transfer.batch_unavailable_windows': 'No hay protocolos para descargar por lotes ({hint}).',
+    'terminal.transfer.no_alternative_windows': 'No hay protocolos de transferencia ({hint}) ni enlace web para este archivo.',
+    'terminal.transfer.no_protocol_windows': 'El servidor no dispone de un protocolo de transferencia ({hint}).',
+    'terminal.transfer.web_alternative': 'No hay protocolos de transferencia para el terminal. Enlace web:',
+    'terminal.transfer.windows_missing_hint': 'falta sexyz.exe: vuelve a ejecutar el instalador de ANetBBS con la opción de transferencia de archivos, o usa la web o FTP',
+    'terminal.transfer.xmodem_name': 'Nombre con el que se guardará el archivo: ',
+    'terminal.transfer.xmodem_name_required': 'XMODEM necesita un nombre de archivo.',
+    'web.guide.chat_end': 'para usar el cliente IRC web). Debes iniciar sesión para usar el chat.',
+    'web.guide.chat_middle': 'en el menú de navegación (o entra en',
+}
 _SPANISH_STOCK_REFRESH = {
     key: DEFAULT_TRANSLATIONS['es'][key]
     for key, text in _ES_REVISED.items()

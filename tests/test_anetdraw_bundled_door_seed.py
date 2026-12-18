@@ -26,6 +26,7 @@ test_anetbbs_cfg_door_seed.py already uses for its own environment-
 dependent asset.
 """
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -51,24 +52,124 @@ def _fresh_app(db_path):
 
 
 class AnetdrawBinaryNameTests(unittest.TestCase):
+    def test_windows_picks_the_exe(self):
+        from anetbbs.web_app import _anetdraw_binary_name
+        with patch.object(os, 'name', 'nt'), patch('platform.machine', return_value='AMD64'):
+            self.assertEqual(_anetdraw_binary_name(), 'anetdraw-win64.exe')
+
+    def test_windows_skips_bundled_linux_only_native_doors(self):
+        from anetbbs.web_app import _bundled_door_runs_here
+        sims = {'game_type': 'door_native', 'executable_path': os.path.join('vendor', 'anetsims', 'anetsims')}
+        draw = {'game_type': 'door_native', 'executable_path': os.path.join('vendor', 'anetdraw', 'anetdraw-win64.exe')}
+        js = {'game_type': 'door_synchronet', 'synchronet_script_path': 'lord.js'}
+        with patch.object(os, 'name', 'nt'):
+            self.assertFalse(_bundled_door_runs_here(sims))
+            self.assertTrue(_bundled_door_runs_here(draw))
+            self.assertTrue(_bundled_door_runs_here(js))
+        with patch.object(os, 'name', 'posix'), patch.object(sys, 'platform', 'linux'):
+            self.assertTrue(_bundled_door_runs_here(sims))
+
+    def test_vendored_builds_are_all_v031(self):
+        for name in ('anetdraw-x64', 'anetdraw-arm64', 'anetdraw-win64.exe',
+                     'anetdraw-freebsd-x64'):
+            path = REPO_ROOT / 'vendor' / 'games' / 'anetdraw' / name
+            if not path.is_file():
+                self.skipTest('vendor/ not present (Docker CI image)')
+            self.assertIn(b'v0.3.1', path.read_bytes(), name)
+
     def test_aarch64_picks_arm64_binary(self):
         from anetbbs.web_app import _anetdraw_binary_name
-        with patch('platform.machine', return_value='aarch64'):
+        with patch.object(os, 'name', 'posix'), patch.object(sys, 'platform', 'linux'), \
+                patch('platform.machine', return_value='aarch64'):
             self.assertEqual(_anetdraw_binary_name(), 'anetdraw-arm64')
 
     def test_arm64_alias_also_picks_arm64_binary(self):
         from anetbbs.web_app import _anetdraw_binary_name
-        with patch('platform.machine', return_value='arm64'):
+        with patch.object(os, 'name', 'posix'), patch.object(sys, 'platform', 'linux'), \
+                patch('platform.machine', return_value='arm64'):
             self.assertEqual(_anetdraw_binary_name(), 'anetdraw-arm64')
 
     def test_x86_64_picks_x64_binary(self):
         from anetbbs.web_app import _anetdraw_binary_name
-        with patch('platform.machine', return_value='x86_64'):
+        with patch.object(os, 'name', 'posix'), patch.object(sys, 'platform', 'linux'), \
+                patch('platform.machine', return_value='x86_64'):
             self.assertEqual(_anetdraw_binary_name(), 'anetdraw-x64')
+
+    def test_windows_bundle_leaves_out_every_non_windows_build(self):
+        # tools/windows/build-windows.ps1 copies the tree into the Windows
+        # bundle; the Linux and FreeBSD ANetDRAW builds must not ride along.
+        script = REPO_ROOT / 'tools' / 'windows' / 'build-windows.ps1'
+        draw = REPO_ROOT / 'vendor' / 'games' / 'anetdraw'
+        if not script.is_file() or not draw.is_dir():
+            self.skipTest('tools/ or vendor/ not present (Docker CI image)')
+        excluded = set()
+        for line in script.read_text(encoding='utf-8').splitlines():
+            if line.startswith('$exclude += @('):
+                excluded.update(re.findall(r"'([^']+)'", line))
+        others = sorted(p.name for p in draw.iterdir()
+                        if p.is_file() and not p.name.endswith('.exe'))
+        self.assertTrue(others)
+        self.assertEqual([n for n in others if n not in excluded], [])
+
+    def test_freebsd_amd64_picks_the_native_freebsd_build(self):
+        from anetbbs.web_app import _anetdraw_binary_name
+        with patch.object(os, 'name', 'posix'), patch.object(sys, 'platform', 'freebsd15'), \
+                patch('platform.machine', return_value='amd64'):
+            self.assertEqual(_anetdraw_binary_name(), 'anetdraw-freebsd-x64')
+
+    def test_freebsd_without_a_build_names_no_shipped_file(self):
+        # FreeBSD arm64 has no build yet: the name must not fall back to
+        # the Linux arm64 program, so the must_exist check skips the door.
+        from anetbbs.web_app import _anetdraw_binary_name
+        with patch.object(os, 'name', 'posix'), patch.object(sys, 'platform', 'freebsd15'), \
+                patch('platform.machine', return_value='arm64'):
+            name = _anetdraw_binary_name()
+        self.assertNotIn(name, ('anetdraw-arm64', 'anetdraw-x64'))
+        self.assertFalse((REPO_ROOT / 'vendor' / 'games' / 'anetdraw' / name).exists())
+
+    def test_freebsd_skips_bundled_doors_built_for_linux(self):
+        from anetbbs.web_app import _bundled_door_runs_here
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+
+        def prog(name, data):
+            path = os.path.join(tmp.name, name)
+            with open(path, 'wb') as f:
+                f.write(data)
+            return {'game_type': 'door_native', 'executable_path': path}
+
+        elf = b'\x7fELF\x02\x01\x01'
+        linux_sysv = prog('anetsims', elf + b'\x00' + b'\x00' * 12)     # ELFOSABI_NONE
+        linux_gnu = prog('anetdraw-x64', elf + b'\x03' + b'\x00' * 12)  # ELFOSABI_GNU
+        freebsd = prog('anetdraw-freebsd-x64', elf + b'\x09' + b'\x00' * 12)
+        script = prog('anetbbs-cfg', b'#!/usr/bin/env python3\n')
+        missing = {'game_type': 'door_native', 'executable_path': os.path.join(tmp.name, 'nope')}
+        js = {'game_type': 'door_synchronet', 'synchronet_script_path': 'lord.js'}
+        with patch.object(os, 'name', 'posix'), patch.object(sys, 'platform', 'freebsd15'):
+            self.assertFalse(_bundled_door_runs_here(linux_sysv))
+            self.assertFalse(_bundled_door_runs_here(linux_gnu))
+            self.assertTrue(_bundled_door_runs_here(freebsd))
+            self.assertTrue(_bundled_door_runs_here(script))
+            self.assertTrue(_bundled_door_runs_here(missing))
+            self.assertTrue(_bundled_door_runs_here(js))
+        with patch.object(os, 'name', 'posix'), patch.object(sys, 'platform', 'linux'):
+            self.assertTrue(_bundled_door_runs_here(linux_sysv))
+            self.assertTrue(_bundled_door_runs_here(linux_gnu))
+
+    def test_vendored_freebsd_build_is_a_freebsd_x86_64_program(self):
+        path = REPO_ROOT / 'vendor' / 'games' / 'anetdraw' / 'anetdraw-freebsd-x64'
+        if not path.is_file():
+            self.skipTest('vendor/ not present (Docker CI image)')
+        with open(path, 'rb') as f:
+            header = f.read(20)
+        self.assertEqual(header[:4], b'\x7fELF')
+        self.assertEqual(header[7], 9)      # EI_OSABI: ELFOSABI_FREEBSD
+        self.assertEqual(header[18], 0x3e)  # e_machine: EM_X86_64
 
     def test_unrecognized_machine_falls_back_to_x64(self):
         from anetbbs.web_app import _anetdraw_binary_name
-        with patch('platform.machine', return_value='riscv64'):
+        with patch.object(os, 'name', 'posix'), patch.object(sys, 'platform', 'linux'), \
+                patch('platform.machine', return_value='riscv64'):
             self.assertEqual(_anetdraw_binary_name(), 'anetdraw-x64')
 
 
@@ -88,7 +189,10 @@ class AnetdrawBundledDoorSeedTests(unittest.TestCase):
         cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = cls._orig_db_uri
 
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
+        # ignore_cleanup_errors: on Windows the app's background workers can
+        # still hold the test database open, and Windows won't delete an
+        # open file. The folder is in the temp area either way.
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(self._tmp.cleanup)
 
     def test_seeded_row_has_correct_door_native_config(self):

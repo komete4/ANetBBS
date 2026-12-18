@@ -9,7 +9,8 @@
 
 <p class="text-muted">
   {{ t('admin.settings.editable_settings_persist_to', 'Editable settings persist to') }} <code>{{ config_info.ENV_FILE }}</code>{{ t('admin.settings.changes_marked', '. Changes\n  marked') }} <span class="badge bg-warning text-dark">{{ t('admin.settings.restart', 'restart') }}</span> {{ t('admin.settings.require', 'require') }}
-  <code>sudo systemctl restart anetbbs.service</code>
+  <code>{{ restart_cmd('anetbbs') }}</code>
+  {{ t('admin.settings.affected_services', '(and restarting the other affected services)') }}
   {{ t('admin.settings.to_take_effect', 'to take effect.') }}
 </p>
 

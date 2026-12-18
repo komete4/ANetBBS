@@ -1881,9 +1881,8 @@ class UserActivity(db.Model):
 class RegistrationAttempt(db.Model):
     """Tracks signup attempts by IP for rate-limiting purposes.
 
-    A new row is written for every POST to the registration page (success or
-    failure). The auth code uses a window query (last N minutes) to throttle
-    repeat attempts from the same IP."""
+    Web submissions and terminal signups share the same sliding window.
+    The row is reserved before validation and marked successful with account creation."""
     __tablename__ = 'registration_attempts'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -2942,38 +2941,6 @@ class SharedFileLink(db.Model):
                 (self.download_count or 0) >= self.max_downloads:
             return False
         return True
-
-
-class MrcIrcBridge(db.Model):
-    """Bidirectional MRC ↔ IRC relay configuration.
-
-    A bridge connects an MRC room to an IRC server+channel; messages flow
-    both ways with sender-name prefixing so participants on each side can
-    tell who said what."""
-    __tablename__ = 'mrc_irc_bridges'
-
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(120), nullable=False)
-    mrc_room = db.Column(db.String(80), nullable=False)
-    mrc_handle = db.Column(db.String(40), default='ircbridge')
-    mrc_ws_url = db.Column(db.String(255))            # ws://host/ws
-    irc_server = db.Column(db.String(120), nullable=False)
-    irc_port = db.Column(db.Integer, default=6667)
-    irc_use_ssl = db.Column(db.Boolean, default=False)
-    irc_nick = db.Column(db.String(40), default='ANETBridge')
-    irc_channel = db.Column(db.String(80), nullable=False)
-    irc_channel_key = db.Column(db.String(80))
-    sasl_user = db.Column(db.String(80))
-    sasl_pass = db.Column(db.String(120))
-    is_active = db.Column(db.Boolean, default=False)
-    last_started_at = db.Column(db.DateTime)
-    last_error = db.Column(db.Text)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow,
-                           onupdate=datetime.utcnow)
-
-    def __repr__(self):
-        return f'<MrcIrcBridge {self.name}: {self.mrc_room} <-> {self.irc_channel}>'
 
 
 class AnsiArt(db.Model):

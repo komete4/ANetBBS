@@ -9,7 +9,7 @@
     <p>{{ t('errors.500.body', 'Something went wrong on our end. The error has been logged.') }}</p>
     <p class="small text-muted">
         {{ t('errors.500.help', 'If this keeps happening, the sysop can find the traceback in') }}
-        <code>logs/anetbbs.log</code> {{ t('errors.or', 'or') }} <code>journalctl -u anetbbs-web</code>.
+        <code>logs/anetbbs.log</code> {{ t('errors.or', 'or') }} {{ t('errors.500.web_service_log', "the web service's own log") }}.
     </p>
     <p>
         <a href="{{ url_for('main.index') }}" class="btn btn-primary">

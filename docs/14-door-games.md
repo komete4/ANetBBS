@@ -236,7 +236,7 @@ Reference: `wiki.synchro.net/ref:xtrn` and `xtrn.cnf` REPLACEMENT KEYWORDS.
 | `%c`  | Connection description (`TELNET`)                                  |
 | `%d`  | Baud rate (always `0` — local connection)                          |
 | `%e`  | Node number (synonym of `%n`)                                      |
-| `%f`  | Full path to the drop file the BBS just wrote                      |
+| `%f`  | Full path to the drop file the BBS just wrote (for a DOS door under DOSBox, its DOS path on `E:`, such as `E:\DOOR.SYS`) |
 | `%g`  | SSH session active flag (always `0` — not modelled, same as `%h`/`%y`/`%z` below) |
 | `%h`  | Socket handle (always `0` — we use a PTY, not a real socket)       |
 | `%i`  | Caller's IP address                                                |
@@ -256,6 +256,14 @@ Reference: `wiki.synchro.net/ref:xtrn` and `xtrn.cnf` REPLACEMENT KEYWORDS.
 | `%z`  | Time of day (blank)                                                |
 | `%!`  | Synchronet exec dir                                                |
 | `%%`  | A literal `%`                                                      |
+
+**Space or no space after a switch.** Door kits disagree on how they
+read a switch with a value. OpenDoors doors need a space (`-D %f`);
+others need none and print their usage screen if given one: BBS
+Wordle's DOS build wants `-D%f` (it becomes `-DE:\DOOR.SYS`). If a door
+shows only a black screen or exits straight away, try the other form;
+for a DOS door, check its own screen in the DOSBox log or run it once
+with `-L` (local mode) from DOSBox to read what it says.
 
 ### Mystic `%`-codes
 
@@ -430,7 +438,10 @@ Linux binaries **do ship inside ANetBBS's own release tarball**
 first boot, active by default, the same way `anetsims` already is —
 `_anetdraw_binary_name()` in `web_app.py` picks the right binary for
 whatever the install is actually running on (x86-64 live server, or an
-aarch64 Raspberry Pi) with no sysop action needed. Just open `/games/`
+aarch64 Raspberry Pi) with no sysop action needed. FreeBSD amd64 gets
+its own native build, `anetdraw-freebsd-x64`; there is no FreeBSD
+arm64 build yet. ANetSIMS ships only as a Linux program, so it is not
+added on FreeBSD (or Windows). Just open `/games/`
 → **ANetDRAW** to draw — text/font/line/box/fill/shading tools, mouse
 support, TheDraw fonts, block ops, image import, ZMODEM, a gallery and
 a live shared wall.

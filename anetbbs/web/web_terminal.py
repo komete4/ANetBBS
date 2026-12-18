@@ -24,12 +24,12 @@ import socket
 import ssl as ssl_module
 import threading
 
-from flask import Blueprint, render_template, request, session, current_app, abort
+from flask import Blueprint, render_template, request, current_app, abort, session
 from flask_login import login_required, current_user
 from flask_socketio import emit
 
 from ..core.net_safety import resolve_safe_destination as _resolve_safe_destination_impl
-from ..core.web_terminal_policy import web_terminal_mode, local_destination
+from ..web_terminal_policy import web_terminal_mode, local_destination
 from ..features.i18n import translate as _t
 from .telnet_client import TelnetNegotiator, escape_iac
 

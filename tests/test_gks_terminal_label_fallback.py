@@ -1,4 +1,4 @@
-"""Pure presentation fallbacks; no application factory, database or listener."""
+"""Terminal presentation fallbacks with lightweight registration admission."""
 from types import SimpleNamespace
 import asyncio
 import inspect
@@ -145,13 +145,15 @@ class NativeSessionLabelDefaultsTests(unittest.TestCase):
 
 
 class BorrowedSessionRegistrationTests(unittest.TestCase):
-    """The real method still accepts an adapter with only its original I/O.
+    """Registration still translates messages for lightly initialized sessions.
 
-    The config provider is a small stub; no factory/SQLite/listener is started.
-    Upstream's unchanged integration tests exercise the normal provider too.
+    Use the real shared admission with an in-memory table and no listeners.
     """
 
     def run_gate(self, config, *, native=False):
+        from flask import Flask
+        from anetbbs.models import RegistrationAttempt, db
+
         session = object.__new__(BBSSession) if native else SimpleNamespace()
         session.write = AsyncMock()
         session.read_line = AsyncMock(return_value='wrong')
@@ -163,7 +165,16 @@ class BorrowedSessionRegistrationTests(unittest.TestCase):
             session._prompt_catalogue = ('es', {
                 'terminal.registration.closed': 'Conexión cerrada…',
             })
-        provider = SimpleNamespace(_app=lambda: SimpleNamespace(config=config))
+        else:
+            session._client_ip = lambda: None
+
+        app = Flask(__name__)
+        app.config.update(SQLALCHEMY_DATABASE_URI='sqlite:///:memory:', **config)
+        db.init_app(app)
+        with app.app_context():
+            RegistrationAttempt.__table__.create(db.engine)
+            self.addCleanup(db.engine.dispose)
+        provider = SimpleNamespace(_app=lambda: app)
         with patch.dict(sys.modules, {'anetbbs.features.bbs_ui': provider}):
             result = asyncio.run(BBSSession.handle_registration(session))
         self.assertIs(result, False)

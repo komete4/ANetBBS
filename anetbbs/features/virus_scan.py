@@ -2,11 +2,11 @@
 """
 ClamAV scan results and the publication policy for uploads.
 
-CLAMSCAN_PATH defaults to 'clamscan' on PATH. A missing, disabled or
-failed scanner produces an unchecked result, never a clean result.
-Callers decide whether to reject or retain that upload privately. The
-publication helper can require a completed clean scan. The application's
-FILE_SCAN_REQUIRE_CLEAN opt-in defaults to false; the GKS profile enables it.
+CLAMSCAN_PATH defaults to 'clamscan' on PATH. On Windows without an explicit
+path, use the bundled ClamAV once its signatures are available, or Microsoft
+Defender's command-line scanner. An explicitly empty path disables scanning.
+A missing, disabled or failed scanner produces an unchecked result. The
+publication policy can require a completed clean scan with FILE_SCAN_REQUIRE_CLEAN.
 
 Usage:
     from anetbbs.features.virus_scan import scan_path
@@ -69,6 +69,70 @@ def scan_result_allows_publish(result, *, require_clean=True):
     return True
 
 
+def _defender_path():
+    """MpCmdRun.exe: the current platform copy, else the one Windows ships."""
+    import glob
+    base = os.path.join(os.environ.get('ProgramData', r'C:\ProgramData'),
+                        'Microsoft', 'Windows Defender', 'Platform')
+    found = glob.glob(os.path.join(base, 'CurrentVersion', 'MpCmdRun.exe')) \
+        or sorted(glob.glob(os.path.join(base, '*', 'MpCmdRun.exe')))
+    if found:
+        return found[-1]
+    fallback = os.path.join(os.environ.get('ProgramFiles', r'C:\Program Files'),
+                            'Windows Defender', 'MpCmdRun.exe')
+    return fallback if os.path.isfile(fallback) else None
+
+
+def _bundled_clamav(root=None):
+    """(clamscan.exe, signature folder) of the ClamAV Windows Setup installed,
+    once freshclam has downloaded its main signatures; else None."""
+    # os.path, not pathlib: tests fake Windows by setting os.name.
+    root = str(root) if root else os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))))
+    exe = os.path.join(root, 'clamav', 'clamscan.exe')
+    db = os.path.join(root, 'data', 'clamav', 'db')
+    if os.path.isfile(exe) and any(os.path.isfile(os.path.join(db, f'main.{ext}'))
+                                   for ext in ('cvd', 'cld')):
+        return exe, db
+    return None
+
+
+def _scanner_timeout_errors():
+    # Eventlet can raise the original stdlib timeout class even after patching.
+    patcher = sys.modules.get('eventlet.patcher')
+    if patcher is None:
+        return (subprocess.TimeoutExpired,)
+    return (subprocess.TimeoutExpired, patcher.original('subprocess').TimeoutExpired)
+
+
+def _scan_defender(scanner, filepath, timeout):
+    # -DisableRemediation: report only; ANetBBS rejects or quarantines the
+    # file itself, the same as with clamscan. Exit 0 = clean, 2 = threat.
+    try:
+        proc = subprocess.run(
+            [scanner, '-Scan', '-ScanType', '3', '-File', os.path.abspath(filepath),
+             '-DisableRemediation'],
+            capture_output=True, text=True, timeout=timeout, check=False,
+            encoding='utf-8', errors='replace')
+    except _scanner_timeout_errors():
+        logger.warning('Defender scan timed out on %s', filepath)
+        return ScanResult(False, '', 'scan timed out', True)
+    except OSError as exc:
+        logger.warning('Defender scan failed: %s', exc)
+        return ScanResult(False, '', f'scanner error: {exc}', True)
+    if proc.returncode == 0:
+        return ScanResult(False, '', 'clean', True)
+    if proc.returncode == 2:
+        sig = ''
+        for line in (proc.stdout or '').splitlines():
+            key, sep, value = line.partition(':')
+            if sep and key.strip() == 'Threat':
+                sig = value.strip()
+                break
+        return ScanResult(True, sig, f'infected: {sig}', True)
+    return ScanResult(False, '', f'Defender returned {proc.returncode}', True)
+
+
 def scan_path(filepath, timeout=None, *, enabled=True):
     """Scan a file with the system clamscan (or whatever CLAMSCAN_PATH points to).
 
@@ -94,27 +158,33 @@ def scan_path(filepath, timeout=None, *, enabled=True):
         except Exception:
             timeout = 60
 
-    scanner = os.environ.get('CLAMSCAN_PATH', 'clamscan').strip()
-    if not enabled or not scanner:
+    configured_scanner = os.environ.get('CLAMSCAN_PATH')
+    scanner = configured_scanner.strip() if configured_scanner is not None else None
+    if not enabled or scanner == '':
         return ScanResult(False, '', 'scan disabled', False)
     if not os.path.isfile(filepath):
         return ScanResult(False, '', 'file not found', True)
+    extra = []
+    if not scanner and os.name == 'nt':
+        bundled = _bundled_clamav()
+        if bundled:
+            scanner, db = bundled
+            extra = [f'--database={db}']
+        else:
+            defender = _defender_path()
+            if defender:
+                return _scan_defender(defender, filepath, timeout)
+    scanner = scanner or 'clamscan'
 
-    # Eventlet's subprocess.run can raise the original stdlib timeout
-    # class even though monkey_patch replaced the module's exported class.
-    timeout_errors = (subprocess.TimeoutExpired,)
-    patcher = sys.modules.get('eventlet.patcher')
-    if patcher is not None:
-        timeout_errors += (patcher.original('subprocess').TimeoutExpired,)
     try:
         proc = subprocess.run(
             [scanner, '--no-summary', '--infected', '--stdout',
-             '--alert-exceeds-max=yes', '--alert-encrypted=yes', filepath],
+             '--alert-exceeds-max=yes', '--alert-encrypted=yes', *extra, filepath],
             capture_output=True, text=True, timeout=timeout, check=False)
     except FileNotFoundError:
         return ScanResult(False, '', 'scanner not installed',
                           scanner_available=False)
-    except timeout_errors:
+    except _scanner_timeout_errors():
         logger.warning('clamscan timed out on %s', filepath)
         return ScanResult(False, '', 'scan timed out', True)
     except OSError as exc:
@@ -142,5 +212,13 @@ def scan_path(filepath, timeout=None, *, enabled=True):
         if sig.startswith(('Heuristics.Limits.Exceeded', 'Heuristics.Encrypted')):
             return ScanResult(False, sig, 'scan incomplete: ' + sig, True)
         return ScanResult(True, sig, f'infected: {sig}', True)
+    if extra and os.name == 'nt':
+        # The bundled ClamAV couldn't scan it. Defender blocks every program
+        # from opening a file it holds infected (Windows error 225), so
+        # clamscan fails on exactly the uploads that matter: let Defender,
+        # which can scan them, decide.
+        defender = _defender_path()
+        if defender:
+            return _scan_defender(defender, filepath, timeout)
     return ScanResult(False, '',
                       f'clamscan returned {proc.returncode}', True)

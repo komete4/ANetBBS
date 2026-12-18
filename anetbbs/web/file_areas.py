@@ -13,7 +13,6 @@ Routes:
     /file-areas/<id>/<filename>     stream-download a file
     /file-areas/<id>/upload         POST file (where permission allows)
 """
-import fcntl
 import io
 import json
 import os
@@ -31,12 +30,14 @@ from flask_login import login_required, current_user
 
 from ..models import db, FileArea, TicFile, SharedFileLink, UserActivity, FileUpload, User
 from ..features.archive_meta import extract_archive_description
+from ..features.file_lock import lock_exclusive, unlock
 from ..features.access_control import evaluate_access
 from ..features.rate_limit import rate_limit, _user_or_ip
 from ..features.i18n import translate
 from ..features.file_ingest import (authorize_upload, submit_upload, UploadError,
     private_upload_path, withdraw_upload, _publication_lock, _target_directory)
 from .list_pagination import ListPagination
+from ..core.text_safety import strip_ctrla
 
 
 _IMAGE_EXTS = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp'}
@@ -153,7 +154,7 @@ def _read_json_sidecar(path):
 
 def _update_json_sidecar(path, mutate):
     """Read-modify-write a JSON sidecar cache file under an exclusive
-    OS file lock (fcntl.flock).
+    OS file lock (features.file_lock: flock on Linux, msvcrt on Windows).
 
     Real gap found in a security/performance audit: every *_cache
     helper below used to be a bare load-then-save pair, called with
@@ -209,7 +210,7 @@ def _update_json_sidecar(path, mutate):
     except OSError:
         return {}
     try:
-        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        lock_exclusive(lock_fd)
         try:
             data = {}
             if os.path.isfile(path):
@@ -226,7 +227,7 @@ def _update_json_sidecar(path, mutate):
                 json.dump(new_data, fh)
             return new_data
         finally:
-            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+            unlock(lock_fd)
     except OSError:
         return {}
     finally:
@@ -552,6 +553,9 @@ def _scan_area_unlocked(area, publish=None, strict=False, deferred_errors=None,
                          and cached.get('size') == st.st_size)
                 if not description and valid:
                     description = cached.get('description', '') or ''
+                # Descriptions cached (or TIC-filed) before Ctrl-A codes
+                # were stripped at extraction still carry them.
+                description = strip_ctrla(description)
                 row = {'name': name, 'size': st.st_size,
                        'mtime': datetime.datetime.fromtimestamp(st.st_mtime),
                        'description': description, 'is_image': _is_image(name)}
@@ -590,6 +594,7 @@ def _extract_missing_descriptions(area, missing, deferred_errors=None):
                 else:
                     deferred_errors.append(('Description extraction failed: ' + full,
                                             sys.exc_info()))
+        description = strip_ctrla(description)
         row['description'] = description
         updates[row['name']] = {'mtime': int(st.st_mtime), 'size': st.st_size,
                                 'description': description}

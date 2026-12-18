@@ -175,31 +175,24 @@ class MRCProtocol:
 
     @classmethod
     def create_server_command(cls, user: str, bbs: str, room: str, command: str, to_room: str = None) -> str:
-        # Per the actual official MRC protocol spec (bbswiki.
-        # bottomlessabyss.net MRCDoc:MRC_Protocol, obtained directly --
-        # not inferred from any one client's source): most "Client
-        # session context" commands (MOTD, WHOON, LIST, USERS, etc.)
-        # use a POPULATED toRoom, e.g. MOTD's documented template is
-        # literally "user~bbs~room~SERVER~msgext~room~MOTD~". Only
-        # IDENTIFY/REGISTER/UPDATE ("MRC Trust" verbs) are documented
-        # with an empty toRoom ("user~bbs~room~SERVER~msgext~~IDENTIFY
-        # password~"). An earlier revision of this function emptied
-        # toRoom for EVERY command, reasoning from one reference
-        # client's (uMRC) sendCmdPacket helper hardcoding it empty
-        # unconditionally -- that client's own shortcut, not the spec.
+        # toRoom is left empty for every command, matching uMRC's
+        # sendCmdPacket (umrc-client/main.c), which builds every
+        # command as createPacket(user, site, room, "SERVER", "", "",
+        # cmd). The protocol document's templates show toRoom set to
+        # the room for most commands; the hub accepts both forms, and
+        # uMRC is the most widely deployed client, so its form is used.
+        # A caller can still pass to_room explicitly.
         room = cls.norm_room(room)
-        if to_room is None:
-            stripped = command.strip()
-            cmd_word = stripped.upper().split()[0] if stripped else ''
-            to_room = '' if cmd_word in ('IDENTIFY', 'REGISTER', 'UPDATE') else room
         to_room = cls.norm_room(to_room) if to_room else ''
         return cls.create_packet(user, bbs, room, 'SERVER', '', to_room, command)
 
     @classmethod
     def create_iamhere(cls, user: str, bbs: str, room: str, extension: str = '') -> str:
+        # Same form as uMRC: "IAMHERE" on connect, "IAMHERE:ACTIVE" or
+        # "IAMHERE:AWAY" each minute, toRoom empty.
         room = cls.norm_room(room)
         cmd = f"IAMHERE:{extension}" if extension else "IAMHERE"
-        return cls.create_packet(user, bbs, room, 'SERVER', '', room, cmd)
+        return cls.create_packet(user, bbs, room, 'SERVER', '', '', cmd)
 
     @classmethod
     def create_imalive(cls, bbs: str, pid: str = '0', msg_ext: str = '', bbsname: str = '') -> str:
@@ -208,28 +201,27 @@ class MRCProtocol:
 
     @classmethod
     def create_newroom(cls, user: str, bbs: str, old_room: str, new_room: str) -> str:
+        # uMRC: "NEWROOM::room" on first join, "NEWROOM:old:new" on a
+        # room change, fromRoom = the room being left, toRoom empty.
         oldr = cls.norm_room(old_room)
         newr = cls.norm_room(new_room) or 'lobby'
         cmd = f"NEWROOM:{oldr}:{newr}"
-        if not oldr:
-            return cls.create_packet(user, bbs, '', 'SERVER', '', '', cmd)
-        return cls.create_packet(user, bbs, oldr, 'SERVER', '', oldr, cmd)
+        return cls.create_packet(user, bbs, oldr, 'SERVER', '', '', cmd)
 
     @classmethod
     def create_logoff(cls, user: str, bbs: str, room: str) -> str:
-        # Per the official MRC protocol spec (bbswiki.bottomlessabyss.net
-        # MRCDoc:MRC_Protocol): LOGOFF's documented template is
-        # "user~bbs~room~SERVER~msgext~room~LOGOFF~" -- BOTH fromRoom
-        # and toRoom populated with the room name. Two earlier revisions
-        # of this function tried emptying toRoom-only (matching uMRC's
-        # own LOGOFF call) and then both fields (matching Synchronet's
-        # JS connector) while chasing a live "must /identify every
-        # time" report -- neither actually matches the real spec, which
-        # is authoritative over any one client's own implementation
-        # choices. This restores the originally-correct, spec-matching
-        # format.
+        # uMRC's exact packet (umrc-client/main.c, the /quit command):
+        # "user~bbs~room~SERVER~~~LOGOFF~" -- fromRoom is the room,
+        # toRoom is empty. The spec's template fills toRoom too, and a
+        # live capture once showed the hub asking that handle to IDENTIFY
+        # right after a spec-format LOGOFF. uMRC's format had never been
+        # checked against the real hub. Sending is still opt-in
+        # (mrc_send_logoff_on_leave) until a live leave-and-rejoin
+        # confirms MRC Trust survives it. Trust is keyed on handle + BBS
+        # name + BBS IP, so a BBS name change also asks for IDENTIFY;
+        # rule that out when testing.
         room = cls.norm_room(room)
-        return cls.create_packet(user, bbs, room, 'SERVER', '', room, 'LOGOFF')
+        return cls.create_packet(user, bbs, room, 'SERVER', '', '', 'LOGOFF')
 
     # Found missing in a follow-up audit: validate_handle() had no
     # length cap at all, and any anonymous client (unregistered/casual

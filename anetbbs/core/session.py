@@ -2007,7 +2007,25 @@ class BBSSession:
         """Anti-bot challenge — port scanners just connect and dump bytes.
         Real users press a key. Require ESC (0x1b) or '*' twice within a
         short window before continuing. Returns True if the user passed,
-        False on timeout / wrong input."""
+        False on timeout / wrong input. Logs one line either way, so a
+        sysop can tell scanners and monitors from callers."""
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        passed, why = await self._bot_gate_wait()
+        peer = None
+        try:
+            peer = self.writer.get_extra_info('peername')
+            if isinstance(peer, tuple):
+                peer = f'{peer[0]}:{peer[1]}'
+        except Exception:
+            pass
+        logger.info('bot gate %s for %s after %.1fs (%s)',
+                    'passed' if passed else 'failed', peer or 'unknown peer',
+                    loop.time() - started, why)
+        return passed
+
+    async def _bot_gate_wait(self):
+        """_bot_gate's challenge: (passed, why)."""
         try:
             from os import environ as _env
             timeout = int(_env.get('BOT_GATE_TIMEOUT', 30))
@@ -2032,9 +2050,9 @@ class BBSSession:
                     raw = await asyncio.wait_for(
                         self.read_raw(1), timeout=timeout)
                 except asyncio.TimeoutError:
-                    return False
+                    return False, f'no key in {timeout}s'
                 except CarrierLost:
-                    return False
+                    return False, 'caller hung up'
                 if not raw:
                     # A byte WAS received but was fully consumed as
                     # telnet negotiation -- keep waiting for a real
@@ -2044,11 +2062,11 @@ class BBSSession:
                     seen += 1
                     if seen >= 2:
                         await self.write("\r\n")
-                        return True
-            return False
-        except Exception:
+                        return True, 'keys pressed'
+            return False, 'no ESC or * in the first 64 bytes'
+        except Exception as exc:
             # Failsafe — don't lock real users out if anything goes wrong.
-            return True
+            return True, f'gate error, let through: {exc!r}'
 
     async def _play_screen_animation(self, marker):
         """Play one '@ANIMSTART@<frame>@FRAME@<frame>@...@ANIMEND@' block
@@ -2079,6 +2097,7 @@ class BBSSession:
         up = up_text.encode('latin-1')
         try:
             for frame in frames:
+                self._raise_if_peer_gone()
                 self.writer.write(up)
                 self.writer.write(frame.encode('latin-1'))
                 await self._drain_protected()
@@ -2287,6 +2306,12 @@ class BBSSession:
                         _chunk = max(1, int(_bps_sec / 20))
                         _delay = _chunk / _bps_sec
                         for _i in range(0, len(data), _chunk):
+                            # A caller (often a monitoring probe) that
+                            # hung up mid-screen: stop, rather than write
+                            # 20 chunks a second into a lost connection,
+                            # each of which asyncio logs as
+                            # "socket.send() raised exception."
+                            self._raise_if_peer_gone()
                             self.writer.write(data[_i:_i + _chunk])
                             await self._drain_protected()
                             if _i + _chunk < len(data):
@@ -2719,22 +2744,58 @@ class BBSSession:
 
     async def handle_registration(self) -> bool:
         """Handle new user registration"""
-        import re as _re
-        from ..features.bbs_ui import _app as _bbs_app
-        _cfg = _bbs_app().config
-        if not _cfg.get('REGISTRATION_OPEN', True):
-            (await self.write(_terminal_label(self, 'terminal.registration.closed', '\r\nNew account registration is currently closed.\r\n')))
+        from .registration import (REGISTER_LIMIT_WINDOW_MINUTES, invite_matches,
+                                   reserve_registration_attempt)
+        from ..features.bbs_ui import _app
+        from ..web.auth import registration_denial
+
+        app = _app()
+        ip = self._client_ip()
+
+        def check_admission():
+            with app.app_context():
+                return registration_denial(ip)
+
+        denial = await asyncio.to_thread(check_admission)
+        if denial:
+            reason, message = denial
+            if reason == 'closed':
+                notice = _terminal_label(self, 'terminal.registration.closed', f'\r\n{message}\r\n')
+            else:
+                notice = '\r\n' + _terminal_label(self, f'auth.registration_{reason}', message) + '\r\n'
+            await self.write(notice)
             return False
-        if _cfg.get('REGISTRATION_REQUIRE_VERIFIED_EMAIL'):
-            (await self.write(_terminal_label(self, 'terminal.registration.web_required', '\r\nPlease register on the BBS website to verify your email.\r\n')))
+        if app.config.get('REGISTRATION_REQUIRE_VERIFIED_EMAIL'):
+            await self.write(_terminal_label(self, 'terminal.registration.web_required',
+                                             '\r\nPlease register on the BBS website to verify your email.\r\n'))
             return False
-        _invite_code = _cfg.get('REGISTRATION_INVITE_CODE', '')
-        if _invite_code:
-            entered = (await self.read_line(_terminal_label(self, 'terminal.registration.invite', 'Invite code: ')))
-            if (entered or '') != _invite_code:
-                (await self.write(_terminal_label(self, 'terminal.registration.invalid_invite', '\r\nIncorrect invite code.\r\n')))
+
+        def reserve_in_db():
+            with app.app_context():
+                return reserve_registration_attempt(ip, user_agent='terminal')
+
+        async def reserve_attempt():
+            attempt = await asyncio.to_thread(reserve_in_db)
+            if attempt is None:
+                message = _terminal_label(
+                    self, 'auth.registration_rate_limited',
+                    'Too many registration attempts from this IP. Please wait {minutes} minutes and try again.',
+                    minutes=REGISTER_LIMIT_WINDOW_MINUTES)
+                await self.write(f'\r\n{message}\r\n')
+            return attempt
+
+        attempt_id = await reserve_attempt()
+        if attempt_id is None:
+            return False
+        invite_code = app.config.get('REGISTRATION_INVITE_CODE', '')
+        if invite_code:
+            entered = await self.read_line(_terminal_label(self, 'terminal.registration.invite', 'Invite code: '))
+            if not invite_matches(invite_code, entered):
+                await self.write(_terminal_label(self, 'terminal.registration.invalid_invite',
+                                                 '\r\nIncorrect invite code.\r\n'))
                 return False
-        (await self.write(_terminal_label(self, 'terminal.registration.heading', '\r\n=== New User Registration ===\r\n\r\n')))
+        await self.write(_terminal_label(self, 'terminal.registration.heading',
+                                         '\r\n=== New User Registration ===\r\n\r\n'))
 
         # Mirror the web form: 3-80 chars, must start with a letter or
         # number, allow spaces / hyphens / periods / apostrophes /
@@ -2743,48 +2804,70 @@ class BBSSession:
         # invalid and the user had to fall back to "drtest". The web
         # registration form has never been that strict; aligning the
         # two paths so the same name works through either entry point.
-        _NAME_RE = _re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._'\-]{1,79}$")
+        name_pattern = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._'\-]{2,79}$")
 
         while True:
-            raw = (await self.read_line(
-                _terminal_label(self, 'terminal.registration.name_prompt', "Choose username (3-80 chars; letters, digits, spaces, ._'- allowed): ")))
+            raw = await self.read_line(_terminal_label(
+                self, 'terminal.registration.name_prompt',
+                "Choose username (3-80 chars; letters, digits, spaces, ._'- allowed): "))
             if not raw:
                 return False
             # Trim + collapse runs of whitespace so " dr   test " becomes
             # "dr test" before the regex check (and before DB storage).
             username = ' '.join(raw.split())
-            if not (3 <= len(username) <= 80) or not _NAME_RE.match(username):
-                (await self.write(
-                    _terminal_label(self, 'terminal.registration.bad_name', '\r\nInvalid username — must be 3-80 chars, start with a letter or digit, and only use letters, digits, spaces, dot, apostrophe, hyphen, or underscore.\r\n')))
-                continue
-            if self.user_manager.username_exists(username):
-                (await self.write(_terminal_label(self, 'terminal.registration.name_taken', '\r\nThat username is already taken.\r\n')))
-                continue
-            break
+            if not name_pattern.fullmatch(username):
+                await self.write(_terminal_label(
+                    self, 'terminal.registration.bad_name',
+                    '\r\nInvalid username — must be 3-80 chars, start with a letter or digit, '
+                    'and only use letters, digits, spaces, dot, apostrophe, hyphen, or underscore.\r\n'))
+            elif self.user_manager.username_exists(username):
+                await self.write(_terminal_label(self, 'terminal.registration.name_taken',
+                                                 '\r\nThat username is already taken.\r\n'))
+            else:
+                break
+            attempt_id = await reserve_attempt()
+            if attempt_id is None:
+                return False
 
         while True:
-            email = (await self.read_line(_terminal_label(self, 'terminal.registration.email', 'Email address: ')))
-            if not email or '@' not in email:
-                (await self.write(_terminal_label(self, 'terminal.registration.invalid_email', '\r\nInvalid email address.\r\n')))
-                continue
-            if self.user_manager.email_exists(email):
-                (await self.write(_terminal_label(self, 'terminal.registration.email_taken', '\r\nAn account with that email address already exists.\r\n')))
-                continue
-            break
+            email = await self.read_line(_terminal_label(self, 'terminal.registration.email', 'Email address: '))
+            if email is None:
+                return False
+            if '@' not in email:
+                await self.write(_terminal_label(self, 'terminal.registration.invalid_email',
+                                                 '\r\nInvalid email address.\r\n'))
+            elif self.user_manager.email_exists(email):
+                await self.write(_terminal_label(self, 'terminal.registration.email_taken',
+                                                 '\r\nAn account with that email address already exists.\r\n'))
+            else:
+                break
+            attempt_id = await reserve_attempt()
+            if attempt_id is None:
+                return False
 
         while True:
-            password = (await self.read_password(_terminal_label(self, 'terminal.registration.password', 'Choose password (min 8 chars): ')))
-            if not password or len(password) < 8:
-                (await self.write(_terminal_label(self, 'terminal.registration.short_password', '\r\nPassword too short.\r\n')))
-                continue
-            
-            confirm = (await self.read_password(_terminal_label(self, 'terminal.registration.confirm_password', 'Confirm password: ')))
-            if password != confirm:
-                (await self.write(_terminal_label(self, 'terminal.registration.password_mismatch', "\r\nPasswords don't match.\r\n")))
-                continue
-            break
-
-        result = self.user_manager.create_user(username, password, email)
+            password = await self.read_password(_terminal_label(
+                self, 'terminal.registration.password', 'Choose password (min 8 chars): '))
+            if password is None:
+                return False
+            if len(password) < 8:
+                await self.write(_terminal_label(self, 'terminal.registration.short_password',
+                                                 '\r\nPassword too short.\r\n'))
+            else:
+                confirm = await self.read_password(_terminal_label(self, 'terminal.registration.confirm_password',
+                                                                   'Confirm password: '))
+                if confirm is None:
+                    return False
+                if password == confirm:
+                    break
+                await self.write(_terminal_label(self, 'terminal.registration.password_mismatch',
+                                                 "\r\nPasswords don't match.\r\n"))
+            attempt_id = await reserve_attempt()
+            if attempt_id is None:
+                return False
+        result = self.user_manager.create_user(
+            username, password, email, attempt_id=attempt_id,
+            approval_required=bool(app.config.get('NUV_ENABLED')))
         if result in ('ok', 'ok_pending'):
             (await self.write(_terminal_label(self, 'terminal.registration.success', '\r\nRegistration successful!\r\n')))
             # _show_ansi_screen has no PETSCII-aware rendering -- it writes
@@ -3428,6 +3511,18 @@ class BBSSession:
         self.writer.write(enhanced_protocol.encode_screen(cells, max_row).encode('utf-8'))
         await self._drain_protected()
 
+    def _raise_if_peer_gone(self):
+        """CarrierLost once the connection is closing or closed, for
+        loops that pace their own writes (baud-rate screens, animation)
+        and would otherwise keep writing to a caller who hung up."""
+        closing = getattr(self.writer, 'is_closing', None)
+        try:
+            gone = bool(closing()) if closing is not None else False
+        except Exception:
+            gone = False
+        if gone:
+            raise CarrierLost('connection closed during output')
+
     async def _drain_protected(self):
         """Timeout-protected drain() -- the exact same protection every
         write() call already got, factored out so a handful of call
@@ -4007,9 +4102,13 @@ class BBSSession:
                 await ui.list_boards()
             elif resp == 'E' and has_echo:
                 await ui.list_echo_areas()
+        except (CarrierLost, BrokenPipeError, ConnectionResetError,
+                ConnectionAbortedError):
+            # The caller hung up: unwind the session like any other read
+            # does, instead of carrying on into a dead connection.
+            raise
         except Exception:
             logger.exception('Terminal login message scan flow failed')
-            pass
 
     async def _show_pending_broadcasts(self):
         """Render any active sysop broadcasts as a banner on session entry.

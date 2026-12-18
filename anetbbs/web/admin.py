@@ -5,7 +5,6 @@ import sys
 import os
 import json
 import re
-import shlex
 from datetime import datetime, timedelta
 from time import monotonic
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort, current_app
@@ -14,7 +13,6 @@ from wtforms import StringField, TextAreaField, SubmitField, BooleanField, Passw
 from wtforms.validators import (DataRequired, Length, Optional, ValidationError,
                                 NumberRange, Regexp)
 from flask_wtf import FlaskForm
-import sqlalchemy as sa
 
 from sqlalchemy.exc import IntegrityError
 
@@ -33,110 +31,15 @@ admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 from .access_control import require_admin as admin_required
 
 
-def _user_delete_blocked_message(username):
-    """Explain the safe hard-delete path when history prevents ORM deletion."""
-    username_arg = shlex.quote(username)
-    return (f'Could not delete {username}: related account history must be '
-            'removed explicitly. From the ANetBBS install directory, first '
-            f'preview it with `python -m tools.delete_user_and_related_data {username_arg}`. '
-            'Review the rows carefully; add `--apply` only if you intend to '
-            'permanently remove that account and its related records. '
-            'Ban/Deactivate keeps the history and disables the account.')
-
-
-def _detach_messages(user_id):
-    """Unlink the account from private messages first (kept for review;
-    see messaging/recipients.detach_user_from_messages)."""
-    from ..messaging.recipients import detach_user_from_messages
-    return detach_user_from_messages(db.session.connection(), user_id)
-
-
-def _try_delete_user(user):
-    """Delete only accounts with no dependent history; never leak an SQL 500."""
-    try:
-        _detach_messages(user.id)
-        db.session.delete(user)
-        db.session.commit()
-        return True
-    except IntegrityError:
-        db.session.rollback()
-        return False
-
-
-# Columns that record which sysop *acted* on someone else's row. Purging
-# that sysop must keep the row (it belongs to another user) and only
-# clear the reference; deleting it erased other users' review history.
-_NULLIFY_USER_REFS = {('file_queue', 'reviewed_by_id')}
-
-
-def _user_fk_columns(conn):
-    """Find every schema column with an FK to users.id, except the
-    message-party columns that deletion unlinks instead of deleting
-    (fresh installs declare those FKs, upgraded ones don't)."""
-    from ..messaging.recipients import PRESERVED_USER_REFS
-    inspector = sa.inspect(conn)
-    refs = []
-    for table_name in inspector.get_table_names():
-        if table_name == 'users':
-            continue
-        for fk in inspector.get_foreign_keys(table_name):
-            if fk.get('referred_table') != 'users':
-                continue
-            for local_col, remote_col in zip(
-                    fk.get('constrained_columns') or [],
-                    fk.get('referred_columns') or []):
-                if remote_col == 'id' and \
-                        (table_name, local_col) not in PRESERVED_USER_REFS:
-                    refs.append((table_name, local_col))
-    return sorted(set(refs))
-
-
-def _user_related_row_counts(user_id):
-    """Return a schema-derived preview of rows directly owned by a user."""
-    conn = db.session.connection()
-    refs = _user_fk_columns(conn)
-    metadata = sa.MetaData()
-    rows = []
-    for table_name, column_name in refs:
-        if (table_name, column_name) in _NULLIFY_USER_REFS:
-            continue  # only the reference is cleared, nothing is deleted
-        table = sa.Table(table_name, metadata, autoload_with=conn)
-        count = conn.execute(
-            sa.select(sa.func.count()).select_from(table).where(
-                table.c[column_name] == user_id)).scalar_one()
-        if count:
-            rows.append((table_name, column_name, int(count)))
-    return rows
-
-
-def _purge_user_and_related_rows(user_id):
-    """Delete a user's FK-linked rows and account in one DB transaction.
-
-    The caller requires an exact-username confirmation first. If another
-    table depends on these records without a direct user FK, the database
-    rejects the operation and the transaction rolls back atomically.
-    """
-    conn = db.session.connection()
-    refs = _user_fk_columns(conn)
-    metadata = sa.MetaData()
-    deleted = 0
-    try:
-        _detach_messages(user_id)
-        for table_name, column_name in refs:
-            table = sa.Table(table_name, metadata, autoload_with=conn)
-            if (table_name, column_name) in _NULLIFY_USER_REFS:
-                conn.execute(sa.update(table).where(
-                    table.c[column_name] == user_id).values({column_name: None}))
-                continue
-            result = conn.execute(sa.delete(table).where(
-                table.c[column_name] == user_id))
-            deleted += max(0, result.rowcount or 0)
-        conn.execute(sa.delete(User.__table__).where(User.id == user_id))
-        db.session.commit()
-        return deleted
-    except Exception:
-        db.session.rollback()
-        raise
+# Account deletion is shared with the command-line tools
+# (anetbbs/core/user_admin.py); the old names stay for callers and tests.
+from ..core.user_admin import (  # noqa: E402
+    delete_blocked_message as _user_delete_blocked_message,
+    detach_messages as _detach_messages,
+    try_delete_user as _try_delete_user,
+    user_related_row_counts as _user_related_row_counts,
+    purge_user_and_related_rows as _purge_user_and_related_rows,
+)
 
 
 # ---- Forms ----
@@ -1171,15 +1074,18 @@ def registry_probe_settings():
 @login_required
 @admin_required
 def registry_approve(entry_id):
-    from ..models import db, RegistryEntry
+    from ..models import RegistryEntry
+    from ..core.site_admin import approve_registry_entry, SiteAdminError
     e = RegistryEntry.query.get_or_404(entry_id)
-    if not e.is_verified:
-        (flash(translate('admin.notice.registry_email', '{host}: cannot approve — registrant has not verified their contact email yet.', host=e.host), 'warning'))
+    try:
+        approve_registry_entry(e)
+    except SiteAdminError:
+        flash(translate('admin.notice.registry_email',
+                        '{host}: cannot approve — registrant has not verified their contact email yet.',
+                        host=e.host), 'warning')
         return redirect(url_for('admin.registry_index'))
-    e.is_approved = True
-    e.is_listed = True
-    db.session.commit()
-    (flash(translate('admin.notice.registry_listed', 'Approved + listed {host}.', host=e.host), 'success'))
+    flash(translate('admin.notice.registry_listed', 'Approved + listed {host}.', host=e.host),
+          'success')
     return redirect(url_for('admin.registry_index'))
 
 
@@ -1255,22 +1161,15 @@ def registry_edit(entry_id):
     verification state are immutable from here — fixing those requires
     a delete + re-register (intentional to prevent sysop typos from
     masquerading as ownership transfers)."""
-    from ..models import db, RegistryEntry
+    from ..models import RegistryEntry
+    from ..core.site_admin import edit_registry_entry, SiteAdminError
     e = RegistryEntry.query.get_or_404(entry_id)
-    e.name = (request.form.get('name') or e.name).strip()
-    e.sysop = (request.form.get('sysop') or '').strip()
-    e.location = (request.form.get('location') or '').strip()
-    e.software = (request.form.get('software') or 'ANetBBS').strip()
-    e.software_version = (request.form.get('software_version') or '').strip()
-    e.notes = (request.form.get('notes') or '').strip()
     try:
-        e.msp_port = int(request.form.get('msp_port', e.msp_port))
-        e.systat_port = int(request.form.get('systat_port', e.systat_port))
-    except (TypeError, ValueError):
-        (flash(translate('admin.notice.ports_must_be_integers', 'Ports must be integers.'), 'danger'))
+        edit_registry_entry(e, request.form)
+    except SiteAdminError:
+        flash(translate('admin.notice.ports_must_be_integers', 'Ports must be integers.'), 'danger')
         return redirect(url_for('admin.registry_index'))
-    db.session.commit()
-    (flash(translate('admin.notice.registry_updated', 'Updated {host}.', host=e.host), 'success'))
+    flash(translate('admin.notice.registry_updated', 'Updated {host}.', host=e.host), 'success')
     return redirect(url_for('admin.registry_index'))
 
 
@@ -1279,29 +1178,20 @@ def registry_edit(entry_id):
 @admin_required
 def add_theme():
     """Add theme"""
+    from ..core.site_admin import save_theme, SiteAdminError
     form = ThemeForm()
     if form.validate_on_submit():
-        # Validate JSON
         try:
-            json.loads(form.css_variables.data)
-        except json.JSONDecodeError:
-            (flash(translate('admin.notice.css_variables_must_be_valid_json', 'CSS Variables must be valid JSON.'), 'danger'))
-            return (render_template('admin/theme_form.html', form=form, title=translate("admin.form.add_theme", 'Add Theme')))
-
-        if form.is_default.data:
-            Theme.query.update({'is_default': False}, synchronize_session='fetch')
-
-        theme = Theme(
-            name=form.name.data,
-            display_name=form.display_name.data,
-            description=form.description.data,
-            css_variables=form.css_variables.data,
-            is_default=form.is_default.data,
-            is_active=form.is_active.data
-        )
-        db.session.add(theme)
-        db.session.commit()
-        (flash(translate('admin.notice.theme_created', 'Theme created!'), 'success'))
+            save_theme(None, form.data)
+        except SiteAdminError as exc:
+            db.session.rollback()
+            msg = str(exc)
+            if msg == 'CSS Variables must be valid JSON.':
+                msg = translate('admin.notice.css_variables_must_be_valid_json', msg)
+            flash(msg, 'danger')
+            return render_template('admin/theme_form.html', form=form,
+                                   title=translate('admin.form.add_theme', 'Add Theme'))
+        flash(translate('admin.notice.theme_created', 'Theme created!'), 'success')
         return redirect(url_for('admin.themes'))
     return (render_template('admin/theme_form.html', form=form, title=translate("admin.form.add_theme", 'Add Theme')))
 
@@ -1315,23 +1205,18 @@ def edit_theme(theme_id):
     form = ThemeForm(obj=theme)
 
     if form.validate_on_submit():
+        from ..core.site_admin import save_theme, SiteAdminError
         try:
-            json.loads(form.css_variables.data)
-        except json.JSONDecodeError:
-            (flash(translate('admin.notice.css_variables_must_be_valid_json', 'CSS Variables must be valid JSON.'), 'danger'))
-            return (render_template('admin/theme_form.html', form=form, title=translate("admin.form.edit_theme", 'Edit Theme'), theme=theme))
-
-        if form.is_default.data and not theme.is_default:
-            Theme.query.update({'is_default': False}, synchronize_session='fetch')
-
-        theme.name = form.name.data
-        theme.display_name = form.display_name.data
-        theme.description = form.description.data
-        theme.css_variables = form.css_variables.data
-        theme.is_default = form.is_default.data
-        theme.is_active = form.is_active.data
-        db.session.commit()
-        (flash(translate('admin.notice.theme_updated', 'Theme updated!'), 'success'))
+            save_theme(theme, form.data)
+        except SiteAdminError as exc:
+            db.session.rollback()
+            msg = str(exc)
+            if msg == 'CSS Variables must be valid JSON.':
+                msg = translate('admin.notice.css_variables_must_be_valid_json', msg)
+            flash(msg, 'danger')
+            return render_template('admin/theme_form.html', form=form, theme=theme,
+                                   title=translate('admin.form.edit_theme', 'Edit Theme'))
+        flash(translate('admin.notice.theme_updated', 'Theme updated!'), 'success')
         return redirect(url_for('admin.themes'))
     elif request.method == 'GET':
         form.name.data = theme.name
@@ -1362,16 +1247,16 @@ def toggle_theme_active(theme_id):
 @admin_required
 def delete_theme(theme_id):
     """Delete a theme — refuses if it is the default."""
-    from ..models import User as _User
+    from ..core.site_admin import delete_theme as _delete_theme, SiteAdminError
     theme = Theme.query.get_or_404(theme_id)
-    if theme.is_default:
-        (flash(translate('admin.notice.cannot_delete_the_default_theme_set_another_theme_as_default_first', 'Cannot delete the default theme. Set another theme as default first.'), 'danger'))
+    try:
+        _delete_theme(theme)
+    except SiteAdminError as exc:
+        flash(translate('admin.notice.cannot_delete_the_default_theme_set_another_theme_as_default_first',
+                        str(exc)), 'danger')
         return redirect(url_for('admin.themes'))
-    # Null out any user references so the FK doesn't block the delete
-    _User.query.filter_by(theme_id=theme_id).update({'theme_id': None}, synchronize_session='fetch')
-    db.session.delete(theme)
-    db.session.commit()
-    (flash(translate('admin.notice.theme_deleted', 'Theme "{theme_display_name}" deleted.', theme_display_name=theme.display_name), 'success'))
+    flash(translate('admin.notice.theme_deleted', 'Theme "{theme_display_name}" deleted.',
+                    theme_display_name=theme.display_name), 'success')
     return redirect(url_for('admin.themes'))
 
 
@@ -1379,6 +1264,7 @@ EDITABLE_SETTINGS = [
     # (key, label, type, requires_restart)
     ('BBS_NAME', 'BBS Name', 'text', False),
     ('BBS_DESCRIPTION', 'BBS Description', 'text', False),
+    ('BBS_LOCATION', 'Location (city, state/region, country)', 'text', False),
     ('BBS_DOMAIN', 'Public domain (e.g. bbs.example.com)', 'text', False),
     ('BBS_NODES', 'Number of nodes (1-100)', 'text', True),
     ('PERSONAL_PAGES_ENABLED', 'Personal Web Pages (true/false)', 'text', True),
@@ -1518,7 +1404,7 @@ def _write_env_keys(env_path, updates):
     except FileNotFoundError:
         pass
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, 'w') as f:
+    with open(fd, 'w') as f:
         f.writelines(new_lines)
     os.replace(tmp, env_path)
 
@@ -1560,7 +1446,7 @@ def _tail_lines(path, count, window_bytes=262144):
 def settings():
     """System settings view AND editor — POST writes back to .env."""
     from flask import current_app, request, flash, redirect, url_for
-    from ..core.web_terminal_policy import MODES, web_terminal_mode, local_destination
+    from ..web_terminal_policy import MODES, web_terminal_mode, local_destination
     from dotenv import dotenv_values
 
     env_path = os.path.abspath(_env_path())
@@ -1644,7 +1530,13 @@ def settings():
                     # Telling every sysop to restart 4 services (one of
                     # which doesn't exist) was just wrong for the
                     # documented/default setup.
-                    flash(translate('admin.notice.settings_restart', 'Settings saved. Some changes require a service restart: sudo systemctl restart anetbbs.service'), 'warning')
+                    from ..runtime import restart_command
+                    systemd_command = 'sudo systemctl restart anetbbs.service'
+                    message = translate(
+                        'admin.notice.settings_restart',
+                        'Settings saved. Some changes require a service restart: ' + systemd_command,
+                    )
+                    flash(message.replace(systemd_command, restart_command('anetbbs')), 'warning')
                 elif 'WEB_TERMINAL_MODE' not in updates:
                     flash(translate('admin.notice.settings_saved', 'Settings saved.'), 'success')
             except Exception as exc:
@@ -1926,35 +1818,17 @@ def tic_clear_processed():
     never auto-run, since a wrong auto-delete of sysop data is exactly
     the class of mistake this project works hard to avoid elsewhere.
     """
+    from ..core.file_admin import clear_processed_tics, inbound_dir as _inbound
     try:
-        days = int(request.form.get('days', '30'))
+        days = max(1, int(request.form.get('days', '30')))
     except (TypeError, ValueError):
         days = 30
-    days = max(1, days)
-
-    inbound_dir = (os.environ.get('BINKP_INBOUND_DIR')
-                  or os.path.join(current_app.config.get('DATA_DIR', 'data'),
-                                  'binkp', 'inbound'))
-    processed_dir = os.path.join(inbound_dir, 'processed')
-    if not os.path.isdir(processed_dir):
-        (flash(translate('admin.notice.no_processed_directory_found_at', 'No processed/ directory found at {processed_dir}', processed_dir=processed_dir), 'info'))
+    processed_dir, deleted, freed_bytes = clear_processed_tics(days, current_app.logger)
+    if processed_dir is None:
+        flash(translate('admin.notice.no_processed_directory_found_at',
+                        'No processed/ directory found at {processed_dir}',
+                        processed_dir=os.path.join(_inbound(), 'processed')), 'info')
         return redirect(url_for('admin.tic_log'))
-
-    cutoff = datetime.utcnow() - timedelta(days=days)
-    deleted = 0
-    freed_bytes = 0
-    for name in os.listdir(processed_dir):
-        path = os.path.join(processed_dir, name)
-        try:
-            if not os.path.isfile(path):
-                continue
-            mtime = datetime.utcfromtimestamp(os.stat(path).st_mtime)
-            if mtime < cutoff:
-                freed_bytes += os.path.getsize(path)
-                os.remove(path)
-                deleted += 1
-        except OSError as exc:
-            current_app.logger.warning('Failed to remove %s: %s', path, exc)
 
     if deleted:
         freed_mb = freed_bytes / (1024 * 1024)
@@ -3403,73 +3277,13 @@ def connection_test():
     """Quick connectivity probe: test telnet/SSH/web/finger/IRC ports against
     a remote host. Useful for diagnosing 'is bbs.a-net.online up?' from the
     sysop dashboard."""
-    import socket as _socket
+    from ..core.site_admin import parse_probe_ports, connection_test as _run_test
     DEFAULT_HOST = 'bbs.a-net.online'
-    DEFAULT_PROBES = [
-        ('Web HTTP',  80,    'GET / HTTP/1.0\r\nHost: {host}\r\n\r\n'),
-        ('Web HTTPS', 443,   None),  # SSL handshake only
-        ('Telnet',    2233,  None),
-        ('Telnet',    23,    None),
-        ('SSH',       2234,  None),
-        ('SSH',       22,    None),
-        ('Rlogin',    513,   None),
-        ('Finger',    79,    '\r\n'),
-        ('IRC',       6667,  None),
-        ('BinkP',     24554, None),
-    ]
-
     host = DEFAULT_HOST
     results = []
     if request.method == 'POST':
         host = (request.form.get('host') or DEFAULT_HOST).strip()
-        ports_arg = (request.form.get('ports') or '').strip()
-        probes = []
-        if ports_arg:
-            # Custom port list, comma-sep with optional name: "Telnet:2233,IRC:6667"
-            for spec in ports_arg.split(','):
-                spec = spec.strip()
-                if not spec:
-                    continue
-                if ':' in spec:
-                    nm, _, p = spec.partition(':')
-                    try:
-                        probes.append((nm.strip() or 'TCP', int(p.strip()), None))
-                    except ValueError:
-                        continue
-                else:
-                    try:
-                        probes.append(('TCP', int(spec), None))
-                    except ValueError:
-                        continue
-        else:
-            probes = DEFAULT_PROBES
-
-        for label, port, banner in probes:
-            entry = {'label': label, 'port': port, 'ok': False,
-                     'ms': None, 'note': ''}
-            try:
-                t0 = datetime.utcnow()
-                sock = _socket.create_connection((host, port), timeout=5)
-                t1 = datetime.utcnow()
-                entry['ms'] = int((t1 - t0).total_seconds() * 1000)
-                # Optional banner read
-                if banner:
-                    try:
-                        sock.sendall(banner.format(host=host).encode())
-                    except OSError:
-                        pass
-                try:
-                    sock.settimeout(2)
-                    data = sock.recv(256)
-                    if data:
-                        entry['note'] = data[:120].decode('utf-8', errors='replace').replace('\r', '\\r').replace('\n', '\\n')
-                except OSError:
-                    pass
-                sock.close()
-                entry['ok'] = True
-            except (OSError, _socket.gaierror) as exc:
-                entry['note'] = str(exc)
-            results.append(entry)
+        results = _run_test(host, parse_probe_ports(request.form.get('ports')))
 
     return render_template('admin/connection_test.html',
                            host=host, results=results)
@@ -3485,47 +3299,11 @@ def virus_scan_admin():
     results directly (no background task, no persisted log table; a page
     refresh just re-scans from scratch). Stale docstring corrected in a
     security/performance audit; no behavior change."""
-    from ..models import FileArea
-    from ..features.virus_scan import scan_path
-    import os as _os
+    from ..core.file_admin import virus_scan_all
 
     results = None
     if request.method == 'POST':
-        results = []
-        for area in FileArea.query.filter_by(is_active=True).all():
-            if not area.storage_path or not _os.path.isdir(area.storage_path):
-                continue
-            for fname in _os.listdir(area.storage_path):
-                if fname.startswith('.'):
-                    continue
-                full = _os.path.join(area.storage_path, fname)
-                if not _os.path.isfile(full):
-                    continue
-                r = scan_path(full)
-                results.append({
-                    'area': area.tag,
-                    'file': fname,
-                    'infected': r.infected,
-                    'sig': r.signature,
-                    'msg': r.message,
-                })
-        # Quarantine: rename infected files with a .infected suffix so they
-        # can't be downloaded but the sysop can still inspect them.
-        quarantined = 0
-        for r in results:
-            if not r['infected']:
-                continue
-            try:
-                area_row = FileArea.query.filter_by(tag=r['area']).first()
-                if not area_row:
-                    continue
-                src = _os.path.join(area_row.storage_path, r['file'])
-                dst = src + '.infected'
-                if _os.path.isfile(src):
-                    _os.rename(src, dst)
-                    quarantined += 1
-            except OSError:
-                pass
+        results, quarantined = virus_scan_all()
         if quarantined:
             (flash(translate('admin.notice.scan_quarantined', 'Quarantined {quarantined} infected file(s).', quarantined=quarantined), 'warning'))
         else:
@@ -4087,6 +3865,30 @@ def time_budgets():
     return render_template('admin/time_budgets.html', rows=rows)
 
 
+def _windows_snapshot_file():
+    """A temporary file SQLite can open by name, deleted when closed.
+
+    On Windows a NamedTemporaryFile is opened delete-on-close, and SQLite
+    then can't open it by name ("unable to open database file"), so the
+    database download always failed there. Open it without that, and
+    delete it on close() instead."""
+    import tempfile
+    snapshot = tempfile.NamedTemporaryFile(
+        mode='w+b', prefix='anetbbs-backup-', suffix='.db', delete=False)
+    close = snapshot.close
+
+    def close_and_delete():
+        try:
+            close()
+        finally:
+            try:
+                os.unlink(snapshot.name)
+            except OSError:
+                pass
+    snapshot.close = close_and_delete
+    return snapshot
+
+
 @admin_bp.route('/db-backup')
 @login_required
 @admin_required
@@ -4109,8 +3911,11 @@ def db_backup():
         if source.in_transaction:
             # SQLite backup cannot progress on its own write transaction.
             raise sqlite3.OperationalError('Backup source has an active transaction')
-        snapshot = tempfile.NamedTemporaryFile(
-            mode='w+b', prefix='anetbbs-backup-', suffix='.db')
+        if os.name == 'nt':
+            snapshot = _windows_snapshot_file()
+        else:
+            snapshot = tempfile.NamedTemporaryFile(
+                mode='w+b', prefix='anetbbs-backup-', suffix='.db')
         with closing(sqlite3.connect(snapshot.name)) as destination:
             deadline = monotonic() + 5
 
@@ -4233,6 +4038,37 @@ def webhooks_admin():
     return render_template('admin/webhooks.html', rows=rows, boards=boards)
 
 
+def _windows_console_command(cmd, cmd_low):
+    """Windows forms of the console's host commands (no uptime binary, no
+    /var/log, no journal): the supervisor logs each program to
+    logs\\<program>.log. None = not one of these; fall through."""
+    if cmd_low == 'uptime':
+        import time
+        import psutil
+        secs = int(time.time() - psutil.boot_time())
+        days, rem = divmod(secs, 86400)
+        return f'up {days} day(s), {rem // 3600:02d}:{rem % 3600 // 60:02d}\n'
+    from ..winsvc import programs as _P
+    names = sorted(_P.PROGRAMS) + ['service']
+    if cmd_low.startswith('tail '):
+        name = cmd[5:].strip()
+        if name not in names:
+            return 'tail: one of ' + ', '.join(names)
+        try:
+            return ''.join(_tail_lines(str(_P.log_dir() / f'{name}.log'), 50))
+        except Exception as exc:
+            return f'error: {exc}'
+    if cmd_low.startswith('journalctl'):
+        return 'journalctl: not on Windows; use tail <program>'
+    if cmd_low in ('help', '?', ''):
+        return ('Commands:\n'
+                '  whoison           \u2014 currently-online users\n'
+                '  uptime            \u2014 time since Windows started\n'
+                '  tail <program>    \u2014 last 50 lines of ' + ', '.join(names) + '\n'
+                '  help              \u2014 this list')
+    return None
+
+
 @admin_bp.route('/console', methods=['GET', 'POST'])
 @login_required
 @admin_required
@@ -4271,6 +4107,10 @@ def _run_sysop_command(cmd):
         return '\n'.join(
             f"{r.user.username:<20} {r.page or '?':<25} {r.ip_address or ''}"
             for r in rows)
+    if os.name == 'nt':
+        win = _windows_console_command(cmd, cmd_low)
+        if win is not None:
+            return win
     if cmd_low in ('uptime',):
         try:
             r = _sp.run(['uptime'], capture_output=True, text=True, timeout=5)
@@ -4290,6 +4130,17 @@ def _run_sysop_command(cmd):
             return ''.join(_tail_lines(path, 50))
         except Exception as exc:
             return f'error: {exc}'
+    from ..runtime import RUNTIME as _runtime
+    if _runtime == 'rcd' and cmd_low.startswith('journalctl '):
+        # FreeBSD: no journal; each service's output is its own log file.
+        from .. import rcd as _rcd
+        from .control import _read_journal_rcd
+        unit = cmd[len('journalctl '):].strip()
+        if unit.endswith('.service'):
+            unit = unit[:-len('.service')]
+        if unit not in _rcd.SERVICES:
+            return 'journalctl: one of ' + ', '.join(sorted(_rcd.SERVICES))
+        return _read_journal_rcd(unit, lines=50)
     if cmd_low.startswith('journalctl '):
         unit = cmd[len('journalctl '):].strip()
         if not unit.startswith('anetbbs'):
@@ -4305,7 +4156,7 @@ def _run_sysop_command(cmd):
                 '  whoison           — currently-online users\n'
                 '  uptime            — host uptime\n'
                 '  tail <path>       — last 50 lines of an allow-listed log\n'
-                '  journalctl <unit> — last 50 lines of an anetbbs systemd unit\n'
+                '  journalctl <unit> — last 50 lines of an anetbbs service\'s log\n'
                 '  help              — this list')
     return f'Unknown command: {cmd}\nType `help` for the list.'
 

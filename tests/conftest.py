@@ -35,6 +35,18 @@ def _reset_rate_limit_buckets():
     rate_limit._buckets.clear()
 
 
+@pytest.fixture
+def native_asyncio_executor(monkeypatch):
+    """Keep terminal worker threads native when the web app shares pytest."""
+    from concurrent.futures import _base, thread
+    from eventlet.patcher import original
+
+    threading = original('threading')
+    monkeypatch.setattr(thread, 'threading', threading)
+    monkeypatch.setattr(thread, 'queue', original('queue'))
+    monkeypatch.setattr(_base, 'threading', threading)
+
+
 @pytest.fixture(scope='session')
 def _pristine_testing_db_uri():
     """Captures TestingConfig.SQLALCHEMY_DATABASE_URI before any test
@@ -202,6 +214,11 @@ def pytest_sessionstart(session):
     import anetbbs.config as cfg_mod
     _os.environ.setdefault('BINKP_INBOUND_DIR',
                            _os.path.join(cfg_mod.TestingConfig.DATA_DIR, 'binkp', 'inbound'))
+    # anetbbs.main opens <source tree>/bbs.log when it is imported, unless
+    # ANETBBS_LOG_FILE says otherwise; tests that import it must not create
+    # that file (a fresh checkout, as in CI, tripped the guard below).
+    _os.environ.setdefault('ANETBBS_LOG_FILE',
+                           _os.path.join(cfg_mod.TestingConfig.DATA_DIR, 'bbs.log'))
 
 
 @pytest.fixture(autouse=True)

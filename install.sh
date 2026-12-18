@@ -30,7 +30,6 @@ DEF_BBS_NAME="ANetBBS"
 DEF_BBS_DESC="A Modern BBS System"
 DEF_SERVICE_USER="anetbbs"
 DEF_INSTALL_DIR="/opt/anetbbs"
-DEF_ADMIN_USER="admin"
 DEF_DOMAIN="localhost"
 DEF_WEB_PORT=5000
 DEF_TELNET_PORT=2233
@@ -46,33 +45,11 @@ SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=deploy/privileged_helpers.sh
 . "$SOURCE_DIR/deploy/privileged_helpers.sh"
 as_service() { anetbbs_as_service "$SERVICE_USER" "$@"; }
-# Real gap found in a pre-release audit: this used to be a separately
-# hardcoded BBS_VERSION="1.3.7" here (and in update.sh) that never
-# tracked the actual ANetBBS release at all -- drifted from day one,
-# three different disconnected values existed across install.sh/
-# update.sh/mrc/bridge/config.example.json by the time this was found.
-# Read the real version the same way update.sh already does for its
-# own OLD_VERSION/NEW_VERSION comparison.
-BBS_VERSION="$(cat "$SOURCE_DIR/VERSION" 2>/dev/null || echo unknown)"
-
-# Real bug found live testing a fresh install: that same audit went on
-# to plug BBS_VERSION into the MRC bridge's platform_info field
-# (below), on the assumption that the old "1.3.7" was just a stale,
-# meaningless leftover. It wasn't -- platform_info's version component
-# identifies MRC *client/protocol* compatibility to the upstream hub
-# (mrc.bottomlessabyss.net), a completely separate numbering scheme
-# from ANetBBS's own release version, and the hub actively rejects
-# connections below whatever minimum it currently enforces
-# ("OLDVERSION" packet, handled in mrc/bridge/main.py). ANetBBS is at
-# v1.0.x; the hub's real live minimum observed testing this was 1.2.9
-# -- meaning EVERY fresh install advertising ANetBBS's own version
-# here was guaranteed to be rejected by the hub, regardless of how
-# current the actual ANetBBS release was, since the two numbering
-# schemes have nothing to do with each other. This is independent of
-# BBS_VERSION on purpose -- do not derive it from the VERSION file
-# again. Matches the reference client's own real version
-# (anetmrc_v1.3.9, cross-referenced throughout mrc/bridge/main.py's
-# protocol audit comments), safely above the hub's current floor.
+# MRC client/protocol version sent to the hub in platform_info. This is
+# the hub's numbering (it rejects clients below its minimum with
+# OLDVERSION; 1.2.9 was observed live), not ANetBBS's own release
+# version, so never derive it from the VERSION file. 1.3.9 matches the
+# reference client (anetmrc v1.3.9).
 MRC_CLIENT_COMPAT_VERSION="1.3.9"
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -490,6 +467,10 @@ echo ""
 echo -e "${BOLD}  ── BBS Settings ──${NC}"
 ask BBS_NAME        "BBS Name"              "$DEF_BBS_NAME"
 ask BBS_DESC        "BBS Description"       "$DEF_BBS_DESC"
+# Shown in BBS directories, the nodelist, BinkP's LOC line and inter-BBS
+# messages. Free text; blank is allowed and can be set later in
+# Admin -> Settings.
+ask BBS_LOCATION    "BBS Location (e.g. city, state/region, country)" ""
 echo ""
 
 echo -e "${BOLD}  ── System Settings ──${NC}"
@@ -608,6 +589,7 @@ echo -e "${BOLD}${CYAN}└──────────────────
 echo -e "  Mode:            ${BOLD}${INSTALL_MODE}${NC}"
 echo -e "  BBS Name:        ${BOLD}$BBS_NAME${NC}"
 echo -e "  Description:     ${BOLD}$BBS_DESC${NC}"
+echo -e "  Location:        ${BOLD}${BBS_LOCATION:-(not set)}${NC}"
 echo -e "  System User:     ${BOLD}$SERVICE_USER${NC}"
 echo -e "  Install Dir:     ${BOLD}$INSTALL_DIR${NC}"
 echo -e "  Admin User:      ${BOLD}$ADMIN_USER${NC}"
@@ -1388,7 +1370,7 @@ info "Upgrading pip..."
 as_service "$VENV_DIR/bin/pip" install --upgrade pip --quiet 2>/dev/null || true
 
 info "Installing ANetBBS Python dependencies (this may take a minute)..."
-cd "$INSTALL_DIR"
+cd "$INSTALL_DIR" || { fail "Cannot cd to $INSTALL_DIR"; exit 1; }
 PIP_LOG=$(mktemp)
 # --prefer-binary: use pre-built wheels when available (avoids source-compile
 # failures on ARM64 / Pi where Rust/C toolchains may be incomplete).
@@ -1536,6 +1518,7 @@ TRUST_PROXY_HEADERS=$([[ "$ENABLE_NGINX" == "y" ]] && echo true || echo false)
 # Application
 BBS_NAME=$BBS_NAME
 BBS_DESCRIPTION=$BBS_DESC
+BBS_LOCATION=$BBS_LOCATION
 BBS_DOMAIN=$BBS_DOMAIN
 SYSOP_NAME=$SYSOP_NAME
 
@@ -1782,7 +1765,7 @@ info "Configuring sysop admin account..."
 chown -R "$SERVICE_USER":"$SERVICE_USER" "$INSTALL_DIR/data"
 chmod 755 "$INSTALL_DIR/data"
 
-cd "$INSTALL_DIR"
+cd "$INSTALL_DIR" || { fail "Cannot cd to $INSTALL_DIR"; exit 1; }
 # Real gap found in a security/performance audit: ADMIN_USER/ADMIN_PASS/
 # DOMAIN/SECRET_KEY used to be spliced unescaped into single-quoted
 # Python string literals below -- a value containing a single quote
@@ -1797,7 +1780,9 @@ cd "$INSTALL_DIR"
 # literal. The heredoc delimiter is now quoted ('ADMINEOF') so bash
 # does zero variable expansion inside it at all, closing the class of
 # bug for good rather than just the specific variables found this time.
-ADMIN_RESULT=$(as_service env \
+# ANETBBS_SCHEMA_MIGRATE_ONLY: a one-shot script -- create_app() starts
+# none of the service's background threads (pollers, MSP listeners).
+ADMIN_RESULT=$(as_service env ANETBBS_SCHEMA_MIGRATE_ONLY=1 PYTHONWARNINGS=ignore \
     INSTALL_DIR="$INSTALL_DIR" \
     ADMIN_USER="$ADMIN_USER" \
     ADMIN_PASS="$ADMIN_PASS" \
@@ -1872,6 +1857,11 @@ with app.app_context():
         if stray is not None and stray.last_login is None:
             db.session.delete(stray)
             db.session.commit()
+            # its password file, like the Windows setup does
+            try:
+                os.remove(os.path.join(install_dir, 'data', 'admin_password.txt'))
+            except OSError:
+                pass
             print('STRAY_ADMIN_REMOVED')
 ADMINEOF
 )
@@ -1890,7 +1880,8 @@ else
     warn "Retrying admin setup..."
     # Still as the service user, never as root (audit H-1): the venv and
     # the code it imports belong to that user.
-    ADMIN_RESULT2=$(as_service env INSTALL_DIR="$INSTALL_DIR" \
+    ADMIN_RESULT2=$(as_service env ANETBBS_SCHEMA_MIGRATE_ONLY=1 PYTHONWARNINGS=ignore \
+        INSTALL_DIR="$INSTALL_DIR" \
         ADMIN_USER="$ADMIN_USER" \
         ADMIN_PASS="$ADMIN_PASS" \
         DOMAIN="$DOMAIN" \
@@ -1957,6 +1948,11 @@ with app.app_context():
         if stray is not None and stray.last_login is None:
             db.session.delete(stray)
             db.session.commit()
+            # its password file, like the Windows setup does
+            try:
+                os.remove(os.path.join(install_dir, 'data', 'admin_password.txt'))
+            except OSError:
+                pass
             print('STRAY_ADMIN_REMOVED')
 ADMINEOF2
 )
@@ -1970,7 +1966,7 @@ ADMINEOF2
         [[ "$ADMIN_RESULT2" == *STRAY_ADMIN_REMOVED* ]] && \
             ok "Removed an unused, auto-generated 'admin' fallback account (superseded by $ADMIN_USER)"
     else
-        warn "Could not configure admin account (you can use default: admin / admin123)"
+        warn "Could not configure the admin account -- the fallback 'admin' account's password is in $INSTALL_DIR/data/admin_password.txt"
     fi
     # Fix ownership after root created the db
     chown -R "$SERVICE_USER":"$SERVICE_USER" "$INSTALL_DIR/data"
@@ -1990,7 +1986,10 @@ chmod 755 "$INSTALL_DIR/data"
 # file permissions entirely) -- 644 was never a deliberate choice,
 # just whatever the file happened to land at. See deploy/run_restore.sh
 # for the matching fix on the restore-from-backup path.
-chmod 600 "$INSTALL_DIR/data"/*.db 2>/dev/null || true
+# SQLite gives a new -wal/-shm the database's mode, but these can already
+# exist from the setup step above (created while the database was still
+# 644), and they hold the same data: lock them down too.
+chmod 600 "$INSTALL_DIR/data"/*.db "$INSTALL_DIR/data"/*.db-wal "$INSTALL_DIR/data"/*.db-shm 2>/dev/null || true
 
 STATUS[config]="ok"
 
@@ -2303,8 +2302,7 @@ RestrictRealtime=yes
 LockPersonality=yes
 SystemCallArchitectures=native
 # Pure network daemon, no subprocess spawning -- safe for the full
-# strict baseline (found missing in a follow-up audit, matching
-# deploy/anetbbs-mrc-irc-bridge@.service's own template). config.json
+# strict baseline (found missing in a follow-up audit). config.json
 # above is only ever read by this process (this script writes it once,
 # outside this unit), so it needs no ReadWritePaths entry of its own.
 ProtectSystem=strict
@@ -2353,8 +2351,7 @@ RestrictRealtime=yes
 LockPersonality=yes
 SystemCallArchitectures=native
 # Pure network daemon, no subprocess spawning -- safe for the full
-# strict baseline (found missing in a follow-up audit, matching
-# deploy/anetbbs-mrc-irc-bridge@.service's own template).
+# strict baseline (found missing in a follow-up audit).
 ProtectSystem=strict
 ReadWritePaths=$INSTALL_DIR/data $INSTALL_DIR/logs
 ProtectClock=yes
@@ -2457,8 +2454,7 @@ RestrictRealtime=yes
 LockPersonality=yes
 SystemCallArchitectures=native
 # Pure network daemon, no subprocess spawning -- safe for the full
-# strict baseline (found missing in a follow-up audit, matching
-# deploy/anetbbs-mrc-irc-bridge@.service's own template).
+# strict baseline (found missing in a follow-up audit).
 ProtectSystem=strict
 ReadWritePaths=$INSTALL_DIR/data $INSTALL_DIR/logs
 ProtectClock=yes

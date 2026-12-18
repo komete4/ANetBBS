@@ -35,9 +35,11 @@ import textwrap
 from datetime import datetime, timedelta
 from functools import partial
 from ..core.tz import fmt_eastern
+from ..core.text_safety import strip_ctrla
 
 from . import petscii_theme
 from .i18n import terminal_label
+from .wire_encoding import local_chrs
 
 # Leaves room for a 2-line header + a prompt line on a real 25-row C64
 # screen, regardless of whether the session is 40 or 80 columns wide
@@ -782,6 +784,7 @@ async def _echo_compose(session, area_id, area_name, reply_to_name=None, reply_s
             body=body,
             tear_line=current_app.config.get('ECHOMAIL_TEAR_LINE', '--- ANetBBS v1.0'),
             origin_line=current_app.config.get('ECHOMAIL_ORIGIN_LINE', 'ANetBBS'),
+            chrs=local_chrs(body, subject, post_name, to_name),
             direction='outbound',
         )
         db.session.add(msg)
@@ -1156,7 +1159,7 @@ async def _files_browse(session, area_id, area_name):
                           .order_by(FileUpload.created_at.desc()).all())
                 for u in uploads:
                     rows.append((u.original_filename or u.filename, u.file_size,
-                               u.description or '', u.file_path or ''))
+                               strip_ctrla(u.description or ''), u.file_path or ''))
             return rows
 
     while True:
@@ -1245,12 +1248,17 @@ async def _files_download(session, row):
         await session.read_line(terminal_label(session, 'terminal.screen.press_enter_ellipsis', 'Press ENTER...'))
         return
 
-    from .xfer import available_protocols, send_file
+    from .xfer import available_protocols, send_file, MISSING_HINT
     if 'xmodem' not in available_protocols():
-        await _write_wrapped(
-            session, text('terminal.member.petscii.no_xmodem',
-                          'XMODEM is not available on this server (sysop must install lrzsz).'))
-        await session.read_line(terminal_label(session, 'terminal.screen.press_enter_ellipsis', 'Press ENTER...'))
+        if os.name == 'nt':
+            hint = text('terminal.transfer.windows_missing_hint', MISSING_HINT)
+            notice = text('terminal.member.petscii.no_xmodem_windows',
+                          'XMODEM is not available on this server ({hint}).', hint=hint)
+        else:
+            notice = text('terminal.member.petscii.no_xmodem',
+                          'XMODEM is not available on this server (sysop must install lrzsz).')
+        await _write_wrapped(session, notice)
+        await session.read_line(text('terminal.screen.press_enter_ellipsis', 'Press ENTER...'))
         return
 
     # Daily download quota (FR: Firehawke, 2026-07-24) -- see

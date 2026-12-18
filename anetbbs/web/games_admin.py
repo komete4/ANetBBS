@@ -3,6 +3,7 @@
 Admin Games blueprint — manage the ANetBBS Game Center.
 """
 import logging
+import os as _os
 from datetime import datetime
 
 from flask import (Blueprint, render_template, redirect, url_for,
@@ -113,7 +114,7 @@ class GameForm(LocalizedAdminForm):
         ('builtin_web', 'Built-in Web Game'),
         ('door_dos_browser', 'In-Browser DOS Game (js-dos)'),
         ('door_dos', 'DOS Door Game (DOSBox)'),
-        ('door_dosemu', 'DOS Door Game (dosemu2)'),
+        ('door_dosemu', 'DOS Door Game (dosemu2, Linux only)'),
         ('door_mystic', 'Mystic BBS Python Game'),
         ('door_mystic_mps', 'Mystic BBS Pascal Script (.mps)'),
         ('door_native', 'Native/Script Door Game'),
@@ -501,6 +502,16 @@ def _sort_order_collision_warning(game):
     return None
 
 
+def _label_windows_game_types(form):
+    """On a Windows host, mark the door types that can't launch there."""
+    if _os.name != 'nt':
+        return
+    from anetbbs.games.door_runner import WINDOWS_NOT_YET_DOOR_TYPES
+    form.game_type.choices = [
+        (value, f'{label} (not on Windows yet)' if value in WINDOWS_NOT_YET_DOOR_TYPES else label)
+        for value, label in form.game_type.choices]
+
+
 @games_admin_bp.route('/add', methods=['GET', 'POST'])
 @login_required
 @_admin_required
@@ -508,6 +519,7 @@ def add_game():
     form = GameForm()
     form.category.choices = _category_choices()
     form.msgbase_area_id.choices = _msgbase_area_choices()
+    _label_windows_game_types(form)
     if form.validate_on_submit():
         game = Game()
         _populate_game(game, form)
@@ -527,7 +539,8 @@ def add_game():
                 'Could not add game -- the slug "{slug}" is already in use. Pick a different slug and try again.',
                 slug=form.slug.data,
             ), 'danger')
-            return render_template('games/admin/form.html', form=form, game=None, msgbase_area_groups=_msgbase_area_groups())
+            return render_template('games/admin/form.html', form=form, game=None, msgbase_area_groups=_msgbase_area_groups(),
+                                   host_is_windows=(_os.name == 'nt'))
         flash(translate(
             'gks.admin.feedback.games.created',
             'Game "{name}" added successfully.',
@@ -537,7 +550,7 @@ def add_game():
         if warning:
             flash(warning, 'warning')
         return redirect(url_for('games_admin.list_games'))
-    return render_template('games/admin/form.html', form=form, game=None, msgbase_area_groups=_msgbase_area_groups())
+    return render_template('games/admin/form.html', form=form, game=None, msgbase_area_groups=_msgbase_area_groups(), host_is_windows=(_os.name == 'nt'))
 
 
 @games_admin_bp.route('/<int:game_id>/edit', methods=['GET', 'POST'])
@@ -548,6 +561,7 @@ def edit_game(game_id):
     form = GameForm(obj=game)
     form.category.choices = _category_choices()
     form.msgbase_area_id.choices = _msgbase_area_choices()
+    _label_windows_game_types(form)
     if form.validate_on_submit():
         _populate_game(game, form)
         try:
@@ -559,7 +573,8 @@ def edit_game(game_id):
                 'Could not update game -- the slug "{slug}" is already in use by a different game. Pick a different slug and try again.',
                 slug=form.slug.data,
             ), 'danger')
-            return render_template('games/admin/form.html', form=form, game=game, msgbase_area_groups=_msgbase_area_groups())
+            return render_template('games/admin/form.html', form=form, game=game, msgbase_area_groups=_msgbase_area_groups(),
+                                   host_is_windows=(_os.name == 'nt'))
         flash(translate(
             'gks.admin.feedback.games.updated',
             'Game "{name}" updated.',
@@ -569,7 +584,7 @@ def edit_game(game_id):
         if warning:
             flash(warning, 'warning')
         return redirect(url_for('games_admin.list_games'))
-    return render_template('games/admin/form.html', form=form, game=game, msgbase_area_groups=_msgbase_area_groups())
+    return render_template('games/admin/form.html', form=form, game=game, msgbase_area_groups=_msgbase_area_groups(), host_is_windows=(_os.name == 'nt'))
 
 
 @games_admin_bp.route('/<int:game_id>/delete', methods=['POST'])
@@ -672,57 +687,15 @@ def clear_stale_sessions():
 # Sysop use-cases: a botched test, exploring init bugs, wiping after
 # unsupervised playtesting before a public launch.
 
-import os as _os
 
-
-def _tw2_db_dir():
-    """Resolve the tw2 db dir the same way door_runner.py does."""
-    install_root = current_app.config.get('INSTALL_DIR') or \
-        _os.path.dirname(_os.path.dirname(
-            _os.path.dirname(_os.path.abspath(__file__))))
-    return _os.path.join(install_root, 'data', 'sbbs_doors', 'tw2', 'db')
-
-
-def _tw2_legacy_db_dir():
-    """Pre-v1.0a2.39 location, inside the source tree. We wipe both so a
-    sysop installing the fix doesn't end up running off stale state."""
-    install_root = current_app.config.get('INSTALL_DIR') or \
-        _os.path.dirname(_os.path.dirname(
-            _os.path.dirname(_os.path.abspath(__file__))))
-    return _os.path.join(install_root, 'anetbbs', 'games',
-                         'sbbs_doors', 'tw2', 'localhost')
-
-
-def _tw2_game_ini():
-    install_root = current_app.config.get('INSTALL_DIR') or \
-        _os.path.dirname(_os.path.dirname(
-            _os.path.dirname(_os.path.abspath(__file__))))
-    return _os.path.join(install_root, 'anetbbs', 'games',
-                         'sbbs_doors', 'tw2', 'game.ini')
 
 
 @games_admin_bp.route('/tw2/reset-universe', methods=['POST'])
 @login_required
 @_admin_required
 def tw2_reset_universe():
-    wiped = []
-    for d in (_tw2_db_dir(), _tw2_legacy_db_dir()):
-        if not _os.path.isdir(d):
-            continue
-        try:
-            for f in _os.listdir(d):
-                if f.endswith(('.json', '.json.tmp')):
-                    _os.remove(_os.path.join(d, f))
-                    wiped.append(_os.path.join(d, f))
-        except OSError as exc:
-            logger.warning('tw2 reset: cannot scan %s: %s', d, exc)
-    ini = _tw2_game_ini()
-    if _os.path.isfile(ini):
-        try:
-            _os.remove(ini)
-            wiped.append(ini)
-        except OSError as exc:
-            logger.warning('tw2 reset: cannot remove %s: %s', ini, exc)
+    from ..core.games_ops import reset_tw2_universe
+    wiped = reset_tw2_universe(current_app)
     if wiped:
         flash(translate(
             'gks.admin.feedback.games.tw2_reset',

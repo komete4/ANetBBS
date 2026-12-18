@@ -1,11 +1,379 @@
 # ANetBBS Changelog
 
-Current private test candidate: **`v1.1.99`** (December 2026). This file covers `v1.0.0`
+Current private test candidate: **`v1.2.4`** (December 2026). This file covers `v1.0.0`
 onward, which follows standard semantic versioning — patch releases are
 `v1.0.1`, `v1.0.2`, and so on. The full internal beta build-number
 history (`v1.0a1.1` through `v1.0b2.239`) that got the project to this
 release is preserved in
 [`CHANGELOG-beta.md`](CHANGELOG-beta.md).
+
+## v1.2.4 — FreeBSD, and every sysop task from the command line
+
+### FreeBSD
+
+- ANetBBS now runs natively on FreeBSD (tested on FreeBSD 15.1 amd64),
+  from the same release archive. `install-freebsd.sh` installs packages
+  with `pkg`, runs each part of the BBS as an rc.d service under
+  `daemon(8)` as the unprivileged `anetbbs` account, rotates logs with
+  newsyslog, and uses `mac_portacl(4)` for ports below 1024 instead of
+  running as root. Optional nginx, Let's Encrypt (tested with a real
+  certificate and renewal), DOSBox-staging, ClamAV, lhasa and terminal
+  image tools.
+- `update-freebsd.sh` updates an install with a backup first and an
+  automatic rollback if the web service doesn't come back. The web
+  admin's Upgrades button, the Backups restore buttons and the Service
+  Control Center (start, stop, restart, logs, memory and CPU) work on
+  FreeBSD.
+- ANetDRAW ships as a native FreeBSD build. ANetSIMS, a Linux-only
+  program, is not offered on FreeBSD.
+- New guide: [INSTALL-FREEBSD.md](INSTALL-FREEBSD.md).
+
+### Every sysop task from the command line (all platforms)
+
+- `anetbbs-cfg` gains screens for everything the web admin changes:
+  messaging (taglines, MOTD, broadcasts, newsletters, chat bans, IRC
+  presets), every user task (flags, time budgets, notes, approval,
+  inactive users, profile fields, questionnaires, password recovery,
+  IP allowlist), file administration (upload review, quotas, file
+  echoes, TIC and hatch logs, virus scan, board moderators), echomail
+  operations (poll, test, AreaFix, bulk area changes, echolist import,
+  bad areas, unclaimed netmail, AKAs, FREQ), hub management (downlinks,
+  hold queue, join requests, nodelist), the website and BBS directory
+  (themes, webhooks, RSS, social posting, dial-out, connection test),
+  games (InterBBS sharing, DoorParty, the MUD world, the door error log,
+  the Trade Wars reset), loading a menu's ANSI screen from a `.ans`
+  file, and restoring a backup. The web admin and `anetbbs-cfg` now use
+  the same code for these rules.
+- New `anetbbs-admin` command, one command per job for scripts and
+  scheduled tasks: preflight, database and `.env` backups (checked, never
+  overwriting), restore, broadcasts, account lookup and changes, echomail
+  polls, the door error log, connection tests and add-ons. `--json` gives
+  machine-readable output. Passwords are never taken on the command line.
+- Started as root, `anetbbs-cfg` and `anetbbs-admin` switch to the
+  account that owns the BBS database first, so no file is left owned by
+  root.
+- The FreeBSD guide lists every admin task with its command-line way.
+
+### Fixes (all platforms)
+
+- Web admin: a long echomail poll error is shown in full on its own line
+  instead of running out of its column, and a wide file description in
+  the Full view scrolls inside its box instead of stretching the page.
+- File descriptions no longer show Synchronet Ctrl-A colour codes as
+  stray characters ("◁N", "◁H" on the web, smileys on a terminal). The
+  codes are removed when a description is read from an archive, and when
+  one is listed, so descriptions cached before this update are clean too.
+- SSH: resizing the terminal window no longer logs the caller off.
+- Hanging up at the login "scan for new messages?" question now ends the
+  session cleanly.
+- MRC: chat pacing to the hub stays at the configured spacing on a busy
+  host; latency under 10 ms no longer shows as "1msms".
+- Web IRC: server notices go to the server tab instead of opening stray
+  tabs, and the joined channel opens after connecting.
+- Bundled door programs are shipped executable; before, ANetDRAW and
+  ANetSIMS could refuse to start with "Native door not executable".
+- JavaScript doors find Node.js on the PATH when `NODEJS_PATH` is unset.
+- DOS doors run under DOSBox-staging without a display.
+- Updates no longer set `CLAMSCAN_PATH=/usr/bin/clamscan` in `.env`,
+  which turned upload scanning off where clamscan lives elsewhere.
+- Update backups leave out the pip, Rust and npm caches kept in the
+  install folder, which made backups large and slow.
+- A fresh install's database files are all created owner-only.
+- `anetbbs-cfg`: long values are no longer cut off when edited; log
+  lines no longer appear on top of the screen; settings missing from
+  `.env` show and keep their real defaults instead of being saved as
+  0, false or blank; changing a casino setting turns InterBBS score
+  sharing off as the web admin does.
+- The door error log page reads only the end of a large log.
+- Windows: the Upgrades page points to the Control Center's Check for
+  updates instead of showing an install button that could not work;
+  preflight checks the ANetBBS service instead of Linux sudo settings.
+  Web admin hints name each platform's own commands.
+- Linux installs and updates also put `anetbbs-console` (the ANetBBS
+  Console add-on's launcher) on the PATH, as `anetbbs-symlinks` already
+  did.
+- Bundles ANetDRAW v0.3.1.
+
+## v1.2.3 — Fix for upgrades and installs hanging
+
+- Fixed: upgrading to v1.2.2 (Admin → Upgrades or `update.sh`) stopped at
+  "Verifying anetbbs package imports..." and never finished, with the
+  BBS's services already stopped; a fresh `install.sh` stopped at the same
+  check. The check loads both the BBS and the web application in one
+  Python process. The web application's eventlet library then took over
+  the background thread that v1.2.2 added for writing log lines, and
+  Python waited for that thread forever when the check exited. Python
+  now waits at most 5 seconds for that thread at exit, and not at all once
+  eventlet has taken over, so the check finishes. The running BBS and MRC
+  bridge were not affected.
+- If an upgrade to v1.2.2 is stuck at that step, stop the check's Python
+  process (`pgrep -af "from anetbbs.main import main"`, then `sudo kill`
+  the `python` one, not the `runuser` one); the upgrade then continues
+  and restarts the services. It may report the import check as failed:
+  that warning is expected after the stop.
+
+## v1.2.2 — Updates from GitHub, steadier MRC chat, ANetTerm modes
+
+### Updates
+
+- Changed: Admin → Upgrades and the Windows Control Center's **Check for
+  updates** look for new releases on the project's GitHub Releases page
+  first, and on the public hub (`bbs.a-net.fyi`) only if GitHub can't be
+  reached, so updates keep working while either one is down. Both say
+  which source answered.
+- New: `UPDATE_GITHUB_REPO` (default `anetonline/ANetBBS`) names the
+  GitHub repository; blank turns GitHub off. When `REGISTRY_URL` names
+  the sysop's own server, that server stays the only source.
+- The checks are unchanged: every download must match its published
+  SHA-256 and carry a valid release signature where a trusted key is
+  installed. An unsigned release is accepted only from the registry
+  host, never from GitHub.
+- Changed: the Windows updater follows a download redirect only to
+  https.
+
+### Downloads page
+
+- New: `DOWNLOADS_GITHUB_REPO` (blank by default) adds a GitHub
+  repository's five most recent stable releases to `/downloads/`, linking
+  to GitHub's own downloads. GitHub is asked at most once an hour; if it
+  can't be reached, the page shows the local files as before.
+
+### MRC chat
+
+- Fixed: the terminal MRC client read the bridge's messages and drew
+  them on the caller's screen in the same loop, so the bridge's
+  heartbeat pings were answered only between screen updates. A slow
+  terminal could delay the answer past the bridge's deadline, and the
+  bridge closed the connection ("*** Bridge closed the connection.").
+  The client now reads from the bridge in a separate task.
+- New: when the bridge connection drops unexpectedly, the terminal
+  client reconnects and rejoins the room within the bridge's 12-second
+  grace period. A rejoin to the same room within that period is not
+  announced to the room again. A connection the bridge refuses (for
+  example a revoked BBS login) is not retried.
+- New: the client and the bridge log the WebSocket close code, and the
+  error if any (such as an unanswered heartbeat), when a connection ends.
+  The caller sees the close code too.
+- Fixed: a stats file path the bridge can't write (for example one
+  outside the bridge service's writable folders) logged a warning every
+  20 seconds. The bridge now logs it once, and once more when writing
+  works again. `docs/27-mrc-chat.md` now recommends a path under `data/`
+  with a link from uMRC's folder.
+
+### Logging
+
+- Fixed: the BBS and the MRC bridge wrote each log line to the journal
+  and `bbs.log` directly. When the disk stalled (for example during a VM
+  snapshot backup), journald stopped reading, and the next log line
+  stopped every caller's session until the disk came back; the bridge
+  dropped its WebSocket clients at the same time. Log lines are now
+  written by a background thread. If a stall lasts long enough to fill
+  its queue, further lines are dropped and the number dropped is logged
+  afterwards.
+
+### Connections
+
+- Fixed: a caller who hung up during a screen shown at a simulated baud
+  rate (`@BPS:n@`) or an inline animation kept being sent the rest of it,
+  and asyncio logged "socket.send() raised exception." for every piece:
+  thousands of lines an hour from monitoring probes. The screen now stops
+  when the connection closes.
+- New: the "press ESC twice" bot check logs one line per connection:
+  passed or failed, after how long, and why.
+
+### ANetTerm web terminal (PR #61, contributed by komete4)
+
+- New: Admin → Settings sets the web terminal's mode: off, this BBS
+  only (`local`), or this BBS and external servers (`external`). In
+  local mode the server picks the Telnet destination and ignores the
+  browser's host, port and SSL fields. An existing install keeps its
+  previous behavior until a mode is chosen. See `docs/43-web-terminal.md`.
+- Fixed: when the remote end closed a web terminal connection in a way
+  the web server reports as end-of-file, the session's reader stopped
+  with an error instead of ending the session normally.
+- Fixed: an older web terminal session that had been replaced could
+  tell the browser's newer session that it was disconnected.
+
+### Sign-in (PR #62, contributed by komete4)
+
+- Fixed: opening the sign-in page counted as a login attempt, so
+  reloading it could use up the login rate limit. Only submitted sign-ins
+  count now.
+- Fixed: a banned or country-blocked address got a redirect loop from the
+  sign-in page; it now gets a 403 page with the reason.
+
+## v1.2.1 — Faster Windows updates, Control Center fixes
+
+### Windows updates
+
+- Changed: a Windows update keeps the installed Python and its libraries
+  when the new release needs the same ones: the same Python version, with
+  libraries that meet `requirements.txt` and pass `pip check`, as
+  `update.sh`'s `pip install -r` does on Linux. Every update used to
+  download Python and reinstall all its libraries, which took about four
+  minutes with the BBS stopped.
+- Changed: when a new Python is needed, Setup builds it beside the
+  running one, and unpacks Node.js, DOSBox-X, SEXYZ and ClamAV the same
+  way, while the BBS stays on the air. The BBS is stopped only to swap
+  folders and copy the program files, and is started again before
+  Setup resets the folder permissions, the sysop command launchers and
+  the firewall rules. On a test machine the BBS was off the air for
+  under 30 seconds, down from about six and a half minutes.
+- Changed: Node.js, DOSBox-X, SEXYZ and ClamAV are downloaded only when
+  their pinned version changes. An installed one is kept up to date even
+  if its box was unticked on a later run, and on an upgrade its box now
+  shows ticked and greyed out. The first update from v1.2.0 downloads
+  them once more, before the BBS is stopped.
+- Fixed: an update could switch the ClamAV program back on after the
+  sysop had turned it off; it is now switched on only when Setup first
+  installs ClamAV.
+- New: Setup writes each step of its setup stage, and how long it took,
+  to `logs\setup.log`.
+
+### Control Center
+
+- Fixed: the Control Center window open during an update kept showing
+  "Installing" after the update was done, because it belonged to the
+  tray app Setup had closed. The window now says the update is running;
+  when Setup finishes, the new tray closes the old window and opens a
+  new one. A window whose tray app has gone for any other reason says so
+  and offers to close.
+- Fixed: the tray app started a new PowerShell firewall check every
+  5 seconds while earlier ones, which can take 8 seconds or more, were
+  still running. The processes piled up and kept Microsoft Defender
+  busy. Only one check runs at a time now, and a failed check is not
+  retried on every refresh.
+- Fixed: if Setup stopped part-way through an update started from the
+  Control Center, the tray app stayed closed; Setup now brings it back.
+
+### Setup
+
+- New: Setup's services page asks about inter-BBS instant messages
+  (MSP, port 18, and SYSTAT, port 11), unticked by default, as
+  `install.sh` does on Linux. Unattended installs take `"msp": true` in
+  the answers file.
+
+### Other changes
+
+- Windows CI runs each test file in its own Python, so a test that hangs
+  on Windows' event loop no longer stops the whole run.
+- Linux installs have no changes in this release apart from the version
+  number.
+
+## v1.2.0 — Native Windows version, MRC matches uMRC, DOS door fixes
+
+### Native Windows version
+
+- New: ANetBBS runs natively on 64-bit Windows 10 (version 1809 or
+  newer), Windows 11 and Windows Server 2019 or newer, with no WSL or
+  Docker. A small installer (about 8 MB) sets up the BBS in `C:\ANetBBS`
+  and runs it as a Windows service. Requirements, measured on a running
+  install, are in [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md#requirements).
+- Setup asks the same first-run questions as `install.sh` (board name,
+  location, sysop account, ports, network services, local network or
+  internet). It opens the Windows Firewall for each enabled service
+  and locks down the install folder. Unattended installs read their
+  answers from a file (`/ANSWERS=`).
+- The installer contains only ANetBBS's own files. Setup downloads
+  Python 3.14 and the libraries, and, if ticked, Node.js (Synchronet
+  JavaScript games), DOSBox-X (DOS doors), Synchronet's SEXYZ (terminal
+  ZMODEM/YMODEM/XMODEM) and ClamAV (upload virus scanning). Each
+  installer release downloads exact versions chosen and checked against
+  their publishers when it was built, and refuses any file whose SHA-256
+  differs. Setup runs no PowerShell scripts. On an upgrade, tools that
+  are already installed start unticked.
+- Upgrades back up `.env` and the database first (listed in Admin →
+  Backups) and stop with nothing changed if the backup or a download
+  fails. Settings, data and the database are never overwritten.
+- The service runs the website, the terminal server, the MRC bridge,
+  BinkP, Finger and Internet Mail as supervised programs, each with its
+  own log, restarted if it fails.
+- The ANetBBS Control Center (tray icon) shows live calls, nodes,
+  services, CPU and memory, and logs. It starts and stops the BBS and
+  each service, checks the firewall rules and installs updates. An
+  update is installed only after its SHA-256 and release signature
+  check out. The Control Center opens in the default browser: an app
+  window in Chrome, Edge, Brave, Vivaldi or Chromium, otherwise an
+  ordinary browser window.
+- Doors on Windows: native Win32/Win64 DOOR32 doors get the caller's
+  connection as a real socket handle, as on Synchronet and Mystic for
+  Windows. DOS doors run in DOSBox-X with no window on the desktop.
+  Synchronet JavaScript doors (LORD, TW2, BotWars) run on Node.js, and
+  ANetDRAW has a Win64 build. dosemu2 doors and ANetSIMS are Linux only;
+  the game form says so.
+- Uploads are scanned with ClamAV when it was ticked in Setup (its
+  signatures update every two hours), otherwise with Microsoft
+  Defender. When Defender blocks ClamAV from opening an infected file,
+  Defender's verdict is used.
+- Admin → Backups, Restore, the Console page, FTP areas, the web MRC
+  client, Add-ons and the ANetBBS Console add-on all work on Windows.
+
+### MRC
+
+- Changed: the MRC bridge now follows uMRC on the wire. It waits for
+  the hub's HELLO before announcing the board, answers PING the way
+  uMRC does, and sends IMALIVE and the capability list in uMRC's order.
+  It also sends each chatter's terminal size and security level,
+  handles NICKCHANGED locally and leaves the room field empty where
+  uMRC does.
+- Changed: leaving chat with `/quit` sends LOGOFF in uMRC's format, so
+  rejoining no longer asks for IDENTIFY. Dropping the connection still
+  sends only the disconnect notice, as uMRC does.
+- Fixed: on Windows the bridge joined MRC as "My BBS MRC Bridge" with a
+  Linux platform string; Setup now writes the bridge's settings with the
+  board's real name and platform.
+- Removed: the MRC↔IRC bridge. `update.sh` stops and removes any
+  instance a sysop enabled by hand. Its database table is left unused.
+
+### Doors
+
+- Fixed: the GAP-style DOOR.SYS (`door.sys.gap`) left line 1 blank,
+  where OpenDoors expects the COM port (`COM1:`). Doors
+  that read it treated the call as a local session and showed the
+  caller a black screen. Line 18 (time left in seconds) was also blank,
+  so some doors reported the caller's time as expired. Lines 1–27 now
+  follow Synchronet's own writer.
+- Fixed: `%f` in a DOS door's command line gave the door the host's
+  path to the drop file, which DOS can't see. Under DOSBox it now becomes
+  `E:\DOOR.SYS`, the node's own drive.
+- Fixed: DOS doors that write a screen faster than the emulated serial
+  line drains it lost bytes, garbling ANSI art. The FOSSIL driver now
+  has an 8 KB transmit buffer.
+- Fixed: Synchronet JavaScript games printed screen codes such as
+  `@CLS@` as text; they now clear the screen, pause and ring as on
+  Synchronet.
+- Fixed: TW2 crashed on login for a player deleted for inactivity, and
+  checked the wrong variable for unread messages.
+- The door-games guide notes that door kits differ on `-D %f` versus
+  `-D%f`.
+
+### Other changes
+
+- New: `install.sh` and the Windows installer ask for the BBS location,
+  which is also editable in Admin → Settings. `.env.example` no longer
+  fills it with "Earth", and `update.sh` reminds sysops who haven't set
+  it.
+- Fixed: locally written echomail with accented or other non-ASCII
+  text is now sent as UTF-8 and labelled so, following sbbsecho. ASCII
+  posts keep CP437. Message counts on the area pages now count stored
+  messages.
+- Fixed: Unicode accents in local terminal posts and private messages
+  are kept when read back.
+- Fixed: BinkP logged a downstream node's session under the wrong
+  network name, and announced the 1:1/1 fallback address next to real
+  addresses.
+- Fixed: ten admin and download pages lost their styles to a template
+  block the layout doesn't define.
+- Fixed: the nine seeded ANotherNetwork file areas had no folders until
+  a file arrived, so they logged errors and showed nothing.
+- Fixed: the web terminal's default host now follows `BBS_PUBLIC_HOST`.
+- Fixed: XMODEM uploads ask for the file name to save as, and terminal
+  file lists name the uploader or file echo instead of "FidoNet".
+- `NOTICE` credits SEXYZ, which the Windows Setup downloads for
+  terminal file transfers.
+- `install.sh` and `update.sh` audit: steps renumbered, missing MRC
+  defaults added to the config fallback, dead variables removed, and
+  `cd` failures now stop the script.
 
 ## v1.1.99 — Spam protection for the network join form
 

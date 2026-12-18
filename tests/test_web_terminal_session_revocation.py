@@ -38,13 +38,15 @@ def terminal_lab(tmp_path, monkeypatch):
                         f'sqlite:///{tmp_path / "sessions.db"}')
     app = create_app('testing')
     app.config['WTF_CSRF_ENABLED'] = True
-    app.config['WEB_TERMINAL_MODE'] = 'external'
 
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listener.bind(('127.0.0.1', 0))
     listener.listen(8)
     listener.settimeout(2)
     port = listener.getsockname()[1]
+    app.config.update(WEB_TERMINAL_MODE='external',
+                      WEB_TERMINAL_LOCAL_HOST='127.0.0.1',
+                      WEB_TERMINAL_LOCAL_PORT=port)
     # Keep the actual SSRF check: only our temporary BBS service port is safe.
     monkeypatch.setenv('TELNET_PORT', str(port))
 
@@ -199,8 +201,10 @@ def _usable(lab, connection):
     assert output == 'reply-from-lab'
 
 
-def test_logout_closes_only_its_idle_terminal_and_a_fresh_login_works(terminal_lab):
+@pytest.mark.parametrize('mode', ['external', 'local'])
+def test_logout_closes_only_its_idle_terminal_and_a_fresh_login_works(terminal_lab, mode):
     lab = terminal_lab
+    lab.app.config['WEB_TERMINAL_MODE'] = mode
     a, b = _pair(lab)
     before = lab.generation()
     assert lab.logout(a[0]).status_code == 302

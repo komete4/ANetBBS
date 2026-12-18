@@ -1,0 +1,122 @@
+# .github/workflows/windows.yml
+#
+# The native Windows build: runs the Windows-specific tests on a real
+# Windows runner (door sockets, Job Objects, CRLF handling, the service
+# supervisor and the Control Center) and builds the installer, so a change
+# that only breaks on Windows is caught here and not by a sysop.
+#
+# The installer carries ANetBBS's own code only; setup downloads Python,
+# the libraries, Node.js and DOSBox-X. It is uploaded as a workflow artifact
+# for testing. It is unsigned: signing needs the project's certificate, which only the
+# release machine has (see tools/windows/build-windows.ps1).
+
+name: windows
+
+on:
+  push:
+    branches: [main, windows-port]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      FLASK_ENV: testing
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install requirements
+        run: |
+          python -m pip install --upgrade pip
+          pip install --prefer-binary -r requirements.txt pytest
+
+      - name: Windows tests
+        # One Python per file. A file that imports anetbbs.web_app runs
+        # eventlet.monkey_patch() for the rest of its process; on Windows
+        # asyncio's event loop waits on an I/O completion port, which
+        # eventlet doesn't patch, so a later file that mixes asyncio with
+        # threads waited forever (the job hit its time limit). The service
+        # never mixes them in one process either.
+        shell: pwsh
+        run: |
+          $files = @(
+            'tests/test_windows_portability.py'
+            'tests/test_game_form_windows_help.py'
+            'tests/test_winsvc_supervisor.py'
+            'tests/test_winsvc_control_center.py'
+            'tests/test_winsvc_updater.py'
+            'tests/test_release_source.py'
+            'tests/test_control_listener_flags.py'
+            'tests/test_winsvc_backup.py'
+            'tests/test_winsvc_runtime_install.py'
+            'tests/test_winsvc_update_speed.py'
+            'tests/test_door_dos_dropfile_reaches_door.py'
+            'tests/test_sqlite_db_backup.py'
+            'tests/test_backups_admin_root.py'
+            'tests/test_dropfile_bbsdev_drp.py'
+            'tests/test_mrc_web_docker_routing.py'
+            'tests/test_xfer_transfer_roundtrip.py'
+            'tests/test_xfer_sexyz_final_reply.py'
+            'tests/test_template_blocks_exist_in_base.py'
+            'tests/test_control_center_windows_names.py'
+            'tests/test_seeded_file_area_folders.py'
+            'tests/test_winsvc_mrc_config.py'
+            'tests/test_builtin_runner_stdin.py'
+            'tests/test_sbbs_shim_action_atcodes.py'
+            'tests/test_local_echomail_charset.py'
+            'tests/test_mrc_protocol_wire_format.py'
+            'tests/test_mrc_umrc_parity.py'
+            'tests/test_mrc_terminal_umrc_parity.py'
+            'tests/test_bbs_location_setting.py'
+          )
+          $failed = @()
+          foreach ($f in $files) {
+            Write-Host "::group::$f"
+            python -m pytest -q -p no:cacheprovider -o faulthandler_timeout=300 $f
+            $rc = $LASTEXITCODE
+            Write-Host "::endgroup::"
+            # 5 = no tests collected (every test in the file skipped itself)
+            if ($rc -ne 0 -and $rc -ne 5) { $failed += "$f (exit $rc)" }
+          }
+          if ($failed.Count) { Write-Host "Failed:"; $failed | ForEach-Object { Write-Host "  $_" }; exit 1 }
+
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    needs: tests
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ }
+          if (-not $iscc) { choco install innosetup --no-progress -y }
+
+      # The build picks and checks the newest Python, Node.js, DOSBox-X and
+      # ClamAV and pins them; -CheckRuntime installs those into a scratch
+      # copy with runtime_install.py and checks that ANetBBS loads on it, so
+      # a new upstream release that breaks the Windows install shows up here.
+      - name: Build the installer and check the runtime download
+        shell: pwsh
+        run: ./tools/windows/build-windows.ps1 -SourceDir . -OutDir build/windows -CheckRuntime
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: anetbbs-windows-installer
+          path: |
+            build/windows/*.exe
+            build/windows/*.sha256
+          retention-days: 14

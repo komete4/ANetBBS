@@ -43,6 +43,25 @@ from ..echomail.zip_safety import (
 addons_bp = Blueprint('addons', __name__, url_prefix='/admin/addons')
 
 
+
+def _os_text(text):
+    """Windows: the BBS is one service, restarted from the Control Center,
+    and a newly switched-on listener also needs its firewall rule.
+    FreeBSD: rc.d services, restarted with service(8)."""
+    if not text:
+        return text
+    from ..runtime import RUNTIME, restart_command
+    if RUNTIME == 'rcd':
+        text = text.replace('sudo systemctl restart anetbbs.service', restart_command('anetbbs'))
+        return text.replace('anetbbs.service', 'the anetbbs service')
+    if os.name != 'nt':
+        return text
+    text = text.replace('sudo systemctl restart anetbbs.service',
+                        'Restart BBS in the Control Center, then Update firewall there '
+                        'if it asks')
+    return text.replace('anetbbs.service', 'the ANetBBS service')
+
+
 def _install_root(cfg):
     """Resolve the ANetBBS install root. INSTALL_DIR config wins;
     otherwise derive from this file's location -- same fallback
@@ -345,14 +364,14 @@ def index():
             'configured': bool(url),
             'installed': installed,
             'url_config_key': entry['url_config_key'],
-            'needs_restart': entry.get('needs_restart'),
-            'usage': entry.get('usage'),
+            'needs_restart': _os_text(entry.get('needs_restart')),
+            'usage': _os_text(entry.get('usage')),
             'toggleable': entry.get('toggleable', False),
             'enabled': _toggle_get(entry['id']) if entry.get('toggleable') else False,
             'toggle_label': entry.get('toggle_label'),
-            'toggle_note': entry.get('toggle_note'),
-            'toggle_on_msg': entry.get('toggle_on_msg'),
-            'toggle_off_msg': entry.get('toggle_off_msg'),
+            'toggle_note': _os_text(entry.get('toggle_note')),
+            'toggle_on_msg': _os_text(entry.get('toggle_on_msg')),
+            'toggle_off_msg': _os_text(entry.get('toggle_off_msg')),
             'docs_slug': entry.get('docs_slug'),
             'docs_label': entry.get('docs_label'),
         })
@@ -399,26 +418,33 @@ def toggle_addon(addon_id):
     return jsonify({'enabled': value})
 
 
-@addons_bp.route('/<addon_id>/install', methods=['POST'])
-@login_required
-def install_addon(addon_id):
-    require_admin_or_403()
-    entry = next((a for a in ADDONS if a['id'] == addon_id), None)
-    if entry is None:
-        return jsonify({'error': 'unknown add-on'}), 404
+class AddonInstallError(Exception):
+    """An install that was refused or failed; .status is the HTTP status
+    the web route answers with."""
+    def __init__(self, message, status=500):
+        super().__init__(message)
+        self.status = status
 
-    url = current_app.config.get(entry['url_config_key'], '')
+
+def find_addon(addon_id):
+    return next((a for a in ADDONS if a['id'] == addon_id), None)
+
+
+def install_addon_files(app, entry):
+    """Download the add-on from its configured URL and unpack it.
+    Shared by the web admin and `anetbbs-admin addon install`. Returns
+    (files installed, files skipped)."""
+    url = app.config.get(entry['url_config_key'], '')
     if not url:
-        return jsonify({'error': f"{entry['url_config_key']} is not configured — "
-                                  "set it in your environment/config first"}), 400
-
+        raise AddonInstallError(f"{entry['url_config_key']} is not configured — "
+                                "set it in your environment/config first", 400)
     try:
-        tmp_path = pinned_download(url, entry['url_config_key'], current_app.config,
+        tmp_path = pinned_download(url, entry['url_config_key'], app.config,
                                    user_agent='ANetBBS/addons')
     except AddonRefused as exc:
-        return jsonify({'error': str(exc)}), exc.status
+        raise AddonInstallError(str(exc), exc.status) from None
     except DownloadError as exc:
-        return jsonify({'error': str(exc)}), 502
+        raise AddonInstallError(str(exc), 502) from None
 
     try:
         entries = list(_iter_archive_entries(tmp_path, entry['archive_format']))
@@ -427,7 +453,7 @@ def install_addon(addon_id):
             prefix = entry['archive_prefix']
             selected = ((name[len(prefix):], data) for name, data in entries
                         if name.startswith(prefix))
-            dest = os.path.join(current_app.config['DATA_DIR'], entry['data_subdir'])
+            dest = os.path.join(app.config['DATA_DIR'], entry['data_subdir'])
             if entry.get('replace_existing'):
                 installed, skipped = _extract_replacing(
                     selected, dest, entry['allowed_prefixes'])
@@ -435,16 +461,16 @@ def install_addon(addon_id):
                 installed, skipped = _extract_preserve_paths(
                     selected, dest, entry['allowed_prefixes'])
         elif entry['extract_mode'] == 'flatten':
-            dest_dir = current_app.config.get(entry['dest_dir_config_key'], '')
+            dest_dir = app.config.get(entry['dest_dir_config_key'], '')
             if not dest_dir:
-                return jsonify({'error': f"{entry['dest_dir_config_key']} is not configured"}), 400
+                raise AddonInstallError(f"{entry['dest_dir_config_key']} is not configured", 400)
             installed, skipped = _extract_flatten(entries, dest_dir, entry.get('suffix', ''))
         else:
-            install_root = _install_root(current_app.config)
+            install_root = _install_root(app.config)
             installed, skipped = _extract_preserve_paths(
                 entries, install_root, entry['allowed_prefixes'])
     except (zipfile.BadZipFile, tarfile.TarError, ZipBombError, ValueError, OSError) as exc:
-        return jsonify({'error': f'install failed: {exc}'}), 500
+        raise AddonInstallError(f'install failed: {exc}') from None
     finally:
         try:
             os.remove(tmp_path)
@@ -452,11 +478,31 @@ def install_addon(addon_id):
             pass
 
     if installed == 0:
-        return jsonify({'error': 'downloaded archive contained no matching files'}), 500
-
+        raise AddonInstallError('downloaded archive contained no matching files')
     importlib.invalidate_caches()
+    return installed, skipped
+
+
+def restart_hint(entry):
+    if not entry.get('needs_restart'):
+        return None
+    return _os_text('Installed. Some changes require a service '
+                    f"restart: sudo systemctl restart {entry['needs_restart']}")
+
+
+@addons_bp.route('/<addon_id>/install', methods=['POST'])
+@login_required
+def install_addon(addon_id):
+    require_admin_or_403()
+    entry = find_addon(addon_id)
+    if entry is None:
+        return jsonify({'error': 'unknown add-on'}), 404
+    try:
+        installed, skipped = install_addon_files(current_app, entry)
+    except AddonInstallError as exc:
+        return jsonify({'error': str(exc)}), exc.status
     result = {'installed': installed, 'skipped': skipped}
-    if entry.get('needs_restart'):
-        result['restart_hint'] = ('Installed. Some changes require a service '
-                                   f"restart: sudo systemctl restart {entry['needs_restart']}")
+    hint = restart_hint(entry)
+    if hint:
+        result['restart_hint'] = hint
     return jsonify(result)

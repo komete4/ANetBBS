@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ t('gks.admin.copy.sysop_service_control_center_3c2f399', "Sysop Service Control Center") }}{% endblock %}
 
-{% block head %}
-{{ super() if super }}
+{% block extra_css %}
 <style>
   .scc-banner {
     background: linear-gradient(135deg, #0d3460 0%, #1a5089 100%);
@@ -176,8 +175,8 @@
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
         <div>
             <h1><i class="bi bi-sliders"></i> {{ t('ui.heading.service_control_center', 'Service Control Center') }}</h1>
-            <div class="text-light-emphasis small" style="opacity:.85;">
-                {{ t('admin.daily.service_intro', "Live state of every ANetBBS service and listener — restart,\n                tail logs, kick nodes, watch who's online.") }}
+            <div class="small" style="opacity:.85;">
+                {{ t('admin.daily.service_intro', "Live state of every ANetBBS service and listener — restart, tail logs, kick nodes, watch who's online.") }}
             </div>
         </div>
         <div class="scc-counts">
@@ -224,9 +223,22 @@
 
 <div id="scc-no-psutil" class="scc-na-banner" style="display:none;">
     <i class="bi bi-info-circle"></i>
-    <strong>{{ t('admin.daily.graphs_unavailable', 'Live graphs unavailable') }}</strong> — <code>psutil</code> {{ t('gks.admin.aux.copy.isn_t_installed_in_the_gunicorn_venv_run_3af47b8', "isn't installed in the gunicorn venv. Run") }} <code>sudo bash update.sh</code>
-    {{ t('gks.admin.aux.copy.on_this_host_the_v1_0a2_26_tarball_adds_it_to_requireme_71d2c45', "on this host (the v1.0a2.26+ tarball adds it to requirements.txt) or install manually:") }}
+    <strong>{{ t('admin.daily.graphs_unavailable', 'Live graphs unavailable') }}</strong> — <code>psutil</code>
+    {% if runtime == 'windows' %}
+    {{ t('admin.control.psutil_missing', "isn't installed.") }}
+    {{ t('admin.control.psutil_windows', 'Run ANetBBS Setup again to repair the install.') }}
+    {% elif runtime == 'rcd' %}
+    {{ t('admin.control.psutil_missing', "isn't installed.") }}
+    {{ t('admin.control.psutil_freebsd_upgrade', 'Run') }} <code>sh update-freebsd.sh</code>
+    {{ t('admin.control.psutil_freebsd_manual', 'as root from the release folder, or install it by hand with') }}
+    <code>venv/bin/pip install psutil&gt;=5.9.0</code>
+    {{ t('admin.control.psutil_freebsd_restart', 'then run') }} <code>service anetbbs_web restart</code>
+    {{ t('admin.control.psutil_freebsd_root', 'as root.') }}
+    {% else %}
+    {{ t('gks.admin.aux.copy.isn_t_installed_in_the_gunicorn_venv_run_3af47b8', "isn't installed in the gunicorn venv. Run") }} <code>sudo bash update.sh</code>
+    {{ t('gks.admin.aux.copy.on_this_host_the_v1_0a2_26_tarball_adds_it_to_requireme_71d2c45', 'on this host (the v1.0a2.26+ tarball adds it to requirements.txt) or install manually:') }}
     <code>venv/bin/pip install psutil&gt;=5.9.0 && systemctl restart anetbbs-web</code>.
+    {% endif %}
 </div>
 
 <!-- ====== Services grid ====== -->
@@ -236,7 +248,7 @@
         <div class="d-flex justify-content-between align-items-start">
             <div>
                 <h5><i class="bi {{ s.icon }}"></i> {{ t('gks.admin.aux.control.unit.' ~ s.unit ~ '.label', s.label) }}</h5>
-                <div class="scc-unit">{{ s.unit }}.service</div>
+                <div class="scc-unit">{{ s.unit_display }}</div>
             </div>
             <span class="scc-pill {{ 'up' if s.is_running else ('down' if s.active in ['failed','inactive'] else 'partial') }}"
                   data-role="state-pill">
@@ -328,12 +340,23 @@
 {% endfor %}
 </div>
 
+{% if runtime == 'rcd' %}
+<div class="alert alert-info small">
+    <i class="bi bi-info-circle"></i>
+    <strong>Note:</strong> Start / Stop / Restart calls
+    <code>sudo -n service</code> and requires the NOPASSWD entries in
+    <code>/usr/local/etc/sudoers.d/anetbbs</code>. The FreeBSD installer and
+    update script refresh that file — if a button reports "permission
+    denied," re-run <code>sh update-freebsd.sh</code> as root.
+</div>
+{% elif runtime != 'windows' %}
 <div class="alert alert-info small">
     <i class="bi bi-info-circle"></i>
     <strong>{{ t('gks.admin.aux.copy.note_1150f05', "Note:") }}</strong> {{ t('gks.admin.aux.copy.start_stop_restart_calls_f1d06fb', "Start / Stop / Restart calls") }}
     <code>sudo -n systemctl</code> {{ t('gks.admin.aux.copy.and_requires_the_nopasswd_entries_in_6a54daf', "and requires the NOPASSWD entries in") }}
     <code>/etc/sudoers.d/anetbbs</code>{{ t('gks.admin.aux.copy.the_installer_update_script_refresh_that_file_automatic_71cb007', ". The installer + update script refresh that file automatically — if a button reports \"permission denied,\" re-run") }} <code>sudo bash update.sh</code> {{ t('gks.admin.aux.copy.on_this_host_aafade4', "on this host.") }}
 </div>
+{% endif %}
 
 <!-- ====== Journal modal ====== -->
 <div class="modal fade scc-journal-modal" id="scc-journal" tabindex="-1" aria-hidden="true">
@@ -421,6 +444,10 @@ const SCC_UNIT_COLORS = {
     'anetbbs-binkp':       '#ff8c42',
 };
 const SCC_UNIT_LIST = Object.keys(SCC_UNIT_COLORS);
+// What each service is called on this host (the program name on Windows).
+const SCC_UNIT_NAMES = {{ services | map(attribute='unit') | list | tojson }}.reduce(
+    (m, u, i) => (m[u] = {{ services | map(attribute='unit_display') | list | tojson }}[i], m), {});
+const sccUnitName = u => (SCC_UNIT_NAMES[u] || u).replace(/\.service$/, '');
 
 function pillClass(s) {
     if (s.is_running) return 'up';
@@ -572,7 +599,7 @@ function buildAggregate(canvas, yLabel, fillStack) {
     return new Chart(canvas, {
         type: 'line',
         data: {labels: [], datasets: SCC_UNIT_LIST.map(u => ({
-            label: u, data: [], borderColor: SCC_UNIT_COLORS[u],
+            label: sccUnitName(u), data: [], borderColor: SCC_UNIT_COLORS[u],
             backgroundColor: SCC_UNIT_COLORS[u] + (fillStack ? '55' : '11'),
             fill: fillStack ? 'origin' : false,
             borderWidth: 1.5, pointRadius: 0, tension: 0.25,

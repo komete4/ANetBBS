@@ -8,10 +8,11 @@ from pathlib import Path
 import shutil
 import subprocess
 
+from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
 import pytest
 
 
-TEMPLATE = Path(__file__).resolve().parents[1] / 'anetbbs/templates/terminal/index.html'
+TEMPLATES = Path(__file__).resolve().parents[1] / 'anetbbs/templates'
 NODE = shutil.which('node') or shutil.which('nodejs')
 
 HARNESS = r'''
@@ -46,9 +47,12 @@ function element(id) {
 const connect = element('btnConnect');
 const disconnect = element('btnDisconnect');
 const status = element('status');
-element('cfg_host').value = '127.0.0.1';
-element('cfg_port').value = '2233';
-element('cfg_proto').value = 'raw';
+const localOnly = process.argv[3] === 'local';
+if (!localOnly) {
+    element('cfg_host').value = '127.0.0.1';
+    element('cfg_port').value = '2233';
+    element('cfg_proto').value = 'raw';
+}
 
 let screen = '', input, creates = 0, sockets = 0;
 const outgoing = [], handlers = new Map();
@@ -66,15 +70,12 @@ const server = (name, data) => {
     assert.ok(handlers.has(name), `No Socket.IO handler for ${name}`);
     handlers.get(name)(data);
 };
-const destination = port => ({host: '127.0.0.1', port, use_ssl: false, protocol: 'raw'});
+const destination = port => ({host: '127.0.0.1', port, use_ssl: false,
+    protocol: localOnly ? 'telnet' : 'raw'});
+const openRequest = port => ['term_open', localOnly ? {} : destination(port)];
 
 async function run() {
-    const source = scripts[0][1].replace(/{{[\s\S]*?}}/g, expression => {
-        if (expression.includes('terminal_mode')) return 'false';
-        if (expression.includes('terminal.local_connected')) return '"Connected to this BBS"';
-        throw new Error('Unrecognised template expression: ' + expression);
-    });
-    vm.runInNewContext(source, {
+    vm.runInNewContext(scripts[0][1], {
         document: {getElementById: element, querySelectorAll: () => []},
         ANetTerm: {create: options => {
             creates++;
@@ -90,7 +91,7 @@ async function run() {
     await Promise.resolve(); // ANetTerm.create's .then installs Socket.IO handlers.
     server('connect');
     connect.click();
-    assert.deepEqual(outgoing, [['term_open', destination(2233)]]);
+    assert.deepEqual(outgoing, [openRequest(2233)]);
     server('term_connected', destination(2233));
     assert.equal(connect.disabled, true);
     assert.equal(disconnect.disabled, false);
@@ -106,7 +107,7 @@ async function run() {
         connect.click(); // A disabled button cannot replace the healthy session.
         input('still connected');
         assert.deepEqual(outgoing, [
-            ['term_open', destination(2233)], ['term_input', {data: 'still connected'}]
+            openRequest(2233), ['term_input', {data: 'still connected'}]
         ]);
     } else {
         const message = 'Connect failed: Connection refused';
@@ -118,19 +119,21 @@ async function run() {
         assert.equal(status.textContent, 'disconnected');
         disconnect.click();
         input('not on a closed socket');
-        assert.deepEqual(outgoing, [['term_open', destination(2233)]]);
+        assert.deepEqual(outgoing, [openRequest(2233)]);
 
-        element('cfg_port').value = '2234';
+        const retryPort = localOnly ? 2233 : 2234;
+        if (!localOnly) element('cfg_port').value = String(retryPort);
         connect.click(); // The same page and buttons, without a reload.
-        assert.deepEqual(outgoing[1], ['term_open', destination(2234)]);
-        server('term_connected', destination(2234));
-        assert.equal(status.textContent, 'connected to 127.0.0.1:2234 (raw)');
+        assert.deepEqual(outgoing[1], openRequest(retryPort));
+        server('term_connected', destination(retryPort));
+        assert.equal(status.textContent, localOnly ? 'Connected to this BBS' :
+            'connected to 127.0.0.1:2234 (raw)');
         assert.equal(connect.disabled, true);
         assert.equal(disconnect.disabled, false);
         input('retry key');
         assert.deepEqual(outgoing, [
-            ['term_open', destination(2233)],
-            ['term_open', destination(2234)],
+            openRequest(2233),
+            openRequest(retryPort),
             ['term_input', {data: 'retry key'}]
         ]);
     }
@@ -142,8 +145,21 @@ run().catch(error => { console.error(error); process.exitCode = 1; });
 
 
 @pytest.mark.skipif(not NODE, reason='Node.js not installed')
-@pytest.mark.parametrize('scenario', ['failed_replacement', 'informational'])
-def test_terminal_page_retry_controls(scenario):
-    result = subprocess.run([NODE, '-e', HARNESS, str(TEMPLATE), scenario],
+@pytest.mark.parametrize(('scenario', 'mode'), [
+    ('failed_replacement', 'external'),
+    ('failed_replacement', 'local'),
+    ('informational', 'external'),
+])
+def test_terminal_page_retry_controls(scenario, mode, tmp_path):
+    loader = ChoiceLoader([DictLoader({
+        'base.html': '{% block content %}{% endblock %}{% block extra_js %}{% endblock %}',
+        '_anetterm_assets.html': '',
+    }), FileSystemLoader(TEMPLATES)])
+    template = Environment(loader=loader, autoescape=True).get_template('terminal/index.html')
+    rendered = tmp_path / 'terminal.html'
+    rendered.write_text(template.render(
+        terminal_mode=mode, default_host='127.0.0.1', default_port=2233,
+        t=lambda key, source, **values: source.format(**values)), encoding='utf-8')
+    result = subprocess.run([NODE, '-e', HARNESS, str(rendered), scenario, mode],
                             capture_output=True, text=True, encoding='utf-8', timeout=10)
     assert result.returncode == 0, result.stderr

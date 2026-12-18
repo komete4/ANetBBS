@@ -58,11 +58,11 @@ def _build_log_handlers():
             f'logging to stdout only.\n')
     return handlers
 
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s',
-    handlers=_build_log_handlers(),
-)
+# Written from a background thread (anetbbs/log_queue.py): a stalled
+# disk or journald must never freeze every caller's session.
+from anetbbs import log_queue as _log_queue
+_log_queue.install(_build_log_handlers(), level=logging.INFO,
+                   fmt='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
 
@@ -99,6 +99,11 @@ class BBSServer:
                 writer.close()
                 try:
                     await writer.wait_closed()
+                except ConnectionError as e:
+                    # The caller already hung up. Windows reports this as
+                    # WinError 10053 (ConnectionAbortedError) on every
+                    # normal disconnect, so it is not an error.
+                    logger.debug(f"Connection for {addr} already closed by peer: {e}")
                 except Exception as e:
                     logger.error(f"Error closing connection for {addr}: {e}")
 

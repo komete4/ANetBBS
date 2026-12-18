@@ -153,7 +153,7 @@
         <div class="row g-3 mb-2">
             <div class="col-md-6">
                 {{ form.executable_path.label(class="form-label") }}
-                {{ form.executable_path(class="form-control", placeholder="/games/LORD/LORD.EXE") }}
+                {{ form.executable_path(class="form-control", placeholder=('C:\\Doors\\LORD\\LORD.EXE' if host_is_windows else '/games/LORD/LORD.EXE')) }}
             </div>
             <div class="col-md-6">
                 {{ form.working_directory.label(class="form-label") }}
@@ -171,18 +171,33 @@
                 {{ form.drop_file_path.label(class="form-label") }}
                 {{ form.drop_file_path(class="form-control") }}
             </div>
+            {% if not host_is_windows %}
             <div class="col-md-3 d-flex align-items-end pb-1">
                 <div class="form-check">
                     {{ form.use_dosbox(class="form-check-input") }}
                     {{ form.use_dosbox.label(class="form-check-label") }}
                 </div>
             </div>
+            {% endif %}
+            {% if host_is_windows %}
+            <div class="col-12">
+                <small class="text-muted">On Windows, DOS doors run in DOSBox-X, which ANetBBS Setup
+                downloads if you ticked it. Without that, put the portable DOSBox-X build in
+                <code>tools\dosbox-x\</code> inside the BBS data folder, install it under Program
+                Files, or set <code>DOSBOX_X_PATH</code> to <code>dosbox-x.exe</code>.
+                The BBS loads the bundled BNU FOSSIL driver on COM1 for you, so set the
+                door to COM1 (FOSSIL); the caller reaches it over a null-modem link.</small>
+            </div>
+            {% endif %}
         </div>
     </div>
 
     <!-- dosemu2 Door -->
     <div id="section_door_dosemu" class="game-type-section">
-        <div class="section-header"><i class="bi bi-terminal"></i> {{ t('gks.admin.copy.dosemu2_door_settings_ac165dd', "dosemu2 Door Settings") }}</div>
+        <div class="section-header"><i class="bi bi-terminal"></i> {{ t('gks.admin.copy.dosemu2_door_settings_ac165dd', 'dosemu2 Door Settings') }} {{ t('admin.games.linux_only', '(Linux only)') }}</div>
+        {% if host_is_windows %}
+        <div class="alert alert-warning py-2 mb-2">{{ t('admin.games.dosemu_windows_warning', "dosemu2 runs only on Linux, so a game of this type can't start on this Windows BBS. For a DOS door, choose DOS Door Game (DOSBox), which uses DOSBox-X.") }}</div>
+        {% endif %}
         <div class="row g-3 mb-2">
             <div class="col-md-6">
                 {{ form.executable_path.label(class="form-label") }}
@@ -219,7 +234,9 @@
                 <small class="text-muted">
                     {{ t('gks.admin.copy.drives_inside_dos_3a1ee28', "Drives inside DOS:") }}
                     {{ t('gks.admin.game.dosemu_drives', 'G: = FOSSIL bundle, H: = game directory, I: = per-node temporary directory (drop files). Set the game’s drop-file path to I:\\ in its configuration.') }}
+                    {% if not host_is_windows %}
                     {{ t('gks.admin.game.dosemu_install', 'Requires dosemu2 (sudo apt install dosemu2 on Debian/Ubuntu; on Fedora/RHEL enable RPM Fusion or a suitable COPR, then run dnf install dosemu2; on Arch use yay -S dosemu2 from the AUR; on openSUSE check Packman or build from source).') }}
+                    {% endif %}
                 </small>
             </div>
         </div>
@@ -247,11 +264,15 @@
             <div class="col-md-3">
                 {{ form.drop_file_type.label(class="form-label") }}
                 {{ form.drop_file_type(class="form-control") }}
+                {% if host_is_windows %}
+                <small class="text-muted">{{ t('admin.games.native_door_windows_help', "On Windows the door gets the caller's connection as a real socket handle, the same way Synchronet passes it. DOOR32.SYS (Comm Type 2 plus the handle) works for any Win32/Win64 DOOR32 door, OpenDoors-based or not, over telnet, SSH and the web Game Center alike. %h on the command line gives the same handle. CHAIN.TXT and BBSDEV.DRP also report the caller's real screen size.") }}</small>
+                {% else %}
                 <small class="text-muted">
                     {{ t('gks.admin.game.opendoors_drop_file', 'Third-party games with unmodified OpenDoors may reject DOOR32.SYS. That format has no stdio communication type and only some FreePascal toolkits recognize ANetBBS’s fallback (Comm Type 2 / Handle -1). RDQ3, ANetCHESS and ANetCRAFT handle it themselves. Only CHAIN.TXT and BBSDEV.DRP report the actual terminal size. Try one of those formats if the game fails to open or needs the user’s screen dimensions.') }}
                     {{ t('gks.admin.game.opendoors_example', 'Confirmed example:') }}
                     <a href="https://bbsdev.net/" target="_blank" rel="noopener">Cepheus Trader</a>.
                 </small>
+                {% endif %}
             </div>
             <div class="col-md-3">
                 {{ form.drop_file_path.label(class="form-label") }}
@@ -263,6 +284,9 @@
     <!-- Mystic Python -->
     <div id="section_door_mystic" class="game-type-section">
         <div class="section-header"><i class="bi bi-filetype-py"></i> {{ t('gks.admin.copy.mystic_bbs_python_settings_1c77f6e', "Mystic BBS Python Settings") }}</div>
+        {% if host_is_windows %}
+        <div class="alert alert-warning py-2 mb-2">{{ t('admin.games.door_unavailable_windows', "This door type isn't available on Windows yet.") }}</div>
+        {% endif %}
         <div class="row g-3 mb-2">
             <div class="col-md-8">
                 {{ form.mystic_script_path.label(class="form-label") }}
@@ -274,6 +298,9 @@
     <!-- Mystic Pascal MPS -->
     <div id="section_door_mystic_mps" class="game-type-section">
         <div class="section-header"><i class="bi bi-file-earmark-binary"></i> {{ t('gks.admin.copy.mystic_bbs_pascal_script_mps_settings_93c2a23', "Mystic BBS Pascal Script (.mps) Settings") }}</div>
+        {% if host_is_windows %}
+        <div class="alert alert-warning py-2 mb-2">{{ t('admin.games.door_unavailable_windows', "This door type isn't available on Windows yet.") }}</div>
+        {% endif %}
         <div class="row g-3 mb-2">
             <div class="col-md-8">
                 {{ form.mystic_script_path.label(text=t('gks.admin.game.mystic_script_path', 'Mystic Script Path (.mps/.mpx)'), class="form-label") }}
@@ -298,6 +325,9 @@
     <!-- Synchronet JS -->
     <div id="section_door_synchronet" class="game-type-section">
         <div class="section-header"><i class="bi bi-filetype-js"></i> {{ t('gks.admin.copy.synchronet_js_settings_b297e8b', "Synchronet JS Settings") }}</div>
+        {% if host_is_windows %}
+        <div class="form-text mb-2">{{ t('admin.games.synchronet_windows_help', "On Windows these games run on Node.js, which you can download with ANetBBS Setup, or on Synchronet's own jsexec.exe if it is in {path} or the Exec Dir below.", path='C:\\sbbs\\exec') }}</div>
+        {% endif %}
         <div class="row g-3 mb-2">
             <div class="col-md-6">
                 {{ form.synchronet_script_path.label(class="form-label") }}

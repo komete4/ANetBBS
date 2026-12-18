@@ -42,7 +42,7 @@ from anetbbs.cfg.db_bootstrap import create_minimal_app
 from anetbbs.cfg.sections import (
     boards, echomail, files, users, system, games, hub, file_bulletins,
     gallery, menu, petscii_menu, events, wall, login_modules, lastcallers,
-    backups, i18n, internet_mail,
+    backups, i18n, internet_mail, messaging, site,
 )
 
 
@@ -53,7 +53,9 @@ SECTIONS = [
     ("files", "File Areas", files.run),
     ("file_bulletins", "File Bulletins", file_bulletins.run),
     ("users", "Users & Security", users.run),
+    ("messaging", "Messaging & Announcements", messaging.run),
     ("internet_mail", "Internet Mail", internet_mail.run),
+    ("site", "Website & Directory (themes, webhooks, RSS, social, dial-out)", site.run),
     ("games", "Games", games.run),
     ("gallery", "Image Galleries", gallery.run),
     ("menu", "BBS Menus", menu.run),
@@ -84,8 +86,36 @@ def _main_menu(stdscr):
         by_key[choice](stdscr)
 
 
+def log_to_file(app):
+    """Send log records to the BBS log file while the full-screen tool
+    runs. With no handler set up, Python writes warnings and errors to
+    stderr, which lands on top of the curses screen (a failed poll's
+    error line used to appear in the middle of a dialog). If the log
+    file can't be opened, the records are dropped instead; the screens
+    already report each action's outcome."""
+    import logging
+    from logging.handlers import RotatingFileHandler
+    try:
+        handler = RotatingFileHandler(app.config.get("LOG_FILE") or "bbs.log",
+                                      maxBytes=20 * 1024 * 1024, backupCount=5)
+        handler.setFormatter(logging.Formatter(
+            "%(asctime)s - %(name)s - %(levelname)s - %(message)s"))
+    except OSError:
+        handler = logging.NullHandler()
+    logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
+    return handler
+
+
 def main():
+    # Started as root (common on FreeBSD), become the account that owns the
+    # BBS data first: SQLite would otherwise create root-owned -wal/-shm
+    # files the service can't write. See anetbbs/core/run_as.py.
+    import os
+    from anetbbs.config import get_config
+    from anetbbs.core.run_as import drop_for_config
+    drop_for_config(get_config(os.environ.get("FLASK_ENV", "development")))
     app = create_minimal_app()
+    log_to_file(app)
     with app.app_context():
         try:
             curses.wrapper(_main_menu)

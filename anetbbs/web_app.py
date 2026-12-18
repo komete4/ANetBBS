@@ -476,6 +476,14 @@ def create_app(config_name=None):
         return {'online_count': count}
 
     @app.context_processor
+    def _inject_runtime():
+        """{{ service_runtime }} (systemd, rcd, windows, docker-...) and
+        {{ restart_cmd('anetbbs') }}, so pages name the right service
+        commands on every platform."""
+        from .runtime import RUNTIME, restart_command
+        return {'service_runtime': RUNTIME, 'restart_cmd': restart_command}
+
+    @app.context_processor
     def _inject_translate_helper():
         """Share the request-batched catalogue with templates and forms."""
         return {'t': translate, 'current_language': current_language()}
@@ -1842,10 +1850,67 @@ def _anetdraw_binary_name():
     variant to fall back to; an unrecognized/exotic architecture just
     won't find its file and the bundled-door must_exist gate above
     correctly skips seeding it, same as any other missing binary)."""
+    if os.name == 'nt':
+        return 'anetdraw-win64.exe'
     machine = platform.machine().lower()
+    if sys.platform.startswith('freebsd'):
+        # A native FreeBSD build, not the Linux one: that only runs with
+        # the Linux compatibility layer loaded. Only amd64 is built; on
+        # any other machine the name matches no file, so the door is
+        # simply not seeded.
+        if machine in ('amd64', 'x86_64'):
+            return 'anetdraw-freebsd-x64'
+        return 'anetdraw-freebsd-' + machine
     if machine in ('aarch64', 'arm64'):
         return 'anetdraw-arm64'
     return 'anetdraw-x64'
+
+
+_ELFOSABI_FREEBSD = 9
+
+
+def _is_non_freebsd_elf(path):
+    """True if path is an ELF program built for another OS (Linux)."""
+    try:
+        with open(path, 'rb') as f:
+            head = f.read(8)
+    except OSError:
+        return False
+    return (len(head) == 8 and head[:4] == b'\x7fELF'
+            and head[7] != _ELFOSABI_FREEBSD)
+
+
+def _bundled_door_runs_here(d):
+    """False for a bundled native door whose program can't run on this OS.
+
+    vendor/games/ holds Linux builds (ANetSIMS has no Windows build, and is
+    not shipped for Windows); on Windows a native door must be a .exe. On
+    FreeBSD a Linux program needs the Linux compatibility layer (and, for
+    a dynamically linked one like ANetSIMS, a Linux userland), so a door
+    whose program is a Linux ELF is skipped there.
+    """
+    if d.get('game_type') != 'door_native':
+        return True
+    path = d.get('executable_path') or ''
+    if os.name == 'nt':
+        return path.lower().endswith('.exe')
+    if sys.platform.startswith('freebsd'):
+        return not _is_non_freebsd_elf(path)
+    return True
+
+
+def _console_script_path(name):
+    """Path of one of this package's own console scripts (setup.py
+    entry_points) in the running venv. pip names them `name` on Linux
+    but `name.exe` on Windows."""
+    if os.name != 'nt':
+        return os.path.join(os.path.dirname(sys.executable), name)
+    # A venv keeps them beside python.exe (venv\\Scripts); the Windows
+    # install's own Python keeps them in python\\Scripts.
+    here = os.path.dirname(sys.executable)
+    beside = os.path.join(here, name + '.exe')
+    scripts = os.path.join(here, 'Scripts', name + '.exe')
+    return scripts if not os.path.isfile(beside) and os.path.isfile(scripts) else beside
 
 
 def _create_default_data():
@@ -1926,7 +1991,7 @@ def _create_default_data():
                 raise PermissionError('test app may not write into the source tree')
             os.makedirs(data_dir, exist_ok=True)
             fd = os.open(pw_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-            with os.fdopen(fd, 'w') as f:
+            with open(fd, 'w') as f:
                 f.write(gen_pw + '\n')
             os.chmod(pw_file, 0o600)      # pre-existing file kept its old mode
         except Exception as exc:
@@ -2497,6 +2562,23 @@ def _create_default_data():
                     nodelist_domain='anothernetwork' if _fnodelist else None,
                 ))
     db.session.commit()
+    # Give each of these areas its folder. Uploads and file echoes create
+    # one when the first file arrives, but until then every listing
+    # refresh failed with "cannot find the path" and the area showed
+    # nothing. Only folders inside our own data/files are made; a path a
+    # sysop pointed elsewhere (a NAS share, say) is left to them.
+    _files_root = os.path.realpath(os.path.join(_ca2.config['DATA_DIR'], 'files'))
+    for _farea in FileArea.query.filter(FileArea.tag.like('ANN.FILES.%')).all():
+        _fpath = _farea.storage_path
+        if not _fpath or os.path.isdir(_fpath):
+            continue
+        if os.path.dirname(os.path.realpath(_fpath)) != _files_root:
+            continue
+        try:
+            os.makedirs(_fpath, exist_ok=True)
+        except OSError as _ferr:
+            _ca2.logger.warning("File area %s: could not create %s: %s",
+                                _farea.tag, _fpath, _ferr)
 
     # Weekly nodelist generation -- only meaningful on the hub install
     # (REGISTRY_MODE_ENABLED); a peer install has no downstream BinkPNode
@@ -2672,7 +2754,7 @@ def _create_default_data():
             'icon': 'bi-gear',
             'game_type': 'door_native',
             'executable_path':
-                os.path.join(os.path.dirname(sys.executable), 'anetbbs-cfg'),
+                _console_script_path('anetbbs-cfg'),
             'working_directory': base_dir,
             'min_access_level': 255,
             'max_nodes': 1,
@@ -2680,7 +2762,7 @@ def _create_default_data():
             'sort_order': 900,
             '_active_default': False,
             'must_exist':
-                os.path.join(os.path.dirname(sys.executable), 'anetbbs-cfg'),
+                _console_script_path('anetbbs-cfg'),
         },
         {
             # Trade Wars 2002 — Synchronet's JS port by Deuce, bundled
@@ -3744,6 +3826,10 @@ def _create_default_data():
         if not os.path.isfile(d['must_exist']):
             _ca.logger.info('Bundled door %s not found at %s — skipping',
                             d['slug'], d['must_exist'])
+            continue
+        if not _bundled_door_runs_here(d):
+            _ca.logger.info('Bundled door %s has no build for this platform — skipping',
+                            d['slug'])
             continue
         kw = {k: v for k, v in d.items()
               if k not in ('must_exist', '_active_default')}

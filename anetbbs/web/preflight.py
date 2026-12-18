@@ -33,6 +33,7 @@ from sqlalchemy import text
 
 from ..features.i18n import translate
 from ..models import db
+from ..runtime import RUNTIME as _RUNTIME
 from ..version import VERSION
 
 
@@ -114,6 +115,50 @@ def _check_db(cfg):
     )
 
 
+RCD_SUDOERS = '/usr/local/etc/sudoers.d/anetbbs'
+
+
+def _check_sudo_escalation_rcd():
+    """FreeBSD: the web admin's service buttons run
+    ``sudo -n /usr/sbin/service <name> one{start,stop,restart}`` and its
+    Upgrade button runs the root-owned wrapper
+    (``deploy/freebsd/run_upgrade.sh``). Ask sudo (``-l`` only lists, runs
+    nothing) whether it would allow both, the upgrade probed with the same
+    command builder the button uses."""
+    from .. import rcd
+    from .privileged_paths import UPGRADE_WRAPPER
+    name = 'sudo for the service buttons and upgrades'
+    fix = (f'Re-run update-freebsd.sh as root: it installs {RCD_SUDOERS} '
+           f'and {UPGRADE_WRAPPER}. Until then start, stop and restart the '
+           'services over SSH with service(8), and upgrade from a shell.')
+    probes = [[rcd.SERVICE_CMD, rcd.rc_name('anetbbs-web'), 'onerestart']]
+    if os.path.isfile(UPGRADE_WRAPPER):
+        from .upgrades import build_upgrade_cmd  # local import: upgrades.py imports from this module
+        probes.append(build_upgrade_cmd(UPGRADE_WRAPPER, 'v0.0.0-preflight-probe',
+                                        'https://example.invalid/preflight-probe.tar.gz',
+                                        '0' * 64))
+    refused = []   # (status, detail): the upgrade refused is a fail, a button a warning
+    for probe in probes:
+        try:
+            r = subprocess.run(['sudo', '-n', '-l'] + probe,
+                               capture_output=True, text=True, timeout=5)
+        except FileNotFoundError:
+            return _check(name, 'fail', 'sudo not installed', 'pkg install sudo. ' + fix)
+        except subprocess.TimeoutExpired:
+            return _check(name, 'warn', 'sudo -n -l timed out after 5s',
+                          'Check whether sudo itself is hanging.')
+        if r.returncode != 0:
+            refused.append(('fail' if probe[0] == UPGRADE_WRAPPER else 'warn',
+                            'sudo would refuse ' + ' '.join(probe[:3]) + ': '
+                            + (r.stderr or '').strip()[:200]))
+    if refused:
+        status = 'fail' if any(st == 'fail' for st, _ in refused) else 'warn'
+        return _check(name, status, '; '.join(d for _, d in refused), fix)
+    if len(probes) == 1:
+        return _check(name, 'warn', f'upgrade wrapper not at {UPGRADE_WRAPPER}', fix)
+    return _check(name, 'ok', f'sudoers allows the service buttons and {UPGRADE_WRAPPER}')
+
+
 def _check_data_owned_by_service_user(cfg):
     install_root = cfg.get('INSTALL_DIR') or os.path.dirname(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -145,11 +190,23 @@ def _check_data_owned_by_service_user(cfg):
             translate('gks.admin.aux.preflight.data.write_passed', 'owned by {owner}, write test passed', owner=owner),
         )
     except OSError as exc:
+        if _RUNTIME == 'rcd':
+            try:
+                import pwd
+                me = pwd.getpwuid(os.geteuid()).pw_name
+            except (KeyError, ImportError):
+                me = 'anetbbs'
+            fix = f'chown -R {me}:{me} {data} (as root)'
+        elif _RUNTIME == 'windows':
+            fix = 'Run ANetBBS Setup again: it repairs the folder permissions.'
+        else:
+            fix = f'sudo chown -R $(systemctl show anetbbs-web -p User --value):$(systemctl show anetbbs-web -p User --value) {data}'
         return _check(
             translate('gks.admin.aux.preflight.label.data_writable', 'data/ writable by service user'),
             'fail',
-            translate('gks.admin.aux.preflight.data.write_error', 'owned by {owner}: {error}', owner=owner, error=exc),
-            f'sudo chown -R $(systemctl show anetbbs-web -p User --value):$(systemctl show anetbbs-web -p User --value) {data}',
+            translate('gks.admin.aux.preflight.data.write_error',
+                      'owned by {owner}: {error}', owner=owner, error=exc),
+            fix,
         )
 
 
@@ -197,6 +254,8 @@ def _check_sudo_escalation(cfg):
     because /bin/true is correctly NOT in the narrow allowlist. The
     proper probe targets the specific command the auto-update will run.
     """
+    if _RUNTIME == 'rcd':
+        return _check_sudo_escalation_rcd()
     from .privileged_paths import UPGRADE_WRAPPER
     wrapper = UPGRADE_WRAPPER
 
@@ -375,7 +434,7 @@ def _check_port_consistency(cfg):
     mrc_bind = None
     mrc_config_path = os.path.join(install_root, 'mrc', 'bridge', 'config.json')
     try:
-        with open(mrc_config_path, 'r') as f:
+        with open(mrc_config_path, 'r', encoding='utf-8-sig') as f:
             mrc_bind = int(_json.load(f).get('web_listen_port') or 0) or None
     except (OSError, ValueError, _json.JSONDecodeError):
         pass
@@ -383,26 +442,23 @@ def _check_port_consistency(cfg):
         return _check(
             translate('gks.admin.aux.preflight.label.port', 'WEB_PORT consistency'),
             'warn',
-            translate(
-                'gks.admin.aux.preflight.port.mrc_conflict',
-                'WEB_PORT and MRC bridge both want :{port}',
-                port=expected,
-            ),
-            translate(
-                'gks.admin.aux.preflight.port.fix_mrc',
-                'Move MRC_BRIDGE_PORT in .env (e.g., 8081) or move WEB_PORT.',
-            ),
+            translate('gks.admin.aux.preflight.port.mrc_conflict',
+                      'WEB_PORT and MRC bridge both want :{port}', port=expected),
+            translate('gks.admin.aux.preflight.port.fix_mrc',
+                      'Move MRC_BRIDGE_PORT in .env (e.g., 8081) or move WEB_PORT.'),
         )
-    return _check(
-        translate('gks.admin.aux.preflight.label.port', 'WEB_PORT consistency'),
-        'ok',
-        translate(
-            'gks.admin.aux.preflight.port.agreement',
-            '.env says {expected}, unit binds {actual}',
-            expected=expected, actual=actual or '?',
-        )
-        + (translate('gks.admin.aux.preflight.port.mrc', ', mrc on {port}', port=mrc_bind) if mrc_bind else ''),
-    )
+    if _RUNTIME == 'rcd':
+        agreement = f'.env says {expected}, the rc.d service reads it from .env'
+    elif _RUNTIME == 'windows':
+        agreement = f'.env says {expected}, the ANetBBS service reads it from .env'
+    else:
+        agreement = translate('gks.admin.aux.preflight.port.agreement',
+                              '.env says {expected}, unit binds {actual}',
+                              expected=expected, actual=actual or '?')
+    suffix = (translate('gks.admin.aux.preflight.port.mrc', ', mrc on {port}', port=mrc_bind)
+              if mrc_bind else '')
+    return _check(translate('gks.admin.aux.preflight.label.port', 'WEB_PORT consistency'),
+                  'ok', agreement + suffix)
 
 
 def _check_listener(name, port, cfg, *, required=False):
@@ -429,32 +485,126 @@ def _check_listener(name, port, cfg, *, required=False):
         )
     except (socket.timeout, ConnectionRefusedError, OSError) as exc:
         st = 'fail' if required else 'warn'
+        fix = _LISTENER_FIX.get(_RUNTIME)
+        if fix is None or _RUNTIME == 'systemd':
+            fix = translate('gks.admin.aux.preflight.listener.logs', _LISTENER_FIX['systemd'])
         return _check(
-            translate('gks.admin.aux.preflight.listener.open', '{name} listener (:{port})', name=name, port=p),
+            translate('gks.admin.aux.preflight.listener.open',
+                      '{name} listener (:{port})', name=name, port=p),
             st,
-            translate(
-                'gks.admin.aux.preflight.listener.unreachable',
-                'no listener on 127.0.0.1:{port} ({error})',
-                port=p, error=exc.__class__.__name__,
-            ),
-            translate(
-                'gks.admin.aux.preflight.listener.logs',
-                'systemctl status anetbbs* and check logs for bind failures.',
-            ),
+            translate('gks.admin.aux.preflight.listener.unreachable',
+                      'no listener on 127.0.0.1:{port} ({error})',
+                      port=p, error=exc.__class__.__name__),
+            fix,
         )
 
 
+_LISTENER_FIX = {
+    'systemd': 'systemctl status anetbbs* and check logs for bind failures.',
+    'rcd': 'service -e | grep anetbbs, then check /var/log/anetbbs/ for bind failures.',
+    'windows': 'Check the Services tab of the Control Center and its logs for bind failures.',
+}
+
+
+def _sysctl(name):
+    try:
+        r = subprocess.run(['/sbin/sysctl', '-n', name], capture_output=True,
+                           text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def _rc_enabled(name):
+    try:
+        r = subprocess.run(['/usr/sbin/sysrc', '-n', f'{name}_enable'],
+                           capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.stdout.strip().lower() == 'yes'
+
+
+def _check_low_ports_rcd(cfg):
+    """FreeBSD: the BBS's user may bind a port below 1024 only through a
+    mac_portacl(4) rule, which install-freebsd.sh writes for the low
+    ports .env turns on. A port enabled afterwards (FTP, rlogin, a moved
+    web port) needs install-freebsd.sh --ports, or its listener fails."""
+    from .. import portacl, rcd
+    name = 'low ports (mac_portacl)'
+    env = {}
+    for enable_key, _d, port_key, _p, _proto in portacl.LISTENERS:
+        for key in (enable_key, port_key):
+            if not key:
+                continue
+            value = cfg.get(key, os.environ.get(key))
+            if value is not None:
+                env[key] = str(value).lower() if isinstance(value, bool) else str(value)
+    services = {n for n in rcd.SERVICES.values() if _rc_enabled(n)}
+    need = portacl.low_ports(env, services)
+    if not need:
+        return _check(name, 'ok', 'no listener uses a port below 1024')
+    wanted = portacl.spec(need)
+    rules = _sysctl('security.mac.portacl.rules')
+    if rules is None:
+        return _check(name, 'fail', f'{wanted} need mac_portacl, which is not loaded',
+                      'As root: sh install-freebsd.sh --ports (from the release '
+                      'folder), then restart the services.')
+    missing = sorted(set(need) - set(portacl.granted(rules, os.getuid())))
+    if missing:
+        return _check(name, 'fail',
+                      f'not allowed to bind {portacl.spec(missing)}: those listeners '
+                      'cannot start',
+                      'As root: sh install-freebsd.sh --ports (from the release '
+                      'folder), then restart the services.')
+    if _sysctl('net.inet.ip.portrange.reservedhigh') not in ('0', None):
+        return _check(name, 'fail',
+                      f'{wanted} are granted, but FreeBSD still reserves ports '
+                      'below 1024 for root',
+                      'As root: service anetbbs_portacl restart')
+    return _check(name, 'ok', f'allowed: {wanted}')
+
+
+_SUDO_RULE_MARK = {True: '/usr/sbin/service anetbbs', False: 'systemctl'}
+
+
+def _sudo_rules():
+    """This account's sudo rules as `sudo -n -l` prints them, or None."""
+    sudo = shutil.which('sudo')
+    if not sudo:
+        return None
+    try:
+        r = subprocess.run([sudo, '-n', '-l'], capture_output=True, text=True,  # nosec B603
+                           timeout=5, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
 def _check_sudoers():
-    path = '/etc/sudoers.d/anetbbs'
+    if _RUNTIME == 'rcd':
+        path = RCD_SUDOERS
+        missing_fix = 'Install deploy/freebsd/sudoers.anetbbs there (root:wheel, mode 440).'
+    else:
+        path = '/etc/sudoers.d/anetbbs'
+        missing_fix = 'Re-run update.sh — SCC restart buttons + auto-update wrapper need it.'
     if not os.path.exists(path):
+        # FreeBSD's sudo package makes sudoers.d root:wheel 0750, so the
+        # service account can't see the file even when it's there. Then
+        # ask sudo itself: `sudo -n -l` lists this account's rules without
+        # a password, and the restart rule names a service command.
+        if not os.access(os.path.dirname(path), os.X_OK):
+            listed = _sudo_rules()
+            if listed is not None and _SUDO_RULE_MARK[_RUNTIME == 'rcd'] in listed:
+                return _check(
+                    translate('gks.admin.aux.preflight.label.sudoers', 'sudoers grant present'),
+                    'ok', f'{path} (confirmed with sudo -n -l)',
+                )
+        if _RUNTIME != 'rcd':
+            missing_fix = translate('gks.admin.aux.preflight.sudoers.update', missing_fix)
         return _check(
             translate('gks.admin.aux.preflight.label.sudoers', 'sudoers grant present'),
-            'warn',
-            translate('gks.admin.aux.preflight.sudoers.missing', '{path} not found', path=path),
-            translate(
-                'gks.admin.aux.preflight.sudoers.update',
-                'Re-run update.sh — SCC restart buttons + auto-update wrapper need it.',
-            ),
+            'warn', translate('gks.admin.aux.preflight.sudoers.missing', '{path} not found', path=path),
+            missing_fix,
         )
     try:
         st = os.stat(path)
@@ -476,9 +626,9 @@ def _check_sudoers():
                 translate(
                     'gks.admin.aux.preflight.sudoers.permissions',
                     'permissions {mode} are too open',
-                    mode=oct(st.st_mode & 511),
+                    mode=oct(st.st_mode & 0o777),
                 ),
-                'sudo chmod 0440 /etc/sudoers.d/anetbbs',
+                f'sudo chmod 0440 {path}',
             )
     except OSError as exc:
         return _check(
@@ -611,13 +761,52 @@ def _check_anetbbs_install_sentinel():
     )
 
 
+# What deploy/freebsd/run_upgrade.sh trusts, written by
+# install-freebsd.sh / update-freebsd.sh (deploy/freebsd/common.sh).
+RCD_INSTALL_CONF = '/usr/local/etc/anetbbs/install.conf'
+RCD_RELEASE_STATE = '/var/db/anetbbs/release-state'
+
+
+def _check_upgrade_records_rcd():
+    name = 'web upgrade records'
+    missing = [p for p in (RCD_INSTALL_CONF, RCD_RELEASE_STATE) if not os.path.isfile(p)]
+    if missing:
+        return _check(name, 'warn', 'missing: ' + ', '.join(missing)
+                      + ' -- the Upgrade button will refuse to run',
+                      'Re-run update-freebsd.sh as root, which writes them.')
+    return _check(name, 'ok', f'{RCD_INSTALL_CONF}, {RCD_RELEASE_STATE}')
+
+
+def _check_windows_supervisor():
+    """Windows has no sudo: the ANetBBS service's supervisor does the
+    privileged jobs (service buttons, restore). It has to answer."""
+    from ..winsvc.client import call, SupervisorUnavailable
+    name = 'ANetBBS service answers the web admin'
+    try:
+        resp = call('ping', timeout=3)
+    except SupervisorUnavailable as exc:
+        return _check(name, 'warn', str(exc),
+                      'Start the ANetBBS service from the Control Center.')
+    except Exception as exc:  # noqa: BLE001 -- any failure is a warning here
+        return _check(name, 'warn', f'{exc.__class__.__name__}: {exc}',
+                      'Restart BBS in the Control Center.')
+    if resp.get('ok'):
+        return _check(name, 'ok', f"supervisor pid {resp.get('pid')}")
+    return _check(name, 'warn', str(resp.get('error') or resp), 'Restart BBS in the Control Center.')
+
+
 def _run_all(cfg):
     checks: List[dict] = []
     checks.append(_check_version(cfg))
     checks.append(_check_disk(cfg))
     checks.append(_check_db(cfg))
     checks.append(_check_data_owned_by_service_user(cfg))
-    checks.append(_check_sudo_escalation(cfg))
+    windows = _RUNTIME == 'windows'
+    if windows:
+        # sudo, sudoers.d and /etc/anetbbs.install don't exist on Windows.
+        checks.append(_check_windows_supervisor())
+    else:
+        checks.append(_check_sudo_escalation(cfg))
     checks.append(_check_port_consistency(cfg))
     checks.append(_check_listener('web', cfg.get('WEB_PORT', 5000), cfg, required=True))
     checks.append(_check_listener('telnet', cfg.get('TELNET_PORT', 23), cfg))
@@ -625,10 +814,16 @@ def _run_all(cfg):
     checks.append(_check_listener('rlogin', cfg.get('RLOGIN_PORT', 513), cfg))
     checks.append(_check_listener('ftp', cfg.get('FTP_PORT', 2121), cfg))
     checks.append(_check_listener('finger', cfg.get('FINGER_LISTEN_PORT', 79), cfg))
-    checks.append(_check_sudoers())
+    if not windows:
+        checks.append(_check_sudoers())
     checks.append(_check_federation_reachable(cfg))
     checks.append(_check_secret_key(cfg))
-    checks.append(_check_anetbbs_install_sentinel())
+    if _RUNTIME == 'rcd':
+        checks.append(_check_low_ports_rcd(cfg))
+    if _RUNTIME == 'rcd':
+        checks.append(_check_upgrade_records_rcd())
+    elif not windows:
+        checks.append(_check_anetbbs_install_sentinel())
     return checks
 
 

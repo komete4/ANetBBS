@@ -4,10 +4,11 @@ Eventlet and stdlib export identically named, distinct TimeoutExpired
 classes. Neither may be mislabeled as an unspecified error. Limit alerts
 must be requested so ClamAV cannot silently skip an oversized payload.
 """
-from pathlib import Path
+import os
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from eventlet import patcher
@@ -18,6 +19,9 @@ from anetbbs.features.virus_scan import scan_path, scan_result_allows_publish
 
 class ScannerRuntimeTests(unittest.TestCase):
     def setUp(self):
+        clamscan = patch.dict(os.environ, {'CLAMSCAN_PATH': 'clamscan'})
+        clamscan.start()
+        self.addCleanup(clamscan.stop)
         self.folder = tempfile.TemporaryDirectory(prefix='gks-scanner-runtime-')
         self.addCleanup(self.folder.cleanup)
         self.path = Path(self.folder.name) / 'synthetic.txt'

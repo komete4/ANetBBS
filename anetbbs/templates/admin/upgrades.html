@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ t('gks.admin.copy.anetbbs_upgrades_f9ea89b', "ANetBBS Upgrades") }}{% endblock %}
 
-{% block head %}
-{{ super() if super }}
+{% block extra_css %}
 <style>
   .upg-banner {
     background: linear-gradient(135deg, #1e5631 0%, #2d8048 100%);
@@ -99,13 +98,18 @@
             <div class="upg-meta mt-2">
               {{ (upstream.size / 1024 / 1024) | round(1) }} MB &middot;
               published {{ upstream.published_at|eastern('%Y-%m-%d %H:%M %Z') }}<br>
-              {% if upstream.sha256 %}sha256 <code>{{ upstream.sha256[:16] }}…</code>{% endif %}
+              {% if upstream.sha256 %}sha256 <code>{{ upstream.sha256[:16] }}…</code><br>{% endif %}
+              {% if upstream.source %}from {{ upstream.source }}{% endif %}
             </div>
           {% else %}
             <div class="text-muted">{{ t('admin.upgrades.no_data_click_re_check', 'No data — click "Re-check".') }}</div>
           {% endif %}
         </div>
-        {% if newer %}
+        {% if newer and manual_update %}
+        <div class="card-footer bg-white">
+          <div class="upg-meta">{{ manual_update }}</div>
+        </div>
+        {% elif newer %}
         <div class="card-footer bg-white">
           <button id="upg-install-btn" class="btn btn-success"
                   data-version="{{ upstream.version }}">
@@ -113,7 +117,7 @@
             {{ t('ui.download', 'Download') }} {{ t('gks.admin.copy.install_5fdccdb', "& install") }} {{ upstream.version }}
           </button>
           <div class="upg-meta mt-2">
-            {{ t('admin.upgrades.runs', 'Runs') }} <code>update.sh</code>{{ t('admin.upgrades.restart_help', '. Web service restarts mid-flight —\n            the log panel below stays accessible after gunicorn comes back.') }}
+            {{ t('admin.upgrades.runs', 'Runs') }} <code>{{ updater|default('update.sh') }}</code>{{ t('admin.upgrades.runtime_restart_help', '. The web service restarts during the upgrade. The log panel below is available again when it comes back.') }}
           </div>
         </div>
         {% endif %}

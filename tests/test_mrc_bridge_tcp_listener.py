@@ -303,7 +303,7 @@ class MrcTcpChatTests(_TcpBridgeHarness):
         writer.close()
         await writer.wait_closed()
 
-    async def test_logoff_removes_session_without_forwarding_logoff_to_hub(self):
+    async def test_logoff_removes_session_and_sends_one_logoff_to_hub(self):
         reader, writer, session_id = await self._joined_client("StingRay")
         self.app.mrc.sent.clear()
 
@@ -312,10 +312,11 @@ class MrcTcpChatTests(_TcpBridgeHarness):
         ok = await self._wait_until(lambda: self.app.db.get_session(session_id) is None)
         self.assertTrue(ok)
 
-        # Matches the WebSocket /quit path's own documented behavior:
-        # LOGOFF is deliberately never sent to the real hub.
-        texts = [m["message"].upper() for m in self.app.mrc.sent_messages()]
-        self.assertNotIn("LOGOFF", texts)
+        # uMRC's bridge passes its client's /quit LOGOFF on to the hub;
+        # this bridge sends its own, once, in uMRC's form.
+        logoffs = [m for m in self.app.mrc.sent_messages() if m["message"].upper() == "LOGOFF"]
+        self.assertEqual(len(logoffs), 1)
+        self.assertEqual(logoffs[0]["to_room"], "")
 
         writer.close()
         await writer.wait_closed()
@@ -673,8 +674,8 @@ class MrcTcpUnboundedBufferProtectionTests(_TcpBridgeHarness):
     connection's newline-delimited read loop had no cap on how large
     its buffer could grow while waiting for a line terminator -- the
     same "unbounded buffer / no size cap on a receive loop" bug class
-    already fixed elsewhere in this codebase (BinkP, the MRC-IRC
-    bridge, the web/terminal IRC clients, QWK), just missed here. A
+    already fixed elsewhere in this codebase (BinkP, the web/terminal
+    IRC clients, QWK), just missed here. A
     client that never sends '\\n' could grow memory without bound.
     Fixed with a cap (MRC_TCP_MAX_LINE_BYTES) checked after each
     read -- exceeding it closes the connection instead of growing

@@ -70,7 +70,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 # ─── Step 1: Detect existing installation ──────────────────────────────────────
-step "Step 1/8: Detecting existing installation"
+step "Step 1/9: Detecting existing installation"
 
 if [[ -z "$INSTALL_DIR" ]]; then
     # Try to find from service file
@@ -326,7 +326,7 @@ esac
 ok "Installation found at $INSTALL_DIR (user: $SERVICE_USER)"
 
 # ─── Step 2: Pre-update backup ────────────────────────────────────────────────
-step "Step 2/8: Creating pre-update backup"
+step "Step 2/9: Creating pre-update backup"
 
 # Disk-space pre-flight check. Real-world incident: a sysop's disk hit
 # zero mid-update and corrupted the install beyond recovery -- and the
@@ -451,6 +451,7 @@ if as_service rsync -a \
     --exclude='/mrc/bridge/config/' --exclude='/mrc/bridge/data/' \
     --exclude='/mrc/bridge/data-*/' --exclude='/mrc/bridge/logs/' \
     --exclude='/mrc/bridge/*.db' --exclude='/mrc/bridge/*.db-shm' --exclude='/mrc/bridge/*.db-wal' \
+    --exclude='/.cache/' --exclude='/.cargo/' --exclude='/.rustup/' --exclude='/.npm/' \
     "$INSTALL_DIR/" "$CODE_BACKUP_DIR/"; then
     ok "Code snapshot stored"
 else
@@ -477,7 +478,7 @@ as_service bash -c '
 ' _ "$INSTALL_DIR/data/backups" || true
 
 # ─── Step 3: Stop services ─────────────────────────────────────────────────────
-step "Step 3/8: Stopping services"
+step "Step 3/9: Stopping services"
 
 # Only stop units that actually exist on this host. The legacy split
 # anetbbs-telnet / anetbbs-ssh services were merged into anetbbs.service
@@ -518,10 +519,23 @@ for legacy in anetbbs-telnet anetbbs-ssh; do
         ok "Removed legacy $legacy.service (replaced by unified anetbbs.service)"
     fi
 done
+# The MRC<->IRC bridge was removed. Its per-bridge template unit was only
+# ever installed by hand; stop and disable any instances a sysop enabled
+# (they would crash-loop on the missing module) and remove the template.
+if [[ -f /etc/systemd/system/anetbbs-mrc-irc-bridge@.service ]]; then
+    systemctl stop 'anetbbs-mrc-irc-bridge@*' 2>/dev/null || true
+    for wants in /etc/systemd/system/*.wants/anetbbs-mrc-irc-bridge@*.service; do
+        [[ -e "$wants" || -L "$wants" ]] || continue
+        systemctl disable "$(basename "$wants")" 2>/dev/null || true
+        rm -f "$wants"
+    done
+    rm -f /etc/systemd/system/anetbbs-mrc-irc-bridge@.service
+    ok "Removed the retired MRC<->IRC bridge unit"
+fi
 systemctl daemon-reload 2>/dev/null || true
 
 # ─── Step 4: Update application files ─────────────────────────────────────────
-step "Step 4/8: Updating application files"
+step "Step 4/9: Updating application files"
 
 # Remove legacy paths from the install dir BEFORE syncing the new tree.
 # The cleanup-rebuild dropped: top-level core/, features/, services/, main.py,
@@ -618,7 +632,7 @@ if [[ "$SOURCE_DIR" == "$INSTALL_DIR" ]]; then
     # Running from the install dir — try git pull
     if [[ -d "$INSTALL_DIR/.git" ]]; then
         info "Updating via git pull..."
-        cd "$INSTALL_DIR"
+        cd "$INSTALL_DIR" || { fail "Cannot cd to $INSTALL_DIR"; exit 1; }
         # Never as root: .git/config and hooks belong to the service user (audit H-1).
         anetbbs_git_update "$INSTALL_DIR" as_service || true   # warned; carry on as before
     else
@@ -754,13 +768,13 @@ DOORSEOF
 fi
 
 # ─── Step 5: Update Python dependencies ───────────────────────────────────────
-step "Step 5/8: Updating Python dependencies"
+step "Step 5/9: Updating Python dependencies"
 
 if [[ ! -d "$VENV_DIR" ]]; then
     warn "Virtual environment not found at $VENV_DIR — skipping pip update"
 else
     info "Running pip install -e ..."
-    cd "$INSTALL_DIR"
+    cd "$INSTALL_DIR" || { fail "Cannot cd to $INSTALL_DIR"; exit 1; }
     # Everything that executes venv code runs as the service user, never
     # as root: the venv and the code belong to that user (audit H-1).
     if as_service "$VENV_DIR/bin/pip" install -e "$INSTALL_DIR" --quiet 2>/dev/null; then
@@ -874,7 +888,7 @@ else
 fi
 
 # ─── Step 6: Merge .env (only add missing keys) ───────────────────────────────
-step "Step 6/8: Merging configuration (.env)"
+step "Step 6/9: Merging configuration (.env)"
 
 NEW_ENV_KEYS_ADDED=0
 if [[ -f "$SOURCE_DIR/.env.example" ]]; then
@@ -906,18 +920,22 @@ fi
 # banning). install.sh writes this correctly for fresh installs; an
 # existing install upgrading through this path has always been silent
 # about it until now -- loud and manual beats silent and wrong here.
+if [[ -z "${EXISTING_ENV[BBS_LOCATION]:-}" || "${EXISTING_ENV[BBS_LOCATION]:-}" == "Earth" ]]; then
+    info "Your BBS location is not set. It shows in BBS directories, the nodelist and BinkP; set it in Admin -> Settings."
+fi
+
 if [[ -z "${EXISTING_ENV[TRUST_PROXY_HEADERS]+x}" ]]; then
     warn "TRUST_PROXY_HEADERS is not set in .env. If this install sits behind nginx or another reverse proxy, visitor IPs (bans, audit logs) will show as the proxy's own address until you add TRUST_PROXY_HEADERS=true and restart. If Flask is exposed directly with no proxy in front, leave this unset."
 fi
 
 # ─── Step 7: Update database schema (non-destructive) ─────────────────────────
-step "Step 7/8: Updating database schema"
+step "Step 7/9: Updating database schema"
 
 if [[ ! -d "$VENV_DIR" ]]; then
     warn "Virtual environment not found — skipping DB schema update"
 else
     info "Migrating DB: adding missing columns to existing tables, then create_all() for new tables..."
-    cd "$INSTALL_DIR"
+    cd "$INSTALL_DIR" || { fail "Cannot cd to $INSTALL_DIR"; exit 1; }
     # Pull existing SECRET_KEY from .env. If missing OR set to a known
     # insecure default (older installer wrote 'changeme' or the dev
     # fallback), generate a real one and persist it. Web app since v146
@@ -1138,7 +1156,8 @@ DBEOF2
     fi
 fi
 
-# ─── Update systemd services (add new ones) ────────────────────────────────────
+# ─── Step 8: systemd services, sudoers, MRC config, nginx ──────────────────────
+step "Step 8/9: Updating services and system configuration"
 info "Checking for new systemd service files..."
 MRC_BRIDGE_CONFIG="$INSTALL_DIR/mrc/bridge/config.json"
 
@@ -1380,7 +1399,6 @@ if [[ -f "$WEB_UNIT" ]] && grep -q '^CapabilityBoundingSet=' "$WEB_UNIT"; then
     info "Patching $WEB_UNIT — removing CapabilityBoundingSet so sudo can elevate..."
     sed -i.bak '/^CapabilityBoundingSet=/d' "$WEB_UNIT"
     systemctl daemon-reload 2>/dev/null || true
-    NEEDS_WEB_RESTART=true
     ok "anetbbs-web.service patched (Restart buttons in the SCC will work)"
 fi
 
@@ -1435,7 +1453,6 @@ if [[ -n "$FTP_CERT" && "$FTP_CERT" =~ ^/etc/letsencrypt/ ]]; then
     elif [[ "$_ssl_member" == no ]]; then
         if usermod -aG ssl-cert "$SERVICE_USER" 2>/dev/null; then
             ok "  added $SERVICE_USER to ssl-cert group"
-            NEEDS_ANETBBS_RESTART=true
         else
             warn "  could not add $SERVICE_USER to ssl-cert"
         fi
@@ -1489,7 +1506,6 @@ HOOKEOF
             sed -i.bak '/^ExecStart=/i SupplementaryGroups=ssl-cert' "$ANETBBS_UNIT_FOR_SSL"
         fi
         systemctl daemon-reload 2>/dev/null || true
-        NEEDS_ANETBBS_RESTART=true
         ok "  anetbbs.service patched (FTPS cert will be readable on next restart)"
     fi
     fi
@@ -1514,8 +1530,8 @@ if [[ -f "$ANETBBS_UNIT" ]] && ! grep -q '^AmbientCapabilities=CAP_NET_BIND_SERV
         sed -i.bak '/^ExecStart=/i AmbientCapabilities=CAP_NET_BIND_SERVICE\nCapabilityBoundingSet=CAP_NET_BIND_SERVICE' "$ANETBBS_UNIT"
     fi
     systemctl daemon-reload 2>/dev/null || true
-    # Mark for restart after Step 8 picks up the new caps.
-    NEEDS_ANETBBS_RESTART=true
+    # The restart step restarts every service that was running, which
+    # picks up the new caps.
     ok "anetbbs.service patched (FTP listener will bind on next restart)"
 fi
 
@@ -1545,8 +1561,7 @@ RestrictRealtime=yes
 LockPersonality=yes
 SystemCallArchitectures=native
 # Pure network daemon, no subprocess spawning -- safe for the full
-# strict baseline (found missing in a follow-up audit, matching
-# deploy/anetbbs-mrc-irc-bridge@.service's own template). config.json
+# strict baseline (found missing in a follow-up audit). config.json
 # above is only ever read by this process (this script writes it once,
 # outside this unit), so it needs no ReadWritePaths entry of its own.
 ProtectSystem=strict
@@ -1606,8 +1621,7 @@ RestrictRealtime=yes
 LockPersonality=yes
 SystemCallArchitectures=native
 # Pure network daemon, no subprocess spawning -- safe for the full
-# strict baseline (found missing in a follow-up audit, matching
-# deploy/anetbbs-mrc-irc-bridge@.service's own template).
+# strict baseline (found missing in a follow-up audit).
 ProtectSystem=strict
 ReadWritePaths=$INSTALL_DIR/data $INSTALL_DIR/logs
 ProtectClock=yes
@@ -1657,8 +1671,7 @@ RestrictRealtime=yes
 LockPersonality=yes
 SystemCallArchitectures=native
 # Pure network daemon, no subprocess spawning -- safe for the full
-# strict baseline (found missing in a follow-up audit, matching
-# deploy/anetbbs-mrc-irc-bridge@.service's own template).
+# strict baseline (found missing in a follow-up audit).
 ProtectSystem=strict
 ReadWritePaths=$INSTALL_DIR/data $INSTALL_DIR/logs
 ProtectClock=yes
@@ -1947,6 +1960,13 @@ config = {
     "capabilities": ["MCI", "MSGEXT", "CTCP"],
     "web_listen_host": "127.0.0.1",
     "web_listen_port": int(os.environ['MRC_LISTEN_PORT']),
+    # Same keys and defaults install.sh writes, so the uMRC listener
+    # setting is visible in the file (off until a sysop turns it on).
+    "mrc_backend": "native",
+    "mrc_tcp_enabled": False,
+    "mrc_tcp_listen_host": "127.0.0.1",
+    "mrc_tcp_listen_port": 5010,
+    "mrc_stats_file_path": "",
     "message_rate_seconds": 0.5,
     "iamhere_interval_seconds": 60,
     "log_level": "INFO",
@@ -2424,8 +2444,8 @@ else
     skip "No nginx config at $NGINX_AVAIL — skipping nginx patch step"
 fi
 
-# ─── Step 8: Restart services ──────────────────────────────────────────────────
-step "Step 8/8: Restarting services"
+# ─── Step 9: Restart services ──────────────────────────────────────────────────
+step "Step 9/9: Restarting services"
 
 # Build the restart list:
 #   anetbbs-web and anetbbs are always restarted (core services).
@@ -2686,6 +2706,7 @@ if [[ "${CRITICAL_FAILED:-false}" == "true" ]]; then
                 --exclude='/mrc/bridge/config/' --exclude='/mrc/bridge/data/' \
                 --exclude='/mrc/bridge/data-*/' --exclude='/mrc/bridge/logs/' \
                 --exclude='/mrc/bridge/*.db' --exclude='/mrc/bridge/*.db-shm' --exclude='/mrc/bridge/*.db-wal' \
+                --exclude='/.cache/' --exclude='/.cargo/' --exclude='/.rustup/' --exclude='/.npm/' \
                 "$BACKUP_DIR/code/" "$INSTALL_DIR/"; then
                 ok "Application code rolled back"
             else

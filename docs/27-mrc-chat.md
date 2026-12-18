@@ -229,15 +229,28 @@ strings /opt/anetbbs/doors/umrc/umrc-client | grep -i stats
 
 (On the build tested 2026-09-21, this was lowercase `mrcstats.dat`.)
 
-**2. Add the full path to `mrc/bridge/config.json`**, pointing at that
-exact filename inside uMRC's own directory:
+**2. Have the bridge write it in the data directory.** The bridge's
+systemd unit may only write under `data/` and `logs/`
+(`ReadWritePaths=`), so a path inside the door's own directory fails
+with "Read-only file system". Set the path in the bridge's config file
+(`mrc/bridge/config.json`, or whichever file `MRC_BRIDGE_CONFIG` in the
+unit names):
 
 ```json
-"mrc_stats_file_path": "/opt/anetbbs/doors/umrc/mrcstats.dat"
+"mrc_stats_file_path": "/opt/anetbbs/data/mrcstats.dat"
 ```
 
-**3. Restart the bridge** (`sudo systemctl restart anetbbs-mrc-bridge`)
-and give it a couple of minutes.
+**3. Link it into uMRC's directory** under the exact name from step 1,
+so `umrc-client` finds it where it looks:
+
+```
+ln -sf /opt/anetbbs/data/mrcstats.dat /opt/anetbbs/doors/umrc/mrcstats.dat
+```
+
+**4. Restart the bridge** (`sudo systemctl restart anetbbs-mrc-bridge`)
+and give it a couple of minutes. If the file can't be written, the
+bridge logs one warning (not one every 20 seconds), and an info line
+once it is written again.
 
 **How the numbers get populated:** the bridge relays the real MRC
 hub's own `STATS:` reply -- a genuine network-wide count (BBSes,
@@ -254,7 +267,7 @@ now. Have someone (or yourself) actually join a chat room, wait ~2
 minutes, then check:
 
 ```
-cat /opt/anetbbs/doors/umrc/mrcstats.dat
+cat /opt/anetbbs/data/mrcstats.dat
 ```
 
 A real, working file looks like `176 14 51 2` -- BBSes, rooms, users,
@@ -333,7 +346,7 @@ sudo systemctl restart anetbbs-mrc-bridge
 | Chat connects, then immediately drops back to the main menu | `mrc_tcp_listen_host` is set to a LAN IP instead of `127.0.0.1`/`0.0.0.0` -- see step 1. |
 | Stats screen shows blank/zero and never updates | `mrc_stats_file_path` isn't set, or no one is currently joined to a room on *this* bridge (see the stats section above) -- not necessarily a bug. |
 | Stats show real-looking but oddly small/zero numbers (e.g. 0 BBSes) | Running an older build from before this feature was reworked to relay the hub's real `STATS:` reply -- redeploy the current code. |
-| A departed caller's handle shows as stuck/timed-out on the hub's own side for a few minutes after leaving | Expected, current behavior -- `LOGOFF` is deliberately not sent on an individual leave; see `mrc_send_logoff_on_leave` below. |
+| A caller who hung up (rather than typing `/quit`) shows as timed out on the hub a few minutes later | Expected. Like uMRC, the bridge sends `LOGOFF` only when a caller quits; a dropped connection gets the exit message only. |
 
 ### Needing to `/identify` repeatedly (root-caused and fixed, 2026-09-22)
 
@@ -362,16 +375,37 @@ sending the handshake (and starting the receive loop) before
 announcing the connection as ready, so the hub always has full BBS
 context before any per-handle rejoin traffic goes out.
 
-This was investigated alongside a separate, narrower question that's
-still open: an individual caller's own `LOGOFF` was previously found
-(via live testing) to end that handle's Trust immediately, so it's not
-sent by default -- one caller leaving a room doesn't need to end the
-underlying shared hub connection anyway. An opt-in
-`mrc_send_logoff_on_leave` config key (default `false`) exists to
-re-verify that specific question against a real hub now that the
-reconnect-ordering bug above is fixed, in case it changes the
-picture -- not expected to be needed for the `/identify`-frequency
-issue itself, which the fix above should already resolve on its own.
+### Leaving chat and `LOGOFF`
+
+The bridge follows uMRC. When a caller quits (`/quit` in the terminal,
+Leave on the web page, or a `umrc-client` `/quit`), it sends the exit
+message and then `LOGOFF` in uMRC's form
+(`user~bbs~room~SERVER~~~LOGOFF~`), so the hub drops the handle at once
+instead of timing it out. When a connection just drops (a hangup, a
+closed browser tab), only the exit message is sent, as uMRC's bridge
+does. To stop sending `LOGOFF`, set `"mrc_send_logoff_on_leave": false`
+in `mrc/bridge/config.json` and restart the MRC bridge.
+
+MRC Trust is keyed on handle + BBS name + BBS IP, so after changing the
+BBS name every handle has to `/identify` once more.
+
+### Matching uMRC on the wire
+
+The bridge sends the same packets as uMRC's client and bridge:
+
+- After connecting it waits for the hub's `HELLO` (up to
+  `mrc_hello_timeout_seconds`, default 10), then sends the `INFO*`
+  fields, `IMALIVE` and `CAPABILITIES`, in that order.
+- Each caller's join starts with `IAMHERE`, then `TERMSIZE` (terminal
+  callers) and `BBSMETA` (the caller's security level and the sysop
+  name; sent when both are known), then `USERIP`, the join message and
+  `NEWROOM`.
+- Commands go out with an empty toRoom field. The keepalive `IAMHERE`
+  passes on a `umrc-client`'s `AWAY` status.
+
+One difference is deliberate: the `INFO*` packets keep the spec's
+`ALL` and timestamp fields, which uMRC leaves empty, because the hub was
+seen dropping `INFO*` packets when that field held anything else.
 
 ### Known simplifications
 

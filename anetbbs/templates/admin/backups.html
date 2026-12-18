@@ -1,14 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{{ t('gks.admin.copy.pre_update_backups_a73a308', "Pre-update backups") }}{% endblock %}
 
-{% block head %}
-{{ super() if super }}
+{% block extra_css %}
 <style>
   .bk-banner { background: linear-gradient(135deg,#243b6a,#3a5fb2); color:#fff; border-radius:.75rem; padding:1.25rem 1.5rem; margin-bottom:1.25rem; box-shadow:0 2px 12px rgba(0,0,0,.25); }
   .bk-banner h1 { margin: 0; font-weight: 600; }
   .bk-card { border-radius:.75rem; box-shadow:0 1px 6px rgba(0,0,0,.08); }
   .bk-meta { color:#6c757d; font-size:.85rem; }
-  .bk-files code { background:#f1f3f5; padding: 0 .3rem; border-radius: .2rem; margin-right:.2rem; font-size:.78rem; }
+  .bk-files code { display:inline-block; background:#f1f3f5; color:#212529; padding: 0 .3rem; border-radius: .2rem; margin: .1rem .35rem .1rem 0 !important; font-size:.78rem; }
 </style>
 {% endblock %}
 
@@ -17,14 +16,24 @@
   <div class="bk-banner">
     <h1 class="m-0"><i class="bi bi-clock-history"></i> {{ t('admin.backups.pre_update_backups', 'Pre-update backups') }}</h1>
     <div class="text-white-50 mt-1">
-      {{ t('admin.backups.snapshots_taken_automatically_by', 'Snapshots taken automatically by') }} <code>update.sh</code> {{ t('admin.backups.before_each_upgrade_restore', 'before each\n      upgrade. Restore') }} <code>.env</code> {{ t('admin.backups.or_the_production_db_from_any_one_of_them', 'or the production DB from any\n      one of them.') }}
+      {{ t('admin.backups.snapshots_taken_automatically_by', 'Snapshots taken automatically by') }}
+      {% if is_windows %}Setup{% else %}<code>{{ updater }}</code>{% endif %}
+      {{ t('admin.backups.before_each_upgrade_restore', 'before each upgrade. Restore') }} <code>.env</code>
+      {{ t('admin.backups.or_the_production_db_from_any_one_of_them', 'or the production DB from any one of them.') }}
     </div>
   </div>
 
-  {% if not restore_available %}
+  {% if not restore_available and is_windows %}
     <div class="alert alert-warning">
-      {{ t('admin.backups.the_restore_helper_isn_t_installed_at', "The restore helper isn't installed at") }} <code>{{ helper_path }}</code>{{ t('admin.backups.delete_is_available_restore_buttons_need', '.\n      Delete is available; Restore buttons need') }} <code>deploy/run_restore.sh</code>
-      {{ t('admin.backups.plus_the_sudoers_grant_for_it_re_run', 'plus the sudoers grant for it. Re-run') }} <code>update.sh</code> {{ t('admin.backups.on_this_release_to_install_both', 'on\n      this release to install both.') }}
+      Restore needs the ANetBBS service: the web admin restores through it.
+      Delete is available.
+    </div>
+  {% elif not restore_available %}
+    <div class="alert alert-warning">
+      {{ t('admin.backups.the_restore_helper_isn_t_installed_at', "The restore helper isn't installed at") }}
+      <code>{{ helper_path }}</code>{{ t('admin.backups.delete_is_available_restore_buttons_need', '. Delete is available; Restore buttons need') }}
+      <code>{{ helper_src }}</code> {{ t('admin.backups.plus_the_sudoers_grant_for_it_re_run', 'plus the sudoers grant for it. Re-run') }}
+      <code>{{ updater }}</code> {{ t('admin.backups.on_this_release_to_install_both', 'on this release to install both.') }}
     </div>
   {% endif %}
 
@@ -37,8 +46,10 @@
 
   {% if not rows %}
     <div class="alert alert-info">
-      {{ t('gks.admin.copy.no_backups_on_disk_yet_67c8f38', "No backups on disk yet.") }} <code>update.sh</code> {{ t('gks.admin.copy.makes_one_under_2c42c4a', "makes one under") }}
-      <code>data/backups/</code> {{ t('gks.admin.copy.before_every_update_73b5771', "before every update.") }}
+      {{ t('gks.admin.copy.no_backups_on_disk_yet_67c8f38', 'No backups on disk yet.') }}
+      {% if is_windows %}Setup{% else %}<code>{{ updater }}</code>{% endif %}
+      {{ t('gks.admin.copy.makes_one_under_2c42c4a', 'makes one under') }}
+      <code>data/backups/</code> {{ t('gks.admin.copy.before_every_update_73b5771', 'before every update.') }}
     </div>
   {% else %}
   <div class="card bk-card">
@@ -63,13 +74,14 @@
           </td>
           <td>{{ r.size_human }}</td>
           <td class="bk-files">
-            {% for f in r.files %}<code>{{ f }}</code>{% endfor %}
+            {% for f in r.files %}<code>{{ f }}</code>{{ ' ' }}{% endfor %}
           </td>
           <td class="text-end">
             {% if restore_available %}
               {% if '.env.bak' in r.files %}
               <form method="POST" action="{{ url_for('backups_admin.restore_env', name=r.name) }}" style="display:inline"
-                    data-confirm-message="{{ t('gks.admin.confirm.replace_the_live_env_with_the_snapshot_from_valu_f2618c9', "Replace the live .env with the snapshot from {value}? Restart anetbbs-web after.", value=r.created_str) }}" onsubmit="return confirm(this.dataset.confirmMessage);">
+                    data-confirm-message="{{ t('admin.backups.restore_env_runtime_confirm', 'Replace the live .env with the snapshot from {date}? Restart {service} after.', date=r.created_str, service=t('admin.runtime.anetbbs_service', 'the ANetBBS service') if is_windows else web_service) }}"
+                    onsubmit="return confirm(this.dataset.confirmMessage);">
                 {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
                 <button class="btn btn-sm btn-outline-warning" title="{{ t('admin.backups.restore_env', 'Restore .env') }}">
                   <i class="bi bi-arrow-counterclockwise"></i> .env

@@ -59,7 +59,7 @@ upgrades_admin_bp = Blueprint('upgrades_admin', __name__,
 # Set in the Dockerfile's ENV, unset on bare metal -- see
 # anetbbs/web/control.py for the same runtime switch used by the
 # service-restart side of the admin panel.
-_RUNTIME = os.environ.get('ANETBBS_RUNTIME', 'systemd')
+from ..runtime import RUNTIME as _RUNTIME  # noqa: E402
 
 
 # === Version handling ========================================================
@@ -260,6 +260,33 @@ def _latest_payload(req) -> Optional[dict]:
         # the tarball. No separate tracking needed since releases and
         # image builds share one version number.
         'docker_tag': top['version'],
+        # The Windows installer of the same release, when published next
+        # to the tarball (the Windows Control Center's updater reads this).
+        'windows': _windows_installer(req, top),
+    }
+
+
+def _windows_installer(req, top) -> Optional[dict]:
+    """ANetBBS-<version>-win64-setup.exe beside the release tarball, with
+    its sha256 and optional OpenSSH signature, or None."""
+    name = f"ANetBBS-{top['version']}-win64-setup.exe"
+    path = os.path.join(os.path.dirname(top['path']), name)
+    if not os.path.isfile(path):
+        return None
+    sha = _sha256_of(path)
+    if not _valid_sha256(sha):
+        logger.warning('upgrades: not advertising %s: no valid sha256', name)
+        return None
+    base = req.host_url.rstrip('/')
+    sig_url = None
+    if os.path.isfile(path + '.sig'):
+        sig_url = base + url_for('downloads.serve', filename=name + '.sig')
+    return {
+        'name': name,
+        'url': base + url_for('downloads.serve', filename=name),
+        'sha256': sha,
+        'sig_url': sig_url,
+        'size': os.path.getsize(path),
     }
 
 
@@ -288,52 +315,95 @@ def releases_latest():
 # === Sysop UI ================================================================
 
 # Cache the upstream check briefly so a sysop spamming F5 doesn't hammer
-# the federation hub. 30 seconds is fine — release cadence is days.
+# the update source. 30 seconds is fine for a registry (release cadence is
+# days); a GitHub answer is kept 5 minutes, since GitHub allows an address
+# only 60 unauthenticated API calls an hour. "Check now" always asks again.
 _UPSTREAM_TTL_SEC = 30
+_GITHUB_TTL_SEC = 300
 _upstream_lock = threading.Lock()
-_upstream_cache = {'ts': 0.0, 'url': '', 'data': None, 'error': None}
+_upstream_cache = {'ts': 0.0, 'url': '', 'data': None, 'error': None, 'ttl': _UPSTREAM_TTL_SEC}
+
+
+def _sources(cfg):
+    from ..release_source import sources
+    return sources(cfg.get('REGISTRY_URL'), cfg.get('UPDATE_GITHUB_REPO'))
 
 
 def _upstream_url(cfg) -> str:
-    base = (cfg.get('REGISTRY_URL') or '').rstrip('/')
-    return base + '/api/releases/latest'
+    """The sources tried, in order, for the sysop to read."""
+    return ', then '.join(s['label'] for s in _sources(cfg))
+
+
+def _github_text(url):
+    """A release's small .sha256 file (redirects stay on https)."""
+    resp = requests.get(url, timeout=10, headers={'User-Agent': 'ANetBBS/upgrades'})
+    if resp.status_code != 200 or not resp.url.startswith('https://'):
+        raise OSError(f'{resp.status_code}')
+    return resp.text[:4096]
+
+
+def _fetch_source(src, cfg):
+    """(data, error) from one source."""
+    from ..release_source import SourceProblem, github_payload
+    github = src['kind'] == 'github'
+    headers = {'User-Agent': 'ANetBBS/upgrades'}
+    if github:
+        headers['Accept'] = 'application/vnd.github+json'
+    try:
+        resp = requests.get(src['url'], timeout=10, headers=headers)
+        if resp.status_code == 404:
+            return None, 'no releases yet'
+        if resp.status_code != 200:
+            return None, f'returned {resp.status_code}'
+        data = resp.json()
+        if github:
+            data = github_payload(data, fetch_text=_github_text)
+    except requests.RequestException as exc:
+        return None, f'unreachable: {exc.__class__.__name__}'
+    except SourceProblem as exc:
+        return None, f'release metadata rejected: {exc}'
+    except ValueError as exc:
+        return None, f'sent non-JSON: {exc}'
+    problem = _release_metadata_problem(data)
+    if problem:
+        return None, f'release metadata rejected: {problem}'
+    data = dict(data, source=src['label'], source_kind=src['kind'])
+    if not github:
+        reg = cfg.get('REGISTRY_URL') or ''
+        data['url'] = _align_scheme(data.get('url'), reg)
+        if data.get('sig_url'):
+            data['sig_url'] = _align_scheme(data['sig_url'], reg)
+    return data, None
 
 
 def _fetch_upstream(cfg, force: bool = False):
-    """Return (data_or_none, error_or_none). Caches briefly."""
-    url = _upstream_url(cfg)
-    if not url.startswith(('http://', 'https://')):
-        return None, 'upstream not configured — set REGISTRY_URL in Admin → Settings'
+    """Return (data_or_none, error_or_none) from the first update source
+    that answers with a usable release (see anetbbs/release_source.py).
+    Caches briefly."""
+    srcs = _sources(cfg)
+    if not srcs:
+        return None, ('no update source configured — set REGISTRY_URL or '
+                      'UPDATE_GITHUB_REPO in Admin → Settings')
+    key = ' '.join(s['url'] for s in srcs)
     now = time.time()
     with _upstream_lock:
         if (not force
-                and _upstream_cache['url'] == url
-                and now - _upstream_cache['ts'] < _UPSTREAM_TTL_SEC):
+                and _upstream_cache['url'] == key
+                and now - _upstream_cache['ts'] < _upstream_cache.get('ttl', _UPSTREAM_TTL_SEC)):
             return _upstream_cache['data'], _upstream_cache['error']
-    try:
-        resp = requests.get(url, timeout=10,
-                            headers={'User-Agent': 'ANetBBS/upgrades'})
-        if resp.status_code == 404:
-            data, err = None, 'upstream has no releases yet'
-        elif resp.status_code != 200:
-            data, err = None, f'upstream returned {resp.status_code}'
-        else:
-            data, err = resp.json(), None
-            problem = _release_metadata_problem(data)
-            if problem:
-                data, err = None, f'upstream release metadata rejected: {problem}'
-            else:
-                reg = cfg.get('REGISTRY_URL') or ''
-                data = dict(data, url=_align_scheme(data.get('url'), reg))
-                if data.get('sig_url'):
-                    data['sig_url'] = _align_scheme(data['sig_url'], reg)
-    except requests.RequestException as exc:
-        data, err = None, f'upstream unreachable: {exc.__class__.__name__}'
-    except ValueError as exc:
-        data, err = None, f'upstream sent non-JSON: {exc}'
+    data, errors = None, []
+    for src in srcs:
+        data, err = _fetch_source(src, cfg)
+        if data is not None:
+            break
+        errors.append(f"{src['label']}: {err}")
+    err = None if data is not None else 'upstream ' + '; '.join(errors)
+    if data is not None and errors:
+        logger.info('upgrades: used %s (%s)', data['source'], '; '.join(errors))
+    ttl = _GITHUB_TTL_SEC if data is not None and data['source_kind'] == 'github' else _UPSTREAM_TTL_SEC
     with _upstream_lock:
-        _upstream_cache.update({'ts': now, 'url': url,
-                                'data': data, 'error': err})
+        _upstream_cache.update({'ts': now, 'url': key, 'data': data,
+                                'error': err, 'ttl': ttl})
     return data, err
 
 
@@ -362,6 +432,16 @@ def _local_releases(cfg):
     return rows[:3]
 
 
+# Where the panel can't run the upgrade itself, the page says what does.
+MANUAL_UPDATE = {
+    'windows': ('On Windows, install updates from the ANetBBS Control Center on '
+                'the BBS computer: Services -> Check for updates. Windows asks an '
+                'administrator to approve the installer, which a web page can\'t do.'),
+    'docker-single': ('In single-container mode, pull the new image tag and recreate '
+                      'the container. See docs/22-containers.md.'),
+}
+
+
 @upgrades_admin_bp.route('/', methods=['GET'])
 @login_required
 def index():
@@ -378,7 +458,9 @@ def index():
                            upstream_url=_upstream_url(cfg),
                            upstream_error=err,
                            newer=newer,
-                           rollback_candidates=[])   # web rollback disabled (see rollback())
+                           rollback_candidates=[],   # web rollback disabled (see rollback())
+                           manual_update=MANUAL_UPDATE.get(_RUNTIME),
+                           updater='update-freebsd.sh' if _RUNTIME == 'rcd' else 'update.sh')
 
 
 @upgrades_admin_bp.route('/check', methods=['POST'])
@@ -534,6 +616,8 @@ def _wrapper_path(cfg) -> str:
 def install():
     _require_admin()
     cfg = current_app.config
+    if _RUNTIME in MANUAL_UPDATE:
+        return jsonify({'ok': False, 'error': MANUAL_UPDATE[_RUNTIME]}), 501
     target = (request.form.get('version') or '').strip()
     if not _parse_version(target):
         return jsonify({'ok': False, 'error': 'bad version'}), 400
@@ -548,7 +632,9 @@ def install():
         return jsonify({'ok': False,
                         'error': 'already at or ahead of upstream'}), 409
 
-    if _RUNTIME != 'systemd':
+    # FreeBSD (rcd) upgrades like systemd installs: sudo runs the root-owned
+    # wrapper (deploy/freebsd/run_upgrade.sh), which runs update-freebsd.sh.
+    if _RUNTIME not in ('systemd', 'rcd'):
         return _install_container(target, upstream)
 
     wrapper = _wrapper_path(cfg)
