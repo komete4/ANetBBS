@@ -1,6 +1,6 @@
 # Themes
 
-ANetBBS ships eighteen hand-picked themes, all WCAG-AA-readable on
+ANetBBS ships nineteen hand-picked themes, all WCAG-AA-readable on
 body text:
 
 - **Modern Dark** (default) — high-contrast Catppuccin-style palette
@@ -41,6 +41,9 @@ body text:
 - **Riso Pop-Art Arcade** — a pinball backglass poster: flat saturated
   red/blue/yellow on black ink, thick comic outlines with hard offset
   shadows, Anton + Archivo.
+- **CabrOS** — black navigation, neutral reading surfaces, fine rules
+  and monospaced labels. The home activity, board index and discussion
+  pages have layouts for narrow screens. Select it from the profile.
 
 ## Per-user
 

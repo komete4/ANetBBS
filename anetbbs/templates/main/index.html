@@ -1,24 +1,37 @@
 {% extends "base.html" %}
 
 {% block title %}{{ t("home.index.home", "Home -") }} {{ config.BBS_NAME }}{% endblock %}
+{% block cabros_page %}cabros-home{% endblock %}
 
 {% block content %}
-<div class="bbs-header">
-    <h1><i class="bi bi-terminal-fill"></i> {{ config.BBS_NAME }}</h1>
-    <p>{{ config.BBS_DESCRIPTION }}</p>
-</div>
-
-{% if config.get('WELCOME_POST_ID', 0) %}
-<p>
-    <a class="btn btn-outline-primary"
+{% macro welcome_link(classes) %}
+    <a class="{{ classes }}"
        href="{{ url_for('boards.view_post', post_id=config.WELCOME_POST_ID) if current_user.is_authenticated else url_for('auth.login', next=url_for('boards.view_post', post_id=config.WELCOME_POST_ID)) }}">
         {{ t('home.index.introduce_yourself', 'Introduce yourself here') }}
     </a>
-</p>
+{% endmacro %}
+
+<div class="bbs-header cabros-masthead">
+    <h1><i class="bi bi-terminal-fill"></i> {{ config.BBS_NAME }}</h1>
+    <p>{{ config.BBS_DESCRIPTION }}</p>
+    {% if cabros_theme %}
+    <div class="cabros-masthead-actions">
+        <a class="btn btn-primary" href="{{ url_for('boards.list_boards') }}">
+            {{ t('home.index.browse_boards', 'Browse Boards') }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+        </a>
+        {% if config.get('WELCOME_POST_ID', 0) %}
+        {{ welcome_link('btn btn-outline-primary') }}
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{% if not cabros_theme and config.get('WELCOME_POST_ID', 0) %}
+<p>{{ welcome_link('btn btn-outline-primary') }}</p>
 {% endif %}
 
 {% if not current_user.is_authenticated %}
-<div class="card mb-4 border-0"
+<div class="card mb-4 border-0 cabros-guest"
      style="background: linear-gradient(135deg, var(--theme-bg-dark, #0d3460) 0%, var(--theme-primary, #1a5089) 100%);
             color:#fff; border-radius:.75rem; box-shadow:0 4px 18px rgba(0,0,0,.18);">
   <div class="card-body p-4">
@@ -53,7 +66,7 @@
 {% endif %}
 
 {% if qotd %}
-<div class="card mb-3" style="border-left:3px solid var(--theme-accent);">
+<div class="card mb-3 cabros-motd" style="border-left:3px solid var(--theme-accent);">
     <div class="card-body py-2">
         <small class="text-muted me-2"><i class="bi bi-quote"></i> {{ t("home.index.motd", "MOTD:") }}</small>
         <em>{{ qotd }}</em>
@@ -75,12 +88,17 @@
 </div>
 {% endif %}
 
-<div class="row">
-    <div class="col-md-8">
+<div class="row cabros-home-grid">
+    <div class="col-md-8 cabros-home-main">
         <!-- Recent Posts -->
-        <div class="card mb-3">
+        <div class="card mb-3 cabros-activity">
             <div class="card-header">
+                {% if cabros_theme %}
+                <h2>{{ t('cabros.home.whats_new', 'What’s new') }}</h2>
+                <a href="{{ url_for('boards.list_boards', sort='activity') }}">{{ t('boards.recent_activity', 'Recent Activity') }}</a>
+                {% else %}
                 <i class="bi bi-chat-left-text"></i> {{ t("home.index.recent_posts", "Recent Posts") }}
+                {% endif %}
             </div>
             <div class="card-body">
                 {% if recent_posts %}
@@ -88,7 +106,7 @@
                         {% for post in recent_posts %}
                             <a href="{{ url_for('boards.view_post', post_id=post.id) }}" class="list-group-item list-group-item-action">
                                 <div class="d-flex w-100 justify-content-between">
-                                    <h6 class="mb-1">{{ post.subject }}</h6>
+                                    {% if cabros_theme %}<h3>{{ post.subject }}</h3>{% else %}<h6 class="mb-1">{{ post.subject }}</h6>{% endif %}
                                     <small>{{ post.created_at|eastern('%Y-%m-%d %H:%M') }}</small>
                                 </div>
                                 <p class="mb-1">{{ post.content[:100] }}{% if post.content|length > 100 %}...{% endif %}</p>
@@ -103,9 +121,13 @@
         </div>
 
         <!-- Message Boards -->
-        <div class="card">
+        <div class="card cabros-home-boards">
             <div class="card-header">
+                {% if cabros_theme %}
+                <h2>{{ t("home.index.message_boards", "Message Boards") }}</h2>
+                {% else %}
                 <i class="bi bi-list"></i> {{ t("home.index.message_boards", "Message Boards") }}
+                {% endif %}
             </div>
             <div class="card-body">
                 {% if boards %}
@@ -113,9 +135,9 @@
                         {% for board in boards %}
                             <a href="{{ url_for('boards.view_board', board_id=board.id) }}" class="list-group-item list-group-item-action">
                                 <div class="d-flex w-100 justify-content-between">
-                                    <h6 class="mb-1">{{ board.name }}</h6>
+                                    {% if cabros_theme %}<h3>{{ board.name }}</h3>{% else %}<h6 class="mb-1">{{ board.name }}</h6>{% endif %}
                                 </div>
-                                <p class="mb-1">{{ board.description }}</p>
+                                {% if board.description or not cabros_theme %}<p class="mb-1">{{ board.description }}</p>{% endif %}
                             </a>
                         {% endfor %}
                     </div>
@@ -126,17 +148,23 @@
         </div>
     </div>
 
-    <div class="col-md-4">
+    <div class="col-md-4 cabros-home-rail">
         <!-- Bulletins -->
         {% if bulletins %}
-            <div class="card mb-3">
+            <div class="card mb-3 cabros-bulletins">
                 <div class="card-header">
+                    {% if cabros_theme %}
+                    <h2>{{ t("home.index.bulletins", "Bulletins") }}</h2>
+                    {% else %}
                     <i class="bi bi-megaphone"></i> {{ t("home.index.bulletins", "Bulletins") }}
+                    {% endif %}
                 </div>
                 <div class="card-body">
                     {% for bulletin in bulletins %}
                         <div class="mb-3">
-                            <h6>{{ bulletin.title }}</h6>
+                            {% if cabros_theme %}
+                            <h3><a href="{{ url_for('bulletins.view', bulletin_id=bulletin.id) }}">{{ bulletin.title }}</a></h3>
+                            {% else %}<h6>{{ bulletin.title }}</h6>{% endif %}
                             <p class="small">{{ bulletin.content }}</p>
                             <small class="text-muted">{{ t("home.index.posted", "Posted") }} {{ bulletin.created_at|eastern('%Y-%m-%d') }}</small>
                         </div>

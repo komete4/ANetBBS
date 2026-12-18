@@ -613,10 +613,10 @@ def create_app(config_name=None):
         return _render_msg_body(value, chrs)
 
     @app.template_filter('msgbody_rich')
-    def msgbody_rich_filter(value, chrs=''):
+    def msgbody_rich_filter(value, chrs='', *, inherit_plain_color=False):
         """Like msgbody but also embeds image URLs as <img> tags.
         Use for local boards/PMs where users may paste image links."""
-        return _render_msg_body_rich(value, chrs)
+        return _render_msg_body_rich(value, chrs, inherit_plain_color=inherit_plain_color)
 
     @app.template_filter('ansi_art')
     def ansi_art_filter(value):
@@ -2203,6 +2203,27 @@ def _create_default_data():
                 ' "--theme-input-focus": "#1e1b1d", "--theme-border": "#c81d3f",'
                 ' "--theme-stylesheet": "riso-pop-art"}'
             ),
+        },
+        {
+            'name': 'cabros',
+            'display_name': 'CabrOS',
+            'description': 'Black header, neutral surfaces and monospaced labels for reading and replying.',
+            'is_default': False,
+            'css_variables': json.dumps({
+                '--theme-bg': '#efefed',
+                '--theme-bg-dark': '#101010',
+                '--theme-bg-light': '#f6f6f4',
+                '--theme-primary': '#242424',
+                '--theme-primary-dark': '#161616',
+                '--theme-text': '#161616',
+                '--theme-text-muted': '#595959',
+                '--theme-card-bg': '#ffffff',
+                '--theme-input-bg': '#ffffff',
+                '--theme-input-focus': '#ffffff',
+                '--theme-border': '#c6c6c3',
+                '--theme-header-text': '#ffffff',
+                '--theme-stylesheet': 'cabros',
+            }),
         },
     ]
 

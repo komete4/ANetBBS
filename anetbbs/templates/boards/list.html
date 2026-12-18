@@ -1,18 +1,20 @@
 {% extends "base.html" %}
 
 {% block title %}{{ t('boards.heading', 'Message Boards') }} - {{ config.BBS_NAME }}{% endblock %}
+{% block cabros_page %}cabros-board-index{% endblock %}
 
 {% block content %}
 <div class="bbs-header d-flex justify-content-between align-items-center flex-wrap">
     <h1 class="mb-0"><i class="bi bi-chat-left-text"></i> {{ t('boards.heading', 'Message Boards') }}</h1>
-    <form method="get" action="{{ url_for('boards.search_posts') }}" class="d-flex">
+    <form method="get" action="{{ url_for('boards.search_posts') }}" class="d-flex cabros-board-search">
         <input type="text" name="q" class="form-control form-control-sm me-2"
-               placeholder="{{ t('boards.search_placeholder', 'Search posts…') }}" style="min-width:220px;">
+               {% if cabros_theme %}aria-label="{{ t('boards.search', 'Search') }}"{% endif %}
+               placeholder="{{ t('boards.search_placeholder', 'Search posts…') }}" {% if not cabros_theme %}style="min-width:220px;"{% endif %}>
         <button class="btn btn-outline-primary btn-sm">{{ t('boards.search', 'Search') }}</button>
     </form>
 </div>
 
-<div class="mb-3 small">
+<div class="mb-3 small cabros-board-order">
     {{ t('boards.sort', 'Sort:') }}
     <a href="{{ url_for('boards.list_boards') }}"
        class="{{ 'fw-bold' if sort_mode != 'activity' else '' }}">{{ t('boards.category', 'Category') }}</a>
@@ -28,6 +30,27 @@
             <i class="bi bi-collection"></i> {{ cat }}
             <span class="badge bg-secondary ms-1">{{ blist | length }}</span>
         </div>
+        {% if cabros_theme %}
+        <ul class="cabros-board-list">
+            {% for board in blist %}
+            {% set counts = board_stats[board.id] %}
+            <li>
+                <div>
+                    <a class="cabros-board-title" href="{{ url_for('boards.view_board', board_id=board.id) }}">{{ board.name }}</a>
+                    {% if current_user.is_authenticated and counts.unread %}
+                    <span class="cabros-unread">{{ t('boards.new_count_one' if counts.unread == 1 else 'boards.new_count', '{count} new', count=counts.unread) }}</span>
+                    {% endif %}
+                    {% if board.description %}<p>{{ board.description }}</p>{% endif %}
+                </div>
+                <dl>
+                    <div><dt>{{ t('boards.topics', 'Topics') }}</dt><dd>{{ counts.post_count }}</dd></div>
+                    <div><dt>{{ t('boards.replies', 'Replies') }}</dt><dd>{{ counts.reply_count }}</dd></div>
+                    <div><dt>{{ t('boards.last_activity', 'Last Activity') }}</dt><dd>{{ counts.last_activity|eastern('%Y-%m-%d %H:%M', '—') }}</dd></div>
+                </dl>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
         <div class="table-responsive">
             <table class="table table-striped mb-0">
                 <thead>
@@ -59,6 +82,7 @@
                 </tbody>
             </table>
         </div>
+        {% endif %}
     </div>
     {% endfor %}
 {% else %}

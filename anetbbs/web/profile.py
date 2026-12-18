@@ -705,6 +705,7 @@ _STOCK_THEME_DESCRIPTIONS = {
         'An engineering schematic — Prussian-blue grid paper, white/cyan line-art only, dashed part boxes, drafting type.'),
     'riso-pop-art': (
         'A pinball backglass poster — flat saturated red/blue/yellow on black ink, thick comic outlines, hard offset shadows.'),
+    'cabros': 'Black header, neutral surfaces and monospaced labels for reading and replying.',
 }
 
 

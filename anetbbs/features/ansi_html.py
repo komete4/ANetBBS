@@ -423,12 +423,13 @@ def to_ansi_lines(text: str, width: int = 80) -> list:
     return lines
 
 
-def to_html(data):
+def to_html(data, *, inherit_plain_color=False):
     """
     Convert ANSI-encoded text or bytes to a safe HTML fragment.
 
     Routes to the virtual-terminal renderer when cursor-positioning
     sequences are detected, and to the streaming renderer otherwise.
+    Plain text can inherit its container's color on light reading surfaces.
 
     Caller should wrap in ``<pre>`` with monospace + CRT styling.
     """
@@ -457,6 +458,8 @@ def to_html(data):
     if _HAS_CURSOR_POS.search(text) or (
             '\x1b' in text and _HAS_BLOCK_ART.search(text)):
         return _to_html_vt(text)
+    if inherit_plain_color and '\x1b' not in text:
+        return escape(text).replace('\n', '<br>')
     return _to_html_streaming(text)
 
 

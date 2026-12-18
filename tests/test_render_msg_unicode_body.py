@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from anetbbs.web.render_msg import render_msg_body, _decode_charset
+from anetbbs.web.render_msg import _decode_charset, render_msg_body, render_msg_body_rich
 
 
 def test_locally_composed_unicode_box_drawing_survives_render():
@@ -46,6 +46,19 @@ def test_decode_charset_still_translates_real_cp437_bytes():
 def test_plain_ascii_body_unaffected():
     body = 'Hello, world! This is a normal message.'
     assert str(render_msg_body(body)) .find('Hello, world!') != -1
+
+
+def test_plain_board_message_can_inherit_the_reading_surface_color():
+    body = '¡Qué tal, BBS!\nGKS & amigos'
+    assert str(render_msg_body_rich(body, inherit_plain_color=True)) == '¡Qué tal, BBS!<br>GKS &amp; amigos'
+    assert 'color:#aaaaaa' in render_msg_body_rich(body)
+
+
+def test_reading_surface_color_does_not_replace_explicit_ansi_colors():
+    body = '\x1b[37;40mTexto ANSI\x1b[0m'
+    baseline = render_msg_body_rich(body)
+    assert 'color:#aaaaaa;background-color:#000000' in baseline
+    assert render_msg_body_rich(body, inherit_plain_color=True) == baseline
 
 
 def test_mixed_cp437_mojibake_with_one_stray_real_unicode_char_still_translates():

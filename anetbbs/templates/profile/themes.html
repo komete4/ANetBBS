@@ -17,7 +17,7 @@
             <div class="card-body p-0">
                 <!-- Theme Preview -->
                 <div style="background-color:{{ vars.get('--theme-bg', '#1a1a1a') }};border:2px solid {{ vars.get('--theme-primary', '#00ff00') }};padding:15px;font-family:monospace;border-radius:4px;">
-                    <div style="background-color:{{ vars.get('--theme-bg-dark', '#000') }};border-bottom:1px solid {{ vars.get('--theme-primary', '#00ff00') }};padding:5px;margin:-15px -15px 10px -15px;color:{{ vars.get('--theme-primary', '#00ff00') }};font-weight:bold;">
+                    <div style="background-color:{{ vars.get('--theme-bg-dark', '#000') }};border-bottom:1px solid {{ vars.get('--theme-primary', '#00ff00') }};padding:5px;margin:-15px -15px 10px -15px;color:{{ vars.get('--theme-header-text', vars.get('--theme-primary', '#00ff00')) }};font-weight:bold;">
                         <i class="bi bi-terminal"></i> ANetBBS
                     </div>
                     <p style="color:{{ vars.get('--theme-primary', '#00ff00') }};">{{ theme.display_name }}</p>
@@ -34,6 +34,9 @@
                 {% endif %}
                 {% if theme.is_default %}
                 <span class="badge bg-warning text-dark">{{ t('profile.default', 'Default') }}</span>
+                {% endif %}
+                {% if theme.name == 'cabros' and current_user.theme_id != theme.id %}
+                <a class="d-block mt-2" href="{{ url_for('profile.edit') }}#theme_id">{{ t('cabros.theme.edit_profile', 'Choose in Edit profile') }}</a>
                 {% endif %}
             </div>
         </div>

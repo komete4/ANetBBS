@@ -4611,6 +4611,18 @@ _SPANISH_STOCK_REFRESH = {
 }
 _SPANISH_STOCK_REFRESH.update(_ES_TERMINAL_PREVIOUS)
 DEFAULT_TRANSLATIONS['es'].update(_ES_REVISED)
+DEFAULT_TRANSLATIONS['es'].update({
+    'cabros.home.whats_new': 'Lo nuevo',
+    'cabros.theme.edit_profile': 'Elegir en el perfil',
+    'cabros.reply.message': 'Tu respuesta',
+    'profile.theme.description.cabros': 'Cabecera negra, superficies neutras y rótulos monoespaciados para leer y responder.',
+})
+DEFAULT_TRANSLATIONS.setdefault('en', {}).update({
+    'cabros.home.whats_new': 'What’s new',
+    'cabros.theme.edit_profile': 'Choose in Edit profile',
+    'cabros.reply.message': 'Your reply',
+    'profile.theme.description.cabros': 'Black header, neutral surfaces and monospaced labels for reading and replying.',
+})
 
 
 def seed_default_translations():

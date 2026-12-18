@@ -1,3 +1,5 @@
+{% set cabros_theme = effective_theme and effective_theme.is_active and effective_theme.name == 'cabros'
+    and (effective_theme.css_variables | from_json).get('--theme-stylesheet') == 'cabros' %}
 <!DOCTYPE html>
 <html lang="{{ current_language }}">
 <head>
@@ -408,6 +410,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cyanotype_blueprint_theme.css') }}">
       {% elif '"riso-pop-art"' in effective_theme.css_variables %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/riso_pop_art_theme.css') }}">
+      {% elif cabros_theme %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cabros_theme.css', v=anetbbs_version) }}">
       {% endif %}
     {% endif %}
     {% endif %}
@@ -424,9 +428,9 @@
           href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/atom-one-dark.min.css">
     {% block head_extra %}{% endblock %}
 </head>
-<body data-nav-position="{{ (current_user.nav_position or 'left') if current_user.is_authenticated else 'left' }}">
+<body{% if cabros_theme %} class="cabros-theme {% block cabros_page %}{% endblock %}"{% endif %} data-nav-position="{{ (current_user.nav_position or 'left') if current_user.is_authenticated else 'left' }}">
     <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark" aria-label="{{ t('nav.main_navigation', 'Main navigation') }}">
+    <nav class="navbar {{ 'navbar-expand-xl' if cabros_theme else 'navbar-expand-lg' }} navbar-dark" aria-label="{{ t('nav.main_navigation', 'Main navigation') }}">
         <div class="container-fluid">
             <a class="navbar-brand" href="{{ url_for('main.index') }}">
                 <i class="bi bi-terminal"></i> {{ config.BBS_NAME }}
@@ -680,7 +684,7 @@
 
     <!-- Secondary search bar — pulled out of the main navbar so the nav links
          keep their full width when many sections are present. -->
-    <div class="bg-dark border-bottom" style="border-color:var(--theme-primary)!important;">
+    <div class="bg-dark border-bottom{% if cabros_theme %} cabros-site-search{% endif %}" style="border-color:var(--theme-primary)!important;">
         <div class="container py-1 d-flex flex-wrap align-items-center gap-2">
             <form class="d-flex flex-grow-1" method="get" action="{{ url_for('main.search') }}">
                 <input class="form-control form-control-sm me-2" type="search" name="q"
@@ -712,7 +716,7 @@
     {% endwith %}
 
     <!-- Main Content -->
-    <div class="container">
+    <div class="container{% if cabros_theme %} cabros-content{% endif %}">
         {% block content %}{% endblock %}
     </div>
 
