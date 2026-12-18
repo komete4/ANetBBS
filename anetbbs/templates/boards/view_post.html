@@ -47,7 +47,7 @@
             {% include '_vote_buttons.html' %}
         </span>
         {% if cabros_theme %}</div>{% endif %}
-        <div id="postBodyPlain" class="ansi-body" style="white-space: pre-wrap;">{{ post.content | msgbody_rich(inherit_plain_color=cabros_theme) }}</div>
+        <div id="postBodyPlain" class="ansi-body ansi-reader">{{ post.content | msgbody_rich(theme_colors=True) }}</div>
         <div id="postBodyMd" style="display:none;" data-md-url="{{ url_for('boards.view_post_markdown', post_id=post.id) }}"></div>
         {% if post.author and post.author.signature %}
         <div class="mt-3 pt-2 small text-muted" style="border-top:1px dashed var(--theme-border); white-space: pre-wrap;">
@@ -135,7 +135,7 @@
                         </strong>
                         <small>{{ reply.created_at|eastern('%Y-%m-%d %H:%M:%S') }}</small>
                     </div>
-                    <div class="ansi-body" style="white-space: pre-wrap;">{{ reply.content | msgbody_rich(inherit_plain_color=cabros_theme) }}</div>
+                    <div class="ansi-body ansi-reader">{{ reply.content | msgbody_rich(theme_colors=True) }}</div>
                     {% if reply.author and reply.author.signature %}
                     <div class="mt-2 pt-1 small text-muted" style="border-top:1px dashed var(--theme-border); white-space: pre-wrap;">
                         -- <br>{{ reply.author.signature }}

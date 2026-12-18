@@ -334,6 +334,7 @@ def index():
         pass
 
     return render_template('main/index.html',
+                         web_terminal_available=web_terminal_mode(current_app.config) != 'off',
                          recent_posts=recent_posts,
                          bulletins=bulletins,
                          boards=boards,

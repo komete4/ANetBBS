@@ -606,17 +606,17 @@ def create_app(config_name=None):
             return _get_tally(msg_type, msg_id, uid)
         return {'vote_tally': vote_tally}
     @app.template_filter('msgbody')
-    def msgbody_filter(value, chrs=''):
+    def msgbody_filter(value, chrs='', *, theme_colors=False):
         """Render a message body with CP437 high-byte translation and
         ANSI SGR -> HTML conversion. Pass the message's chrs kludge value
         as the second argument to honor UTF-8/Latin-1 declarations."""
-        return _render_msg_body(value, chrs)
+        return _render_msg_body(value, chrs, theme_colors=theme_colors)
 
     @app.template_filter('msgbody_rich')
-    def msgbody_rich_filter(value, chrs='', *, inherit_plain_color=False):
+    def msgbody_rich_filter(value, chrs='', *, theme_colors=False):
         """Like msgbody but also embeds image URLs as <img> tags.
         Use for local boards/PMs where users may paste image links."""
-        return _render_msg_body_rich(value, chrs, inherit_plain_color=inherit_plain_color)
+        return _render_msg_body_rich(value, chrs, theme_colors=theme_colors)
 
     @app.template_filter('ansi_art')
     def ansi_art_filter(value):

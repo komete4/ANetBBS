@@ -30,6 +30,12 @@ _BG_BASE = {
    104: '#5555ff',105: '#ff55ff',106: '#55ffff',107: '#ffffff',
 }
 
+# These palette entries have better text contrast on white than on the
+# terminal surface. A sender's explicit background always takes priority.
+_DARK_ANSI_COLORS = frozenset({
+    '#000000', '#aa0000', '#aa5500', '#0000aa', '#aa00aa', '#555555', '#5555ff',
+})
+
 # Detect cursor-positioning or screen-erase sequences.
 _HAS_CURSOR_POS = re.compile(r'\x1b\[[\d;]*[HABCDGJKfsur]')
 
@@ -58,20 +64,31 @@ def _bold_fg(fg: str, bold: bool) -> str:
     return fg
 
 
-def _to_html_streaming(text: str) -> str:
+def _to_html_streaming(text: str, *, theme_colors=False) -> str:
     """Fast linear pass — SGR colors only, no cursor positioning."""
     out = []
-    fg = '#aaaaaa'
+    default_fg = None if theme_colors else '#aaaaaa'
+    fg = default_fg
     bg = None
     bold = False
     span_open = False
 
     def open_span():
         nonlocal span_open
-        styles = [f'color:{_bold_fg(fg, bold)}']
-        if bg:
-            styles.append(f'background-color:{bg}')
-        out.append(f'<span style="{";".join(styles)}">')
+        color = _bold_fg(fg, bold)
+        if theme_colors and (color or bg):
+            foreground = color or ('#ffffff' if bg in _DARK_ANSI_COLORS else '#000000')
+            background = bg or ('#ffffff' if color in _DARK_ANSI_COLORS else '#101010')
+            out.append(f'<span class="ansi-run" style="color:{foreground};background-color:{background}">')
+        elif fg is not None:
+            styles = [f'color:{color}']
+            if bg:
+                styles.append(f'background-color:{bg}')
+            out.append(f'<span style="{";".join(styles)}">')
+        elif bold:
+            out.append('<span style="font-weight:bold">')
+        else:
+            return
         span_open = True
 
     def close_span():
@@ -93,9 +110,11 @@ def _to_html_streaming(text: str) -> str:
             close_span()
             codes = [int(p) for p in params.split(';') if p.isdigit()] or [0]
             for c in codes:
-                if c == 0:   fg = '#aaaaaa'; bg = None; bold = False
+                if c == 0:   fg = default_fg; bg = None; bold = False
                 elif c == 1: bold = True
                 elif c == 22: bold = False
+                elif c == 39 and theme_colors: fg = default_fg
+                elif c == 49 and theme_colors: bg = None
                 elif c in _FG_BASE: fg = _FG_BASE[c]
                 elif c in _BG_BASE: bg = _BG_BASE[c]
             open_span()
@@ -423,13 +442,14 @@ def to_ansi_lines(text: str, width: int = 80) -> list:
     return lines
 
 
-def to_html(data, *, inherit_plain_color=False):
+def to_html(data, *, theme_colors=False):
     """
     Convert ANSI-encoded text or bytes to a safe HTML fragment.
 
     Routes to the virtual-terminal renderer when cursor-positioning
     sequences are detected, and to the streaming renderer otherwise.
-    Plain text can inherit its container's color on light reading surfaces.
+    Theme-aware readers use inherited ink for plain runs and give ANSI
+    color runs and virtual-terminal art their own surfaces.
 
     Caller should wrap in ``<pre>`` with monospace + CRT styling.
     """
@@ -457,10 +477,9 @@ def to_html(data, *, inherit_plain_color=False):
     # present; the streaming renderer handles plain coloured text.
     if _HAS_CURSOR_POS.search(text) or (
             '\x1b' in text and _HAS_BLOCK_ART.search(text)):
-        return _to_html_vt(text)
-    if inherit_plain_color and '\x1b' not in text:
-        return escape(text).replace('\n', '<br>')
-    return _to_html_streaming(text)
+        rendered = _to_html_vt(text)
+        return f'<span class="ansi-canvas">{rendered}</span>' if theme_colors else rendered
+    return _to_html_streaming(text, theme_colors=theme_colors)
 
 
 __all__ = [

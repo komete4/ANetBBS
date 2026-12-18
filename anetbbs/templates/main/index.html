@@ -19,6 +19,11 @@
         <a class="btn btn-primary" href="{{ url_for('boards.list_boards') }}">
             {{ t('home.index.browse_boards', 'Browse Boards') }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
         </a>
+        {% if current_user.is_authenticated and web_terminal_available %}
+        <a class="btn btn-outline-primary" href="{{ url_for('web_terminal.index') }}">
+            {{ t('cabros.home.open_terminal', 'Open terminal') }}
+        </a>
+        {% endif %}
         {% if config.get('WELCOME_POST_ID', 0) %}
         {{ welcome_link('btn btn-outline-primary') }}
         {% endif %}

@@ -333,7 +333,7 @@ _IMG_EXT_RE = re.compile(r'\.(?:jpg|jpeg|png|gif|webp|svg)$', re.IGNORECASE)
 _URL_TRAIL = '.,;:!?)]}\'"'
 
 
-def _linkify(decoded: str, embed_images: bool, *, inherit_plain_color=False) -> str:
+def _linkify(decoded: str, embed_images: bool, *, theme_colors=False) -> str:
     """Run *decoded* through the normal ANSI/CP437-to-HTML pass as ONE
     continuous render, then turn bare https?:// URLs into clickable <a>
     tags (or <img> tags for image URLs, when embed_images is set —
@@ -372,7 +372,7 @@ def _linkify(decoded: str, embed_images: bool, *, inherit_plain_color=False) -> 
     same "first unconsumed occurrence, in match order" semantics as the
     old repeated .replace() calls (duplicate URLs still resolve in the
     order they appeared in `decoded`), but one pass instead of N."""
-    rendered = _vt_to_html(decoded, inherit_plain_color=inherit_plain_color)
+    rendered = _vt_to_html(decoded, theme_colors=theme_colors)
     from collections import defaultdict, deque
     pending = defaultdict(deque)
     for m in _URL_RE.finditer(decoded):
@@ -434,7 +434,7 @@ def _any_line_exceeds_vt_width(decoded: str, width: int = 80) -> bool:
     return False
 
 
-def render_msg_body(text, chrs: str = '') -> Markup:
+def render_msg_body(text, chrs: str = '', *, theme_colors=False) -> Markup:
     """Jinja filter: render a message body as HTML with CP437 + ANSI support.
     Also translates Synchronet/MRC `|NN` pipe color codes to ANSI before
     the ANSI-to-HTML pass — Mystic-originated echomail and netmail commonly
@@ -461,10 +461,11 @@ def render_msg_body(text, chrs: str = '') -> Markup:
             and not _HAS_CPOS.search(decoded)
             and _any_line_exceeds_vt_width(decoded)):
         decoded = decoded.replace('\r\n', '').replace('\n', '').replace('\r', '')
-    return Markup(_linkify(decoded, embed_images=False))  # nosec B704 -- _linkify() escape()s all literal text and URLs
+    html = _linkify(decoded, embed_images=False, theme_colors=theme_colors)
+    return Markup(html)  # nosec B704 -- _linkify() escapes text and URLs
 
 
-def render_msg_body_rich(text, chrs: str = '', *, inherit_plain_color=False) -> Markup:
+def render_msg_body_rich(text, chrs: str = '', *, theme_colors=False) -> Markup:
     """Like render_msg_body but also embeds image URLs as <img> tags
     instead of a plain link.
 
@@ -489,5 +490,5 @@ def render_msg_body_rich(text, chrs: str = '', *, inherit_plain_color=False) -> 
             and not _HAS_CPOS.search(decoded)
             and _any_line_exceeds_vt_width(decoded)):
         decoded = decoded.replace('\r\n', '').replace('\n', '').replace('\r', '')
-    html = _linkify(decoded, embed_images=True, inherit_plain_color=inherit_plain_color)
+    html = _linkify(decoded, embed_images=True, theme_colors=theme_colors)
     return Markup(html)  # nosec B704 -- _linkify() escapes text and URLs

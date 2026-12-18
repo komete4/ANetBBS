@@ -50,15 +50,30 @@ def test_plain_ascii_body_unaffected():
 
 def test_plain_board_message_can_inherit_the_reading_surface_color():
     body = '¡Qué tal, BBS!\nGKS & amigos'
-    assert str(render_msg_body_rich(body, inherit_plain_color=True)) == '¡Qué tal, BBS!<br>GKS &amp; amigos'
+    assert str(render_msg_body_rich(body, theme_colors=True)) == '¡Qué tal, BBS!<br>GKS &amp; amigos'
+    assert render_msg_body(body.encode().decode('latin-1'), 'UTF-8', theme_colors=True) == '¡Qué tal, BBS!<br>GKS &amp; amigos'
     assert 'color:#aaaaaa' in render_msg_body_rich(body)
 
 
-def test_reading_surface_color_does_not_replace_explicit_ansi_colors():
-    body = '\x1b[37;40mTexto ANSI\x1b[0m'
+def test_mixed_message_uses_theme_ink_around_explicit_ansi_colors():
+    body = 'Antes \x1b[93;44mANSI\x1b[0m después'
+    expected = 'Antes <span class="ansi-run" style="color:#ffff55;background-color:#0000aa">ANSI</span> después'
+    assert render_msg_body_rich(body, theme_colors=True) == expected
+    assert render_msg_body(body.encode().decode('latin-1'), 'UTF-8', theme_colors=True) == expected
+
+
+def test_bare_ansi_foreground_gets_a_contrasting_surface_until_reset():
+    body = '\x1b[34mAzul\x1b[39m / \x1b[97mBlanco\x1b[0m normal'
+    rendered = render_msg_body_rich(body, theme_colors=True)
+    assert 'color:#0000aa;background-color:#ffffff">Azul</span> / ' in rendered
+    assert 'color:#ffffff;background-color:#101010">Blanco</span> normal' in rendered
+
+
+def test_positioned_ansi_keeps_its_colors_and_gets_a_terminal_canvas():
+    body = '\x1b[1;1H\x1b[93;44mANSI'
     baseline = render_msg_body_rich(body)
-    assert 'color:#aaaaaa;background-color:#000000' in baseline
-    assert render_msg_body_rich(body, inherit_plain_color=True) == baseline
+    assert 'color:#ffff55;background-color:#0000aa">ANSI' in baseline
+    assert render_msg_body_rich(body, theme_colors=True) == f'<span class="ansi-canvas">{baseline}</span>'
 
 
 def test_mixed_cp437_mojibake_with_one_stray_real_unicode_char_still_translates():

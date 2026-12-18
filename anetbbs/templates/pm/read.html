@@ -21,7 +21,7 @@
             {% include '_vote_buttons.html' %}
         </div>
         {# Local PM writers store decoded Unicode; do not reinterpret it as CP437. #}
-        <pre id="bodyPlain" class="ansi-body" style="white-space:pre-wrap;font-family:inherit;">{{ message.body | msgbody('LATIN-1') }}</pre>
+        <pre id="bodyPlain" class="ansi-body ansi-reader" style="font-family:inherit;">{{ message.body | msgbody('LATIN-1', theme_colors=True) }}</pre>
         <div id="bodyMd" style="display:none;" data-md-url="{{ url_for('pm.read_markdown', message_id=message.id) }}"></div>
         {% if message.sender and message.sender.signature %}
         <div class="mt-3 pt-2 small text-muted" style="border-top:1px dashed var(--theme-border); white-space: pre-wrap;">

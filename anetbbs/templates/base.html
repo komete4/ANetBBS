@@ -350,12 +350,34 @@
            good box-drawing/CP437 coverage. Inline color spans come from the
            msgbody filter. */
         .ansi-body {
-            font-family: 'IBM VGA', 'Cascadia Code', 'Consolas',
+            --ansi-font: 'IBM VGA', 'Cascadia Code', 'Consolas',
                          'Lucida Console', 'Courier New', monospace;
+            font-family: var(--ansi-font);
             line-height: 1.2;
             white-space: pre-wrap;
         }
         .ansi-body span { white-space: pre-wrap; }
+        .ansi-reader {
+            color: var(--theme-text);
+            line-height: 1.55;
+            overflow-wrap: anywhere;
+        }
+        .ansi-reader .ansi-canvas {
+            display: block;
+            background: #101010;
+            color: #aaa;
+            font-family: var(--ansi-font);
+            padding: .5rem;
+            overflow-x: auto;
+        }
+        .ansi-reader .ansi-canvas, .ansi-reader .ansi-canvas span {
+            white-space: pre;
+            overflow-wrap: normal;
+        }
+        .ansi-reader :is(.ansi-run, .ansi-canvas) a {
+            color: inherit;
+            text-decoration: underline;
+        }
         /* Voting */
         .vote-widget { display: inline-flex; align-items: center; gap: 2px; }
         .vote-widget .vote-btn {

@@ -3,11 +3,9 @@
 
 {% block extra_css %}
 <style>
-.msg-body { background-color: #0a0a0a; border: 1px solid #00ff00; padding: 16px; font-family: 'Courier New', monospace; font-size: 0.9rem; }
-.ansi-body { font-family: 'IBM VGA','Cascadia Code','Consolas','Lucida Console','Courier New',monospace; line-height: 1.0; color: #aaaaaa; white-space: pre; overflow-x: auto; display: block; }
-.msg-meta th { color: #00cc00; width: 100px; font-weight: bold; }
-.quoted-line { color: #009900; }
-.tear-origin { color: #007700; font-size: 0.8rem; margin-top: 8px; border-top: 1px dotted #007700; padding-top: 4px; }
+.msg-body { background-color: var(--theme-card-bg); border: 1px solid var(--theme-border); padding: 16px; font-size: .9rem; }
+.msg-meta th { width: 100px; font-weight: bold; }
+.tear-origin { color: var(--theme-text-muted); font-size: .8rem; margin-top: 8px; border-top: 1px dotted var(--theme-border); padding-top: 4px; }
 </style>
 {% endblock %}
 
@@ -75,10 +73,10 @@
                 {% include '_vote_buttons.html' %}
             </span>
         </div>
-        <div class="msg-body ansi-body" id="bodyPlain">{{ msg.body | msgbody(msg.chrs) }}{% if msg.tear_line or display_origin_line %}
+        <div class="msg-body ansi-body ansi-reader" id="bodyPlain">{{ msg.body | msgbody(msg.chrs, theme_colors=True) }}{% if msg.tear_line or display_origin_line %}
 <div class="tear-origin">
-{% if msg.tear_line %}{{ msg.tear_line | msgbody(msg.chrs) }}
-{% endif %}{% if display_origin_line %}* Origin: {{ display_origin_line | msgbody(msg.chrs) }}{% endif %}
+{% if msg.tear_line %}{{ msg.tear_line | msgbody(msg.chrs, theme_colors=True) }}
+{% endif %}{% if display_origin_line %}* Origin: {{ display_origin_line | msgbody(msg.chrs, theme_colors=True) }}{% endif %}
 </div>
 {% endif %}</div>
         <div id="bodyMd" class="msg-body" style="display:none;"
@@ -107,7 +105,7 @@
         </script>
     </div>
     <div class="card-footer d-flex justify-content-between">
-        <span style="font-size:0.8rem; color:#00cc00;">
+        <span class="small text-muted">
             <i class="bi bi-arrow-{{ 'down' if msg.direction == 'inbound' else 'up' }}-circle"></i>
             {{ msg.direction|capitalize }}
             {% if msg.imported_at %} {{ t("gks.web.received", "— received") }} {{ msg.imported_at|eastern('%Y-%m-%d %H:%M') }}{% endif %}
