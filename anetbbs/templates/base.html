@@ -433,7 +433,7 @@
       {% elif '"riso-pop-art"' in effective_theme.css_variables %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/riso_pop_art_theme.css') }}">
       {% elif cabros_theme %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/cabros_theme.css', v=anetbbs_version) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cabros_theme.css', v=anetbbs_version ~ '-cabros2') }}">
       {% endif %}
     {% endif %}
     {% endif %}
@@ -720,13 +720,13 @@
 
     <!-- Flash Messages -->
     {% if current_user.is_authenticated and current_user.is_admin and config.get('FILE_QUEUE_MIGRATION_WARNING') %}
-    <div class="container mt-3">
+    <div class="container mt-3{% if cabros_theme %} cabros-notices{% endif %}">
         <div class="alert alert-warning" role="alert">{{ config.FILE_QUEUE_MIGRATION_WARNING }}</div>
     </div>
     {% endif %}
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            <div class="container">
+            <div class="container{% if cabros_theme %} cabros-notices{% endif %}">
                 {% for category, message in messages %}
                     <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
                         {{ message }}
