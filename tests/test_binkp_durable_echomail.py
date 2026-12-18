@@ -393,15 +393,16 @@ def test_listener_opt_in_imports_once_before_got_and_counts_receipt(
 @pytest.mark.parametrize('setting,expected', [(None, False), ('false', False), ('true', True)])
 def test_durable_receipt_config_is_opt_in(monkeypatch, setting, expected):
     import runpy
-    from pathlib import Path
+    from anetbbs import config as imported_config
 
     if setting is None:
         monkeypatch.delenv('BINKP_DURABLE_ECHOMAIL', raising=False)
     else:
         monkeypatch.setenv('BINKP_DURABLE_ECHOMAIL', setting)
-    # Evaluate a fresh Config without changing the imported global classes or
-    # letting an optional local .env influence the isolated configuration case.
+    # A separate name in the anetbbs package gives the fresh module's
+    # relative imports their package context. The test controls its environment.
     with patch('dotenv.load_dotenv'):
-        config = runpy.run_path(str(Path(binkp_server.__file__).parents[1] / 'config.py'))
+        config = runpy.run_path(
+            imported_config.__file__, run_name='anetbbs._durable_receipt_test_config')
     assert config['Config'].BINKP_DURABLE_ECHOMAIL is expected
     assert config['ProductionConfig'].BINKP_DURABLE_ECHOMAIL is expected

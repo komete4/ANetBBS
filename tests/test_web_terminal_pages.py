@@ -4,6 +4,9 @@ version and checked by Subresource Integrity."""
 import re
 import unittest
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from flask import Flask, render_template
 
 ROOT = Path(__file__).resolve().parents[1] / 'anetbbs'
 ASSETS = ROOT / 'templates' / '_anetterm_assets.html'
@@ -119,9 +122,21 @@ class StaticCacheBustingTests(unittest.TestCase):
     must not keep running the previous release's script."""
 
     def test_local_terminal_files_are_versioned(self):
-        html = ASSETS.read_text(encoding='utf-8')
-        for f in ('css/anetterm.css', 'js/anetterm/syncterm.js', 'js/anetterm/anetterm.js'):
-            self.assertIn("filename='%s', v=anetbbs_version)" % f, html)
+        app = Flask(__name__, template_folder=str(ASSETS.parent))
+        app.jinja_env.globals['t'] = lambda _key, fallback: fallback
+        version = '9.8.7'
+        with app.test_request_context('/term'):
+            html = render_template(ASSETS.name, anetbbs_version=version)
+        static_urls = {
+            url.path: parse_qs(url.query)
+            for url in map(urlsplit, re.findall(r'(?:src|href)="([^"]+)"', html))
+            if url.path.startswith('/static/')
+        }
+        self.assertEqual(static_urls, {
+            '/static/css/anetterm.css': {'v': [version]},
+            '/static/js/anetterm/syncterm.js': {'v': [version]},
+            '/static/js/anetterm/anetterm.js': {'v': [version + '-i18n1']},
+        })
 
 
 if __name__ == '__main__':

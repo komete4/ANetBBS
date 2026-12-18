@@ -155,9 +155,9 @@ class LanguageNavigationFlowTests(unittest.TestCase):
             data['csrf_token'] = token
         return self.client.post('/language', data=data)
 
-    def _login(self, language='es', *, target=None, expected=None, client=None):
+    def _login(self, language='es', *, client=None):
         client = client or self.client
-        target = self.target if target is None else target
+        target = self.target
         path = '/auth/login?' + urlencode({'next': target})
         form = self._page(path, client=client).forms['/auth/login']['inputs']
         self.assertTrue(form.get('csrf_token'))
@@ -167,7 +167,7 @@ class LanguageNavigationFlowTests(unittest.TestCase):
         response = client.post('/auth/login', data=data)
         try:
             self.assertEqual(response.status_code, 302)
-            self.assertEqual(response.headers['Location'], target if expected is None else expected)
+            self.assertEqual(response.headers['Location'], target)
         finally:
             response.close()
 
@@ -301,13 +301,26 @@ class LanguageNavigationFlowTests(unittest.TestCase):
                     response.close()
 
     def test_normal_login_rejects_external_next_targets(self):
-        # Existing login redirect contract only; malformed control-character
-        # and retry behavior predate this navigation-menu change.
         for target in ('https://evil.example/', '//evil.example/',
                        '/\\evil.example/', 'relative/path', 'javascript:alert(1)'):
             with self.subTest(target=target):
                 self.client = self.app.test_client()
-                self._login('es', target=target, expected='/')
+                path = '/auth/login?' + urlencode({'next': target})
+                form = self._page(path).forms['/auth/login']['inputs']
+                self.assertNotIn('next', form)
+                # The POST must also reject the value if it is supplied
+                # directly instead of coming from the rendered form.
+                response = self.client.post('/auth/login', data={
+                    'csrf_token': form['csrf_token'], 'next': target,
+                    'username': 'normal_es', 'password': 'Synthetic-password-42',
+                })
+                try:
+                    self.assertEqual(response.status_code, 302)
+                    self.assertEqual(response.headers['Location'], '/')
+                finally:
+                    response.close()
+                with self.client.session_transaction() as session:
+                    self.assertIn('_user_id', session)
                 self.assertEqual(self._page('/').selected_language, ['es'])
 
     def test_missing_or_unrecognized_language_is_rejected_without_account_change(self):

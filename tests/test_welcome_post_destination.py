@@ -98,12 +98,15 @@ def test_identified_normal_user_also_reaches_thread(client, introduction):
 
 
 def test_identified_reading_does_not_consume_login_attempts(
-        localized_app, client, introduction):
+        localized_app, client, introduction, login_limits):
     from anetbbs.features import rate_limit
 
     user_id, _, destination = introduction
-    assert client.get('/auth/login').status_code == 200
-    bucket = 'login:' + client.environ_base['REMOTE_ADDR']
+    failed = _post(client, '/auth/login', {
+        'username': 'missing-user', 'password': 'wrong-password',
+    }, token_path='/auth/login')
+    assert failed.status_code == 302
+    bucket = 'login:' + login_limits
     previous_attempts = tuple(rate_limit._buckets[bucket])
     assert len(previous_attempts) == 1
     _authenticate(client, user_id)
@@ -112,29 +115,49 @@ def test_identified_reading_does_not_consume_login_attempts(
     link = page.find('a', string=lambda text: text and text.strip() == 'Preséntate aquí')
     assert link['href'] == destination
     for _ in range(15):
-        response = client.get('/auth/login', query_string={'next': destination})
-        assert response.status_code == 302 and response.location == destination
+        for read in (client.get, client.head):
+            response = read('/auth/login', query_string={'next': destination})
+            assert response.status_code == 302 and response.location == destination
     assert tuple(rate_limit._buckets[bucket]) == previous_attempts
     with localized_app.app_context():
-        assert IpBan.query.count() == 0
+        assert IpBan.query.filter_by(cidr=login_limits).count() == 0
 
 
-def test_anonymous_get_and_post_share_login_limit_and_auto_ban(
-        localized_app, client, login_limits):
-    # Read one real token (the first counted GET), then reuse it so every
-    # POST passes CSRF and no hidden helper request consumes another attempt.
+def test_anonymous_reads_preserve_login_limit_and_post_triggers_auto_ban(
+        localized_app, client, login_limits, monkeypatch):
+    from anetbbs.features import rate_limit
+    from anetbbs.web import auth
+
+    with localized_app.app_context():
+        limit = AutoBanConfig.get().attempt_limit
+    bucket = 'login:' + login_limits
     token = _soup(client.get('/auth/login')).select_one('input[name=csrf_token]')['value']
+    for _ in range(limit + 1):
+        assert client.get('/auth/login').status_code == 200
+        assert client.head('/auth/login').status_code == 200
+    assert not rate_limit._buckets.get(bucket)
+    with localized_app.app_context():
+        assert IpBan.query.filter_by(cidr=login_limits).count() == 0
+
     payload = {'username': 'missing-user', 'password': 'wrong-password', 'csrf_token': token}
-    for attempt in range(1, 10):
-        if attempt % 2:
-            response = client.post('/auth/login', data=payload, follow_redirects=False)
-            assert response.status_code == 302
-        else:
-            assert client.get('/auth/login', follow_redirects=False).status_code == 200
-    blocked = client.post('/auth/login', data=payload, follow_redirects=False)
-    assert blocked.status_code == 429
+    for _ in range(limit):
+        assert client.post('/auth/login', data=payload).status_code == 302
+    attempts = tuple(rate_limit._buckets[bucket])
+    assert len(attempts) == limit
+    assert client.get('/auth/login').status_code == 200
+    assert client.head('/auth/login').status_code == 200
+
+    def unexpected_password_check(*args):
+        pytest.fail('A blocked login verified a password')
+
+    monkeypatch.setattr(auth, 'check_password_hash', unexpected_password_check)
+    assert client.post('/auth/login', data=payload).status_code == 429
     with localized_app.app_context():
         assert IpBan.query.filter_by(cidr=login_limits).one().expires_at is not None
+    assert client.get('/auth/login').status_code == 403
+    assert client.head('/auth/login').status_code == 403
+    assert client.post('/auth/login', data=payload).status_code == 403
+    assert tuple(rate_limit._buckets[bucket]) == attempts
 
 
 def test_inline_validation_error_preserves_hidden_destination(client, introduction):
