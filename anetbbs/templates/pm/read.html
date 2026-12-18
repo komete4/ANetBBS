@@ -89,7 +89,7 @@
                     </a>
                     <small>{{ m.created_at|eastern('%Y-%m-%d %H:%M') }}</small>
                 </div>
-                <small class="text-muted">{{ (m.body or '')[:120] }}{% if (m.body or '')|length > 120 %}...{% endif %}</small>
+                <small class="text-muted">{{ m.body | msg_excerpt(120) }}</small>
             </li>
         {% endfor %}
         </ul>

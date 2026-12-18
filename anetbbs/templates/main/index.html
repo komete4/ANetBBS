@@ -114,7 +114,7 @@
                                     {% if cabros_theme %}<h3>{{ post.subject }}</h3>{% else %}<h6 class="mb-1">{{ post.subject }}</h6>{% endif %}
                                     <small>{{ post.created_at|eastern('%Y-%m-%d %H:%M') }}</small>
                                 </div>
-                                <p class="mb-1">{{ post.content[:100] }}{% if post.content|length > 100 %}...{% endif %}</p>
+                                <p class="mb-1">{{ post.content | msg_excerpt(100) }}</p>
                                 <small>{{ t("home.index.by", "by") }} {{ post.author.username }} {{ t("home.index.in", "in") }} {{ post.board.name }}</small>
                             </a>
                         {% endfor %}

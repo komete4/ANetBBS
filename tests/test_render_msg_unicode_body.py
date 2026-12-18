@@ -16,7 +16,30 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from anetbbs.web.render_msg import _decode_charset, render_msg_body, render_msg_body_rich
+from anetbbs.web.render_msg import (
+    _decode_charset,
+    render_msg_body,
+    render_msg_body_rich,
+    render_msg_excerpt,
+)
+
+
+def test_excerpt_removes_ansi_before_clipping_and_preserves_word_separation():
+    body = 'Inicio\r\n\x1b[93;44mcolor\x1b[0m\tfinal'
+    assert render_msg_excerpt(body, 12) == 'Inicio color...'
+    assert render_msg_excerpt(body, 80) == 'Inicio color final'
+
+
+def test_excerpt_decodes_wire_text_and_removes_pipe_colors():
+    body = '|14Ni\u00f1o y caf\u00e9'.encode('cp437').decode('latin-1')
+    assert render_msg_excerpt(body, 80, 'CP437') == 'Ni\u00f1o y caf\u00e9'
+
+
+def test_excerpt_leaves_local_unicode_and_html_as_plain_text():
+    rendered = render_msg_excerpt('<Hola>\n\u00bfQu\u00e9 tal?', 80)
+    assert type(rendered) is str
+    assert rendered == '<Hola> \u00bfQu\u00e9 tal?'
+    assert render_msg_excerpt(None, 80) == ''
 
 
 def test_locally_composed_unicode_box_drawing_survives_render():

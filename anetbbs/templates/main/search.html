@@ -58,7 +58,7 @@
                 </div>
                 <small>{{ t("gks.web.search_result_attribution", "by {author} in {board}",
                            author=post.author.username, board=post.board.name) }}</small>
-                <p class="mb-0 small">{{ post.content[:150] }}{% if post.content|length > 150 %}...{% endif %}</p>
+                <p class="mb-0 small">{{ post.content | msg_excerpt(150) }}</p>
             </a>
             {% endfor %}
         </div>

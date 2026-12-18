@@ -15,6 +15,7 @@ remains is genuine ANSI escape sequences and CP437 glyphs.
 """
 import re
 from markupsafe import Markup, escape
+from ..core.text_safety import strip_untrusted_escapes
 from ..features.ansi_html import (to_html as _vt_to_html,
                                    _HAS_CURSOR_POS as _HAS_CPOS,
                                    _HAS_BLOCK_ART)
@@ -432,6 +433,14 @@ def _any_line_exceeds_vt_width(decoded: str, width: int = 80) -> bool:
         if len(line) > width:
             return True
     return False
+
+
+def render_msg_excerpt(text: str, limit: int, chrs: str = 'LATIN-1') -> str:
+    """Return a plain preview clipped after decoding and removing ANSI."""
+    decoded = _decode_charset(text or '', chrs)
+    spaced = re.sub(r'[\r\n\t]+', ' ', decoded)
+    plain = ' '.join(strip_untrusted_escapes(_pipe_to_ansi(spaced)).split())
+    return plain[:limit] + ('...' if len(plain) > limit else '')
 
 
 def render_msg_body(text, chrs: str = '', *, theme_colors=False) -> Markup:

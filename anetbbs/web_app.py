@@ -596,7 +596,9 @@ def create_app(config_name=None):
         return Markup(''.join(out).replace('\n', '<br>'))  # nosec B704 -- every segment escape()d above
 
     from .web.render_msg import (render_msg_body as _render_msg_body,
-                                   render_msg_body_rich as _render_msg_body_rich)
+                                   render_msg_body_rich as _render_msg_body_rich,
+                                   render_msg_excerpt)
+    app.add_template_filter(render_msg_excerpt, 'msg_excerpt')
     from .web.votes import get_tally as _get_tally
     @app.context_processor
     def _inject_vote_helpers():
