@@ -299,7 +299,7 @@ class DrainController:
                     raise OSError('Receipt must be private')
             tmp = target.parent / ('.drain-' + uuid.uuid4().hex + '.tmp')
             fd = os.open(tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_NOFOLLOW', 0), 0o600)
-            with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+            with open(fd, 'w', encoding='utf-8') as stream:
                 json.dump(packet, stream, sort_keys=True, separators=(',', ':'))
                 stream.write('\n')
                 stream.flush()
