@@ -4,7 +4,8 @@
 {% block extra_css %}
 <style>
 .unread-row { font-weight: bold; }
-.msg-subject a { color: #00ff00; }
+.echomail-message-table > tbody > tr:nth-of-type(odd) > * { background-color: var(--theme-bg); }
+.echomail-message-table .msg-subject a { text-decoration: underline; text-underline-offset: .15em; }
 .pagination .page-link { background-color: #000; border-color: #00ff00; color: #00ff00; }
 .pagination .page-link:hover { background-color: #00ff00; color: #000; }
 .pagination .active .page-link { background-color: #003300; border-color: #00ff00; }
@@ -41,10 +42,10 @@
 <div class="card">
     <div class="card-header">
         <i class="bi bi-list-ul"></i> {{ t('ui.messages', 'Messages') }}
-        <small class="ms-2" style="color:#00cc00;">{{ pagination.total }} {{ t("gks.web.total", "total") }}</small>
+        <small class="ms-2 text-muted">{{ pagination.total }} {{ t("gks.web.total", "total") }}</small>
     </div>
     <div class="card-body p-0">
-        <table class="table table-striped mb-0">
+        <table class="table echomail-message-table mb-0">
             <thead>
                 <tr>
                     <th></th>
@@ -59,9 +60,9 @@
                 <tr class="{{ 'unread-row' if msg.id not in read_ids else '' }}">
                     <td style="width:20px;">
                         {% if msg.id not in read_ids %}
-                        <span style="color:#00ff00;">●</span>
+                        <span>●</span>
                         {% else %}
-                        <span style="color:#003300;">○</span>
+                        <span class="text-muted">○</span>
                         {% endif %}
                     </td>
                     <td class="msg-subject">
