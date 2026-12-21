@@ -11,6 +11,7 @@ from flask import (Blueprint, current_app, flash, redirect,
                    render_template, request, url_for)
 from flask_login import login_required
 
+from ..features.i18n import translate
 from ..models import GameScore, EchomailNetwork
 
 games_interbbs_admin_bp = Blueprint(
@@ -67,9 +68,10 @@ def settings():
         flash(warning, 'warning')
         return redirect(url_for('.index'))
     if interbbs_enabled:
-        flash('Game score InterBBS sharing enabled. Casino starting balances '
-              'have been reset to the shared standard values.', 'success')
+        flash(translate('admin.notice.interbbs_sharing_enabled',
+                        'Game score InterBBS sharing enabled. Casino starting balances '
+                        'have been reset to the shared standard values.'), 'success')
     else:
-        flash('Game score InterBBS sharing disabled.', 'success')
+        flash(translate('admin.notice.interbbs_sharing_disabled', 'Game score InterBBS sharing disabled.'), 'success')
     return redirect(url_for('.index'))
 

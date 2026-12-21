@@ -23,7 +23,7 @@
 
 <p class="small text-muted">
     <i class="bi bi-info-circle"></i>
-    {{ t('gks.stock.files.category_submenu_intro', "For a category shown as a") }} <strong>submenu section</strong>, <code>Sort Order</code> {{ t('gks.stock.files.category_submenu_number', "is the number a caller types to enter it. Drag the") }} <i class="bi bi-grip-vertical"></i> {{ t('gks.stock.files.category_submenu_reorder', "handle to reorder; dropping renumbers the submenu categories cleanly, starting at 1.") }}
+    {{ t('gks.stock.files.category_submenu_intro', "For a category shown as a") }} <strong>{{ t('gks.admin.files.submenu_section_term', 'submenu section') }}</strong>, <code>{{ t('ui.sort_order', 'Sort Order') }}</code> {{ t('gks.stock.files.category_submenu_number', "is the number a caller types to enter it. Drag the") }} <i class="bi bi-grip-vertical"></i> {{ t('gks.stock.files.category_submenu_reorder', "handle to reorder; dropping renumbers the submenu categories cleanly, starting at 1.") }}
 </p>
 
 {% with messages = get_flashed_messages(with_categories=true) %}

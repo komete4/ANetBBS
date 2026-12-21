@@ -1,6 +1,17 @@
 """Castilian Spanish copy for the GKS administration interface."""
 
 ES = {
+    'gks.admin.files.submenu_section_term': 'sección de submenú',
+    'admin.notice.user_purge_confirmation_mismatch': 'El nombre de usuario de la confirmación no coincide. No se ha eliminado ningún dato.',
+    'admin.notice.user_purge_complete': 'Se ha eliminado definitivamente a {username} y sus registros relacionados ({row_count}).',
+    'admin.notice.user_purge_rolled_back': 'No se pudo eliminar definitivamente a {username}. La base de datos rechazó y revirtió la operación. Usa el ensayo documentado en línea de comandos para revisar las referencias restantes.',
+    'admin.notice.registry_tick_failed': 'No se completó el registro automático: {reason}',
+    'errors.unknown': 'error desconocido',
+    'admin.notice.theme_activated': 'Se ha activado el tema.',
+    'admin.notice.theme_deactivated': 'Se ha desactivado el tema.',
+    'admin.notice.interbbs_sharing_paused_after_balance_change': 'Se ha desactivado el intercambio de puntuaciones InterBBS porque cambió un saldo inicial del casino. Para restablecer los valores compartidos, vuelve a activarlo en Administración → Juegos → Puntuaciones InterBBS.',
+    'admin.notice.interbbs_sharing_enabled': 'Se ha activado el intercambio de puntuaciones InterBBS. Los saldos iniciales del casino se han restablecido a los valores compartidos.',
+    'admin.notice.interbbs_sharing_disabled': 'Se ha desactivado el intercambio de puntuaciones InterBBS.',
     'gks.admin.feedback.games.sort_category_collision': 'El número {order} ya corresponde a «{name}» en esta categoría. Cambia uno de los números para que se pueda elegir cualquiera de los dos juegos.',
     'gks.admin.feedback.games.sort_game_collision': 'El número {order} ya corresponde a «{name}». Cambia uno de los números para que se pueda elegir cualquiera de los dos juegos.',
     'gks.admin.feedback.games.sort_submenu_collision': 'El número {order} ya corresponde a la categoría «{name}». Asigna números distintos para que se pueda elegir tanto el juego como la categoría.',
