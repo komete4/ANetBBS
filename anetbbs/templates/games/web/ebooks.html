@@ -166,6 +166,31 @@
     var readerGeneration = 0;
     var pageRenderTimer;
     const progressWrites = new Map();
+    const progressRevisions = new Map();
+    const ownerId = {{ current_user.id | tojson }};
+    const pendingKey = 'anetbbs:ebook-closes:' + ownerId;
+    const pendingCloses = storedCloses();
+
+    function storedCloses() {
+        try {
+            return new Map(JSON.parse(sessionStorage.getItem(pendingKey) || '[]'));
+        } catch (err) {
+            return new Map();
+        }
+    }
+
+    function storeClose(snapshot, acknowledged = false) {
+        const sourceId = snapshot.source_id;
+        const stored = storedCloses();
+        if (!acknowledged) stored.set(sourceId, snapshot);
+        else if (JSON.stringify(stored.get(sourceId)) === JSON.stringify(snapshot)) stored.delete(sourceId);
+        try {
+            if (stored.size) sessionStorage.setItem(pendingKey, JSON.stringify([...stored]));
+            else sessionStorage.removeItem(pendingKey);
+        } catch (err) {
+            // In-memory saving continues if browser storage is unavailable.
+        }
+    }
 
     function getCsrf() {
         // NOT a csrf_token cookie -- this project never sets one (only
@@ -177,12 +202,14 @@
         return meta ? meta.getAttribute('content') : '';
     }
 
-    function api(path, opts) {
+    function api(path, opts, acceptConflict = false) {
         opts = opts || {};
         opts.headers = Object.assign({'X-CSRFToken': getCsrf()}, opts.headers || {});
         return fetch(API + path, opts).then(async function(r) {
             const data = await r.json().catch(() => null);
-            if (!r.ok || !data) throw new Error(data?.message || genericError);
+            if (!data || (!r.ok && !(acceptConflict && r.status === 409))) {
+                throw new Error(data?.message || genericError);
+            }
             return data;
         }, function() {
             throw new Error(genericError);
@@ -368,6 +395,7 @@
             if (generation !== readerGeneration) return;
             const data = await api('/book/' + sourceId);
             if (generation !== readerGeneration) return;
+            progressRevisions.set(sourceId, data.history_revision);
             book = data;
             select.innerHTML = '';
             book.chapters.forEach(function(ch, i) {
@@ -379,7 +407,7 @@
             document.getElementById('eb-r-title').textContent = book.title;
             document.getElementById('eb-r-author').textContent = book.author;
 
-            resumeOffset = resumeOffset ?? data.last_position;
+            resumeOffset = resumeOffset ?? pendingCloses.get(sourceId)?.position ?? data.last_position;
             var startChapter = 0, startOffsetInChapter = 0;
             if (resumeOffset) {
                 for (var i = book.chapters.length - 1; i >= 0; i--) {
@@ -551,27 +579,54 @@
         if (!book) return;
         clearTimeout(_saveTimer);
         const sourceId = book.source_id;
-        const body = JSON.stringify({
+        const snapshot = {
             source_id: sourceId, title: book.title, author: book.author,
             position: currentAbsoluteOffset(),
-        });
-        function writeProgress() {
-            const send = () => api('/history', {
+            history_revision: progressRevisions.get(sourceId),
+        };
+        if (immediate) {
+            pendingCloses.set(sourceId, snapshot);
+            storeClose(snapshot);
+            writeProgress(snapshot, true);
+        } else {
+            _saveTimer = setTimeout(() => writeProgress(snapshot, false), 400);
+        }
+    }
+
+    function writeProgress(snapshot, closing) {
+        const sourceId = snapshot.source_id;
+        const pending = pendingCloses.get(sourceId);
+        const isPendingClose = () => closing && pendingCloses.get(sourceId) === snapshot;
+        async function send() {
+            const result = await api('/history', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: body,
-                keepalive: immediate,
-            });
-            // Write one position at a time for each book so the newest wins.
-            const previous = progressWrites.get(sourceId);
-            const write = (previous ? previous.then(send) : send()).catch(function() {});
-            progressWrites.set(sourceId, write);
-            write.then(function() {
-                if (progressWrites.get(sourceId) === write) progressWrites.delete(sourceId);
-            });
+                body: JSON.stringify({
+                    ...snapshot, owner_id: ownerId, history_revision: progressRevisions.get(sourceId),
+                }),
+                keepalive: closing,
+            }, true);
+            progressRevisions.set(sourceId, result.history_revision);
+            return result;
         }
-        if (immediate) writeProgress();
-        else _saveTimer = setTimeout(writeProgress, 400);
+        async function write() {
+            if (closing && !isPendingClose()) return;
+            let result = await send();
+            if (!result.ok && result.last_position !== snapshot.position && isPendingClose()) {
+                result = await send();
+            }
+            if (pending && pendingCloses.get(sourceId) === pending &&
+                    (result.ok || result.last_position === snapshot.position)) {
+                pendingCloses.delete(sourceId);
+                storeClose(pending, true);
+            }
+        }
+        const previous = progressWrites.get(sourceId);
+        const queued = (previous ? previous.then(write) : write()).catch(function() {});
+        progressWrites.set(sourceId, queued);
+        queued.then(function() {
+            if (progressWrites.get(sourceId) === queued) progressWrites.delete(sourceId);
+        });
     }
 
     document.getElementById('eb-bookmark-btn').addEventListener('click', function() {
@@ -603,6 +658,10 @@
         window.location = API + '/book/' + book.source_id + '/download';
     });
 
+    for (const [sourceId, snapshot] of pendingCloses) {
+        progressRevisions.set(sourceId, snapshot.history_revision);
+        writeProgress(snapshot, true);
+    }
     loadClassics();
 })();
 </script>

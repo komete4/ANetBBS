@@ -43,12 +43,13 @@ import json
 import logging
 import re
 import subprocess
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
 import requests
 from flask import Blueprint, jsonify, request, Response, abort, current_app
 from flask_login import login_required, current_user
+from sqlalchemy.exc import IntegrityError
 
 from ..core.net_safety import resolve_safe_destination
 from ..features.i18n import translate
@@ -370,6 +371,7 @@ def get_book(source_id):
         'content': book.content,
         'chapters': chapters,
         'last_position': history.last_position if history else 0,
+        'history_revision': _history_revision(history),
     })
     response.headers['Cache-Control'] = 'private, no-store'
     return response
@@ -461,6 +463,8 @@ def list_history():
 @login_required
 def update_history():
     data = request.get_json(silent=True) or {}
+    if data.get('owner_id', current_user.id) != current_user.id:
+        abort(403)
     source_id = (data.get('source_id') or '').strip()
     if not source_id:
         return jsonify({
@@ -468,15 +472,47 @@ def update_history():
             'message': translate('games.ebooks.book_required', 'Select a book first.'),
         }), 400
 
-    entry = EbookReadingHistory.query.filter_by(
-        user_id=current_user.id, source='gutenberg', source_id=source_id).first()
+    history = EbookReadingHistory.query.filter_by(
+        user_id=current_user.id, source='gutenberg', source_id=source_id)
+    entry = history.first()
+    revision = _history_revision(entry)
+    if data.get('history_revision', revision) != revision:
+        return _history_conflict(entry)
+
+    saved_at = datetime.utcnow()
+    if entry and entry.last_read_at and saved_at <= entry.last_read_at:
+        saved_at = entry.last_read_at + timedelta(microseconds=1)
+    changes = {
+        'title': (data.get('title') or (entry.title if entry else '') or '')[:300],
+        'author': (data.get('author') or (entry.author if entry else '') or '')[:300],
+        'last_position': int(data.get('position') or 0),
+        'last_read_at': saved_at,
+    }
     if entry is None:
-        entry = EbookReadingHistory(
-            user_id=current_user.id, source='gutenberg', source_id=source_id)
-        db.session.add(entry)
-    entry.title = (data.get('title') or entry.title or '')[:300]
-    entry.author = (data.get('author') or entry.author or '')[:300]
-    entry.last_position = int(data.get('position') or 0)
-    entry.last_read_at = datetime.utcnow()
-    db.session.commit()
-    return jsonify({'ok': True})
+        db.session.add(EbookReadingHistory(
+            user_id=current_user.id, source='gutenberg', source_id=source_id, **changes))
+    else:
+        # Compare and update in one statement so a late request cannot undo a newer save.
+        updated = history.filter_by(id=entry.id, last_read_at=entry.last_read_at).update(
+            changes, synchronize_session=False)
+        if not updated:
+            db.session.rollback()
+            return _history_conflict(history.first())
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        # Another request may have created the first history row.
+        if entry is None and (current := history.first()) is not None:
+            return _history_conflict(current)
+        raise
+    return jsonify({'ok': True, 'history_revision': saved_at.isoformat()})
+
+
+def _history_revision(entry):
+    return entry.last_read_at.isoformat() if entry and entry.last_read_at else None
+
+
+def _history_conflict(entry):
+    return jsonify({'ok': False, 'history_revision': _history_revision(entry),
+                    'last_position': entry.last_position if entry else None}), 409
