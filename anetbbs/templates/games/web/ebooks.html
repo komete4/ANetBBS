@@ -163,6 +163,9 @@
     var chapterIdx = 0;
     var pages = [];           // for the current chapter: [{startOffset, html}]
     var pageIdx = 0;
+    var readerGeneration = 0;
+    var pageRenderTimer;
+    const progressWrites = new Map();
 
     function getCsrf() {
         // NOT a csrf_token cookie -- this project never sets one (only
@@ -281,7 +284,7 @@
     function loadHistory() {
         var list = document.getElementById('eb-history-list');
         shelfStatus(list, loading);
-        api('/history').then(function(data) {
+        Promise.all(progressWrites.values()).then(() => api('/history')).then(function(data) {
             list.innerHTML = '';
             if (!data.history.length) {
                 shelfStatus(list, {{ t('games.ebooks.empty_history', "You haven't started reading anything yet.") | tojson }});
@@ -294,7 +297,7 @@
                     '<div class="eb-bm-info"><strong>' + escapeHtml(h.title) + '</strong> — ' +
                     escapeHtml(h.author) + '</div>';
                 row.querySelector('.eb-bm-info').addEventListener('click', function() {
-                    openBook(h.source_id, h.title, h.author, h.last_position);
+                    openBook(h.source_id, h.title, h.author);
                 });
                 list.appendChild(row);
             });
@@ -345,7 +348,10 @@
     }
 
     // ---- reading ----
-    function openBook(sourceId, title, author, resumeOffset) {
+    async function openBook(sourceId, title, author, resumeOffset) {
+        const generation = ++readerGeneration;
+        const select = document.getElementById('eb-chapter-select');
+        select.disabled = true;
         document.getElementById('eb-shelf').style.display = 'none';
         // #eb-reader is "display:none" in the stylesheet -- clearing an
         // inline style (style.display = '') falls back to that
@@ -357,9 +363,12 @@
         document.getElementById('eb-reader-status').textContent = '';
         readerMessage({{ t('games.ebooks.fetching', 'Fetching book text — larger books can take a few seconds on first read…') | tojson }});
 
-        api('/book/' + sourceId).then(function(data) {
+        try {
+            await progressWrites.get(sourceId);
+            if (generation !== readerGeneration) return;
+            const data = await api('/book/' + sourceId);
+            if (generation !== readerGeneration) return;
             book = data;
-            var select = document.getElementById('eb-chapter-select');
             select.innerHTML = '';
             book.chapters.forEach(function(ch, i) {
                 var opt = document.createElement('option');
@@ -370,6 +379,7 @@
             document.getElementById('eb-r-title').textContent = book.title;
             document.getElementById('eb-r-author').textContent = book.author;
 
+            resumeOffset = resumeOffset ?? data.last_position;
             var startChapter = 0, startOffsetInChapter = 0;
             if (resumeOffset) {
                 for (var i = book.chapters.length - 1; i >= 0; i--) {
@@ -381,15 +391,23 @@
                 }
             }
             select.value = startChapter;
+            select.disabled = false;
             goToChapter(startChapter, startOffsetInChapter);
-        }).catch(function(err) {
+        } catch (err) {
+            if (generation !== readerGeneration) return;
+            book = null;
+            select.disabled = true;
             readerMessage({{ t('games.ebooks.open_failed', 'Could not open this book: {error}') | tojson }}
                 .replace('{error}', () => err.message));
-        });
+        }
     }
 
     document.getElementById('eb-close-btn').addEventListener('click', function() {
-        saveProgress();
+        saveProgress(true);
+        ++readerGeneration;
+        clearTimeout(pageRenderTimer);
+        clearTimeout(_resizeTimer);
+        document.getElementById('eb-page-text').classList.remove('eb-fading');
         document.getElementById('eb-reader').style.display = 'none';
         document.getElementById('eb-shelf').style.display = 'block';
         book = null;
@@ -479,7 +497,8 @@
         pageIdx = Math.max(0, Math.min(idx, pages.length - 1));
         var el = document.getElementById('eb-page-text');
         el.classList.add('eb-fading');
-        setTimeout(function() {
+        clearTimeout(pageRenderTimer);
+        pageRenderTimer = setTimeout(function() {
             el.innerHTML = pages[pageIdx].html;
             el.classList.remove('eb-fading');
         }, 90);
@@ -528,19 +547,31 @@
     }
 
     var _saveTimer;
-    function saveProgress() {
+    function saveProgress(immediate = false) {
         if (!book) return;
         clearTimeout(_saveTimer);
-        _saveTimer = setTimeout(function() {
-            api('/history', {
+        const sourceId = book.source_id;
+        const body = JSON.stringify({
+            source_id: sourceId, title: book.title, author: book.author,
+            position: currentAbsoluteOffset(),
+        });
+        function writeProgress() {
+            const send = () => api('/history', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    source_id: book.source_id, title: book.title, author: book.author,
-                    position: currentAbsoluteOffset(),
-                }),
-            }).catch(function() {});
-        }, 400);
+                body: body,
+                keepalive: immediate,
+            });
+            // Write one position at a time for each book so the newest wins.
+            const previous = progressWrites.get(sourceId);
+            const write = (previous ? previous.then(send) : send()).catch(function() {});
+            progressWrites.set(sourceId, write);
+            write.then(function() {
+                if (progressWrites.get(sourceId) === write) progressWrites.delete(sourceId);
+            });
+        }
+        if (immediate) writeProgress();
+        else _saveTimer = setTimeout(writeProgress, 400);
     }
 
     document.getElementById('eb-bookmark-btn').addEventListener('click', function() {

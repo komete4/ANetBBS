@@ -358,7 +358,10 @@ def get_book(source_id):
         if label and first['start_offset'] == 0:
             first['display_title'] = translate(f'games.ebooks.{label}', first['title'])
 
-    return jsonify({
+    history = EbookReadingHistory.query.filter_by(
+        user_id=current_user.id, source=book.source, source_id=book.source_id,
+    ).first()
+    response = jsonify({
         'source': book.source,
         'source_id': book.source_id,
         'title': book.title,
@@ -366,7 +369,10 @@ def get_book(source_id):
         'language': book.language,
         'content': book.content,
         'chapters': chapters,
+        'last_position': history.last_position if history else 0,
     })
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
 
 
 @ebooks_bp.route('/book/<source_id>/download')
