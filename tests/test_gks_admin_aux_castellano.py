@@ -30,12 +30,14 @@ def test_control_and_pulse_keep_raw_states_and_localize_labels(
     _authenticate(client, user_id)
     monkeypatch.setattr(control, '_enrich_unit', lambda _, unit: {
         **unit, 'active': 'active', 'sub': 'running', 'is_running': True,
+        'unit_display': control.unit_display_name(unit['unit']),
         'ports': [], 'pid': '18', 'listener_summary': 'unknown',
     })
 
     page = _soup(client.get('/admin/control/'))
     card = page.select_one('[data-unit=anetbbs-web]')
     assert unit_label in _text(card)
+    assert card.select_one('.scc-unit').get_text(strip=True) == control.unit_display_name('anetbbs-web')
     assert card.select_one('[data-role=state-text]').get_text(strip=True) == visible_state
     assert card.select_one('[data-role=state-text]')['title'] == 'active/running'
     assert card.select_one('button[data-confirm-message]')['data-confirm-message'].startswith(

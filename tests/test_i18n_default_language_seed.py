@@ -1,19 +1,8 @@
-"""Regression test for anetbbs/features/i18n.py's
-seed_default_translations() -- the Spanish/German/Portuguese default
-language packs Jerry asked to be seeded, covering the keys wired into
-templates in this round (base.html's nav bar + Message Boards
-heading). Wired into web_app.py's _create_default_data(), same
-convention as achievements.ensure_seeded() and the default-boards/MOTD
-seeding it runs alongside.
-
-Covers: a fresh app seeds all 21 rows (3 languages x 7 keys); running
-the seeder again is a no-op that doesn't duplicate rows or touch a
-sysop's own edit.
-"""
-import os
+"""All shipped translations are seeded once and preserve SysOp edits."""
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -25,23 +14,20 @@ from anetbbs.features.i18n import DEFAULT_TRANSLATIONS, seed_default_translation
 class DefaultLanguageSeedTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._tmp_db = str(Path(__file__).resolve().parent / '.i18n_default_seed_test.db')
-        if os.path.exists(cls._tmp_db):
-            os.remove(cls._tmp_db)
-        cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = f'sqlite:///{cls._tmp_db}'
-        os.environ['FLASK_ENV'] = 'testing'
-
         from anetbbs.web_app import create_app
         from anetbbs.models import db
-        cls.app = create_app('testing')
+        with patch.object(cfg_mod.TestingConfig, 'SQLALCHEMY_DATABASE_URI', 'sqlite:///:memory:'):
+            cls.app = create_app('testing')
         cls.app.config['TESTING'] = True
         with cls.app.app_context():
             db.create_all()
 
     @classmethod
     def tearDownClass(cls):
-        if os.path.exists(cls._tmp_db):
-            os.remove(cls._tmp_db)
+        from anetbbs.models import db
+        with cls.app.app_context():
+            db.session.remove()
+            db.engine.dispose()
 
     def setUp(self):
         self.ctx = self.app.app_context()
@@ -53,8 +39,9 @@ class DefaultLanguageSeedTests(unittest.TestCase):
     def tearDown(self):
         self.ctx.pop()
 
-    def test_covers_exactly_spanish_german_portuguese(self):
-        self.assertEqual(set(DEFAULT_TRANSLATIONS.keys()), {'es', 'de', 'pt'})
+    def test_covers_shipped_languages_including_cabros_english(self):
+        self.assertEqual(set(DEFAULT_TRANSLATIONS), {'es', 'de', 'pt', 'en'})
+        self.assertEqual(DEFAULT_TRANSLATIONS['en']['cabros.home.open_terminal'], 'Open terminal')
 
     def test_seeds_all_rows_on_a_fresh_database(self):
         from anetbbs.models import MenuTranslation
