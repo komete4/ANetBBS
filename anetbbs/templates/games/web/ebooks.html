@@ -165,6 +165,7 @@
     var pageIdx = 0;
     var readerGeneration = 0;
     var pageRenderTimer;
+    var resumedClose;
     const progressWrites = new Map();
     const progressState = new Map();
     const inFlightWrites = new Map();
@@ -408,7 +409,8 @@
             document.getElementById('eb-r-title').textContent = book.title;
             document.getElementById('eb-r-author').textContent = book.author;
 
-            resumeOffset = resumeOffset ?? pendingCloses.get(sourceId)?.position ?? data.last_position;
+            resumedClose = resumeOffset == null ? pendingCloses.get(sourceId) : undefined;
+            resumeOffset = resumeOffset ?? resumedClose?.position ?? data.last_position;
             var startChapter = 0, startOffsetInChapter = 0;
             if (resumeOffset) {
                 for (var i = book.chapters.length - 1; i >= 0; i--) {
@@ -443,7 +445,8 @@
     });
 
     document.getElementById('eb-chapter-select').addEventListener('change', function() {
-        goToChapter(parseInt(this.value, 10), 0);
+        const chapter = parseInt(this.value, 10);
+        if (book && chapter !== chapterIdx) goToChapter(chapter, 0, true);
     });
 
     function chapterBounds(idx) {
@@ -452,7 +455,7 @@
         return [start, end];
     }
 
-    function goToChapter(idx, offsetInChapter) {
+    function goToChapter(idx, offsetInChapter, navigated = false) {
         chapterIdx = idx;
         document.getElementById('eb-chapter-heading').textContent = chapterLabel(book.chapters[idx]);
         var bounds = chapterBounds(idx);
@@ -464,7 +467,7 @@
                 if (pages[i].startOffset - bounds[0] <= offsetInChapter) target = i;
             }
         }
-        showPage(target);
+        showPage(target, navigated);
     }
 
     // Splits a chapter's text into pages by measuring rendered height
@@ -522,7 +525,7 @@
         return result;
     }
 
-    function showPage(idx, direction) {
+    function showPage(idx, navigated) {
         pageIdx = Math.max(0, Math.min(idx, pages.length - 1));
         var el = document.getElementById('eb-page-text');
         el.classList.add('eb-fading');
@@ -537,7 +540,7 @@
         document.getElementById('eb-prev-btn').disabled = (pageIdx === 0 && chapterIdx === 0);
         document.getElementById('eb-next-btn').disabled =
             (pageIdx === pages.length - 1 && chapterIdx === book.chapters.length - 1);
-        saveProgress();
+        saveProgress(false, navigated);
     }
 
     document.getElementById('eb-prev-btn').addEventListener('click', function() { turnPage(-1); });
@@ -552,13 +555,13 @@
         if (!book) return;
         var next = pageIdx + dir;
         if (next >= 0 && next < pages.length) {
-            showPage(next);
+            showPage(next, true);
             return;
         }
         var nextChapter = chapterIdx + dir;
         if (nextChapter >= 0 && nextChapter < book.chapters.length) {
             document.getElementById('eb-chapter-select').value = nextChapter;
-            goToChapter(nextChapter, dir < 0 ? Number.MAX_SAFE_INTEGER : 0);
+            goToChapter(nextChapter, dir < 0 ? Number.MAX_SAFE_INTEGER : 0, true);
         }
     }
 
@@ -576,10 +579,20 @@
     }
 
     var _saveTimer;
-    function saveProgress(immediate = false) {
+    function saveProgress(immediate = false, navigated = false) {
         if (!book) return;
         clearTimeout(_saveTimer);
+        if (resumedClose && !navigated) {
+            if (immediate) writeProgress(resumedClose, true);
+            return;
+        }
         const sourceId = book.source_id;
+        if (navigated) {
+            resumedClose = undefined;
+            const observed = progressState.get(sourceId)?.nextNavigationRevision;
+            // Only a new reading action may use the revision learned from a conflict.
+            if (observed !== undefined) progressState.set(sourceId, {revision: observed});
+        }
         const snapshot = {
             source_id: sourceId, title: book.title, author: book.author,
             position: currentAbsoluteOffset(),
@@ -613,6 +626,9 @@
             }, true);
             if (result.ok || (payload.write_id && result.last_write_id === payload.write_id)) {
                 progressState.set(sourceId, {revision: result.history_revision, writeId: result.last_write_id});
+            } else {
+                progressState.set(sourceId, {...progressState.get(sourceId),
+                    nextNavigationRevision: result.history_revision});
             }
             return result;
         }
