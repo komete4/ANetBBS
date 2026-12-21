@@ -166,7 +166,8 @@
     var readerGeneration = 0;
     var pageRenderTimer;
     const progressWrites = new Map();
-    const progressRevisions = new Map();
+    const progressState = new Map();
+    const inFlightWrites = new Map();
     const ownerId = {{ current_user.id | tojson }};
     const pendingKey = 'anetbbs:ebook-closes:' + ownerId;
     const pendingCloses = storedCloses();
@@ -395,7 +396,7 @@
             if (generation !== readerGeneration) return;
             const data = await api('/book/' + sourceId);
             if (generation !== readerGeneration) return;
-            progressRevisions.set(sourceId, data.history_revision);
+            progressState.set(sourceId, {revision: data.history_revision});
             book = data;
             select.innerHTML = '';
             book.chapters.forEach(function(ch, i) {
@@ -582,7 +583,10 @@
         const snapshot = {
             source_id: sourceId, title: book.title, author: book.author,
             position: currentAbsoluteOffset(),
-            history_revision: progressRevisions.get(sourceId),
+            history_revision: progressState.get(sourceId)?.revision,
+            write_id: Array.from(crypto.getRandomValues(new Uint32Array(4)),
+                word => word.toString(16).padStart(8, '0')).join(''),
+            predecessor_id: inFlightWrites.get(sourceId),
         };
         if (immediate) {
             pendingCloses.set(sourceId, snapshot);
@@ -594,35 +598,46 @@
     }
 
     function writeProgress(snapshot, closing) {
-        const sourceId = snapshot.source_id;
+        const {predecessor_id: predecessor, ...payload} = snapshot;
+        const sourceId = payload.source_id;
         const pending = pendingCloses.get(sourceId);
-        const isPendingClose = () => closing && pendingCloses.get(sourceId) === snapshot;
-        async function send() {
+        const isLatest = () => progressWrites.get(sourceId) === queued &&
+            (!closing || pendingCloses.get(sourceId) === snapshot);
+        const isPredecessor = id => predecessor && id === predecessor;
+        async function send(revision) {
             const result = await api('/history', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    ...snapshot, owner_id: ownerId, history_revision: progressRevisions.get(sourceId),
-                }),
+                body: JSON.stringify({...payload, owner_id: ownerId, history_revision: revision}),
                 keepalive: closing,
             }, true);
-            progressRevisions.set(sourceId, result.history_revision);
+            if (result.ok || (payload.write_id && result.last_write_id === payload.write_id)) {
+                progressState.set(sourceId, {revision: result.history_revision, writeId: result.last_write_id});
+            }
             return result;
         }
         async function write() {
-            if (closing && !isPendingClose()) return;
-            let result = await send();
-            if (!result.ok && result.last_position !== snapshot.position && isPendingClose()) {
-                result = await send();
-            }
-            if (pending && pendingCloses.get(sourceId) === pending &&
-                    (result.ok || result.last_position === snapshot.position)) {
-                pendingCloses.delete(sourceId);
-                storeClose(pending, true);
+            if (!isLatest()) return;
+            inFlightWrites.set(sourceId, payload.write_id);
+            try {
+                // A queued snapshot can only advance past the write it observed in flight.
+                const current = progressState.get(sourceId);
+                let result = await send(isPredecessor(current?.writeId) ? current.revision : payload.history_revision);
+                if (!result.ok && result.last_position !== payload.position &&
+                        isPredecessor(result.last_write_id) && isLatest()) {
+                    result = await send(result.history_revision);
+                }
+                const settled = result.ok || result.last_position === payload.position ||
+                    (closing && !isPredecessor(result.last_write_id));
+                if (settled && pending && pendingCloses.get(sourceId) === pending) {
+                    pendingCloses.delete(sourceId);
+                    storeClose(pending, true);
+                }
+            } finally {
+                inFlightWrites.delete(sourceId);
             }
         }
-        const previous = progressWrites.get(sourceId);
-        const queued = (previous ? previous.then(write) : write()).catch(function() {});
+        const queued = Promise.resolve(progressWrites.get(sourceId)).then(write).catch(function() {});
         progressWrites.set(sourceId, queued);
         queued.then(function() {
             if (progressWrites.get(sourceId) === queued) progressWrites.delete(sourceId);
@@ -658,8 +673,7 @@
         window.location = API + '/book/' + book.source_id + '/download';
     });
 
-    for (const [sourceId, snapshot] of pendingCloses) {
-        progressRevisions.set(sourceId, snapshot.history_revision);
+    for (const snapshot of pendingCloses.values()) {
         writeProgress(snapshot, true);
     }
     loadClassics();

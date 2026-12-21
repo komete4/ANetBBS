@@ -472,6 +472,10 @@ def update_history():
             'message': translate('games.ebooks.book_required', 'Select a book first.'),
         }), 400
 
+    write_id = data.get('write_id')
+    if write_id is not None and (not isinstance(write_id, str) or not re.fullmatch(r'[0-9a-f]{32}', write_id)):
+        abort(400)
+
     history = EbookReadingHistory.query.filter_by(
         user_id=current_user.id, source='gutenberg', source_id=source_id)
     entry = history.first()
@@ -482,11 +486,13 @@ def update_history():
     saved_at = datetime.utcnow()
     if entry and entry.last_read_at and saved_at <= entry.last_read_at:
         saved_at = entry.last_read_at + timedelta(microseconds=1)
+    saved_revision = saved_at.isoformat()
     changes = {
         'title': (data.get('title') or (entry.title if entry else '') or '')[:300],
         'author': (data.get('author') or (entry.author if entry else '') or '')[:300],
         'last_position': int(data.get('position') or 0),
         'last_read_at': saved_at,
+        'last_web_write': f'{saved_revision}|{write_id}' if write_id else None,
     }
     if entry is None:
         db.session.add(EbookReadingHistory(
@@ -506,7 +512,7 @@ def update_history():
         if entry is None and (current := history.first()) is not None:
             return _history_conflict(current)
         raise
-    return jsonify({'ok': True, 'history_revision': saved_at.isoformat()})
+    return jsonify({'ok': True, 'history_revision': saved_revision, 'last_write_id': write_id})
 
 
 def _history_revision(entry):
@@ -514,5 +520,10 @@ def _history_revision(entry):
 
 
 def _history_conflict(entry):
-    return jsonify({'ok': False, 'history_revision': _history_revision(entry),
-                    'last_position': entry.last_position if entry else None}), 409
+    revision = _history_revision(entry)
+    web_write = entry.last_web_write if entry else None
+    recorded_revision, _, write_id = (web_write or '').partition('|')
+    # Older terminal processes only update last_read_at, so their commits invalidate the web write ID.
+    return jsonify({'ok': False, 'history_revision': revision,
+                    'last_position': entry.last_position if entry else None,
+                    'last_write_id': write_id if revision == recorded_revision else None}), 409

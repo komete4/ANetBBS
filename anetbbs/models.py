@@ -4606,6 +4606,7 @@ class EbookReadingHistory(db.Model):
     author = db.Column(db.String(300))
     last_position = db.Column(db.Integer, default=0)
     last_read_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+    last_web_write = db.Column(db.String(64))  # last_read_at and the write ID, encoded together
 
     user = db.relationship('User', backref='ebook_history')
 
