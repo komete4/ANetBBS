@@ -602,22 +602,25 @@ def delete_user(user_id):
         username = user.username
         if request.form.get('delete_mode') == 'purge':
             if request.form.get('confirm_username', '').strip() != username:
-                flash('The confirmation username did not match; nothing was deleted.',
+                flash(translate('admin.notice.user_purge_confirmation_mismatch',
+                                'The confirmation username did not match; nothing was deleted.'),
                       'danger')
                 return redirect(url_for('admin.delete_user', user_id=user.id))
             try:
                 row_count = _purge_user_and_related_rows(user.id)
-                flash(f'Permanently deleted {username} and {row_count} related '
-                      'record(s).', 'success')
+                flash(translate('admin.notice.user_purge_complete',
+                                'Permanently deleted {username} and {row_count} related record(s).',
+                                username=username, row_count=row_count), 'success')
             except Exception:
                 current_app.logger.exception(
                     'Account purge failed for user id %s; transaction rolled back',
                     user.id)
                 db.session.rollback()
-                flash(f'Could not purge {username}; the database rejected the '
-                      'operation and rolled it back. No partial deletion was '
-                      'committed. Use the documented command-line dry run to '
-                      'inspect remaining references.', 'danger')
+                flash(translate('admin.notice.user_purge_rolled_back',
+                                'Could not purge {username}; the database rejected the operation and '
+                                'rolled it back. No partial deletion was committed. Use the documented '
+                                'command-line dry run to inspect remaining references.',
+                                username=username), 'danger')
             return redirect(url_for('admin.users'))
         # Real live bug reported by Jerry (2026-09-01): "Internal Server
         # Error... I just tried to delete a user and got this." Root
@@ -1146,8 +1149,9 @@ def registry_self_register_now():
         if result.get('ok'):
             (flash(translate('admin.notice.registry_tick', 'Self-registration tick triggered. Check the status below for the hub response.'), 'success'))
         else:
-            flash(f'Self-registration did not go through: '
-                  f'{result.get("reason", "unknown error")}', 'warning')
+            flash(translate('admin.notice.registry_tick_failed',
+                            'Self-registration did not go through: {reason}',
+                            reason=result.get('reason') or translate('errors.unknown', 'unknown error')), 'warning')
     except Exception as exc:
         (flash(translate('admin.notice.registry_failed', 'Self-registration failed: {exc}', exc=exc), 'danger'))
     return redirect(url_for('admin.registry_self'))
@@ -1237,8 +1241,10 @@ def toggle_theme_active(theme_id):
     theme = Theme.query.get_or_404(theme_id)
     theme.is_active = not theme.is_active
     db.session.commit()
-    status = 'activated' if theme.is_active else 'deactivated'
-    flash(f'Theme {status}.', 'success')
+    if theme.is_active:
+        flash(translate('admin.notice.theme_activated', 'Theme activated.'), 'success')
+    else:
+        flash(translate('admin.notice.theme_deactivated', 'Theme deactivated.'), 'success')
     return redirect(url_for('admin.themes'))
 
 
@@ -1511,10 +1517,11 @@ def settings():
                     # process until the next restart. Fix up explicitly,
                     # after the generic loop so it isn't clobbered back.
                     current_app.config['GAMES_INTERBBS_ENABLED'] = False
-                    flash('InterBBS score sharing was turned off because a casino '
-                          'starting balance changed — re-enable it from Admin -> '
-                          'Games -> InterBBS Scores once you\'re ready, which will '
-                          'reset these back to the shared standard values.', 'warning')
+                    flash(translate('admin.notice.interbbs_sharing_paused_after_balance_change',
+                                    'InterBBS score sharing was turned off because a casino starting balance '
+                                    'changed — re-enable it from Admin -> Games -> InterBBS Scores once '
+                                    "you're ready, which will reset these back to the shared standard values."),
+                          'warning')
                 if 'WEB_TERMINAL_MODE' in updates:
                     flash(translate('terminal.mode.restart_notice',
                         'ANetTerm settings saved. Restart all web processes or workers '
