@@ -19,7 +19,7 @@ import socket
 from time import monotonic
 
 
-def resolve_safe_destination(host, port, own_ports=None):
+def resolve_safe_destination(host, port, own_ports=None, *, preferred_family=None):
     """Resolve `host` ONCE and validate the resolved IP isn't private/
     link-local/loopback/reserved/multicast, before any caller connects
     to it. Resolving here (rather than letting the caller re-resolve
@@ -35,6 +35,8 @@ def resolve_safe_destination(host, port, own_ports=None):
     someone else's content (RSS feed items, etc.), not just a user-
     typed destination.
 
+    `preferred_family` affects selection only after all addresses pass validation.
+
     Returns (family, sockaddr, None) on success, or
     (None, None, error_message) on rejection.
     """
@@ -45,29 +47,21 @@ def resolve_safe_destination(host, port, own_ports=None):
     if not infos:
         return None, None, f'Could not resolve host: {host}'
 
-    family, _socktype, _proto, _canonname, sockaddr = infos[0]
-    try:
-        ip = ipaddress.ip_address(sockaddr[0])
-    except ValueError:
-        return None, None, 'Invalid resolved address'
     # Every resolved address must be acceptable, not just the first
     # (audit M-3): a name with one public and one internal record is
     # refused outright rather than depending on resolver order.
     allowed_ports = own_ports() if callable(own_ports) else own_ports
-    for _f, _t, _p, _c, _sa in infos[1:]:
+    for _, _, _, _, sockaddr in infos:
         try:
-            _ip = ipaddress.ip_address(_sa[0])
+            ip = ipaddress.ip_address(sockaddr[0])
         except ValueError:
             return None, None, 'Invalid resolved address'
-        if _ip.is_loopback and allowed_ports and port in allowed_ports:
+        if ip.is_loopback and allowed_ports and port in allowed_ports:
             continue
-        if not is_public_address(_ip):
+        if not is_public_address(ip):
             return None, None, 'Connections to private/internal addresses are not allowed'
 
-    if ip.is_loopback and allowed_ports and port in allowed_ports:
-        return family, sockaddr, None
-    if not is_public_address(ip):
-        return None, None, 'Connections to private/internal addresses are not allowed'
+    family, _, _, _, sockaddr = next((info for info in infos if info[0] == preferred_family), infos[0])
     return family, sockaddr, None
 
 
@@ -91,7 +85,7 @@ def is_public_address(ip):
 
 def safe_http_fetch(url, *, timeout=20, max_bytes=5 * 1024 * 1024,
                     max_redirects=3, user_agent='ANetBBS/1.0', own_ports=None,
-                    direct=False, total_timeout=None):
+                    direct=False, total_timeout=None, preferred_family=None):
     """GET `url` with every hop resolved once, validated, and pinned.
 
     Audit M-3: callers used `curl -L` / urllib / requests, which follow
@@ -120,7 +114,8 @@ def safe_http_fetch(url, *, timeout=20, max_bytes=5 * 1024 * 1024,
         if parsed.scheme not in ('http', 'https') or not parsed.hostname:
             return None, f'refused: not a plain http(s) URL: {url!r}'
         port = parsed.port or (443 if parsed.scheme == 'https' else 80)
-        _fam, sockaddr, err = resolve_safe_destination(parsed.hostname, port, own_ports)
+        _fam, sockaddr, err = resolve_safe_destination(
+            parsed.hostname, port, own_ports, preferred_family=preferred_family)
         if err:
             return None, f'refused: {err}'
         ip = sockaddr[0]

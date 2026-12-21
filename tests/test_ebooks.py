@@ -18,6 +18,7 @@ the actual HTTP routes were verified manually against a live dev
 server and the real Gutendex/gutenberg.org services instead, since
 mocking the two real bugs above away would have hidden them.
 """
+import socket
 import sys
 from pathlib import Path
 
@@ -204,8 +205,11 @@ class CurlFetchTextGuardTests(unittest.TestCase):
              patch('subprocess.run', side_effect=responses) as run:
             self.assertEqual(_curl_fetch_text(url), 'chapter text')
 
-        self.assertEqual(resolve.call_args_list, [call('books.example', 443, None),
-                         call('editions.example', 8443, None), call('editions.example', 8443, None)])
+        self.assertEqual(resolve.call_args_list, [
+            call('books.example', 443, None, preferred_family=socket.AF_INET),
+            call('editions.example', 8443, None, preferred_family=socket.AF_INET),
+            call('editions.example', 8443, None, preferred_family=socket.AF_INET),
+        ])
         commands = [invocation.args[0] for invocation in run.call_args_list]
         self.assertEqual([args[-1] for args in commands], [url, mirror, 'https://editions.example:8443/final.txt'])
         self.assertEqual([args[args.index('--connect-to') + 1] for args in commands],
@@ -220,8 +224,22 @@ class CurlFetchTextGuardTests(unittest.TestCase):
                    stdout=b'\n302\nhttps://rejected.invalid/book.txt')) as run:
             with self.assertRaisesRegex(requests.RequestException, 'destination rejected'):
                 _curl_fetch_text('https://books.example/book.txt')
-        resolve.assert_called_with('rejected.invalid', 443, None)
+        resolve.assert_called_with('rejected.invalid', 443, None, preferred_family=socket.AF_INET)
         run.assert_called_once()
+
+    def test_prefers_ipv4_on_dual_stack_and_still_accepts_ipv6_only(self):
+        url = 'https://books.example/book.txt'
+        ipv6 = (socket.AF_INET6, socket.SOCK_STREAM, 0, '', ('2001:4860::1', 443, 0, 0))
+        ipv4 = (socket.AF_INET, socket.SOCK_STREAM, 0, '', ('93.184.216.34', 443))
+        for records, destination in (([ipv6, ipv4], '::93.184.216.34:443'),
+                                     ([ipv6], '::[2001:4860::1]:443')):
+            with self.subTest(destination=destination), \
+                 patch('socket.getaddrinfo', return_value=records) as getaddrinfo, \
+                 patch('subprocess.run', return_value=Mock(returncode=0, stdout=b'chapter text\n200\n')) as run:
+                self.assertEqual(_curl_fetch_text(url), 'chapter text')
+                args = run.call_args.args[0]
+                self.assertEqual(args[args.index('--connect-to') + 1], destination)
+                getaddrinfo.assert_called_once_with('books.example', 443, type=socket.SOCK_STREAM)
 
     def test_stops_before_connecting_if_resolution_used_up_the_budget(self):
         with patch('anetbbs.core.net_safety.resolve_safe_destination',

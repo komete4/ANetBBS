@@ -40,6 +40,7 @@ dependency for this project, so this doesn't add a new requirement.
 import json
 import logging
 import re
+import socket
 from datetime import datetime, timedelta
 
 import requests
@@ -169,8 +170,10 @@ def _gutendex_get(path_or_url, params=None):
 def _curl_fetch_text(url, timeout=_HTTP_TIMEOUT):
     """Download book text with the same per-hop validation as an RSS feed."""
     try:
+        # Some deployments resolve AAAA records without having an IPv6 route.
         body, error = safe_http_fetch(url, timeout=timeout, total_timeout=timeout,
-                                      direct=True, max_bytes=None, user_agent=_USER_AGENT)
+                                      direct=True, max_bytes=None, user_agent=_USER_AGENT,
+                                      preferred_family=socket.AF_INET)
     except ValueError as exc:
         raise requests.RequestException('refused: invalid book URL') from exc
     if error is not None:
