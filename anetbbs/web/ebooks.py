@@ -15,13 +15,11 @@ Routes:
     GET  /games/ebooks/history             — recently-read list
     POST /games/ebooks/history             — upsert reading position
 
-Only Project Gutenberg is wired up for now (via Gutendex) — Standard
-Ebooks and others are a reasonable follow-up but need real scraping
-(no clean JSON search API), so they're out of scope for this pass.
+Project Gutenberg is the only book source. Search uses Gutendex.
+The curated classics use Gutenberg's plain-text editions directly.
+Other books use the URL returned by Gutendex's `formats` field.
 
-Fetches go straight to whatever URL Gutendex's `formats` field returns
-(usually gutenberg.org itself) rather than routing through Gutenberg's
-official mirror network. Their robot-access policy asks *bulk/automated*
+Gutenberg's robot-access policy asks bulk or automated
 consumers to use a mirror — this fetches a given book at most once ever
 (cached forever afterward in EbookCache), so the request volume here is
 closer to "one human clicking a download link" than scraping. Worth
@@ -69,22 +67,19 @@ GUTENDEX_API = 'https://gutendex.com/books'
 _HTTP_TIMEOUT = 20
 _USER_AGENT = 'ANetBBS-EbookReader/1.0 (+https://github.com/anetonline/ANetBBS)'
 
-# A small curated shelf of well-known, unambiguous public-domain
-# classics for "instant" browsing without having to search first.
-# Metadata is fetched live from Gutendex (falls back to this hardcoded
-# title/author if Gutendex is unreachable) so we're not trusting our
-# own copy of facts that could drift.
-CLASSIC_GUTENBERG_IDS = [
-    ('1342', 'Pride and Prejudice', 'Jane Austen'),
-    ('84', 'Frankenstein; or, The Modern Prometheus', 'Mary Wollstonecraft Shelley'),
-    ('345', 'Dracula', 'Bram Stoker'),
-    ('11', "Alice's Adventures in Wonderland", 'Lewis Carroll'),
-    ('1661', 'The Adventures of Sherlock Holmes', 'Arthur Conan Doyle'),
-    ('2701', 'Moby Dick; or, The Whale', 'Herman Melville'),
-    ('98', 'A Tale of Two Cities', 'Charles Dickens'),
-    ('1400', 'Great Expectations', 'Charles Dickens'),
-    ('2600', 'War and Peace', 'graf Leo Tolstoy'),
-]
+# Titles and authors for the curated Project Gutenberg shelf. Browsing
+# and opening these editions work independently of the search service.
+CLASSIC_GUTENBERG_IDS = {
+    '1342': ('Pride and Prejudice', 'Jane Austen'),
+    '84': ('Frankenstein; or, The Modern Prometheus', 'Mary Wollstonecraft Shelley'),
+    '345': ('Dracula', 'Bram Stoker'),
+    '11': ("Alice's Adventures in Wonderland", 'Lewis Carroll'),
+    '1661': ('The Adventures of Sherlock Holmes', 'Arthur Conan Doyle'),
+    '2701': ('Moby Dick; or, The Whale', 'Herman Melville'),
+    '98': ('A Tale of Two Cities', 'Charles Dickens'),
+    '1400': ('Great Expectations', 'Charles Dickens'),
+    '2600': ('War and Peace', 'graf Leo Tolstoy'),
+}
 
 # Project Gutenberg's standard boilerplate markers, stripped so the
 # reader shows just the book. Formats vary a bit across eras of their
@@ -177,7 +172,7 @@ def _curl_fetch_text(url, timeout=_HTTP_TIMEOUT):
     """Fetch a URL's body via the system curl binary — see module
     docstring for why this is used instead of requests for book text.
 
-    `url` comes from Gutendex's `formats` field, a community API this
+    `url` can come from Gutendex's `formats` field, a community API this
     process doesn't control — validated the same way any other
     attacker-influenceable fetch target is (see core/net_safety.py):
     http(s) scheme only, and the resolved address can't be internal/
@@ -231,26 +226,11 @@ def _curl_fetch_text(url, timeout=_HTTP_TIMEOUT):
 
 
 def get_classics_list():
-    """Curated classics shelf as plain dicts — shared by the web route
-    and the terminal reader (anetbbs/features/bbs_ui.py) so there's one
-    implementation of "fetch metadata for the fixed classics list".
-    """
-    results = []
-    for gid, fallback_title, fallback_author in CLASSIC_GUTENBERG_IDS:
-        title, author = fallback_title, fallback_author
-        try:
-            info = _gutendex_get(f'/{gid}')
-            title = info.get('title') or title
-            authors = info.get('authors') or []
-            if authors:
-                author = ', '.join(a.get('name', '') for a in authors if a.get('name'))
-        except Exception as exc:
-            logger.info('Gutendex lookup failed for classic %s, using fallback: %s', gid, exc)
-        results.append({
-            'source': 'gutenberg', 'source_id': gid,
-            'title': title, 'author': author,
-        })
-    return results
+    """Return the curated shelf shared by the web and terminal readers."""
+    return [
+        {'source': 'gutenberg', 'source_id': gid, 'title': title, 'author': author}
+        for gid, (title, author) in CLASSIC_GUTENBERG_IDS.items()
+    ]
 
 
 def search_books(query):
@@ -307,25 +287,32 @@ def _fetch_and_cache_book(source_id):
     if cached:
         return cached
 
-    info = _gutendex_get(f'/{source_id}')
-    text_url = _get_text_format_url(info.get('formats'))
-    if not text_url:
-        return None
+    classic = CLASSIC_GUTENBERG_IDS.get(source_id)
+    if classic:
+        title, author = classic
+        language = 'en'
+        text_url = f'https://www.gutenberg.org/cache/epub/{source_id}/pg{source_id}.txt'
+    else:
+        info = _gutendex_get(f'/{source_id}')
+        text_url = _get_text_format_url(info.get('formats'))
+        if not text_url:
+            return None
+        title = info.get('title') or 'Untitled'
+        authors = info.get('authors') or []
+        author = ', '.join(a.get('name', '') for a in authors if a.get('name')) or 'Unknown'
+        languages = info.get('languages') or []
+        language = languages[0] if languages else None
 
     raw = _curl_fetch_text(text_url)
     cleaned = _clean_gutenberg_text(raw)
     chapters = _split_chapters(cleaned)
 
-    authors = info.get('authors') or []
-    author = ', '.join(a.get('name', '') for a in authors if a.get('name')) or 'Unknown'
-    languages = info.get('languages') or []
-
     cached = EbookCache(
         source='gutenberg',
         source_id=source_id,
-        title=info.get('title') or 'Untitled',
+        title=title,
         author=author,
-        language=languages[0] if languages else None,
+        language=language,
         content=cleaned,
         chapters_json=json.dumps(chapters),
         fetched_at=datetime.utcnow(),

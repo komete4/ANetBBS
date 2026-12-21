@@ -28,8 +28,20 @@ from unittest.mock import patch
 import requests
 from anetbbs.web.ebooks import (
     _clean_gutenberg_text, _split_chapters, _get_text_format_url,
-    _curl_fetch_text,
+    _curl_fetch_text, get_classics_list,
 )
+
+
+class ClassicsShelfTests(unittest.TestCase):
+    def test_shelf_is_available_without_gutendex(self):
+        with patch('anetbbs.web.ebooks._gutendex_get') as catalogue:
+            books = get_classics_list()
+
+        catalogue.assert_not_called()
+        self.assertIn({
+            'source': 'gutenberg', 'source_id': '11',
+            'title': "Alice's Adventures in Wonderland", 'author': 'Lewis Carroll',
+        }, books)
 
 # A trimmed-down but structurally faithful stand-in for a real Gutenberg
 # plain-text file: PG header boilerplate, a title page, a Contents
