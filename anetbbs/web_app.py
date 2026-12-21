@@ -493,6 +493,7 @@ def create_app(config_name=None):
         """Pick one MOTD per request and expose as {{ qotd }} in templates."""
         qotd = ''
         try:
+            from .features.motd import localize_motd
             from .models import MotdEntry
             import random
             pool = MotdEntry.query.filter_by(is_active=True).all()
@@ -501,6 +502,7 @@ def create_app(config_name=None):
                 for m in pool:
                     weighted.extend([m.text] * max(1, m.weight or 1))
                 qotd = random.choice(weighted)
+                qotd = localize_motd(qotd, app.config.get('BBS_NAME'))
         except Exception:
             pass
         return {'qotd': qotd}

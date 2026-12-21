@@ -3643,7 +3643,9 @@ def _setup_wizard_impl():
         'has_menus':   _safe_count(lambda: BbsMenu.query.count()) > 0,
         'has_dial':    _safe_count(lambda: DialoutDestination.query.count()) > 0,
     }
-    return render_template('admin/setup_wizard.html', progress=progress)
+    from ..features.motd import setup_motds
+    return render_template('admin/setup_wizard.html', progress=progress,
+                           motds=setup_motds(current_app.config.get('BBS_NAME')))
 
 
 def _build_ansi_samples():
