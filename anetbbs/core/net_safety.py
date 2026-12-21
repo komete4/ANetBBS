@@ -16,6 +16,7 @@ maintained copies that can drift out of sync.
 """
 import ipaddress
 import socket
+from time import monotonic
 
 
 def resolve_safe_destination(host, port, own_ports=None):
@@ -89,7 +90,8 @@ def is_public_address(ip):
 
 
 def safe_http_fetch(url, *, timeout=20, max_bytes=5 * 1024 * 1024,
-                    max_redirects=3, user_agent='ANetBBS/1.0', own_ports=None):
+                    max_redirects=3, user_agent='ANetBBS/1.0', own_ports=None,
+                    direct=False, total_timeout=None):
     """GET `url` with every hop resolved once, validated, and pinned.
 
     Audit M-3: callers used `curl -L` / urllib / requests, which follow
@@ -99,10 +101,21 @@ def safe_http_fetch(url, *, timeout=20, max_bytes=5 * 1024 * 1024,
     with resolve_safe_destination(), and fetched with curl --resolve
     pinned to the validated IP (keeping SNI/Host correct).
 
+    With direct=True, curl connects to the validated endpoint without
+    loading user config or using proxies. The original URL still controls
+    Host and TLS verification. total_timeout shares a time budget across
+    hops, checked again after each system DNS lookup. max_bytes=None leaves
+    the response size uncapped.
+
     Returns (body_bytes, None) or (None, error_message)."""
     import subprocess
     from urllib.parse import urlparse, urljoin
+    deadline = None if total_timeout is None else monotonic() + total_timeout
+    curl_options = ['--disable', '--noproxy', '*', '--globoff'] if direct else []
+    size_options = [] if max_bytes is None else ['--max-filesize', str(max_bytes)]
     for _hop in range(max_redirects + 1):
+        if deadline is not None and monotonic() >= deadline:
+            return None, f'fetch timed out after {total_timeout}s'
         parsed = urlparse(url or '')
         if parsed.scheme not in ('http', 'https') or not parsed.hostname:
             return None, f'refused: not a plain http(s) URL: {url!r}'
@@ -112,16 +125,25 @@ def safe_http_fetch(url, *, timeout=20, max_bytes=5 * 1024 * 1024,
             return None, f'refused: {err}'
         ip = sockaddr[0]
         pin = f'[{ip}]' if ':' in ip else ip
+        connection = (['--connect-to', f'::{pin}:{port}'] if direct else
+                      ['--resolve', f'{parsed.hostname}:{port}:{pin}'])
+        hop_timeout = timeout
+        timeout_arg = str(timeout)
+        if deadline is not None:
+            hop_timeout = min(timeout, deadline - monotonic())
+            if hop_timeout < 0.001:
+                return None, f'fetch timed out after {total_timeout}s'
+            timeout_arg = f'{hop_timeout:.3f}'
         try:
             r = subprocess.run(
-                ['curl', '-s', '--fail', '--proto', '=http,https',
-                 '--max-redirs', '0', '--max-time', str(timeout),
-                 '--max-filesize', str(max_bytes), '-A', user_agent,
-                 '--resolve', f'{parsed.hostname}:{port}:{pin}',
+                ['curl', *curl_options, '-s', '--fail', '--proto', '=http,https',
+                 '--max-redirs', '0', '--max-time', timeout_arg,
+                 *size_options, '-A', user_agent, *connection,
                  '-w', '\n%{http_code}\n%{redirect_url}', '--', url],
-                capture_output=True, timeout=timeout + 5)
+                capture_output=True, timeout=hop_timeout + 5)
         except subprocess.TimeoutExpired:
-            return None, f'fetch timed out after {timeout}s'
+            limit = timeout if total_timeout is None else total_timeout
+            return None, f'fetch timed out after {limit}s'
         except OSError as exc:
             return None, f'fetch failed: {exc}'
         if r.returncode != 0:
@@ -134,7 +156,9 @@ def safe_http_fetch(url, *, timeout=20, max_bytes=5 * 1024 * 1024,
         if code.startswith('3') and redirect:
             url = urljoin(url, redirect)
             continue
-        if len(body) > max_bytes:
+        if direct and not (len(code) == 3 and code.startswith('2') and code.isdecimal()):
+            return None, 'fetch failed: unexpected HTTP status or missing redirect'
+        if max_bytes is not None and len(body) > max_bytes:
             return None, 'response too large'
         return body, None
     return None, f'refused: more than {max_redirects} redirects'

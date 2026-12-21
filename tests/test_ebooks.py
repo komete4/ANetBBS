@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, Mock, patch
 import requests
 from anetbbs.web.ebooks import (
     _clean_gutenberg_text, _split_chapters, _get_text_format_url,
@@ -171,12 +171,12 @@ class CurlFetchTextGuardTests(unittest.TestCase):
             mock_run.assert_not_called()
 
     def test_allows_a_legitimate_public_https_url_through_to_curl(self):
-        url = 'https://gutenberg.org/files/11/11-0.txt'
-        with patch('anetbbs.web.ebooks.resolve_safe_destination',
+        url = 'https://books.example/book.txt'
+        with patch('anetbbs.core.net_safety.resolve_safe_destination',
                   return_value=(2, ('93.184.216.34', 443), None)), \
              patch('subprocess.run') as mock_run:
             mock_run.return_value.returncode = 0
-            mock_run.return_value.stdout = b'chapter text'
+            mock_run.return_value.stdout = b'chapter text\n200\n'
             result = _curl_fetch_text(url)
         self.assertEqual(result, 'chapter text')
         args = mock_run.call_args[0][0]
@@ -184,27 +184,53 @@ class CurlFetchTextGuardTests(unittest.TestCase):
         # end-of-options separator.
         self.assertEqual(args[-1], url)
         self.assertEqual(args[-2], '--')
+        self.assertEqual(args[:2], ['curl', '--disable'])
+        self.assertEqual(args[args.index('--noproxy') + 1], '*')
+        self.assertIn('--globoff', args)
+        self.assertNotIn('--insecure', args)
+        self.assertNotIn('-L', args)
 
-    def test_pins_curl_to_the_resolved_address_closing_the_dns_rebind_gap(self):
-        """Real gap found in a LATER security/performance audit round
-        (2026-08-31): resolve_safe_destination() resolved once and
-        validated that address, but the URL string handed to curl
-        still carried the plain hostname -- curl re-resolves it
-        entirely independently at connect time, reopening the exact
-        DNS-rebinding TOCTOU window resolving once is supposed to
-        close. `--resolve host:port:ip` pins curl's own lookup for
-        that host:port to the already-validated address."""
-        url = 'https://gutenberg.org/files/11/11-0.txt'
-        with patch('anetbbs.web.ebooks.resolve_safe_destination',
-                  return_value=(2, ('93.184.216.34', 443), None)), \
-             patch('subprocess.run') as mock_run:
-            mock_run.return_value.returncode = 0
-            mock_run.return_value.stdout = b'chapter text'
-            _curl_fetch_text(url)
-        args = mock_run.call_args[0][0]
-        self.assertIn('--resolve', args)
-        resolve_idx = args.index('--resolve')
-        self.assertEqual(args[resolve_idx + 1], 'gutenberg.org:443:93.184.216.34')
+    def test_validates_and_pins_every_redirect_with_a_shared_timeout(self):
+        url = 'https://books.example/book.txt'
+        mirror = 'https://editions.example:8443/book.txt'
+        ipv4 = (2, ('93.184.216.34', 443), None)
+        ipv6 = (10, ('2001:4860::1', 8443, 0, 0), None)
+        responses = [Mock(returncode=0, stdout=f'\n302\n{mirror}'.encode()),
+                     Mock(returncode=0, stdout=b'\n307\n/final.txt'),
+                     Mock(returncode=0, stdout=b'chapter text\n200\n')]
+        with patch('anetbbs.core.net_safety.resolve_safe_destination',
+                   side_effect=[ipv4, ipv6, ipv6]) as resolve, \
+             patch('anetbbs.core.net_safety.monotonic', side_effect=[100, 100, 101, 105, 106, 108, 109]), \
+             patch('subprocess.run', side_effect=responses) as run:
+            self.assertEqual(_curl_fetch_text(url), 'chapter text')
+
+        self.assertEqual(resolve.call_args_list, [call('books.example', 443, None),
+                         call('editions.example', 8443, None), call('editions.example', 8443, None)])
+        commands = [invocation.args[0] for invocation in run.call_args_list]
+        self.assertEqual([args[-1] for args in commands], [url, mirror, 'https://editions.example:8443/final.txt'])
+        self.assertEqual([args[args.index('--connect-to') + 1] for args in commands],
+                         ['::93.184.216.34:443', '::[2001:4860::1]:8443', '::[2001:4860::1]:8443'])
+        self.assertEqual([float(args[args.index('--max-time') + 1]) for args in commands], [19, 14, 11])
+        self.assertEqual([invocation.kwargs['timeout'] for invocation in run.call_args_list], [24, 19, 16])
+
+    def test_rejects_a_redirect_before_connecting_to_that_destination(self):
+        with patch('anetbbs.core.net_safety.resolve_safe_destination',
+                   side_effect=[(2, ('93.184.216.34', 443), None), (None, None, 'destination rejected')]) as resolve, \
+             patch('subprocess.run', return_value=Mock(returncode=0,
+                   stdout=b'\n302\nhttps://rejected.invalid/book.txt')) as run:
+            with self.assertRaisesRegex(requests.RequestException, 'destination rejected'):
+                _curl_fetch_text('https://books.example/book.txt')
+        resolve.assert_called_with('rejected.invalid', 443, None)
+        run.assert_called_once()
+
+    def test_stops_before_connecting_if_resolution_used_up_the_budget(self):
+        with patch('anetbbs.core.net_safety.resolve_safe_destination',
+                   return_value=(2, ('93.184.216.34', 443), None)), \
+             patch('anetbbs.core.net_safety.monotonic', side_effect=[100, 100, 120]), \
+             patch('subprocess.run') as run:
+            with self.assertRaisesRegex(requests.RequestException, 'timed out'):
+                _curl_fetch_text('https://books.example/book.txt')
+        run.assert_not_called()
 
 
 if __name__ == '__main__':
