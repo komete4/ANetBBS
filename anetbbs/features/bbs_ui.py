@@ -4842,17 +4842,30 @@ class BBSMenuUI:
         from anetbbs.web.ebooks import search_books
         text = partial(terminal_label, self.session)
         query = (await self.session.read_line(
-            '\r\n  ' + terminal_label(self.session, 'terminal.screen.search_project_gutenberg_title_author_prompt', 'Search Project Gutenberg (title/author):') + ' ') or '').strip()
+            '\r\n  ' + text('terminal.screen.search_project_gutenberg_title_author_prompt',
+                            'Search Project Gutenberg (title/author):') + ' ', allow_cp437=True) or '').strip()
         if not query:
             return
-        await self.session.write('\r\n  ' + terminal_label(self.session, 'terminal.screen.searching_ellipsis', 'Searching...') + '\r\n')
-        try:
+        term = self._sanitize_cp437(query)[:30]
+
+        def find_books():
             with _app().app_context():
-                rows = search_books(query)
-        except Exception:
-            rows = []
+                return search_books(query)
+
+        while True:
+            await self.session.write('\r\n  ' + text('terminal.screen.searching_ellipsis', 'Searching...') + '\r\n')
+            try:
+                rows = await asyncio.to_thread(find_books)
+                break
+            except Exception:
+                prompt = text('terminal.member.books.search_retry',
+                              'Search unavailable for "{term}". Enter R to retry or press Enter to go back.',
+                              term=term)
+                retry = await self.session.read_line(f'\r\n  {prompt}\r\n  ')
+                if (retry or '').strip().upper() != 'R':
+                    return
         picked = await self._ebook_pick_from_list(
-            text('terminal.list.search.title', 'Search: {term}', term=query[:30]), rows,
+            text('terminal.list.search.title', 'Search: {term}', term=term), rows,
             text('terminal.member.books.search_empty', 'No books found.'))
         if picked:
             await self._ebook_open_and_read(

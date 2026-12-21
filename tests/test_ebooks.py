@@ -27,9 +27,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import unittest
 from unittest.mock import call, Mock, patch
 import requests
+from anetbbs.features import ebook_catalog
 from anetbbs.web.ebooks import (
     _clean_gutenberg_text, _split_chapters, _get_text_format_url,
-    _curl_fetch_text, get_classics_list,
+    _curl_fetch_text, _search_catalog, get_classics_list,
 )
 
 
@@ -43,6 +44,25 @@ class ClassicsShelfTests(unittest.TestCase):
             'source': 'gutenberg', 'source_id': '11',
             'title': "Alice's Adventures in Wonderland", 'author': 'Lewis Carroll',
         }, books)
+
+
+class CatalogSearchTests(unittest.TestCase):
+    def test_valid_local_catalog_does_not_consult_gutendex_for_empty_results(self):
+        with patch('anetbbs.web.ebooks._catalog_path', return_value=Path('catalog.sqlite3')), \
+             patch.object(ebook_catalog, 'search', return_value=[]) as search, \
+             patch('anetbbs.web.ebooks._gutendex_get') as online:
+            self.assertEqual(_search_catalog('Cervántes'), ([], 'project-gutenberg'))
+
+        search.assert_called_once_with(Path('catalog.sqlite3'), 'Cervántes')
+        online.assert_not_called()
+
+    def test_missing_index_and_failed_provider_are_not_an_empty_search(self):
+        with patch('anetbbs.web.ebooks._catalog_path', return_value=Path('catalog.sqlite3')), \
+             patch.object(ebook_catalog, 'search', side_effect=ebook_catalog.CatalogUnavailable), \
+             patch('anetbbs.web.ebooks._gutendex_get', side_effect=requests.Timeout):
+            with self.assertRaises(requests.Timeout):
+                _search_catalog('Don Quijote')
+
 
 # A trimmed-down but structurally faithful stand-in for a real Gutenberg
 # plain-text file: PG header boilerplate, a title page, a Contents

@@ -15,7 +15,8 @@ Routes:
     GET  /games/ebooks/history             — recently-read list
     POST /games/ebooks/history             — upsert reading position
 
-Project Gutenberg is the only book source. Search uses Gutendex.
+Project Gutenberg is the only book source. Search prefers the local
+Project Gutenberg catalogue and uses Gutendex if the index is unavailable.
 The curated classics use Gutenberg's plain-text editions directly.
 Other books use the URL returned by Gutendex's `formats` field.
 
@@ -42,6 +43,7 @@ import logging
 import re
 import socket
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import requests
 from flask import Blueprint, jsonify, request, Response, abort, current_app
@@ -49,6 +51,7 @@ from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 
 from ..core.net_safety import safe_http_fetch
+from ..features import ebook_catalog
 from ..features.i18n import translate
 from ..models import db, EbookCache, EbookBookmark, EbookReadingHistory
 
@@ -189,15 +192,22 @@ def get_classics_list():
     ]
 
 
-def search_books(query):
-    """Search Gutendex, returning plain dicts — shared by the web route
-    and the terminal reader. Raises on a Gutendex-side failure (unlike
-    the route, which turns that into a JSON error response); callers
-    decide how to present that.
-    """
+def _catalog_path():
+    return Path(current_app.config['DATA_DIR']) / ebook_catalog.CATALOG_FILENAME
+
+
+def _search_catalog(query):
+    try:
+        return ebook_catalog.search(_catalog_path(), query), 'project-gutenberg'
+    except ebook_catalog.CatalogUnavailable:
+        # A valid empty local result is final. Only an unavailable index
+        # uses the network, so every search can work during an outage.
+        pass
     data = _gutendex_get('', params={'search': query})
+    if not isinstance(data, dict) or not isinstance(data.get('results'), list):
+        raise requests.RequestException('Invalid response from the search service')
     books = []
-    for book in data.get('results', []) or []:
+    for book in data['results']:
         if not _get_text_format_url(book.get('formats')):
             continue  # skip books with no readable plain-text format
         authors = book.get('authors') or []
@@ -209,7 +219,12 @@ def search_books(query):
             'languages': book.get('languages') or [],
             'download_count': book.get('download_count') or 0,
         })
-    return books[:40]
+    return books[:40], 'gutendex'
+
+
+def search_books(query):
+    """Return the same title/author results for the terminal reader."""
+    return _search_catalog(query)[0]
 
 
 @ebooks_bp.route('/classics')
@@ -228,14 +243,14 @@ def search():
             'message': translate('games.ebooks.empty_query', 'Enter a book title or author.'),
         }), 400
     try:
-        books = search_books(query)
+        books, catalog = _search_catalog(query)
     except Exception as exc:
-        logger.warning('Gutendex search failed for %r: %s', query, exc)
+        logger.warning('Ebook search unavailable: %s', exc)
         return jsonify({
             'books': [], 'error': 'search service unavailable',
             'message': translate('games.ebooks.search_unavailable', 'The search service is unavailable. Try again shortly.'),
         }), 502
-    return jsonify({'books': books})
+    return jsonify({'books': books, 'catalog': catalog})
 
 
 def _fetch_and_cache_book(source_id):
@@ -249,15 +264,23 @@ def _fetch_and_cache_book(source_id):
         language = 'en'
         text_url = f'https://www.gutenberg.org/cache/epub/{source_id}/pg{source_id}.txt'
     else:
-        info = _gutendex_get(f'/{source_id}')
-        text_url = _get_text_format_url(info.get('formats'))
-        if not text_url:
-            return None
-        title = info.get('title') or 'Untitled'
-        authors = info.get('authors') or []
-        author = ', '.join(a.get('name', '') for a in authors if a.get('name')) or 'Unknown'
-        languages = info.get('languages') or []
-        language = languages[0] if languages else None
+        try:
+            indexed = ebook_catalog.get(_catalog_path(), source_id)
+        except ebook_catalog.CatalogUnavailable:
+            indexed = None
+        if indexed:
+            title, author, text_url = indexed['title'], indexed['author'], indexed['text_url']
+            language = next(iter(indexed['languages']), None)
+        else:
+            info = _gutendex_get(f'/{source_id}')
+            text_url = _get_text_format_url(info.get('formats'))
+            if not text_url:
+                return None
+            title = info.get('title') or 'Untitled'
+            authors = info.get('authors') or []
+            author = ', '.join(a.get('name', '') for a in authors if a.get('name')) or 'Unknown'
+            languages = info.get('languages') or []
+            language = languages[0] if languages else None
 
     raw = _curl_fetch_text(text_url)
     cleaned = _clean_gutenberg_text(raw)

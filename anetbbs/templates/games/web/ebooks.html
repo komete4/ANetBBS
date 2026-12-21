@@ -290,7 +290,9 @@
         if (e.key === 'Enter') doSearch();
     });
 
+    let searchGeneration = 0;
     function doSearch() {
+        const generation = ++searchGeneration;
         var q = document.getElementById('eb-search-input').value.trim();
         var results = document.getElementById('eb-search-results');
         if (!q) {
@@ -299,6 +301,7 @@
         }
         shelfStatus(results, {{ t('games.ebooks.searching', 'Searching…') | tojson }});
         api('/search?q=' + encodeURIComponent(q)).then(function(data) {
+            if (generation !== searchGeneration) return;
             results.innerHTML = '';
             if (!data.books.length) {
                 shelfStatus(results, {{ t('games.ebooks.no_books', 'No books found.') | tojson }});
@@ -306,6 +309,7 @@
             }
             data.books.forEach(function(b) { results.appendChild(bookCard(b)); });
         }).catch(function(err) {
+            if (generation !== searchGeneration) return;
             shelfStatus(results, {{ t('games.ebooks.search_failed', 'Search failed: {error}') | tojson }}
                 .replace('{error}', () => err.message));
         });

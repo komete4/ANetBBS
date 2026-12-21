@@ -135,6 +135,7 @@ ES = {
     'terminal.member.books.history_empty': 'Todavía no has empezado ningún libro.',
     'terminal.member.books.search': 'Buscar',
     'terminal.member.books.search_empty': 'No se encontraron libros.',
+    'terminal.member.books.search_retry': 'No se pudo buscar «{term}». Escribe R para reintentar o pulsa Intro para volver.',
     'terminal.member.column.book': 'Libro',
     'terminal.member.column.files': 'Arch.',
     'terminal.member.column.size': 'Tamaño',

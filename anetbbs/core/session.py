@@ -3614,7 +3614,7 @@ class BBSSession:
             logger.debug("write drain failed: %s", e)
 
     async def read_line(self, prompt: str = "", max_len: int = 2048,
-                        on_afk_redraw=None) -> str:
+                        on_afk_redraw=None, *, allow_cp437: bool = False) -> str:
         """Read a line of input with echo.
 
         Real gap found in a full auth-security audit: no cap existed on
@@ -3713,8 +3713,10 @@ class BBSSession:
                 elif char == b'\x03':  # Ctrl-C
                     return ''
 
-                # Regular character
-                if len(char) == 1 and 32 <= char[0] <= 126:  # Printable ASCII
+                # Book queries opt in to CP437 letters. Other prompts keep
+                # their current ASCII input, including PETSCII terminals.
+                extended = allow_cp437 and self.encoding == 'cp437' and not is_petscii
+                if len(char) == 1 and (32 <= char[0] <= 126 or (extended and 128 <= char[0] < 255)):
                     if is_petscii:
                         # A real C64 keyboard's byte-per-letter mapping is
                         # case-inverted from ASCII in this charset mode,
