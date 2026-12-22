@@ -113,7 +113,7 @@
                     <td>{{ log.messages_received or 0 }}</td>
                     <td style="font-size:0.8rem; max-width:420px;
                                word-break:break-word; color:#ff8888;">
-                        {{ (log.error_message or '')|truncate(280, True, '…') }}
+                        {{ (log.error_message or '')|echomail_poll_detail|truncate(280, True, '…') }}
                     </td>
                 </tr>
                 {% endfor %}

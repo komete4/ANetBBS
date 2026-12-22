@@ -1,6 +1,7 @@
 """Castilian Spanish copy for the GKS administration interface."""
 
 ES = {
+    'gks.admin.echomail.connection_lost': 'Se perdió la conexión antes de terminar la sesión',
     'gks.admin.files.submenu_section_term': 'sección de submenú',
     'admin.notice.user_purge_confirmation_mismatch': 'El nombre de usuario de la confirmación no coincide. No se ha eliminado ningún dato.',
     'admin.notice.user_purge_complete': 'Se ha eliminado definitivamente a {username} y sus registros relacionados ({row_count}).',

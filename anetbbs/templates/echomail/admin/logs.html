@@ -88,7 +88,7 @@
                 </tr>
                 {% if log.error_message %}
                 <tr class="{{ stripe }}{% if log.status == 'running' %} table-warning{% endif %}">
-                    <td colspan="11" class="poll-detail">{{ log.error_message }}</td>
+                    <td colspan="11" class="poll-detail">{{ log.error_message|echomail_poll_detail }}</td>
                 </tr>
                 {% endif %}
                 {% endfor %}

@@ -195,6 +195,27 @@ def test_connection_loss_in_poll_history(app, node_poll, reply, fail_eob, lost, 
         assert log.error_message is None
 
 
+def test_gks_poll_detail_translates_only_the_connection_notice(app, monkeypatch):
+    from anetbbs.features import i18n
+    from anetbbs.models import MenuTranslation
+    from anetbbs.web.echomail_admin import echomail_poll_detail
+
+    key = 'gks.admin.echomail.connection_lost'
+    notice = 'Connection lost before end of session'
+    prefix = 'BinkP peer reported M_ERR; 1 outbound message(s) still pending for this peer'
+    db.session.add(MenuTranslation(lang='es', key=key, text=i18n.DEFAULT_TRANSLATIONS['es'][key]))
+    db.session.commit()
+    with app.test_request_context():
+        monkeypatch.setattr(i18n, 'current_language', lambda: 'es')
+        translated = 'Se perdió la conexión antes de terminar la sesión'
+        assert echomail_poll_detail(notice) == translated
+        assert echomail_poll_detail(prefix + '; ' + notice) == prefix + '; ' + translated
+        assert echomail_poll_detail(prefix) == prefix
+        assert echomail_poll_detail('Peer says ' + notice) == 'Peer says ' + notice
+        monkeypatch.setattr(i18n, 'current_language', lambda: 'en')
+        assert echomail_poll_detail(prefix + '; ' + notice) == prefix + '; ' + notice
+
+
 @pytest.mark.parametrize('node_poll', [False, True])
 def test_unconfirmed_message_is_confirmed_on_next_attempt(app, node_poll):
     network, area, node = peer(node_poll)

@@ -25,6 +25,15 @@ from ..features.i18n import translate
 from ..core import echomail_ops
 
 
+@echomail_admin_bp.app_template_filter('echomail_poll_detail')
+def echomail_poll_detail(detail):
+    """Translate only the trailing poller notice, preserving the stored diagnostics."""
+    prefix, separator, last = detail.rpartition('; ')
+    if last != 'Connection lost before end of session':
+        return detail
+    return prefix + separator + translate('gks.admin.echomail.connection_lost', last)
+
+
 # ---------------------------------------------------------------------------
 # Forms
 # ---------------------------------------------------------------------------
