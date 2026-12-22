@@ -79,6 +79,7 @@ class DirectDeliveryTests(unittest.TestCase):
         self.context = self.app.app_context()
         self.context.push()
         self.addCleanup(self.context.pop)
+        self.addCleanup(db.engine.dispose)  # Release SQLite before removing the temporary directory.
         self.addCleanup(db.session.remove)
         db.create_all()
         self.network = EchomailNetwork(
@@ -177,6 +178,39 @@ class DirectDeliveryTests(unittest.TestCase):
         db.session.commit()
         ctor, _ = self.send(self.message())
         self.assertFalse(ctor.call_args.kwargs['insecure_session'])
+
+    def test_authenticated_direct_netmail_redacts_transcript(self):
+        from anetbbs.echomail import binkp, binkp_server
+        from tests.test_binkp_session_outcome import ScriptedSocket, command, got_for_offer
+
+        password = 'direct-lab-password'
+        challenge = '0123456789abcdef'
+        node = BinkPNode(name='Lab', network_id=self.network.id, ftn_address='1:123/999',
+                         binkp_host='recipient.invalid', password=password)
+        db.session.add(node)
+        message = self.message(from_name='Lab Sender')
+        node_id, message_id = node.id, message.id
+        peer = ScriptedSocket([got_for_offer, command(binkp.CMD_EOB)])
+        peer.frames[0] = command(binkp.CMD_ADR, node.ftn_address)
+        peer.frames.appendleft(command(binkp.CMD_NUL, f'OPT CRAM-MD5-{challenge}'))
+        with patch.object(binkp.socket, 'create_connection', return_value=peer):
+            direct.send_queued_netmail(self.app, message_id)
+
+        response, = [f[3:].decode() for f in peer.sent if f[2] == binkp.CMD_PWD]
+        self.assertTrue(response.startswith('CRAM-MD5-'))
+        self.assertTrue(binkp_server._verify_binkp_password(
+            password, response, bytes.fromhex(challenge)))
+        db.session.remove()
+        log = EchomailPollLog.query.one()
+        self.assertEqual((log.node_id, log.poll_type, log.status, log.messages_sent),
+                         (node_id, 'send', 'success', 1))
+        self.assertEqual(db.session.get(NetmailMessage, message_id).status, 'sent')
+        self.assertIn('ROUTE DIRECT', log.transcript)
+        self.assertIn('<< CMD GOT', log.transcript)
+        self.assertIn('>> CMD PWD: [REDACTED]', log.transcript)
+        self.assertIn('OPT CRAM-MD5-[REDACTED]', log.transcript)
+        for value in (password, challenge, response):
+            self.assertNotIn(value, log.transcript)
 
     def test_configured_password_survives_nodelist_host_lookup(self):
         db.session.add(BinkPNode(name='Recipient', network_id=self.network.id,
