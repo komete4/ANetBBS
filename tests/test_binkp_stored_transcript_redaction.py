@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -58,29 +59,39 @@ class RedactTranscriptTests(unittest.TestCase):
 
 class StartupCleanupTests(unittest.TestCase):
     def setUp(self):
-        self._orig_uri = cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI
-        self._tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(setattr, cfg_mod.TestingConfig, 'SQLALCHEMY_DATABASE_URI',
+                        cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI)
         cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = (
-            'sqlite:///' + os.path.join(self._tmp.name, 'redact.db'))
-        os.environ['FLASK_ENV'] = 'testing'
+            'sqlite:///' + os.path.join(tmp.name, 'redact.db'))
+        testing_env = patch.dict(os.environ, FLASK_ENV='testing')
+        testing_env.start()
+        self.addCleanup(testing_env.stop)
 
-    def tearDown(self):
-        cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = self._orig_uri
-        self._tmp.cleanup()
+    def _create_test_app(self):
+        from anetbbs.models import db
+        from anetbbs.web_app import create_app
+
+        app = create_app('testing')
+        with app.app_context():
+            self.addCleanup(db.engine.dispose)
+        return app
 
     def test_startup_masks_older_rows_once(self):
-        from anetbbs.web_app import create_app
         from anetbbs.models import db, EchomailNetwork, EchomailPollLog
         from anetbbs.echomail.transcript_redaction import (
             redact_stored_poll_transcripts)
-        app = create_app('testing')
+        app = self._create_test_app()
+        clean = '22:42:00.000 >> CMD EOB'
+        masked = redact_transcript(OLD_CLIENT)
+        mixed = masked + '\n' + OLD_LISTENER
         with app.app_context():
             net = EchomailNetwork(name='RedactNet', network_type='binkp')
             db.session.add(net)
             db.session.commit()
-            clean = '22:42:00.000 >> CMD EOB'
             ids = []
-            for text in (OLD_CLIENT, OLD_LISTENER, clean, None):
+            for text in (OLD_CLIENT, OLD_LISTENER, clean, None, mixed, masked):
                 row = EchomailPollLog(network_id=net.id, status='error',
                                       transcript=text)
                 db.session.add(row)
@@ -89,7 +100,7 @@ class StartupCleanupTests(unittest.TestCase):
             db.session.remove()
 
         # A restart runs the cleanup.
-        app = create_app('testing')
+        app = self._create_test_app()
         with app.app_context():
             rows = {r.id: r.transcript for r in EchomailPollLog.query.all()}
             for secret in ('5d41402abc', '0f1e2d3c4b', 'plain secret',
@@ -100,7 +111,9 @@ class StartupCleanupTests(unittest.TestCase):
             self.assertEqual(rows[ids[1]], redact_transcript(OLD_LISTENER))
             self.assertEqual(rows[ids[2]], clean)
             self.assertIsNone(rows[ids[3]])
-            # Already masked rows are not picked up again.
+            self.assertEqual(rows[ids[4]], masked + '\n' + redact_transcript(OLD_LISTENER))
+            self.assertEqual(rows[ids[5]], masked)
+            # A second pass finds no further changes.
             self.assertEqual(redact_stored_poll_transcripts(), 0)
             db.session.remove()
 

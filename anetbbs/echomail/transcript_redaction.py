@@ -33,24 +33,24 @@ def redact_transcript(text):
 def redact_stored_poll_transcripts():
     """Mask authentication data in stored poll transcripts.
 
-    Returns the number of rows changed. Cheap once done: rows already
-    masked are skipped by the query itself.
+    A candidate row can contain both masked and unmasked authentication
+    lines. Inspect each candidate and return the number of rows updated.
     """
     from ..models import db, EchomailPollLog
     col = EchomailPollLog.transcript
-    candidates = (
-        (col.like('%CMD PWD: %') & ~col.like('%CMD PWD: [REDACTED]%'))
-        | (col.ilike('%CRAM-MD5-%') & ~col.ilike('%CRAM-MD5-[REDACTED]%'))
-    )
+    candidates = col.like('%CMD PWD: %') | col.ilike('%CRAM-MD5-%')
     ids = [row_id for (row_id,) in
            db.session.query(EchomailPollLog.id).filter(candidates).all()]
     changed = 0
     for start in range(0, len(ids), _BATCH):
         chunk = ids[start:start + _BATCH]
+        batch_changed = 0
         for log in EchomailPollLog.query.filter(EchomailPollLog.id.in_(chunk)):
             masked = redact_transcript(log.transcript)
             if masked != log.transcript:
                 log.transcript = masked
-                changed += 1
-        db.session.commit()
+                batch_changed += 1
+        if batch_changed:
+            db.session.commit()
+            changed += batch_changed
     return changed
