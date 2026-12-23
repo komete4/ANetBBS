@@ -1,11 +1,66 @@
 # ANetBBS Changelog
 
-Current private test candidate: **`v1.2.5`** (December 2026). This file covers `v1.0.0`
+Current private test candidate: **`v1.2.8`** (December 2026). This file covers `v1.0.0`
 onward, which follows standard semantic versioning — patch releases are
 `v1.0.1`, `v1.0.2`, and so on. The full internal beta build-number
 history (`v1.0a1.1` through `v1.0b2.239`) that got the project to this
 release is preserved in
 [`CHANGELOG-beta.md`](CHANGELOG-beta.md).
+
+## v1.2.8 — BinkP transcript privacy, backup restore on linked installs
+
+- BinkP: poll transcripts no longer record login data. The session
+  password, or the CRAM-MD5 challenge and response, is shown as
+  [REDACTED] in new transcripts, both for polls this system makes and
+  for sessions other systems open with it. Logins themselves work as
+  before. Transcripts saved by earlier versions are cleaned the same
+  way when the BBS starts. (PR #68, contributed by komete4)
+- Backups: on an install whose folder is reached through a link (for
+  example an install folder moved to a bigger disk and linked back), the
+  web admin's backup Restore buttons were always refused, and so was
+  Delete for older backups that need the restore helper. On such an
+  install, the safety check that stops a database restore while a
+  running service is using a different database also missed the open
+  database, so it did not stop the restore. Both now work on linked
+  installs, on Linux and FreeBSD. Installs not reached through a link
+  were not affected.
+
+## v1.2.7 — BinkP connection-loss notes, steadier tests
+
+- BinkP: when the connection to a hub or node drops before the session
+  ends, the poll history now says "Connection lost before end of
+  session". Messages the other side acknowledged before the drop stay
+  marked as sent, and those it did not acknowledge are sent again on
+  the next poll. Before, a poll could look complete when mail waiting
+  for this system had not been picked up. (PR #66, contributed by
+  komete4)
+- Tests: a set of tests that relied on exact timing could fail on a
+  busy or briefly paused machine, most often in the Docker build
+  check. They now wait for what they are checking, or check the order
+  of events, instead of elapsed time. Each one still catches the
+  problem it was written for. No BBS behaviour changes.
+
+## v1.2.6 — FreeBSD by hand, safer web port, clearer MRC errors
+
+- FreeBSD: a new page, "Installing on FreeBSD by hand", explains what
+  `install-freebsd.sh` does and why, which parts run as root, and what
+  connects out. It then walks through the same install one step at a
+  time, for sysops who would rather not run an installer script as root.
+  It also covers trying ANetBBS without root, upgrading by hand, and
+  removing it.
+- Web server: when nginx is set up in front of the website, new installs
+  now have the website listen only on this machine, so it can be reached
+  only through nginx. Existing installs are not changed. The updater and
+  the Preflight Checklist now warn when the website's port is open to
+  other machines while nginx is in front, including on older setups
+  whose service file sets its own address.
+- MRC: when the MRC bridge can't check a website login, for example
+  because it can't read the BBS settings, it now logs the actual reason,
+  and the browser gets "MRC bridge can't check BBS logins right now".
+  Before, every web MRC visitor was told their login had expired.
+- Updater: it now warns when a BBS service runs as a different account
+  from the one that owns the BBS files. Such a service may not be able
+  to read the BBS settings.
 
 ## v1.2.5 — Windows doors save on hang-up, safer signups and logouts
 
