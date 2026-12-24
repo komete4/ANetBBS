@@ -4645,6 +4645,9 @@ DEFAULT_TRANSLATIONS['es'].update({
     'cabros.home.open_terminal': 'Abrir terminal',
     'cabros.theme.edit_profile': 'Elegir en el perfil',
     'cabros.reply.message': 'Tu respuesta',
+    'cabros.reply.thread': 'Responder al hilo',
+    'cabros.reply.login': 'Inicia sesión para responder',
+    'cabros.reply.read_only': 'Puedes leer este tablón. Tu cuenta no puede responder aquí.',
     'profile.theme.description.cabros': 'Cabecera negra, superficies neutras y rótulos monoespaciados para leer y responder.',
 })
 DEFAULT_TRANSLATIONS.setdefault('en', {}).update({
@@ -4652,6 +4655,9 @@ DEFAULT_TRANSLATIONS.setdefault('en', {}).update({
     'cabros.home.open_terminal': 'Open terminal',
     'cabros.theme.edit_profile': 'Choose in Edit profile',
     'cabros.reply.message': 'Your reply',
+    'cabros.reply.thread': 'Reply to thread',
+    'cabros.reply.login': 'Log in to reply',
+    'cabros.reply.read_only': 'You can read this board. Your account cannot reply here.',
     'profile.theme.description.cabros': 'Black header, neutral surfaces and monospaced labels for reading and replying.',
 })
 

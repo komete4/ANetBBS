@@ -269,6 +269,13 @@ body.cabros-theme.cabros-thread { --cabros-content-width: 960px; }
 .cabros-theme.cabros-thread .cabros-post-title { margin: 0 0 .7rem; }
 .cabros-theme .cabros-post-meta { display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; }
 .cabros-theme .cabros-post-meta small { font-size: inherit; }
+.cabros-theme .cabros-reply-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin-top: .9rem;
+    min-height: 44px;
+}
 .cabros-theme.cabros-thread .card-body { padding: clamp(16px, 2.9vw, 32px); }
 .cabros-theme .cabros-post-tools {
     display: flex;
@@ -296,6 +303,8 @@ body.cabros-theme.cabros-thread { --cabros-content-width: 960px; }
 }
 
 .cabros-theme .cabros-reply-meta { flex-wrap: wrap; gap: .25rem 1rem; }
+.cabros-theme .cabros-reply:target { outline: 2px solid var(--cabros-ink); outline-offset: 2px; }
+.cabros-theme :is(.cabros-reply, #replyForm textarea) { scroll-margin-block: 1rem; }
 .cabros-theme #replyForm .card-header { align-items: baseline; flex-wrap: wrap; gap: .3rem 1rem; }
 .cabros-theme #replyForm .form-label { font-family: var(--cabros-mono); font-size: .84rem; font-weight: 600; }
 .cabros-theme #replyForm :is(.btn, .form-select) { min-height: 44px; }

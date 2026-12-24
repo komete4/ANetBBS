@@ -319,6 +319,26 @@ def new_post(board_id):
                            taglines=get_active_taglines())
 
 
+def _thread_root(post):
+    root = post
+    seen = {root.id}
+    while root.parent_id and root.parent_id not in seen:
+        parent = Post.query.get(root.parent_id)
+        if parent is None:
+            break
+        root = parent
+        seen.add(root.id)
+    return root
+
+
+def _can_reply_on_board(board):
+    write_level = (board.min_write_level if board.min_write_level is not None
+                   else board.min_access_level)
+    return current_user.is_authenticated and (
+        current_user.is_admin or (current_user.access_level or 0) >= write_level
+    )
+
+
 @boards_bp.route('/post/<int:post_id>')
 def view_post(post_id):
     """View a specific post and the full reply tree below it."""
@@ -368,11 +388,17 @@ def view_post(post_id):
             stack.append((c, depth + 1))
 
     form = ReplyForm()
+    root = _thread_root(post)
+    can_reply = _can_reply_on_board(post.board) and (
+        not root.is_locked or _can_moderate_post(root)
+    )
     from ..models import get_active_taglines
     return render_template('boards/view_post.html',
                            post=post,
                            replies=flat,
                            form=form,
+                           thread_locked=root.is_locked,
+                           can_reply=can_reply,
                            taglines=get_active_taglines())
 
 
@@ -417,23 +443,11 @@ def reply_post(post_id):
     # into a sysop-only/VIP-restricted board's thread just by knowing
     # or guessing a post_id, bypassing both gates entirely.
     _check_board_access(parent_post.board)
-    if not current_user.is_admin:
-        board = parent_post.board
-        write_lvl = (board.min_write_level
-                     if board.min_write_level is not None
-                     else board.min_access_level)
-        if (current_user.access_level or 0) < write_lvl:
-            abort(403)
+    if not _can_reply_on_board(parent_post.board):
+        abort(403)
 
     # Walk up to find the thread root so we always redirect there.
-    root = parent_post
-    seen = {root.id}
-    while root.parent_id and root.parent_id not in seen:
-        nxt = Post.query.get(root.parent_id)
-        if not nxt:
-            break
-        seen.add(nxt.id)
-        root = nxt
+    root = _thread_root(parent_post)
 
     # Locked threads: only mods + admins may reply.
     if getattr(root, 'is_locked', False) and not _can_moderate_post(root):
@@ -467,6 +481,7 @@ def reply_post(post_id):
             pass
 
     form = ReplyForm()
+    anchor = None
     if form.validate_on_submit():
         try:
             from ..features import word_filter as _wf
@@ -533,10 +548,12 @@ def reply_post(post_id):
                          details=f'{parent_post.board.name}: {reply.subject[:100]}')
 
         flash(_t('boards.reply_posted', 'Reply posted successfully!'), 'success')
+        if request.form.get('jump_to_reply') == '1':
+            anchor = f'reply-{reply.id}'
     else:
         flash(_t('boards.reply_error', 'Error posting reply. Please check your input.'), 'danger')
 
-    return redirect(url_for('boards.view_post', post_id=root.id))
+    return redirect(url_for('boards.view_post', post_id=root.id, _anchor=anchor))
 
 
 @boards_bp.route('/post/<int:post_id>/delete', methods=['POST'])

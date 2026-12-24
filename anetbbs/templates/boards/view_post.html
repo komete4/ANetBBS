@@ -4,6 +4,7 @@
 {% block cabros_page %}cabros-thread{% endblock %}
 
 {% block content %}
+{% set reply_login_url = url_for('auth.login', next=url_for('boards.view_post', post_id=post.id, _anchor=form.content.id)) %}
 {% macro byline() %}
     <small>
         {{ t('boards.posted_by', 'Posted by') }} <a href="{{ url_for('profile.view_user', username=post.author.username) }}">{{ post.author.username }}</a>
@@ -25,6 +26,15 @@
         {% if cabros_theme %}<div class="cabros-post-meta">{{ byline() }}{% endif %}
         <small>{{ post.created_at|eastern('%Y-%m-%d %H:%M:%S') }}</small>
         {% if cabros_theme %}</div>{% endif %}
+        {% if cabros_theme and can_reply %}
+        <a href="#{{ form.content.id }}" class="btn btn-primary cabros-reply-link" data-reply-thread>
+            <i class="bi bi-reply" aria-hidden="true"></i> {{ t('cabros.reply.thread', 'Reply to thread') }}
+        </a>
+        {% elif cabros_theme and not current_user.is_authenticated and not thread_locked %}
+        <a href="{{ reply_login_url }}" class="btn btn-primary cabros-reply-link">
+            {{ t('cabros.reply.login', 'Log in to reply') }}
+        </a>
+        {% endif %}
     </div>
     <div class="card-body">
         {% if cabros_theme %}<div class="cabros-post-tools">{% endif %}
@@ -34,7 +44,7 @@
         <a href="{{ url_for('boards.view_post_ansi', post_id=post.id) }}" class="btn btn-link btn-sm p-0 mb-2 ms-2">
             <i class="bi bi-tv"></i> {{ t('boards.ansi_view', 'ANSI view') }}
         </a>
-        {% if current_user.is_authenticated %}
+        {% if current_user.is_authenticated and (not cabros_theme or can_reply) %}
         <button type="button" class="btn btn-link btn-sm p-0 mb-2 ms-2"
                 data-quote-author="{{ post.author.username }}"
                 data-quote-target=""
@@ -121,7 +131,7 @@
         </div>
         <div class="card-body">
             {% for reply, depth in replies %}
-                <div class="mb-3 p-3 cabros-reply"
+                <div id="reply-{{ reply.id }}"{% if cabros_theme %} tabindex="-1"{% endif %} class="mb-3 p-3 cabros-reply"
                      style="background-color:var(--theme-card-bg);
                             border:1px solid var(--theme-primary);
                             border-radius:5px;
@@ -142,7 +152,7 @@
                     </div>
                     {% endif %}
                     <div class="d-flex gap-2">
-                    {% if current_user.is_authenticated %}
+                    {% if current_user.is_authenticated and (not cabros_theme or can_reply) %}
                         <button type="button" class="btn btn-link btn-sm p-0"
                                 onclick="document.getElementById('replyTo').value='{{ reply.id }}';
                                          document.getElementById('replyToLabel').textContent={{ t('boards.replying_to', 'Replying to {author}', author=reply.author.username)|tojson|forceescape }};
@@ -200,9 +210,13 @@
 {% endif %}
 
 <!-- Reply Form -->
-{% if post.is_locked and not current_user.is_admin %}
+{% if (not cabros_theme and post.is_locked and not current_user.is_admin) or (cabros_theme and thread_locked and not can_reply) %}
     <div class="card"><div class="card-body text-muted">
         <i class="bi bi-lock"></i> {{ t('boards.thread_locked', 'This thread is locked.') }}
+    </div></div>
+{% elif cabros_theme and current_user.is_authenticated and not can_reply %}
+    <div class="card"><div class="card-body">
+        {{ t('cabros.reply.read_only', 'You can read this board. Your account cannot reply here.') }}
     </div></div>
 {% elif current_user.is_authenticated %}
     <div class="card" id="replyForm">
@@ -214,6 +228,7 @@
             <form method="POST" action="{{ url_for('boards.reply_post', post_id=post.id) }}">
                 {{ form.hidden_tag() }}
                 <input type="hidden" name="reply_to" id="replyTo" value="">
+                {% if cabros_theme %}<input type="hidden" name="jump_to_reply" value="1">{% endif %}
 
                 <div class="mb-3">
                     {% if cabros_theme %}
@@ -237,7 +252,11 @@
                     </select>
                 </div>
 
+                {% if cabros_theme %}
+                {{ form.submit(class="btn btn-primary", value=t('boards.post_reply', 'Post Reply')) }}
+                {% else %}
                 {{ form.submit(class="btn btn-primary") }}
+                {% endif %}
                 <button type="button" class="btn btn-link btn-sm"
                         onclick="document.getElementById('replyTo').value='';
                                  document.getElementById('replyToLabel').textContent={{ t('boards.replying_to_thread', 'Replying to thread')|tojson|forceescape }};">
@@ -249,12 +268,19 @@
 {% else %}
     <div class="card">
         <div class="card-body text-center">
-            <p>{{ t('boards.please_login_prefix', 'Please') }} <a href="{{ url_for('auth.login') }}">{{ t('boards.login', 'login') }}</a> {{ t('boards.login_to_reply', 'to reply to this post.') }}</p>
+            <p>{{ t('boards.please_login_prefix', 'Please') }} <a href="{{ reply_login_url }}">{{ t('boards.login', 'login') }}</a> {{ t('boards.login_to_reply', 'to reply to this post.') }}</p>
         </div>
     </div>
 {% endif %}
 <script>
 (function() {
+    const replyToThread = document.querySelector('[data-reply-thread]');
+    if (replyToThread) {
+        replyToThread.addEventListener('click', () => {
+            document.getElementById('replyTo').value = '';
+            document.getElementById('replyToLabel').textContent = {{ t('boards.replying_to_thread', 'Replying to thread')|tojson }};
+        });
+    }
     document.querySelectorAll('[data-quote-text]').forEach(btn => {
         btn.addEventListener('click', () => {
             const ta = document.querySelector('#replyForm textarea');
