@@ -33,7 +33,10 @@ body.cabros-theme.cabros-thread { --cabros-content-width: 960px; }
 }
 
 .cabros-theme > .navbar .navbar-brand { font-size: 1rem; }
-.cabros-theme > .navbar .nav-link:hover { text-decoration: underline; }
+.cabros-theme > .navbar .nav-link:is(:hover, :focus-visible, .show) {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
 
 .cabros-theme > .navbar :is(.dropdown-menu, #site-language-menu) {
     --bs-dropdown-bg: var(--cabros-surface);
@@ -42,7 +45,13 @@ body.cabros-theme.cabros-thread { --cabros-content-width: 960px; }
     --bs-dropdown-link-hover-color: var(--cabros-ink);
     --bs-dropdown-link-hover-bg: var(--cabros-panel);
     --bs-dropdown-link-active-bg: var(--cabros-ink);
+    --bs-dropdown-link-active-color: var(--cabros-surface);
     background-color: var(--cabros-surface) !important;
+}
+
+/* The shared navigation assigns the resting link color inline. */
+.cabros-theme > .navbar .dropdown-item:is(:active, .active) {
+    color: var(--bs-dropdown-link-active-color) !important;
 }
 
 .cabros-theme > .cabros-site-search.bg-dark {
@@ -95,6 +104,10 @@ body.cabros-theme.cabros-thread { --cabros-content-width: 960px; }
 .cabros-theme :focus-visible { outline: 2px solid #171717 !important; outline-offset: 3px; }
 .cabros-theme > .navbar :is(.navbar-brand, .nav-link, .navbar-toggler):focus-visible {
     outline-color: #fff !important;
+}
+.cabros-theme > .navbar .dropdown-item:focus-visible { outline-offset: -3px; }
+.cabros-theme > .navbar .dropdown-item:is(:active, .active):focus-visible {
+    outline-color: var(--bs-dropdown-link-active-color) !important;
 }
 
 .cabros-theme .bbs-header {
