@@ -1543,7 +1543,8 @@ def settings():
                         'admin.notice.settings_restart',
                         'Settings saved. Some changes require a service restart: ' + systemd_command,
                     )
-                    flash(message.replace(systemd_command, restart_command('anetbbs')), 'warning')
+                    flash(message.replace(systemd_command, restart_command('anetbbs', translate=translate)),
+                          'warning')
                 elif 'WEB_TERMINAL_MODE' not in updates:
                     flash(translate('admin.notice.settings_saved', 'Settings saved.'), 'success')
             except Exception as exc:
@@ -1558,7 +1559,7 @@ def settings():
         try:
             log_lines = _tail_lines(log_file, 100)
         except Exception:
-            log_lines = ['Could not read log file.']
+            log_lines = [translate('admin.settings.log_unreadable', 'Could not read the log file.')]
 
     # Mask database URI
     db_uri = str(db.engine.url)
@@ -1589,9 +1590,10 @@ def settings():
     }
     editable = []
     for key, label, kind, restart_flag in EDITABLE_SETTINGS:
+        label_key = 'terminal.mode.label' if key == 'WEB_TERMINAL_MODE' else f'admin.settings.option.{key.lower()}'
         editable.append({
             'key': key,
-            'label': translate('terminal.mode.label', label) if key == 'WEB_TERMINAL_MODE' else label,
+            'label': translate(label_key, label),
             'kind': kind,
             'requires_restart': restart_flag,
             'value': saved_mode if key == 'WEB_TERMINAL_MODE' else env_values.get(key, current_app.config.get(key, '')),
@@ -1599,22 +1601,23 @@ def settings():
         })
 
     config_info = {
-        'BBS_NAME': current_app.config.get('BBS_NAME'),
-        'BBS_DESCRIPTION': current_app.config.get('BBS_DESCRIPTION'),
-        'DATA_DIR': current_app.config.get('DATA_DIR'),
-        'UPLOADS_DIR': current_app.config.get('UPLOADS_DIR'),
-        'AVATARS_DIR': current_app.config.get('AVATARS_DIR'),
-        'LOG_LEVEL': current_app.config.get('LOG_LEVEL'),
-        'DB_URI': db_uri,
-        'DEBUG': current_app.config.get('DEBUG'),
-        'TESTING': current_app.config.get('TESTING'),
-        'UPLOAD_MAX_SIZE': current_app.config.get('UPLOAD_MAX_SIZE'),
-        'AVATAR_MAX_SIZE': current_app.config.get('AVATAR_MAX_SIZE'),
-        'ENV_FILE': env_path,
+        'BBS_NAME': ('BBS Name', current_app.config.get('BBS_NAME')),
+        'BBS_DESCRIPTION': ('BBS Description', current_app.config.get('BBS_DESCRIPTION')),
+        'DATA_DIR': ('Data directory', current_app.config.get('DATA_DIR')),
+        'UPLOADS_DIR': ('Upload directory', current_app.config.get('UPLOADS_DIR')),
+        'AVATARS_DIR': ('Avatar directory', current_app.config.get('AVATARS_DIR')),
+        'LOG_LEVEL': ('Log level', current_app.config.get('LOG_LEVEL')),
+        'DB_URI': ('Database connection', db_uri),
+        'DEBUG': ('Debug mode', current_app.config.get('DEBUG')),
+        'TESTING': ('Test mode', current_app.config.get('TESTING')),
+        'UPLOAD_MAX_SIZE': ('Maximum upload size (bytes)', current_app.config.get('UPLOAD_MAX_SIZE')),
+        'AVATAR_MAX_SIZE': ('Maximum avatar size (bytes)', current_app.config.get('AVATAR_MAX_SIZE')),
+        'ENV_FILE': ('Settings file', env_path),
     }
 
     return render_template('admin/settings.html',
                            config_info=config_info,
+                           env_path=env_path,
                            log_lines=log_lines,
                            terminal_policy=terminal_policy,
                            editable=editable)

@@ -8,8 +8,8 @@
 </div>
 
 <p class="text-muted">
-  {{ t('admin.settings.editable_settings_persist_to', 'Editable settings persist to') }} <code>{{ config_info.ENV_FILE }}</code>{{ t('admin.settings.changes_marked', '. Changes\n  marked') }} <span class="badge bg-warning text-dark">{{ t('admin.settings.restart', 'restart') }}</span> {{ t('admin.settings.require', 'require') }}
-  <code>{{ restart_cmd('anetbbs') }}</code>
+  {{ t('admin.settings.editable_settings_persist_to', 'Editable settings persist to') }} <code>{{ env_path }}</code>{{ t('admin.settings.changes_marked', '. Changes\n  marked') }} <span class="badge bg-warning text-dark">{{ t('admin.settings.restart', 'restart') }}</span> {{ t('admin.settings.require', 'require') }}
+  <code>{{ restart_cmd('anetbbs', translate=t) }}</code>
   {{ t('admin.settings.affected_services', '(and restarting the other affected services)') }}
   {{ t('admin.settings.to_take_effect', 'to take effect.') }}
 </p>
@@ -21,6 +21,9 @@
       <div class="card-body">
         <form method="post">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p class="small text-muted">{{ t('admin.settings.boolean_values', 'For on/off settings, use true to enable and false to disable.') }}</p>
+          <p class="small text-muted">{{ t('admin.settings.saved_values', 'Blank fields keep their saved values. '
+              'Deployment settings can override the values saved here.') }}</p>
           {% for s in editable %}
           <div class="mb-2">
             <label class="form-label small mb-1" for="{{ s.key }}">
@@ -66,10 +69,17 @@
       <div class="card-body">
         <table class="table table-sm mb-0">
           <tbody>
-            {% for key, value in config_info.items() %}
+            {% for key, (label, value) in config_info.items() %}
             <tr>
-              <th class="small">{{ key }}</th>
-              <td class="small">{{ value }}</td>
+              <th class="small" scope="row">
+                {{ t('admin.settings.read_only.' ~ (key | lower), label) }}
+                <code class="d-block text-muted">{{ key }}</code>
+              </th>
+              <td class="small">
+                {% if value is sameas true %}{{ t('admin.settings.enabled', 'Enabled') }}
+                {% elif value is sameas false %}{{ t('admin.settings.disabled', 'Disabled') }}
+                {% else %}{{ value if value is not none else t('admin.settings.empty', '(empty)') }}{% endif %}
+              </td>
             </tr>
             {% endfor %}
           </tbody>
