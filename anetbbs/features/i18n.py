@@ -4657,6 +4657,8 @@ _ES_REVISED = {
     'terminal.transfer.windows_missing_hint': 'falta sexyz.exe: vuelve a ejecutar el instalador de ANetBBS con la opción de transferencia de archivos, o usa la web o FTP',
     'terminal.transfer.xmodem_name': 'Nombre con el que se guardará el archivo: ',
     'terminal.transfer.xmodem_name_required': 'XMODEM necesita un nombre de archivo.',
+    'tools.section.directory': 'Directorio de la red',
+    'tools.section.personal': 'Mis cosas',
     'web.guide.chat_end': 'para usar el cliente IRC web). Debes iniciar sesión para usar el chat.',
     'web.guide.chat_middle': 'en el menú de navegación (o entra en',
 }
