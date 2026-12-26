@@ -47,6 +47,32 @@ class ListenerFlagTests(unittest.TestCase):
         self.assertEqual(r['ports'][0]['port'], 7979)
         self.assertEqual(r['listener_summary'], 'all_up')
 
+    def test_unavailable_state_does_not_probe_ports_or_report_failures(self):
+        state = {'ActiveState': 'unknown', 'SubState': 'control service unreachable',
+                 'ActiveEnterTimestamp': '', 'MainPID': '0', 'LoadState': 'unknown'}
+        with mock.patch.object(control, '_unit_state', return_value=state), \
+                mock.patch.object(control, '_probe_tcp') as tcp, \
+                mock.patch.object(control, '_probe_udp') as udp:
+            service = control._enrich_unit({'SYSTAT_ENABLED': True}, _unit('anetbbs-web'))
+        tcp.assert_not_called()
+        udp.assert_not_called()
+        self.assertEqual([port['up'] for port in service['ports']], [None, None])
+        self.assertEqual(service['listener_summary'], 'na')
+        self.assertEqual(control._summarize_services([service]), {
+            'running': 0, 'total': 1, 'known': 0,
+            'listener_problems': 0, 'listener_known': 0,
+        })
+
+    def test_summary_separates_measured_failures_from_unknown_services(self):
+        up = self._enrich({}, 'anetbbs-web', {5000})
+        problem = self._enrich({}, 'anetbbs-finger', set())
+        unknown = {'active': 'unknown', 'is_running': False, 'listener_summary': 'na',
+                   'ports': [{'up': None}]}
+        self.assertEqual(control._summarize_services([up, problem, unknown]), {
+            'running': 2, 'total': 3, 'known': 2,
+            'listener_problems': 1, 'listener_known': 2,
+        })
+
 
 if __name__ == '__main__':
     unittest.main()

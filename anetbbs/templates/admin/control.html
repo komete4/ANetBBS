@@ -4,113 +4,110 @@
 {% block extra_css %}
 <style>
   .scc-banner {
-    background: linear-gradient(135deg, #0d3460 0%, #1a5089 100%);
-    color: #fff; border-radius: 0.75rem; padding: 1.25rem 1.5rem;
-    margin-bottom: 1.25rem; box-shadow: 0 2px 12px rgba(0,0,0,.25);
+    background: var(--theme-card-bg); color: var(--theme-text);
+    border: 1px solid var(--theme-border); border-radius: .65rem;
+    padding: clamp(1rem, 3vw, 1.5rem); margin-bottom: 1rem;
   }
-  .scc-banner h1 { margin: 0; font-weight: 600; letter-spacing: .01em; }
+  .scc-banner h1 {
+    color: inherit; margin: 0; font-weight: 700;
+    font-size: clamp(1.35rem, 3vw, 1.9rem);
+  }
   .scc-banner .scc-counts {
-    display: flex; gap: 1.5rem; margin-top: .75rem; flex-wrap: wrap;
+    display: grid; width: 100%; gap: .6rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   }
   .scc-banner .scc-count {
-    background: rgba(255,255,255,.08); border-radius: .5rem;
-    padding: .5rem .9rem; min-width: 110px;
+    background: var(--theme-bg); border: 1px solid var(--theme-border);
+    border-radius: .45rem; padding: .65rem .8rem; min-width: 0;
   }
   .scc-banner .scc-count strong {
-    font-size: 1.4rem; display: block; line-height: 1.1;
+    font-size: 1.25rem; display: block; line-height: 1.2;
+    font-variant-numeric: tabular-nums;
   }
   .scc-banner .scc-count span {
-    font-size: .78rem; text-transform: uppercase; opacity: .8;
-    letter-spacing: .04em;
+    color: var(--theme-text-muted); font-size: .8rem;
   }
 
-  .scc-grid {
+  .scc-grid, .scc-dashboard {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: 1rem; margin-bottom: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1rem; margin-bottom: 1rem;
   }
   .scc-card {
-    background: #1c2330; color: #e6e9ef;
-    border: 1px solid #2a3344; border-radius: .75rem;
-    padding: 1rem 1.1rem; display: flex; flex-direction: column;
-    transition: border-color .15s ease, transform .15s ease;
+    background: var(--theme-card-bg); color: var(--theme-text);
+    border: 1px solid var(--theme-border); border-radius: .6rem;
+    min-width: 0; padding: 1rem 1.1rem; display: flex; flex-direction: column;
   }
-  .scc-card:hover { border-color: #3a4763; transform: translateY(-1px); }
+  .scc-card-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .45rem; }
   .scc-card h5 {
     margin: 0; font-size: 1.05rem; display: flex; align-items: center;
-    gap: .55rem; font-weight: 600;
+    gap: .55rem; font-weight: 650; color: inherit;
   }
   .scc-card .scc-unit {
-    font-family: 'SFMono-Regular', Consolas, monospace; font-size: .76rem;
-    color: #8e98ad; margin-top: .15rem;
+    font-family: 'SFMono-Regular', Consolas, monospace; font-size: .8rem;
+    color: var(--theme-text-muted); margin-top: .2rem; overflow-wrap: anywhere;
   }
   .scc-card p.scc-desc {
-    color: #b7becd; font-size: .82rem; margin: .55rem 0 .6rem;
-    line-height: 1.35;
+    color: var(--theme-text-muted); font-size: .88rem; margin: .6rem 0;
+    line-height: 1.45;
   }
   .scc-pill {
     display: inline-flex; align-items: center; gap: .35rem;
-    font-size: .72rem; font-weight: 600; padding: .15rem .55rem;
-    border-radius: 999px; text-transform: uppercase; letter-spacing: .03em;
+    font-size: .76rem; font-weight: 600; padding: .15rem .55rem; border-radius: 999px;
   }
-  .scc-pill.up      { background: rgba(45,170,90,.22);  color: #5ad889; }
-  .scc-pill.partial { background: rgba(245,170,55,.22); color: #f5b651; }
-  .scc-pill.down    { background: rgba(220,75,75,.22);  color: #ff7a7a; }
-  .scc-pill.na      { background: rgba(160,170,200,.18); color: #b8c0d0; }
+  .scc-pill.up      { background: #e7f6ec; color: #14532d; }
+  .scc-pill.partial { background: #fff3da; color: #724a0d; }
+  .scc-pill.down    { background: #fdecec; color: #842626; }
+  .scc-pill.na      { background: var(--theme-bg); color: var(--theme-text-muted); border: 1px solid var(--theme-border); }
   .scc-pill .scc-dot {
-    width: .55rem; height: .55rem; border-radius: 50%;
-    background: currentColor; box-shadow: 0 0 6px currentColor;
+    width: .45rem; height: .45rem; flex: 0 0 .45rem; border-radius: 50%;
+    background: currentColor;
   }
   .scc-meta {
-    color: #8e98ad; font-size: .74rem; margin-top: .25rem;
+    color: var(--theme-text-muted); font-size: .8rem; margin-top: .25rem;
   }
   .scc-listener-status {
-    font-size: .76rem; font-weight: 600; margin: .55rem 0 .25rem;
-    display: flex; align-items: center; gap: .4rem;
+    color: var(--theme-text); font-size: .8rem; font-weight: 600;
+    margin: .55rem 0 .25rem; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
   }
-  .scc-listener-status.ok      { color: #5ad889; }
-  .scc-listener-status.partial { color: #f5b651; }
-  .scc-listener-status.down    { color: #ff7a7a; }
+  .scc-listener-status.na { color: var(--theme-text-muted); }
   .scc-listener-status .scc-down-list {
-    font-weight: 500; color: inherit; opacity: .85; font-size: .72rem;
+    font-weight: 400; color: var(--theme-text-muted); font-size: .76rem;
   }
   .scc-ports {
     margin: .25rem 0 .85rem; display: flex; flex-wrap: wrap; gap: .35rem;
   }
   .scc-port {
-    background: #2a3344; color: #cdd3e0; border-radius: .35rem;
+    background: var(--theme-bg); color: var(--theme-text); border: 1px solid var(--theme-border); border-radius: .35rem;
     padding: .2rem .5rem; font-size: .73rem; display: inline-flex;
     align-items: center; gap: .35rem;
     font-family: 'SFMono-Regular', Consolas, monospace;
   }
   .scc-port .scc-dot {
     width: .5rem; height: .5rem; border-radius: 50%;
-    background: #6b7388;
+    background: currentColor;
   }
-  .scc-port.up      .scc-dot { background: #5ad889; box-shadow: 0 0 4px #5ad889; }
-  .scc-port.down    .scc-dot { background: #ff7a7a; box-shadow: 0 0 4px #ff7a7a; }
-  .scc-port.unknown .scc-dot { background: #b8c0d0; }
-  .scc-port.unknown { opacity: .8; }
+  .scc-port.up .scc-dot { background: #398557; }
+  .scc-port.down .scc-dot { background: #b94949; }
+  .scc-port.unknown { color: var(--theme-text-muted); }
   .scc-actions {
     margin-top: auto; display: flex; flex-wrap: wrap; gap: .35rem;
-    padding-top: .6rem; border-top: 1px solid #2a3344;
+    padding-top: .6rem; border-top: 1px solid var(--theme-border);
   }
   .scc-actions .btn { font-size: .75rem; padding: .28rem .6rem; }
 
   .scc-dashboard {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-    gap: 1rem; margin-bottom: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
   }
   .scc-chart-card {
-    background: #1c2330; color: #e6e9ef;
-    border: 1px solid #2a3344; border-radius: .75rem;
-    padding: .85rem 1rem;
+    background: var(--theme-card-bg); color: var(--theme-text);
+    border: 1px solid var(--theme-border); border-radius: .6rem;
+    min-width: 0; padding: .85rem 1rem;
   }
   .scc-chart-card h6 {
     margin: 0 0 .5rem; font-size: .82rem; font-weight: 600;
-    text-transform: uppercase; letter-spacing: .05em; color: #b7becd;
-    display: flex; justify-content: space-between; align-items: center;
+    color: inherit; display: flex; flex-wrap: wrap; gap: .25rem;
+    justify-content: space-between; align-items: center;
   }
   .scc-chart-card .scc-chart-host { position: relative; height: 160px; }
   .scc-card .scc-sparkline {
@@ -119,42 +116,36 @@
   }
   .scc-card .scc-sparkline canvas { display: block; }
   .scc-card .scc-metric-row {
-    display: flex; gap: .65rem; font-size: .74rem; color: #b7becd;
+    display: flex; gap: .65rem; font-size: .8rem; color: var(--theme-text-muted);
     margin-bottom: .35rem;
   }
-  .scc-card .scc-metric-row strong { color: #fff; font-weight: 600; }
+  .scc-card .scc-metric-row strong { color: var(--theme-text); font-weight: 600; }
   .scc-conn-chips {
-    display: flex; gap: .55rem; flex-wrap: wrap;
-    margin-top: .6rem;
+    display: flex; gap: .45rem; flex-wrap: wrap;
   }
   .scc-conn-chip {
-    background: rgba(255,255,255,.08); border-radius: .4rem;
-    padding: .3rem .65rem; font-size: .74rem; color: #fff;
+    background: var(--theme-bg); border: 1px solid var(--theme-border); border-radius: .4rem;
+    padding: .25rem .55rem; font-size: .77rem; color: var(--theme-text);
     display: inline-flex; align-items: center; gap: .35rem;
   }
   .scc-conn-chip strong { font-size: .95rem; }
   .scc-conn-chip .scc-conn-label {
-    text-transform: uppercase; letter-spacing: .04em;
-    font-size: .68rem; opacity: .85;
+    color: var(--theme-text-muted); font-size: .75rem;
   }
   .scc-na-banner {
-    background: rgba(245,170,55,.12);
-    color: #f5b651;
-    border: 1px solid rgba(245,170,55,.35);
-    border-radius: .5rem;
-    padding: .55rem .85rem;
-    font-size: .82rem;
-    margin-bottom: 1rem;
+    color: var(--theme-text-muted); font-size: .87rem; margin: 0 0 1rem;
   }
+  .scc-banner .scc-na-banner { margin: 0; }
+  .scc-dashboard[hidden], .scc-na-banner[hidden], .scc-card [hidden] { display: none !important; }
   .scc-journal-modal pre {
     background: #000; color: #d8ffcf; padding: 1rem;
     font-size: .76rem; line-height: 1.4;
     white-space: pre-wrap; max-height: 65vh; overflow: auto;
     border-radius: .35rem; margin: 0;
   }
-  .scc-journal-modal .modal-content { background: #1c2330; color: #e6e9ef; }
-  .scc-journal-modal .modal-header { border-bottom-color: #2a3344; }
-  .scc-journal-modal .modal-footer { border-top-color: #2a3344; }
+  .scc-journal-modal .modal-content { background: var(--theme-card-bg); color: var(--theme-text); }
+  .scc-journal-modal .modal-header { border-bottom-color: var(--theme-border); }
+  .scc-journal-modal .modal-footer { border-top-color: var(--theme-border); }
 </style>
 {% endblock %}
 
@@ -169,23 +160,21 @@
     'exited': t('gks.admin.aux.control.state.exited', 'exited'),
     'dead': t('gks.admin.aux.control.state.dead', 'dead'),
     'unknown': t('gks.admin.control.unknown', 'unknown'),
+    'control service unreachable': t('gks.admin.control.control_unreachable', 'Service control unavailable'),
 } %}
 <!-- ====== Aggregate banner ====== -->
 <div class="scc-banner">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
         <div>
             <h1><i class="bi bi-sliders"></i> {{ t('ui.heading.service_control_center', 'Service Control Center') }}</h1>
-            <div class="small" style="opacity:.85;">
-                {{ t('admin.daily.service_intro', "Live state of every ANetBBS service and listener — restart, tail logs, kick nodes, watch who's online.") }}
-            </div>
         </div>
         <div class="scc-counts">
             <div class="scc-count">
-                <strong id="scc-summary-running">{{ summary.running }}/{{ summary.total }}</strong>
+                <strong id="scc-summary-running">{{ (summary.running ~ '/' ~ summary.known) if summary.known else '—' }}</strong>
                 <span>{{ t('admin.daily.services_up', 'Services up') }}</span>
             </div>
             <div class="scc-count">
-                <strong id="scc-summary-listeners">{{ summary.listener_problems }}</strong>
+                <strong id="scc-summary-listeners">{{ summary.listener_problems if summary.listener_known else '—' }}</strong>
                 <span>{{ t('admin.daily.listener_problems', 'Listener problems') }}</span>
             </div>
             <div class="scc-count">
@@ -194,21 +183,29 @@
             </div>
             <div class="scc-count">
                 <strong id="scc-updated">{{ t('admin.daily.updated_now', 'just now') }}</strong>
-                <span>{{ t('admin.ui.auto_refresh_2s', 'Auto-refresh: 2s') }}</span>
+                <span>{{ t('gks.admin.control.last_update', 'Last check') }}</span>
             </div>
         </div>
 
+        <p id="scc-status-unavailable" class="scc-na-banner"{% if summary.known %} hidden{% endif %}>
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            {{ t('gks.admin.control.service_state_unavailable', 'Service status unavailable') }}
+        </p>
+        <p id="scc-status-partial" class="scc-na-banner"{% if not (0 < summary.known < summary.total) %} hidden{% endif %}>
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            {{ t('gks.admin.control.service_state_partial', 'Some services have not reported their status.') }}
+        </p>
         <div class="scc-conn-chips" id="scc-conn-chips">
-            <span class="scc-conn-chip"><span class="scc-conn-label">Web</span><strong data-conn="web">0</strong></span>
-            <span class="scc-conn-chip"><span class="scc-conn-label">Telnet</span><strong data-conn="telnet">0</strong></span>
-            <span class="scc-conn-chip"><span class="scc-conn-label">SSH</span><strong data-conn="ssh">0</strong></span>
-            <span class="scc-conn-chip"><span class="scc-conn-label">rlogin</span><strong data-conn="rlogin">0</strong></span>
+            <span class="scc-conn-chip"><span class="scc-conn-label">Web</span><strong data-conn="web">—</strong></span>
+            <span class="scc-conn-chip"><span class="scc-conn-label">Telnet</span><strong data-conn="telnet">—</strong></span>
+            <span class="scc-conn-chip"><span class="scc-conn-label">SSH</span><strong data-conn="ssh">—</strong></span>
+            <span class="scc-conn-chip"><span class="scc-conn-label">rlogin</span><strong data-conn="rlogin">—</strong></span>
         </div>
     </div>
 </div>
 
 <!-- ====== Aggregate live charts ====== -->
-<div class="scc-dashboard">
+<div class="scc-dashboard" id="scc-dashboard" hidden>
     <div class="scc-chart-card">
         <h6><span><i class="bi bi-cpu"></i> {{ t('admin.ui.cpu_per_service', 'CPU % per service') }}</span>
             <span id="scc-cpu-total" class="text-muted small">—</span></h6>
@@ -221,75 +218,58 @@
     </div>
 </div>
 
-<div id="scc-no-psutil" class="scc-na-banner" style="display:none;">
-    <i class="bi bi-info-circle"></i>
-    <strong>{{ t('admin.daily.graphs_unavailable', 'Live graphs unavailable') }}</strong> — <code>psutil</code>
-    {% if runtime == 'windows' %}
-    {{ t('admin.control.psutil_missing', "isn't installed.") }}
-    {{ t('admin.control.psutil_windows', 'Run ANetBBS Setup again to repair the install.') }}
-    {% elif runtime == 'rcd' %}
-    {{ t('admin.control.psutil_missing', "isn't installed.") }}
-    {{ t('admin.control.psutil_freebsd_upgrade', 'Run') }} <code>sh update-freebsd.sh</code>
-    {{ t('admin.control.psutil_freebsd_manual', 'as root from the release folder, or install it by hand with') }}
-    <code>venv/bin/pip install psutil&gt;=5.9.0</code>
-    {{ t('admin.control.psutil_freebsd_restart', 'then run') }} <code>service anetbbs_web restart</code>
-    {{ t('admin.control.psutil_freebsd_root', 'as root.') }}
-    {% else %}
-    {{ t('gks.admin.aux.copy.isn_t_installed_in_the_gunicorn_venv_run_3af47b8', "isn't installed in the gunicorn venv. Run") }} <code>sudo bash update.sh</code>
-    {{ t('gks.admin.aux.copy.on_this_host_the_v1_0a2_26_tarball_adds_it_to_requireme_71d2c45', 'on this host (the v1.0a2.26+ tarball adds it to requirements.txt) or install manually:') }}
-    <code>venv/bin/pip install psutil&gt;=5.9.0 && systemctl restart anetbbs-web</code>.
-    {% endif %}
-</div>
+<p id="scc-no-samples" class="scc-na-banner" hidden>{{ t('gks.admin.control.no_samples', 'No CPU or memory data available.') }}</p>
 
 <!-- ====== Services grid ====== -->
 <div class="scc-grid" id="scc-grid">
 {% for s in services %}
     <div class="scc-card" data-unit="{{ s.unit }}">
-        <div class="d-flex justify-content-between align-items-start">
+        <div class="scc-card-header">
             <div>
                 <h5><i class="bi {{ s.icon }}"></i> {{ t('gks.admin.aux.control.unit.' ~ s.unit ~ '.label', s.label) }}</h5>
                 <div class="scc-unit">{{ s.unit_display }}</div>
             </div>
-            <span class="scc-pill {{ 'up' if s.is_running else ('down' if s.active in ['failed','inactive'] else 'partial') }}"
+            <span class="scc-pill {{ 'up' if s.is_running else ('na' if s.active == 'unknown' else ('down' if s.active in ['failed','inactive'] else 'partial')) }}"
                   data-role="state-pill">
                 <span class="scc-dot"></span>
-                <span data-role="state-text" title="{{ s.active }}{% if s.sub %}/{{ s.sub }}{% endif %}">{{ state_labels.get(s.active, s.active) }}{% if s.sub %}/{{ state_labels.get(s.sub, s.sub) }}{% endif %}</span>
+                <span data-role="state-text" title="{{ s.active }}{% if s.sub %}/{{ s.sub }}{% endif %}">{% if s.active == 'unknown' %}{{ state_labels.get(s.sub, state_labels.unknown) }}{% else %}{{ state_labels.get(s.active, s.active) }}{% if s.sub and s.sub != s.active %}/{{ state_labels.get(s.sub, s.sub) }}{% endif %}{% endif %}</span>
             </span>
         </div>
         <p class="scc-desc">{{ t('gks.admin.aux.control.unit.' ~ s.unit ~ '.description', s.desc) }}</p>
-        <div class="scc-meta">
+        <div class="scc-meta" data-role="process"{% if s.active == 'unknown' %} hidden{% endif %}>
             PID <code data-role="pid">{{ s.pid if s.pid != '0' else '—' }}</code>
-            {% if s.since %}
-            · {{ t('gks.admin.control.since', 'since') }} <span data-role="since">{{ s.since[:19] }}</span>
-            {% endif %}
+            <span data-role="since-label"{% if not s.since %} hidden{% endif %}>· {{ t('gks.admin.control.since', 'since') }} <span data-role="since">{{ (s.since or '')[:19] }}</span></span>
         </div>
 
-        <div class="scc-metric-row" data-role="metric-row">
+        <div class="scc-metric-row" data-role="metric-row" hidden>
             <span>CPU <strong data-role="cpu-latest">—</strong></span>
             <span>RAM <strong data-role="mem-latest">—</strong></span>
             <span>{{ t('admin.daily.threads', 'Threads') }} <strong data-role="thr-latest">—</strong></span>
         </div>
-        <div class="scc-sparkline">
+        <div class="scc-sparkline" data-role="sparkline" hidden>
             <canvas data-role="spark" data-unit="{{ s.unit }}"></canvas>
         </div>
 
         {% if s.ports %}
         {% set _down = s.ports | selectattr('up', 'equalto', False) | list %}
         {% set _up   = s.ports | selectattr('up', 'equalto', True)  | list %}
-        <div class="scc-listener-status {{ 'ok' if not _down else ('partial' if _up else 'down') }}"
-             data-role="listener-status">
-            {% if not _down %}
+        {% set observed = _up|length + _down|length %}
+        <div class="scc-listener-status {{ 'ok' if _up|length == s.ports|length else ('na' if not _down else ('partial' if _up else 'down')) }}" data-role="listener-status">
+            {% if not observed %}
+                <i class="bi bi-info-circle"></i>
+                <span>{{ t('gks.admin.control.listener_unavailable', 'Listener status unavailable') }}</span>
+            {% elif _up|length == s.ports|length %}
                 <i class="bi bi-check-circle-fill"></i>
-                <span data-role="listener-summary-text">{{ t('gks.admin.copy.all_listeners_up_cc1fbdf', "All listeners up (") }}{{ _up|length }}/{{ s.ports|length }})</span>
+                <span>{{ t('gks.admin.copy.all_listeners_up_cc1fbdf', "All listeners up (") }}{{ _up|length }}/{{ observed }})</span>
             {% else %}
-                <i class="bi bi-exclamation-triangle-fill"></i>
-                <span data-role="listener-summary-text">
-                    {{ _up|length }}/{{ s.ports|length }} {{ t('gks.admin.copy.listening_8560878', "listening") }}
-                </span>
+                <i class="bi {{ 'bi-exclamation-triangle-fill' if _down else 'bi-info-circle' }}"></i>
+                <span>{{ _up|length }}/{{ observed }} {{ t('gks.admin.copy.listening_8560878', "listening") }}</span>
+                {% if _down %}
                 <span class="scc-down-list">
                     {{ t('gks.admin.copy.down_7976100', "— down:") }}
                     {% for p in _down %}{{ p.name }}:{{ p.port }}{% if not loop.last %}, {% endif %}{% endfor %}
                 </span>
+                {% endif %}
             {% endif %}
         </div>
         <div class="scc-ports" data-role="ports">
@@ -302,7 +282,7 @@
         </div>
         {% endif %}
 
-        <div class="scc-actions">
+        <div class="scc-actions" data-role="service-actions"{% if s.active == 'unknown' %} hidden{% endif %}>
             <form method="post" action="{{ url_for('control.service_action', unit=s.unit, action='restart') }}" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-primary" title="{{ t('admin.daily.restart', 'Restart') }}"
@@ -310,22 +290,19 @@
                     <i class="bi bi-arrow-clockwise"></i> {{ t('admin.daily.restart', 'Restart') }}
                 </button>
             </form>
-            {% if s.is_running %}
-            <form method="post" action="{{ url_for('control.service_action', unit=s.unit, action='stop') }}" class="d-inline">
+            <form method="post" action="{{ url_for('control.service_action', unit=s.unit, action='stop') }}" class="d-inline" data-role="stop-action"{% if not s.is_running %} hidden{% endif %}>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-outline-warning" title="{{ t('admin.daily.stop', 'Stop') }}"
                         data-confirm-message="{{ t('gks.admin.confirm.stop_value_it_will_not_auto_restart_until_you_cl_04a5e5a', "Stop {value}? It will not auto-restart until you click Start.", value=s.unit) }}" onclick="return confirm(this.dataset.confirmMessage);">
                     <i class="bi bi-stop-fill"></i> {{ t('admin.daily.stop', 'Stop') }}
                 </button>
             </form>
-            {% else %}
-            <form method="post" action="{{ url_for('control.service_action', unit=s.unit, action='start') }}" class="d-inline">
+            <form method="post" action="{{ url_for('control.service_action', unit=s.unit, action='start') }}" class="d-inline" data-role="start-action"{% if s.is_running %} hidden{% endif %}>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-success" title="{{ t('ui.start', 'Start') }}">
                     <i class="bi bi-play-fill"></i> {{ t('ui.start', 'Start') }}
                 </button>
             </form>
-            {% endif %}
             <button type="button" class="btn btn-outline-secondary"
                     onclick="openJournal('{{ s.unit }}')">
                 <i class="bi bi-journal-text"></i> {{ t('admin.daily.logs', 'Logs') }}
@@ -349,7 +326,7 @@
     update script refresh that file — if a button reports "permission
     denied," re-run <code>sh update-freebsd.sh</code> as root.
 </div>
-{% elif runtime != 'windows' %}
+{% elif runtime == 'systemd' %}
 <div class="alert alert-info small">
     <i class="bi bi-info-circle"></i>
     <strong>{{ t('gks.admin.aux.copy.note_1150f05', "Note:") }}</strong> {{ t('gks.admin.aux.copy.start_stop_restart_calls_f1d06fb', "Start / Stop / Restart calls") }}
@@ -375,15 +352,17 @@
                         <option value="2000">2 000</option>
                         <option value="5000">5 000</option>
                     </select>
-                    <button class="btn btn-sm btn-outline-light" onclick="reloadJournal()">
+                    <button class="btn btn-sm btn-outline-secondary" onclick="reloadJournal()">
                         <i class="bi bi-arrow-clockwise"></i> {{ t('ui.refresh', 'Refresh') }}
                     </button>
-                    <a class="btn btn-sm btn-outline-light" id="scc-journal-dl"
+                    <a class="btn btn-sm btn-outline-secondary" id="scc-journal-dl"
                        href="#" title="{{ t('admin.ui.download_txt', 'Download .txt') }}">
                         <i class="bi bi-download"></i>
                     </a>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ t('ui.close', 'Close') }}"></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal" aria-label="{{ t('ui.close', 'Close') }}">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
             </div>
             <div class="modal-body">
                 <pre id="scc-journal-body">{{ t('gks.admin.copy.loading_ba3bbbe', 'Loading…') }}</pre>
@@ -398,7 +377,7 @@
         <i class="bi bi-binoculars"></i> {{ t('admin.daily.nodespy', 'NodeSpy — terminal sessions') }}
         <small class="text-muted">{{ t('admin.daily.nodespy_hint', '(eye = view screen, door = kick)') }}</small>
     </div>
-    <table class="table table-sm mb-0">
+    <div class="table-responsive"><table class="table table-sm mb-0">
         <thead><tr>
             <th>{{ t('admin.daily.slot', 'Slot') }}</th><th>{{ t('ui.user', 'User') }}</th><th>{{ t('admin.daily.proto', 'Proto') }}</th><th>{{ t('ui.page', 'Page') }}</th>
             <th>{{ t('admin.daily.last_action', 'Last action') }}</th><th>{{ t('admin.daily.idle', 'Idle') }}</th><th></th>
@@ -406,7 +385,7 @@
         <tbody id="nodespy-body">
             <tr><td colspan="7" class="text-muted">{{ t('gks.admin.copy.loading_ba3bbbe', "Loading…") }}</td></tr>
         </tbody>
-    </table>
+    </table></div>
 </div>
 
 <!-- ====== Web + terminal users ====== -->
@@ -415,14 +394,14 @@
         <span><i class="bi bi-people"></i> {{ t('admin.daily.online_recent', 'Online (web + terminal, last 5 min)') }}</span>
         <small id="who-count" class="text-muted"></small>
     </div>
-    <table class="table table-sm mb-0">
+    <div class="table-responsive"><table class="table table-sm mb-0">
         <thead><tr>
             <th>{{ t('ui.user', 'User') }}</th><th>{{ t('ui.page', 'Page') }}</th><th>IP</th><th>UA</th><th>{{ t('admin.daily.last_seen', 'Last seen') }}</th><th></th>
         </tr></thead>
         <tbody id="who-body">
             <tr><td colspan="6" class="text-muted">{{ t('gks.admin.copy.loading_ba3bbbe', "Loading…") }}</td></tr>
         </tbody>
-    </table>
+    </table></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -436,7 +415,13 @@ const SCC_JOURNAL_DL = '{{ url_for("control.service_journal_download", unit="UNI
 const SCC_STATE_LABELS = {{ state_labels | tojson }};
 
 // Color per known unit — kept in sync between sparkline + aggregate charts.
-const SCC_UNIT_COLORS = {
+const SCC_UNIT_COLORS = {{ cabros_theme | default(false) | tojson }} ? {
+    'anetbbs-web':         '#2164b1',
+    'anetbbs':             '#267548',
+    'anetbbs-mrc-bridge':  '#90651f',
+    'anetbbs-finger':      '#7544ae',
+    'anetbbs-binkp':       '#b44c14',
+} : {
     'anetbbs-web':         '#4ea3ff',
     'anetbbs':             '#5ad889',
     'anetbbs-mrc-bridge':  '#f5b651',
@@ -451,6 +436,7 @@ const sccUnitName = u => (SCC_UNIT_NAMES[u] || u).replace(/\.service$/, '');
 
 function pillClass(s) {
     if (s.is_running) return 'up';
+    if (s.active === 'unknown') return 'na';
     if (['failed','inactive'].includes(s.active)) return 'down';
     return 'partial';
 }
@@ -470,20 +456,16 @@ async function refreshServices() {
         const upd = document.getElementById('scc-updated');
         if (upd) upd.textContent = now.toLocaleTimeString();
 
-        // Roll up summary counts off the same payload
-        let running = 0, problems = 0;
-        for (const s of (data.services || [])) {
-            if (s.is_running) running++;
-            if (['all_down','partial'].includes(s.listener_summary)) problems++;
-        }
-        const runEl = document.getElementById('scc-summary-running');
-        const lstEl = document.getElementById('scc-summary-listeners');
-        if (runEl) runEl.textContent = running + '/' + (data.services || []).length;
-        if (lstEl) lstEl.textContent = problems;
+        const summary = data.summary;
+        document.getElementById('scc-summary-running').textContent = summary.known ? `${summary.running}/${summary.known}` : '—';
+        document.getElementById('scc-summary-listeners').textContent = summary.listener_known ? summary.listener_problems : '—';
+        document.getElementById('scc-status-unavailable').hidden = summary.known > 0;
+        document.getElementById('scc-status-partial').hidden = summary.known === 0 || summary.known === summary.total;
 
         for (const s of (data.services || [])) {
             const card = document.querySelector(`.scc-card[data-unit="${s.unit}"]`);
             if (!card) continue;
+            const unknown = s.active === 'unknown';
 
             // State pill
             const pill = card.querySelector('[data-role="state-pill"]');
@@ -495,7 +477,8 @@ async function refreshServices() {
             if (txt) {
                 const active = s.active || 'unknown';
                 const label = state => Object.prototype.hasOwnProperty.call(SCC_STATE_LABELS, state) ? SCC_STATE_LABELS[state] : state;
-                txt.textContent = s.sub ? `${label(active)}/${label(s.sub)}` : label(active);
+                txt.textContent = unknown ? (SCC_STATE_LABELS[s.sub] || label(active))
+                    : (s.sub && s.sub !== active ? `${label(active)}/${label(s.sub)}` : label(active));
                 txt.title = s.sub ? `${active}/${s.sub}` : active;
             }
 
@@ -504,6 +487,11 @@ async function refreshServices() {
             if (pid) pid.textContent = (s.pid && s.pid !== '0') ? s.pid : '—';
             const since = card.querySelector('[data-role="since"]');
             if (since) since.textContent = fmtSince(s.since);
+            card.querySelector('[data-role="since-label"]').hidden = !s.since;
+            card.querySelector('[data-role="process"]').hidden = unknown;
+            card.querySelector('[data-role="service-actions"]').hidden = unknown;
+            card.querySelector('[data-role="stop-action"]').hidden = !s.is_running;
+            card.querySelector('[data-role="start-action"]').hidden = s.is_running;
 
             // Ports
             const portsEl = card.querySelector('[data-role="ports"]');
@@ -513,8 +501,8 @@ async function refreshServices() {
                     const desc = (p.up === true) ? {{ t('gks.admin.copy.listening_8560878', 'listening') | tojson }}
                                : (p.up === false ? {{ t('gks.admin.control.not_listening', 'not listening') | tojson }}
                                                 : {{ t('gks.admin.control.unknown', 'unknown') | tojson }});
-                    return `<span class="scc-port ${cls}" title="${p.proto} :${p.port} — ${escapeHtml(desc)}">
-                              <span class="scc-dot"></span>${p.name}:${p.port}/${p.proto}
+                    return `<span class="scc-port ${cls}" title="${escapeHtml(`${p.proto} :${p.port} - ${desc}`)}">
+                              <span class="scc-dot"></span>${escapeHtml(`${p.name}:${p.port}/${p.proto}`)}
                             </span>`;
                 }).join('');
             }
@@ -524,17 +512,22 @@ async function refreshServices() {
             if (statusEl && s.ports) {
                 const down = s.ports.filter(p => p.up === false);
                 const up   = s.ports.filter(p => p.up === true);
-                statusEl.classList.remove('ok','partial','down');
-                if (down.length === 0) {
+                const observed = down.length + up.length;
+                statusEl.classList.remove('ok','partial','down','na');
+                if (!observed) {
+                    statusEl.classList.add('na');
+                    statusEl.innerHTML = `<i class="bi bi-info-circle"></i>
+                        <span>${escapeHtml({{ t('gks.admin.control.listener_unavailable', 'Listener status unavailable') | tojson }})}</span>`;
+                } else if (up.length === s.ports.length) {
                     statusEl.classList.add('ok');
                     statusEl.innerHTML = `<i class="bi bi-check-circle-fill"></i>
-                        <span>${escapeHtml({{ t('gks.admin.copy.all_listeners_up_cc1fbdf', 'All listeners up (') | tojson }})}${up.length}/${s.ports.length})</span>`;
+                        <span>${escapeHtml({{ t('gks.admin.copy.all_listeners_up_cc1fbdf', 'All listeners up (') | tojson }})}${up.length}/${observed})</span>`;
                 } else {
-                    statusEl.classList.add(up.length ? 'partial' : 'down');
-                    const downList = down.map(p => `${p.name}:${p.port}`).join(', ');
-                    statusEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i>
-                        <span>${up.length}/${s.ports.length} ${escapeHtml({{ t('gks.admin.copy.listening_8560878', 'listening') | tojson }})}</span>
-                        <span class="scc-down-list">${escapeHtml({{ t('gks.admin.copy.down_7976100', '— down:') | tojson }})} ${downList}</span>`;
+                    statusEl.classList.add(down.length ? (up.length ? 'partial' : 'down') : 'na');
+                    const downList = down.map(p => escapeHtml(`${p.name}:${p.port}`)).join(', ');
+                    const detail = downList ? `<span class="scc-down-list">${escapeHtml({{ t('gks.admin.copy.down_7976100', '- down:') | tojson }})} ${downList}</span>` : '';
+                    statusEl.innerHTML = `<i class="bi ${down.length ? 'bi-exclamation-triangle-fill' : 'bi-info-circle'}"></i>
+                        <span>${up.length}/${observed} ${escapeHtml({{ t('gks.admin.copy.listening_8560878', 'listening') | tojson }})}</span>${detail}`;
                 }
             }
         }
@@ -544,7 +537,6 @@ refreshServices();
 setInterval(refreshServices, 5000);
 
 // ===== Live metrics — Chart.js sparklines + aggregate charts =====
-const SCC_NULL_GAP_COLOR = 'rgba(255,255,255,.05)';
 const _sccSparks = {};   // unit -> Chart instance
 let _sccCpuChart = null;
 let _sccMemChart = null;
@@ -562,8 +554,7 @@ function fmtInt(v)  { return (v === null || v === undefined) ? '—' : Math.roun
 // tick's sample attempt -- null there means the process is down right
 // now, so treat the whole metric as unavailable rather than stale.
 function isLiveSample(metric) {
-    if (!metric || !metric.values || !metric.values.length) return false;
-    return metric.values[metric.values.length - 1] !== null;
+    return Number.isFinite(metric?.values?.at(-1)) && Number.isFinite(metric.latest);
 }
 
 function buildSparkline(canvas, unit, color) {
@@ -596,6 +587,10 @@ function buildSparkline(canvas, unit, color) {
 }
 
 function buildAggregate(canvas, yLabel, fillStack) {
+    const theme = getComputedStyle(canvas);
+    const text = theme.getPropertyValue('--theme-text').trim();
+    const muted = theme.getPropertyValue('--theme-text-muted').trim();
+    const border = theme.getPropertyValue('--theme-border').trim();
     return new Chart(canvas, {
         type: 'line',
         data: {labels: [], datasets: SCC_UNIT_LIST.map(u => ({
@@ -610,15 +605,13 @@ function buildAggregate(canvas, yLabel, fillStack) {
             maintainAspectRatio: false,
             animation: false,
             plugins: {
-                legend: {labels: {color: '#cdd3e0', font: {size: 11}, boxWidth: 12}},
+                legend: {labels: {color: text, font: {size: 11}, boxWidth: 12}},
                 tooltip: {mode: 'index', intersect: false},
             },
             scales: {
-                x: {ticks: {color: '#8e98ad', maxTicksLimit: 6, font: {size: 10}},
-                    grid: {color: 'rgba(255,255,255,.04)'}},
-                y: {beginAtZero: true, title: {display: true, text: yLabel, color: '#8e98ad'},
-                    ticks: {color: '#8e98ad', font: {size: 10}},
-                    grid: {color: 'rgba(255,255,255,.05)'}},
+                x: {ticks: {color: muted, maxTicksLimit: 6, font: {size: 10}}, grid: {color: border}},
+                y: {beginAtZero: true, title: {display: true, text: yLabel, color: muted},
+                    ticks: {color: muted, font: {size: 10}}, grid: {color: border}},
             },
             interaction: {intersect: false, mode: 'index'},
         },
@@ -626,6 +619,10 @@ function buildAggregate(canvas, yLabel, fillStack) {
 }
 
 function initCharts() {
+    if (typeof Chart !== 'function') {
+        document.querySelectorAll('.scc-chart-host').forEach(host => { host.hidden = true; });
+        return;
+    }
     document.querySelectorAll('canvas[data-role="spark"]').forEach(c => {
         const unit = c.dataset.unit;
         _sccSparks[unit] = buildSparkline(c, unit,
@@ -647,25 +644,21 @@ async function refreshMetrics() {
         const r = await fetch(SCC_METRICS_URL, {credentials: 'same-origin'});
         if (!r.ok) return;
         const data = await r.json();
-        if (data.available === false) {
-            const b = document.getElementById('scc-no-psutil');
-            if (b) b.style.display = 'block';
-            return;
-        }
-        const noPs = document.getElementById('scc-no-psutil');
-        if (noPs) noPs.style.display = 'none';
+        const units = data.available === false ? {} : (data.units || {});
 
         // Per-card sparkline + latest values
-        let totalCpu = 0, totalMem = 0;
+        let totalCpu = 0, totalMem = 0, sampled = 0;
         for (const unit of SCC_UNIT_LIST) {
-            const u = (data.units || {})[unit];
-            if (!u) continue;
-            const cpu = u.cpu_pct, mem = u.rss_mb, thr = u.threads;
+            const u = units[unit];
+            const cpu = u?.cpu_pct, mem = u?.rss_mb, thr = u?.threads;
             const live = isLiveSample(cpu) && isLiveSample(mem) && isLiveSample(thr);
+            const spark = _sccSparks[unit];
 
             // Update card stats
             const card = document.querySelector(`.scc-card[data-unit="${unit}"]`);
             if (card) {
+                card.querySelector('[data-role="metric-row"]').hidden = !live;
+                card.querySelector('[data-role="sparkline"]').hidden = !live || !spark;
                 const cE = card.querySelector('[data-role="cpu-latest"]');
                 const mE = card.querySelector('[data-role="mem-latest"]');
                 const tE = card.querySelector('[data-role="thr-latest"]');
@@ -673,25 +666,29 @@ async function refreshMetrics() {
                 if (mE) mE.textContent = live ? fmtMB(mem.latest) : '—';
                 if (tE) tE.textContent = live ? fmtInt(thr.latest) : '—';
             }
-            if (live && cpu.latest !== null && cpu.latest !== undefined) totalCpu += cpu.latest;
-            if (live && mem.latest !== null && mem.latest !== undefined) totalMem += mem.latest;
+            if (!live) continue;
+            sampled++;
+            totalCpu += cpu.latest;
+            totalMem += mem.latest;
 
             // Sparkline (CPU%)
-            const spark = _sccSparks[unit];
             if (spark) {
                 spark.data.labels = cpu.ts.map(fmtTime);
                 spark.data.datasets[0].data = cpu.values;
                 spark.update('none');
             }
         }
+        document.getElementById('scc-dashboard').hidden = !sampled;
+        document.getElementById('scc-no-samples').hidden = Boolean(sampled);
+        if (!sampled) return;
 
         // Aggregate CPU% + memory charts
-        const anyUnit = Object.values(data.units)[0];
+        const anyUnit = Object.values(units)[0];
         const labels = anyUnit ? anyUnit.cpu_pct.ts.map(fmtTime) : [];
         if (_sccCpuChart) {
             _sccCpuChart.data.labels = labels;
             SCC_UNIT_LIST.forEach((unit, i) => {
-                const u = (data.units || {})[unit];
+                const u = units[unit];
                 _sccCpuChart.data.datasets[i].data = u ? u.cpu_pct.values : [];
             });
             _sccCpuChart.update('none');
@@ -699,7 +696,7 @@ async function refreshMetrics() {
         if (_sccMemChart) {
             _sccMemChart.data.labels = labels;
             SCC_UNIT_LIST.forEach((unit, i) => {
-                const u = (data.units || {})[unit];
+                const u = units[unit];
                 _sccMemChart.data.datasets[i].data = u ? u.rss_mb.values : [];
             });
             _sccMemChart.update('none');

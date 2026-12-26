@@ -13,9 +13,9 @@ the current shape:
     anetbbs-mrc-bridge  MRC chat bridge
     anetbbs-finger      RFC 1288 finger daemon
 
-Each unit declares the TCP ports it owns. We probe those independently
-of systemctl so the sysop can tell apart "process up but listener
-crashed" from "process down."
+Each unit declares the TCP ports it owns. When its state is known, we
+probe those separately so the sysop can tell apart "process up but
+listener crashed" from "process down."
 
 Service control uses systemctl. To make this work without prompting
 for sudo, ``deploy/sudoers.anetbbs`` grants the service user permission
@@ -445,7 +445,7 @@ def _resolve_port(cfg, port_spec):
 
 
 def _enrich_unit(cfg, spec):
-    """Bundle systemctl state + per-port probe results for one unit."""
+    """Bundle a unit's runtime state with its available port measurements."""
     state = _unit_state(spec['unit'])
     active = state['ActiveState']
     is_running = active == 'active'
@@ -457,7 +457,11 @@ def _enrich_unit(cfg, spec):
         if p.get('flag') and not cfg.get(p['flag'], False):
             continue
         port = _resolve_port(cfg, p)
-        if p['proto'] == 'tcp':
+        if active == 'unknown':
+            # A loopback check cannot identify an unobservable service,
+            # which may run in a different container from this web process.
+            up = None
+        elif p['proto'] == 'tcp':
             up = _probe_tcp(port)
         elif p['proto'] == 'udp':
             up = _probe_udp(port)
@@ -470,13 +474,13 @@ def _enrich_unit(cfg, spec):
 
     # Listener health summary used by the template's pill colour.
     listener_summary = 'na'
-    if ports:
-        tcp_results = [pp['up'] for pp in ports if pp['proto'] == 'TCP']
-        if tcp_results and all(tcp_results):
+    tcp_results = [port['up'] for port in ports if port['proto'] == 'TCP' and port['up'] is not None]
+    if tcp_results:
+        if all(tcp_results):
             listener_summary = 'all_up'
-        elif tcp_results and not any(tcp_results):
+        elif not any(tcp_results):
             listener_summary = 'all_down'
-        elif tcp_results:
+        else:
             listener_summary = 'partial'
 
     return {
@@ -496,19 +500,24 @@ def _enrich_unit(cfg, spec):
     }
 
 
+def _summarize_services(services):
+    return {
+        'running': sum(service['is_running'] for service in services),
+        'total': len(services),
+        'known': sum(service['active'] != 'unknown' for service in services),
+        'listener_problems': sum(
+            service['listener_summary'] in ('all_down', 'partial') for service in services),
+        'listener_known': sum(
+            any(port['up'] is not None for port in service['ports']) for service in services),
+    }
+
+
 @control_bp.route('/')
 @login_required
 def index():
     _require_admin()
     cfg = current_app.config
     services = [_enrich_unit(cfg, spec) for spec in KNOWN_UNITS]
-
-    # Aggregate banner counts
-    running = sum(1 for s in services if s['is_running'])
-    total = len(services)
-    listener_problems = sum(
-        1 for s in services
-        if s['listener_summary'] in ('all_down', 'partial'))
 
     # who.json (fetched by the template's own refreshWho() on load) is
     # the live source for the "Online" panel now -- no server-rendered
@@ -517,9 +526,7 @@ def index():
     return render_template('admin/control.html',
                            services=services,
                            runtime=_RUNTIME,
-                           summary={'running': running,
-                                    'total': total,
-                                    'listener_problems': listener_problems})
+                           summary=_summarize_services(services))
 
 
 @control_bp.route('/status.json')
@@ -532,6 +539,7 @@ def status_json():
     return jsonify({
         'updated': datetime.utcnow().isoformat() + 'Z',
         'services': services,
+        'summary': _summarize_services(services),
     })
 
 
