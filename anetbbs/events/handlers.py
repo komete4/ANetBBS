@@ -165,7 +165,7 @@ def security_check(app, params):
     try:
         r = subprocess.run(
             ['apt', 'list', '--upgradable'],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, text=True, timeout=30, check=True,
             env={'LANG': 'C', 'LC_ALL': 'C', 'PATH': '/usr/bin:/bin'},
         )
         for line in r.stdout.splitlines():
@@ -215,7 +215,7 @@ def security_check(app, params):
         try:
             r = subprocess.run(
                 pip_cmd + ['list', '--outdated', '--format=json'],
-                capture_output=True, text=True, timeout=60,
+                capture_output=True, text=True, timeout=60, check=True,
             )
             data = _json.loads(r.stdout or '[]')
             pip_rows = []

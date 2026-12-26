@@ -91,9 +91,14 @@ def index():
     _admin_required()
     report = _load_report()
     event_id = _security_event_id()
+    errors = (report or {}).get('errors', [])
+    apt_checked = not any(str(error).startswith('apt ') for error in errors)
+    pip_checked = not any(str(error).startswith(('pip ', 'venv pip ')) for error in errors)
     return render_template('admin/security.html',
                            report=report,
                            report_error_label=_report_error_label,
+                           apt_checked=apt_checked,
+                           pip_checked=pip_checked,
                            event_id=event_id)
 
 

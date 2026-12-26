@@ -3,23 +3,42 @@
 
 {% block extra_css %}
 <style>
-  .pf-banner-ok   { background: linear-gradient(135deg,#1e5631,#2d8048); }
-  .pf-banner-warn { background: linear-gradient(135deg,#8b6914,#c79324); }
-  .pf-banner-fail { background: linear-gradient(135deg,#7e1a1a,#b62c2c); }
-  .pf-banner { color:#fff; border-radius:.75rem; padding:1.25rem 1.5rem; margin-bottom:1.25rem; box-shadow:0 2px 12px rgba(0,0,0,.25); }
-  .pf-banner h1 { margin:0; font-weight:600; }
-  .pf-card { border-radius:.75rem; box-shadow:0 1px 6px rgba(0,0,0,.08); }
-  .pf-row { padding:.75rem 1rem; border-bottom:1px solid #ececec; }
-  .pf-row:last-child { border-bottom:none; }
-  .pf-status { font-family:monospace; font-weight:700; width:60px; display:inline-block; }
-  .pf-status.ok { color:#2d8048; }
-  .pf-status.warn { color:#c79324; }
-  .pf-status.fail { color:#b62c2c; }
-  .pf-detail { color:#6c757d; font-size:.9rem; margin-top:.15rem; }
-  .pf-fix { color:#2d8048; font-size:.9rem; margin-top:.15rem; font-style:italic; }
-  .pf-fix.warn { color:#c79324; }
-  .pf-fix.fail { color:#b62c2c; }
-  .pf-meta { color:#6c757d; font-size:.85rem; }
+  .pf-banner, .pf-card {
+    background: var(--theme-card-bg); color: var(--theme-text);
+    border: 1px solid var(--theme-border); border-radius: .65rem;
+  }
+  .pf-banner {
+    border-inline-start: .25rem solid var(--pf-accent);
+    padding: clamp(1rem, 3vw, 1.5rem); margin-bottom: 1rem;
+  }
+  .pf-banner-ok   { --pf-accent: #398557; }
+  .pf-banner-warn { --pf-accent: #a86b17; }
+  .pf-banner-fail { --pf-accent: #b94949; }
+  .pf-banner h1 {
+    color: inherit; margin: 0; font-weight: 700;
+    font-size: clamp(1.35rem, 3vw, 1.9rem);
+  }
+  .pf-row {
+    display: grid; grid-template-columns: 4.5rem minmax(0, 1fr);
+    align-items: start; gap: .45rem .85rem;
+    padding: .75rem 1rem; border-bottom: 1px solid var(--theme-border);
+  }
+  .pf-row:last-child { border-bottom: 0; }
+  .pf-copy { overflow-wrap: anywhere; }
+  .pf-status {
+    justify-self: start; border-radius: 999px; padding: .15rem .55rem;
+    max-width: 100%; overflow-wrap: anywhere; font-size: .8rem; font-weight: 700;
+  }
+  .pf-status.ok   { background: #e7f6ec; color: #14532d; }
+  .pf-status.warn { background: #fff3da; color: #724a0d; }
+  .pf-status.fail { background: #fdecec; color: #842626; }
+  .pf-detail, .pf-meta { color: var(--theme-text-muted); font-size: .875rem; }
+  .pf-detail, .pf-fix { margin-top: .15rem; }
+  .pf-fix { font-size: .875rem; font-style: italic; }
+  .pf-card .card-footer { border-top-color: var(--theme-border); }
+  @media (max-width: 575.98px) {
+    .pf-row { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>
 {% endblock %}
 
@@ -31,7 +50,7 @@
       {{ t('gks.admin.copy.preflight_4ee4101', "Preflight —") }}
       {% if overall=='ok' %}{{ t('gks.admin.copy.ready_to_go_public_148f011', "ready to go public") }}{% elif overall=='warn' %}{{ t('gks.admin.copy.ready_with_caveats_0c59978', "ready with caveats") }}{% else %}{{ t('gks.admin.copy.not_ready_6b76aeb', "not ready") }}{% endif %}
     </h1>
-    <div class="text-white-50 mt-1">
+    <div class="pf-meta mt-1">
       {{ t('gks.admin.aux.preflight.summary', '{ok} ok · {warn} warn · {fail} fail · ran in {ms} ms', ok=counts.ok, warn=counts.warn, fail=counts.fail, ms=elapsed_ms) }}
     </div>
   </div>
@@ -39,15 +58,13 @@
   <div class="card pf-card">
     <div class="card-body p-0">
       {% for c in checks %}
-        <div class="pf-row d-flex align-items-start">
-          <div class="me-3">
-            <span class="pf-status {{ c.status }}">{{ t('gks.admin.aux.preflight.status.' ~ c.status, c.status | upper) }}</span>
-          </div>
-          <div class="flex-grow-1">
+        <div class="pf-row">
+          <span class="pf-status {{ c.status }}">{{ t('gks.admin.aux.preflight.status.' ~ c.status, c.status | upper) }}</span>
+          <div class="pf-copy">
             <div><strong>{{ c.name }}</strong></div>
             {% if c.detail %}<div class="pf-detail">{{ c.detail }}</div>{% endif %}
             {% if c.fix and c.status != 'ok' %}
-              <div class="pf-fix {{ c.status }}">→ {{ c.fix }}</div>
+              <div class="pf-fix">→ {{ c.fix }}</div>
             {% endif %}
           </div>
         </div>

@@ -1,6 +1,7 @@
 """Service Control listener health only counts protocols that are switched
 on: a terminal server with rlogin, PETSCII and FTP off (the defaults) is
 'all up', not 'partial', and finger is probed on its configured port."""
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -41,6 +42,20 @@ class ListenerFlagTests(unittest.TestCase):
                          'anetbbs-web', {5000})
         self.assertEqual([p['name'] for p in r['ports']], ['HTTP'])
         self.assertEqual(r['listener_summary'], 'all_up')
+
+    def test_confirmed_systat_failure_counts_as_a_listener_problem(self):
+        r = self._enrich({'WEB_PORT': 5000, 'SYSTAT_ENABLED': True}, 'anetbbs-web', {5000})
+        self.assertEqual(r['listener_summary'], 'partial')
+        self.assertEqual(control._summarize_services([r])['listener_problems'], 1)
+
+    def test_udp_probe_distinguishes_unreadable_tables_from_closed_port(self):
+        with mock.patch('builtins.open', side_effect=PermissionError):
+            self.assertIsNone(control._probe_udp_uncached(11))
+        with mock.patch('builtins.open', side_effect=lambda *a, **kw: io.StringIO('header\n')):
+            self.assertIs(control._probe_udp_uncached(11), False)
+        with mock.patch('builtins.open', side_effect=[PermissionError(), io.StringIO(
+                'header\n0: 00000000000000000000000000000000:000B\n')]):
+            self.assertIs(control._probe_udp_uncached(11), True)
 
     def test_finger_uses_its_configured_port(self):
         r = self._enrich({'FINGER_LISTEN_PORT': 7979}, 'anetbbs-finger', {7979})

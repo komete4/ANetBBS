@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="ANet Pulse">
 <link rel="manifest" href="{{ url_for('pulse.manifest') }}">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='pulse/apple-touch-icon.png') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='pulse/pulse.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='pulse/pulse.css', v=3) }}">
 {% endblock %}
 
 {% block content %}
@@ -22,6 +22,7 @@
       'no_callers': t('gks.admin.aux.pulse.no_callers', 'No callers online'),
       'listeners': t('gks.admin.aux.pulse.listeners', '{up}/{total} listeners'),
       'no_listeners': t('gks.admin.aux.pulse.no_listeners', 'no listeners'),
+      'listeners_unavailable': t('gks.admin.control.listener_unavailable', 'Listener status unavailable'),
       'attention': t('gks.admin.aux.pulse.attention', 'attention'),
       'healthy': t('gks.admin.aux.pulse.healthy', 'healthy'),
       'unknown': t('gks.admin.control.unknown', 'unknown'),
@@ -34,6 +35,7 @@
       'free': t('gks.admin.aux.pulse.free', '{size} free'),
       'unavailable': t('gks.admin.aux.pulse.unavailable', 'unavailable'),
       'status_unavailable': t('gks.admin.aux.pulse.status_unavailable', 'Status unavailable'),
+      'partial_status': t('gks.admin.control.service_state_partial', 'Some services have not reported their status.'),
       'retry': t('gks.admin.aux.pulse.retry', 'tap refresh to retry'),
   } | tojson }}</script>
   <header class="pulse-topbar">
@@ -91,6 +93,6 @@
     <a href="{{ url_for('control.index') }}">{{ t('admin.ui.full_control_center', 'Full Control Center') }}</a>
   </footer>
 </main>
-<script defer src="{{ url_for('static', filename='pulse/pulse.js') }}"></script>
+<script defer src="{{ url_for('static', filename='pulse/pulse.js', v=3) }}"></script>
 {% endblock %}
 

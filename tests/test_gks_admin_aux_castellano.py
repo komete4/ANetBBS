@@ -62,11 +62,19 @@ def test_security_preflight_and_setup_display_localized_states(
     report = {'apt_total': 1, 'apt_security': 1, 'pip_total': 1, 'generated_at': '2030-01-01',
               'apt': [{'name': 'apt-lab', 'current': '1', 'latest': '2', 'source': 'LAB', 'security': True}],
               'pip': [{'name': 'pip-lab', 'current': '1', 'latest': '2'}],
-              'errors': ['pip scan failed: external diagnostic: ñ']}
+              'errors': []}
     monkeypatch.setattr(security_admin, '_load_report', lambda: report)
     populated = _soup(client.get('/admin/security/'))
     assert 'Pip no proporciona datos de CVE.' in _text(populated)
-    assert 'Falló el análisis con pip: external diagnostic: ñ' in _text(populated)
+
+    report.update(pip_total=0, pip=[], errors=['pip scan failed: external diagnostic: ñ'])
+    partial = _soup(client.get('/admin/security/'))
+    assert 'Falló el análisis con pip: external diagnostic: ñ' in _text(partial)
+    assert 'Análisis incompleto.' in _text(partial)
+    assert [row.get_text(strip=True) for row in partial.select('.sec-empty')] == [
+        'Comprobación no disponible.',
+    ]
+    assert 'apt-lab' in _text(partial)
 
     monkeypatch.setattr(preflight, '_run_all', lambda cfg: [preflight._check_db(cfg), preflight._check_secret_key(cfg)])
     monkeypatch.setitem(localized_app.config, 'SECRET_KEY', 'short-synthetic-secret')

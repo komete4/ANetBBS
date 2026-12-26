@@ -1,6 +1,7 @@
 """ANetBBS Pulse -- read-only, mobile-first sysop status dashboard."""
 import os
 import shutil
+from collections import Counter
 from datetime import datetime, timedelta
 
 from flask import (Blueprint, current_app, jsonify, render_template,
@@ -140,10 +141,21 @@ def _service_snapshot():
                 for item in KNOWN_UNITS]
     for service in services:
         service['label'] = translate(f"gks.admin.aux.control.unit.{service['unit']}.label", service['label'])
+        service['health'] = _service_health(service)
         # Keep the phone payload compact and omit descriptive/control metadata.
         service.pop('desc', None)
         service.pop('icon', None)
     return services
+
+
+def _service_health(service):
+    if service['active'] == 'unknown':
+        return 'unknown'
+    if not service['is_running'] or service['listener_summary'] in ('partial', 'all_down'):
+        return 'unhealthy'
+    if any(port['up'] is None for port in service['ports']):
+        return 'unknown'
+    return 'healthy'
 
 
 @pulse_bp.after_request
@@ -177,13 +189,10 @@ def status():
     except Exception:  # psutil absent or sampler not started
         pass
 
-    unhealthy = sum(
-        1 for service in services
-        if not service['is_running'] or
-        service['listener_summary'] in ('partial', 'all_down'))
+    health = Counter(service['health'] for service in services)
 
     return jsonify({
-        'ok': unhealthy == 0,
+        'ok': health['unhealthy'] == 0 and health['unknown'] == 0,
         'updated': _iso(now),
         'version': VERSION,
         'bbs_name': current_app.config.get('BBS_NAME', 'ANetBBS'),
@@ -193,8 +202,9 @@ def status():
         },
         'summary': {
             'services_total': len(services),
-            'services_healthy': len(services) - unhealthy,
-            'services_unhealthy': unhealthy,
+            'services_healthy': health['healthy'],
+            'services_unhealthy': health['unhealthy'],
+            'services_unknown': health['unknown'],
         },
         'services': services,
         'metrics': metrics,

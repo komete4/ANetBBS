@@ -411,24 +411,21 @@ def _probe_udp_uncached(port, host='127.0.0.1', timeout=0.4):
     something is bound by looking at /proc/net/udp; if that's unreadable
     we return None (unknown) rather than a misleading "down"."""
     try:
-        # netstat-equivalent: scan /proc/net/udp for a listener on `port`
-        # bound to 0.0.0.0 or 127.0.0.1.
         target = f'{int(port):04X}'
-        for fname in ('/proc/net/udp', '/proc/net/udp6'):
-            try:
-                with open(fname) as f:
-                    for line in f.readlines()[1:]:
-                        cols = line.split()
-                        if len(cols) < 2:
-                            continue
-                        local = cols[1]
-                        if local.endswith(':' + target):
-                            return True
-            except OSError:
-                continue
-        return False
-    except Exception:  # pylint: disable=broad-except
+    except (TypeError, ValueError):
         return None
+    complete = True
+    for filename in ('/proc/net/udp', '/proc/net/udp6'):
+        try:
+            with open(filename, encoding='ascii') as entries:
+                next(entries, None)  # Skip the column headings.
+                for line in entries:
+                    columns = line.split()
+                    if len(columns) >= 2 and columns[1].endswith(':' + target):
+                        return True
+        except (OSError, UnicodeError):
+            complete = False
+    return False if complete else None
 
 
 def _probe_udp(port, host='127.0.0.1', timeout=0.4):
@@ -472,16 +469,14 @@ def _enrich_unit(cfg, spec):
             'up': up,
         })
 
-    # Listener health summary used by the template's pill colour.
+    # Only observed failures contribute to the dashboard's problem count.
     listener_summary = 'na'
-    tcp_results = [port['up'] for port in ports if port['proto'] == 'TCP' and port['up'] is not None]
-    if tcp_results:
-        if all(tcp_results):
-            listener_summary = 'all_up'
-        elif not any(tcp_results):
-            listener_summary = 'all_down'
-        else:
-            listener_summary = 'partial'
+    observed = [port['up'] for port in ports if port['up'] is not None]
+    if False in observed:
+        listener_summary = ('partial' if any(observed) or len(observed) < len(ports)
+                            else 'all_down')
+    elif observed and len(observed) == len(ports):
+        listener_summary = 'all_up'
 
     return {
         'unit': spec['unit'],

@@ -22,11 +22,16 @@ import anetbbs.config as cfg_mod
 class PulseDashboardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        from sqlalchemy.pool import NullPool
         cls._orig_db_uri = cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI
+        cls._orig_engine_options = cfg_mod.TestingConfig.SQLALCHEMY_ENGINE_OPTIONS
         cls._tmp_db = str(Path(__file__).resolve().parent / '.pulse_dashboard_test.db')
         if os.path.exists(cls._tmp_db):
             os.remove(cls._tmp_db)
         cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = f'sqlite:///{cls._tmp_db}'
+        cfg_mod.TestingConfig.SQLALCHEMY_ENGINE_OPTIONS = {
+            **cls._orig_engine_options, 'poolclass': NullPool,
+        }
         os.environ['FLASK_ENV'] = 'testing'
 
         from anetbbs.web_app import create_app
@@ -65,7 +70,12 @@ class PulseDashboardTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        from anetbbs.models import db
+        with cls.app.app_context():
+            db.session.remove()
+            db.engine.dispose()
         cfg_mod.TestingConfig.SQLALCHEMY_DATABASE_URI = cls._orig_db_uri
+        cfg_mod.TestingConfig.SQLALCHEMY_ENGINE_OPTIONS = cls._orig_engine_options
         for suffix in ('', '-wal', '-shm'):
             path = cls._tmp_db + suffix
             if os.path.exists(path):
@@ -130,6 +140,54 @@ class PulseDashboardTests(unittest.TestCase):
         self.assertTrue(any(w['last_seen'] for w in data['web_users']))
         self.assertTrue(any(c['username'] == 'pulseplain'
                             for c in data['recent_callers']))
+
+    def test_unavailable_control_does_not_count_as_service_failures(self):
+        from anetbbs.web import control
+        client = self._client_as(self.admin_id)
+        unavailable = dict(ActiveState='unknown', SubState='control service unreachable',
+                           ActiveEnterTimestamp='', MainPID='0', LoadState='unknown')
+        with patch.object(control, '_unit_state', return_value=unavailable):
+            data = client.get('/admin/pulse/api/status').get_json()
+
+        self.assertFalse(data['ok'])
+        self.assertEqual(data['summary'], {
+            'services_total': len(data['services']),
+            'services_healthy': 0,
+            'services_unhealthy': 0,
+            'services_unknown': len(data['services']),
+        })
+        self.assertTrue(all(service['health'] == 'unknown'
+                            for service in data['services']))
+
+    def test_verified_failures_remain_visible_with_unavailable_service_state(self):
+        from anetbbs.web import control
+        client = self._client_as(self.admin_id)
+        states = {'anetbbs-mrc-bridge': 'failed', 'anetbbs-binkp': 'unknown'}
+
+        def unit_state(unit):
+            return dict(ActiveState=states.get(unit, 'active'), SubState='',
+                        ActiveEnterTimestamp='', MainPID='1', LoadState='loaded')
+
+        with patch.object(control, '_unit_state', side_effect=unit_state), \
+                patch.object(control, '_probe_tcp', side_effect=lambda port: port != 79), \
+                patch.object(control, '_probe_udp', return_value=True), \
+                patch.dict(self.app.config, {'FINGER_LISTEN_PORT': 79}):
+            data = client.get('/admin/pulse/api/status').get_json()
+
+        self.assertFalse(data['ok'])
+        self.assertEqual(data['summary'], {
+            'services_total': 5,
+            'services_healthy': 2,
+            'services_unhealthy': 2,
+            'services_unknown': 1,
+        })
+        self.assertEqual({service['unit']: service['health'] for service in data['services']}, {
+            'anetbbs-web': 'healthy',
+            'anetbbs': 'healthy',
+            'anetbbs-mrc-bridge': 'unhealthy',
+            'anetbbs-finger': 'unhealthy',
+            'anetbbs-binkp': 'unknown',
+        })
 
     def test_status_api_never_leaks_ip_or_peer(self):
         """Pulse's stated privacy guarantee: caller IP and peer address

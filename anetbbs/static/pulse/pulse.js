@@ -6,6 +6,11 @@
   const labels = JSON.parse($('pulse-labels').textContent);
   const label = (key, values = {}) => labels[key].replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+  const serviceDisplay = {
+    healthy: {label: labels.healthy, badge: 'good', led: ''},
+    unhealthy: {label: labels.attention, badge: 'bad', led: 'bad'},
+    unknown: {label: labels.unavailable, badge: '', led: 'unknown'},
+  };
   const duration = (seconds) => {
     if (seconds == null) return '--';
     if (seconds < 60) return `${seconds}s`;
@@ -44,19 +49,20 @@
 
   function renderServices(services, metrics) {
     $('pulse-services').innerHTML = services.map(service => {
-      const bad = !service.is_running || ['partial','all_down'].includes(service.listener_summary);
+      const state = serviceDisplay[service.health] || serviceDisplay.unknown;
       const m = metrics?.units?.[service.unit] || {};
       const parts = [];
       if (m.cpu_pct != null) parts.push(`${Number(m.cpu_pct).toFixed(1)}% CPU`);
       if (m.rss_mb != null) parts.push(`${bytes(m.rss_mb * 1024 * 1024)} RAM`);
       const ports = service.ports || [];
-      const listeners = ports.length
-        ? label('listeners', {up: ports.filter(p => p.up === true).length, total: ports.length})
-        : labels.no_listeners;
+      const observed = ports.filter(port => port.up === true || port.up === false);
+      const listeners = observed.length
+        ? label('listeners', {up: observed.filter(port => port.up).length, total: observed.length})
+        : (ports.length ? labels.listeners_unavailable : labels.no_listeners);
       return `<div class="pulse-row">
-        <div class="pulse-row-main"><span class="pulse-led ${bad ? 'bad' : ''}"></span><div class="pulse-row-copy">
+        <div class="pulse-row-main"><span class="pulse-led ${state.led}"></span><div class="pulse-row-copy">
           <strong>${escapeHtml(service.label)}</strong><small>${escapeHtml(parts.join(' · ') || listeners)}</small>
-        </div></div><span class="pulse-badge ${bad ? 'bad' : 'good'}">${escapeHtml(bad ? labels.attention : labels.healthy)}</span>
+        </div></div><span class="pulse-badge ${state.badge}">${escapeHtml(state.label)}</span>
       </div>`;
     }).join('');
   }
@@ -71,14 +77,24 @@
 
   function render(data) {
     const banner = $('pulse-banner');
-    banner.classList.remove('pulse-loading', 'pulse-bad');
-    if (!data.ok) banner.classList.add('pulse-bad');
-    const issues = data.summary.services_unhealthy;
-    setText('pulse-health', data.ok ? labels.all_healthy : label(issues === 1 ? 'issues_singular' : 'issues_plural', {count: issues}));
-    setText('pulse-updated', label('updated', {time: new Date(data.updated).toLocaleTimeString()}));
+    const {services_total: total, services_healthy: healthy,
+           services_unhealthy: issues, services_unknown: unknown} = data.summary;
+    const checked = total - unknown;
+    const updated = label('updated', {time: new Date(data.updated).toLocaleTimeString()});
+    banner.classList.remove('pulse-loading');
+    banner.classList.toggle('pulse-bad', issues > 0);
+    banner.classList.toggle('pulse-unknown', unknown > 0 && issues === 0);
+    if (issues) {
+      setText('pulse-health', label(issues === 1 ? 'issues_singular' : 'issues_plural', {count: issues}));
+    } else if (unknown) {
+      setText('pulse-health', checked ? labels.partial_status : labels.status_unavailable);
+    } else {
+      setText('pulse-health', labels.all_healthy);
+    }
+    setText('pulse-updated', issues && unknown ? `${updated} · ${labels.partial_status}` : updated);
     setText('pulse-bbs-name', data.bbs_name);
-    setText('healthy-services', data.summary.services_healthy);
-    setText('service-ratio', label('ratio', {total: data.summary.services_total}));
+    setText('healthy-services', checked ? healthy : '—');
+    setText('service-ratio', checked ? label('ratio', {total: checked}) : labels.unavailable);
     setText('disk-used', data.host.disk ? `${data.host.disk.percent}%` : '--');
     setText('disk-free', data.host.disk ? label('free', {size: bytes(data.host.disk.free)}) : labels.unavailable);
     setText('host-uptime', duration(data.host.uptime_seconds));
@@ -98,7 +114,8 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       render(await response.json());
     } catch (error) {
-      $('pulse-banner').classList.remove('pulse-loading'); $('pulse-banner').classList.add('pulse-bad');
+      $('pulse-banner').classList.remove('pulse-loading', 'pulse-bad');
+      $('pulse-banner').classList.add('pulse-unknown');
       setText('pulse-health', labels.status_unavailable); setText('pulse-updated', `${error.message} · ${labels.retry}`);
     } finally { button.classList.remove('spinning'); button.disabled = false; }
   }

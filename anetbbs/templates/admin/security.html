@@ -3,30 +3,42 @@
 
 {% block extra_css %}
 <style>
-  .sec-banner { background: linear-gradient(135deg,#6b1818,#a02929); color:#fff; border-radius:.75rem; padding:1.25rem 1.5rem; margin-bottom:1.25rem; box-shadow:0 2px 12px rgba(0,0,0,.25); }
-  .sec-banner.calm { background: linear-gradient(135deg,#1e5631,#2d8048); }
-  .sec-banner h1 { margin: 0; font-weight: 600; }
-  .sec-card { border-radius: .75rem; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
-  .sec-pill-security { background:#b62c2c; color:#fff; }
-  .sec-pill-update   { background:#c79324; color:#fff; }
-  .sec-meta { color:#6c757d; font-size:.85rem; }
-  .sec-empty { color:#6c757d; font-style: italic; }
+  .sec-banner {
+    background: var(--theme-card-bg); color: var(--theme-text);
+    border: 1px solid var(--theme-border); border-radius: .65rem;
+    padding: clamp(1rem, 3vw, 1.5rem); margin-bottom: 1rem;
+  }
+  .sec-banner h1 { margin: 0; font-weight: 700; color: inherit; font-size: clamp(1.35rem, 3vw, 1.9rem); }
+  .sec-card { border-radius: .65rem; }
+  .sec-card .card-header { background: var(--theme-bg); }
+  .sec-pill-security { background: #fdecec; color: #842626; }
+  .sec-pill-update { background: #fff3da; color: #724a0d; }
+  .sec-meta { color: var(--theme-text-muted); font-size: .85rem; }
+  .sec-empty { color: var(--theme-text-muted); }
+  .sec-card td { overflow-wrap: anywhere; }
+  .sec-card .card-footer code { overflow-wrap: anywhere; }
+  .sec-errors { overflow-wrap: anywhere; }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="container py-3">
-  <div class="sec-banner {% if not report or (report.apt_security == 0) %}calm{% endif %}">
-    <div class="d-flex justify-content-between align-items-center">
+  <div class="sec-banner">
+    <div class="d-flex flex-wrap gap-3 justify-content-between align-items-center">
       <div>
         <h1>
-          <i class="bi bi-shield-{% if report and report.apt_security > 0 %}exclamation{% else %}check{% endif %}"></i>
+          <i class="bi bi-shield{% if report and (report.errors or report.apt_security > 0) %}-exclamation{% elif report %}-check{% endif %}" aria-hidden="true"></i>
           {{ t('admin.ui.security_updates_sentence_case', 'Security updates') }}
         </h1>
-        <div class="text-white-50 mt-1">
+        <div class="sec-meta mt-1">
           {% if report %}
-            {{ report.apt_total }} {{ t('gks.admin.copy.apt_updates_pending_490dcdb', "apt updates pending (") }}{{ report.apt_security }} {{ t('gks.admin.copy.security_b8e4d75', "security),") }}
-            {{ report.pip_total }} {{ t('gks.admin.copy.pip_outdated_last_scanned_474c67e', "pip outdated. Last scanned:") }} {{ report.generated_at }}.
+            {% if report.errors %}{{ t('gks.admin.aux.security.incomplete', 'Scan incomplete.') }}{% endif %}
+            {% if apt_checked and pip_checked %}
+              {{ report.apt_total }} {{ t('gks.admin.copy.apt_updates_pending_490dcdb', "apt updates pending (") }}{{ report.apt_security }} {{ t('gks.admin.copy.security_b8e4d75', "security),") }}
+              {{ report.pip_total }} {{ t('gks.admin.copy.pip_outdated_last_scanned_474c67e', "pip outdated. Last scanned:") }} {{ report.generated_at }}.
+            {% else %}
+              {{ t('gks.admin.aux.security.last_scan', 'Last scan attempt') }} <time datetime="{{ report.generated_at }}">{{ report.generated_at }}</time>.
+            {% endif %}
           {% else %}
             {{ t('gks.admin.copy.no_scan_has_run_yet_on_this_install_19106ec', "No scan has run yet on this install.") }}
           {% endif %}
@@ -34,7 +46,7 @@
       </div>
       <form method="POST" action="{{ url_for('security_admin.run_now') }}">
         {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
-        <button class="btn btn-light"><i class="bi bi-arrow-repeat"></i> {{ t('admin.security.run', 'Run scan now') }}</button>
+        <button class="btn btn-primary"><i class="bi bi-arrow-repeat"></i> {{ t('admin.security.run', 'Run scan now') }}</button>
       </form>
     </div>
   </div>
@@ -47,7 +59,7 @@
   {% else %}
 
     {% if report.errors %}
-      <div class="alert alert-warning">
+      <div class="alert alert-warning sec-errors">
         {{ t('admin.security.errors', 'Scan errors:') }}
         <ul class="mb-0">
           {% for e in report.errors %}<li><code title="{{ e }}">{{ report_error_label(e) }}</code></li>{% endfor %}
@@ -57,20 +69,22 @@
 
     <!-- apt -->
     <div class="card sec-card mb-3">
-      <div class="card-header bg-light d-flex justify-content-between align-items-center">
+      <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
         <strong><i class="bi bi-ubuntu"></i> {{ t('admin.security.apt', 'OS packages (apt)') }}</strong>
-        <span class="sec-meta">{{ report.apt_total }} {{ t('gks.admin.copy.total_1123987', "total") }}
+        {% if apt_checked %}<span class="sec-meta">{{ report.apt_total }} {{ t('gks.admin.copy.total_1123987', "total") }}
           {% if report.apt_security %}
             · <span class="badge sec-pill-security">{{ report.apt_security }} {{ t('gks.admin.copy.security_5d2d3ce', "security") }}</span>
           {% endif %}
-        </span>
+        </span>{% endif %}
       </div>
       <div class="card-body p-0">
-        {% if not report.apt %}
+        {% if not apt_checked %}
+          <div class="p-3 sec-empty">{{ t('gks.admin.aux.security.check_unavailable', 'Check unavailable.') }}</div>
+        {% elif not report.apt %}
           <div class="p-3 sec-empty">{{ t('admin.security.up_to_date', 'Nothing pending — system is up to date.') }}</div>
         {% else %}
-        <table class="table table-sm mb-0 align-middle">
-          <thead class="table-light">
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+          <thead>
             <tr><th>{{ t('admin.security.package', 'Package') }}</th><th>{{ t('admin.security.current', 'Current') }}</th><th>{{ t('admin.security.latest', 'Latest') }}</th><th>{{ t('ui.source', 'Source') }}</th><th>{{ t('ui.type', 'Type') }}</th></tr>
           </thead>
           <tbody>
@@ -90,10 +104,10 @@
             </tr>
             {% endfor %}
           </tbody>
-        </table>
+        </table></div>
         {% endif %}
       </div>
-      {% if report.apt %}
+      {% if apt_checked and report.apt %}
         <div class="card-footer sec-meta">
           {{ t('admin.security.install_all', 'To install everything:') }} <code>sudo apt update &amp;&amp; sudo apt upgrade</code><br>
           {{ t('admin.security.security_only', 'Security-only:') }} <code>sudo unattended-upgrade -d</code> {{ t('admin.security.if_installed', '(if the package is installed)') }}
@@ -103,16 +117,18 @@
 
     <!-- pip -->
     <div class="card sec-card">
-      <div class="card-header bg-light d-flex justify-content-between align-items-center">
+      <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
         <strong><i class="bi bi-filetype-py"></i> {{ t('admin.security.pip', 'Python packages (pip)') }}</strong>
-        <span class="sec-meta">{{ report.pip_total }} {{ t('gks.admin.copy.outdated_ee3cade', "outdated") }}</span>
+        {% if pip_checked %}<span class="sec-meta">{{ report.pip_total }} {{ t('gks.admin.copy.outdated_ee3cade', "outdated") }}</span>{% endif %}
       </div>
       <div class="card-body p-0">
-        {% if not report.pip %}
+        {% if not pip_checked %}
+          <div class="p-3 sec-empty">{{ t('gks.admin.aux.security.check_unavailable', 'Check unavailable.') }}</div>
+        {% elif not report.pip %}
           <div class="p-3 sec-empty">{{ t('admin.security.pip_current', 'Nothing outdated — venv is current.') }}</div>
         {% else %}
-        <table class="table table-sm mb-0 align-middle">
-          <thead class="table-light">
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+          <thead>
             <tr><th>{{ t('admin.security.package', 'Package') }}</th><th>{{ t('admin.security.current', 'Current') }}</th><th>{{ t('admin.security.latest', 'Latest') }}</th></tr>
           </thead>
           <tbody>
@@ -124,10 +140,10 @@
             </tr>
             {% endfor %}
           </tbody>
-        </table>
+        </table></div>
         {% endif %}
       </div>
-      {% if report.pip %}
+      {% if pip_checked and report.pip %}
         <div class="card-footer sec-meta">
           {{ t('gks.admin.copy.to_upgrade_everything_inside_the_install_venv_53dd8ac', "To upgrade everything inside the install venv:") }}
           <code>sudo -u anetbbs venv/bin/pip install -U &lt;package&gt;</code>{{ t('gks.admin.aux.copy.pip_doesn_t_expose_cve_data_none_of_these_are_flagged_a_e60cf71', ". Pip doesn't expose CVE data — none of these are flagged as security by default. Install") }} <code>pip-audit</code> {{ t('gks.admin.aux.copy.for_that_2f7c4bb', "for that.") }}
@@ -136,15 +152,15 @@
     </div>
 
     <!-- pip pinned -->
-    {% if report.pip_pinned %}
+    {% if pip_checked and report.pip_pinned %}
     <div class="card sec-card mt-3">
-      <div class="card-header bg-light d-flex justify-content-between align-items-center">
+      <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
         <strong><i class="bi bi-lock"></i> {{ t('gks.admin.copy.intentionally_pinned_packages_cd4c682', "Intentionally pinned packages") }}</strong>
         <span class="sec-meta">{{ report.pip_pinned | length }} {{ t('gks.admin.copy.pinned_do_not_upgrade_275fc11', "pinned — do not upgrade") }}</span>
       </div>
       <div class="card-body p-0">
-        <table class="table table-sm mb-0 align-middle">
-          <thead class="table-light">
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+          <thead>
             <tr><th>{{ t('admin.security.package', 'Package') }}</th><th>{{ t('admin.security.current', 'Current') }}</th><th>{{ t('gks.admin.copy.latest_ignored_130d52c', "Latest (ignored)") }}</th><th>{{ t('ui.reason', 'Reason') }}</th></tr>
           </thead>
           <tbody>
@@ -157,7 +173,7 @@
             </tr>
             {% endfor %}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </div>
     {% endif %}
